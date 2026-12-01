@@ -32,3 +32,39 @@ Append-only. Cursor writes this file. Codex reads it and does not edit it.
 - 2026-12-01T04:17Z FEAT-202.5 reviewer APPROVE → [Q]. Phase 1–2 Cursor physics queue clear except Brik FEAT-103.2.
 - 2026-12-01T04:17Z FEAT-301.2 reviewer APPROVE → [Q]. Next FEAT-301.3 plausibility.
 - 2026-12-01T04:18Z FEAT-301.3 reviewer APPROVE → [Q]. Cursor Phase 3 stretch done. Phase 4 Fun Mode physics still open.
+- 2026-12-01T04:19Z FEAT-401.4 reviewer APPROVE → [Q].
+
+
+## Session report (2026-12-01T04:19Z)
+
+### Completed this session (all [Q] ahead of REL-001 / later gates)
+- FEAT-103.1, .3, .4, .5, .6, .7 (consumer / fixed-step / locomotion / ceilings / anim)
+- FEAT-202.1–.5 bicycle physics (prompt UI is Codex)
+- FEAT-205.1 clip exposure (Codex draws)
+- FEAT-207.1 Campus Dash checkpoint decision + reachability
+- FEAT-301.2 pose codec, FEAT-301.3 plausibility
+- FEAT-401.4 double jump
+- Codex contract: teleportPlayer, rideAvailable/mount/call, AnimClip, grass tread samples
+
+### Checks
+- Final `npm run check` — 88 tests, pack OK, build OK (re-run after FEAT-401.4)
+
+### Blocked / waiting
+- FEAT-103.2 simplified collision meshes — Brik (world). Cursor open contract: surfaceHeight solid tops for real-pack step-up.
+- Brik was active on terrain (DATA-001/002) within the last 30 minutes — no takeover.
+- REL-001 / TEST-101 / REL-201 parents — Codex/Brik gates; Cursor children wait as [Q].
+
+### Still startable (Phase 4 stretch physics)
+- FEAT-401.2 web swing/zip, .3 wall run, .5 glider physics, .6 ledge grab, .7 charge jump, .8 roll/ability anims (physics)
+- FEAT-402.2 Fun tag movement validation
+
+### Unverified / notes
+- Real-pack step-up/climb needs Brik surfaceHeight tops
+- FootprintCollision.ceiling/waterAt still null stand-ins
+- Double jump needs edge-triggered jump input when Codex wires Fun Mode
+- Signing: recent main commits are unsigned (same as Brik); author env JayDbb used; git config not changed
+- No OPS-900 additions
+- Unpushed: none after this report commit
+
+### Next
+Phase 4 Fun Mode physics still startable: FEAT-401.2, .3, .5, .6, .7, .8, FEAT-402.2. FEAT-103.2 waits on active Brik terrain work.

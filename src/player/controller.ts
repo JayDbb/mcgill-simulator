@@ -14,7 +14,14 @@ export const PLAYER = {
   stepHeight: 0.45,
   /** Auto-climb height for taller ledges still treated as walkable vaults (metres). */
   climbHeight: 1.1,
+  /** Extra air jumps granted when Fun Mode double-jump is enabled (FEAT-401.4). */
+  doubleJumpCount: 1,
 } as const;
+
+/** Optional Fun Mode ability flags for stepPlayer (defaults all off). */
+export interface PlayerAbilities {
+  doubleJump?: boolean;
+}
 
 export interface MoveIntent {
   /** -1..1, positive is camera-forward. */
@@ -44,6 +51,8 @@ export interface PlayerState {
   rideAvailable: boolean;
   /** True while the player is controlling the bicycle. */
   mounted: boolean;
+  /** Remaining mid-air jumps; refreshed on landing when doubleJump is enabled. */
+  airJumps: number;
 }
 
 function clampAxis(value: number): number {
@@ -61,6 +70,7 @@ export function createPlayer(collision: WorldCollision, x: number, z: number, fa
     anim: "idle",
     rideAvailable: false,
     mounted: false,
+    airJumps: 0,
   };
 }
 
@@ -92,6 +102,7 @@ export function teleportPlayer(
     anim: "idle",
     rideAvailable: false,
     mounted: false,
+    airJumps: 0,
   };
 }
 
@@ -129,7 +140,12 @@ function tryElevate(
 
 /** One fixed simulation step of the kinematic capsule. Deterministic for equal inputs. */
 export function stepPlayer(
-  state: PlayerState, intent: MoveIntent, collision: WorldCollision, bounds: Bounds, dt: number,
+  state: PlayerState,
+  intent: MoveIntent,
+  collision: WorldCollision,
+  bounds: Bounds,
+  dt: number,
+  abilities: PlayerAbilities = {},
 ): PlayerState {
   const forward = clampAxis(intent.forward);
   const right = clampAxis(intent.right);
@@ -176,9 +192,14 @@ export function stepPlayer(
   position.z = Math.max(bounds.minZ, Math.min(bounds.maxZ, position.z));
 
   let verticalSpeed = state.verticalSpeed;
+  let airJumps = state.airJumps;
   if (mode === "ground" && intent.jump) {
     mode = "air";
     verticalSpeed = PLAYER.jumpSpeed;
+    airJumps = abilities.doubleJump ? PLAYER.doubleJumpCount : 0;
+  } else if (mode === "air" && intent.jump && abilities.doubleJump && airJumps > 0) {
+    verticalSpeed = PLAYER.jumpSpeed;
+    airJumps -= 1;
   }
 
   // Prefer the post-step feet height so roof-aware surfaceHeight can keep the ledge.
@@ -213,6 +234,7 @@ export function stepPlayer(
       position.y = landing;
       verticalSpeed = 0;
       mode = "ground";
+      airJumps = 0;
     }
   }
 
@@ -233,5 +255,6 @@ export function stepPlayer(
     anim: state.mounted ? "bike" : anim,
     rideAvailable: state.rideAvailable,
     mounted: state.mounted,
+    airJumps,
   };
 }

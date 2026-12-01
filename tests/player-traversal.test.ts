@@ -77,7 +77,7 @@ describe("FEAT-103.5 slopes, step-up, climb and ledges", () => {
   it("auto steps onto a curb within stepHeight", () => {
     const top = 0.4;
     const collision = ledgeCollision({ minX: 1, maxX: 6, minZ: -2, maxZ: 2, top });
-    let state: PlayerState = { position: { x: 0, y: 0, z: 0 }, verticalSpeed: 0, mode: "ground", facing: 0, anim: "idle", rideAvailable: false, mounted: false };
+    let state: PlayerState = { position: { x: 0, y: 0, z: 0 }, verticalSpeed: 0, mode: "ground", facing: 0, anim: "idle", rideAvailable: false, mounted: false, airJumps: 0 };
     state = run(collision, state, { ...idle, right: 1 }, 90);
     expect(state.position.x).toBeGreaterThan(1);
     expect(state.position.y).toBeCloseTo(top, 3);
@@ -89,7 +89,7 @@ describe("FEAT-103.5 slopes, step-up, climb and ledges", () => {
     expect(top).toBeGreaterThan(PLAYER.stepHeight);
     expect(top).toBeLessThanOrEqual(PLAYER.climbHeight);
     const collision = ledgeCollision({ minX: 1, maxX: 8, minZ: -2, maxZ: 2, top });
-    let state: PlayerState = { position: { x: 0, y: 0, z: 0 }, verticalSpeed: 0, mode: "ground", facing: 0, anim: "idle", rideAvailable: false, mounted: false };
+    let state: PlayerState = { position: { x: 0, y: 0, z: 0 }, verticalSpeed: 0, mode: "ground", facing: 0, anim: "idle", rideAvailable: false, mounted: false, airJumps: 0 };
     let sawClimb = false;
     for (let i = 0; i < 120; i++) {
       state = stepPlayer(state, { ...idle, right: 1 }, collision, bounds, FIXED_DT);
@@ -105,7 +105,7 @@ describe("FEAT-103.5 slopes, step-up, climb and ledges", () => {
   it("does not climb a wall taller than climbHeight", () => {
     const top = PLAYER.climbHeight + 0.5;
     const collision = ledgeCollision({ minX: 1, maxX: 6, minZ: -2, maxZ: 2, top });
-    let state: PlayerState = { position: { x: 0, y: 0, z: 0 }, verticalSpeed: 0, mode: "ground", facing: 0, anim: "idle", rideAvailable: false, mounted: false };
+    let state: PlayerState = { position: { x: 0, y: 0, z: 0 }, verticalSpeed: 0, mode: "ground", facing: 0, anim: "idle", rideAvailable: false, mounted: false, airJumps: 0 };
     state = run(collision, state, { ...idle, right: 1, sprint: true }, 180);
     expect(state.position.x).toBeLessThan(1);
     expect(state.position.y).toBeCloseTo(0, 3);
@@ -118,7 +118,7 @@ describe("FEAT-103.5 slopes, step-up, climb and ledges", () => {
       // Headroom above the ground feet is less than player height + rise.
       ceiling: PLAYER.height + 0.2,
     });
-    let state: PlayerState = { position: { x: 0, y: 0, z: 0 }, verticalSpeed: 0, mode: "ground", facing: 0, anim: "idle", rideAvailable: false, mounted: false };
+    let state: PlayerState = { position: { x: 0, y: 0, z: 0 }, verticalSpeed: 0, mode: "ground", facing: 0, anim: "idle", rideAvailable: false, mounted: false, airJumps: 0 };
     state = run(collision, state, { ...idle, right: 1, sprint: true }, 120);
     expect(state.position.x).toBeLessThan(1);
     expect(state.position.y).toBeCloseTo(0, 3);
@@ -127,7 +127,7 @@ describe("FEAT-103.5 slopes, step-up, climb and ledges", () => {
   it("falls when walking off a ledge beyond groundSnap", () => {
     const top = 0.4;
     const collision = ledgeCollision({ minX: -2, maxX: 2, minZ: -2, maxZ: 2, top });
-    let state: PlayerState = { position: { x: 0, y: top, z: 0 }, verticalSpeed: 0, mode: "ground", facing: 0, anim: "idle", rideAvailable: false, mounted: false };
+    let state: PlayerState = { position: { x: 0, y: top, z: 0 }, verticalSpeed: 0, mode: "ground", facing: 0, anim: "idle", rideAvailable: false, mounted: false, airJumps: 0 };
     state = run(collision, state, { ...idle, right: 1, sprint: true }, 30);
     // Off the ledge in +x; should be falling or already on the ground below.
     expect(state.position.x).toBeGreaterThan(2);

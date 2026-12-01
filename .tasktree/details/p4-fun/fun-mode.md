@@ -15,8 +15,8 @@ Each ability toggles alone; normal movement tests still pass.
 
 ## Notes
 
-None yet.
+- FEAT-401.4 (justin-cursor): optional PlayerAbilities.doubleJump + airJumps. Stretch [Q].
 
 ## Verification
 
-Not started.
+- FEAT-401.4: independent reviewer APPROVE. Marked [Q].
