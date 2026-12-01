@@ -1,0 +1,136 @@
+/**
+ * Packing and throwing snowballs. A ball bursts into a soft puff on the ground, walls and props.
+ * It is never tested against people, and there is no aim assist or score: nobody can be hit.
+ * Pure: no DOM or Three.js.
+ */
+import type { Bounds } from "../core/coords.ts";
+import type { Vec3, WorldCollision } from "../world/types.ts";
+
+export const SNOWBALL = {
+  radius: 0.09,
+  /** Seconds to pack one. */
+  packSeconds: 0.7,
+  speed: 15,
+  gravity: 9.81,
+  maxFlight: 5,
+  maxInFlight: 6,
+  puffSeconds: 0.7,
+  maxPuffs: 8,
+  /** Height of the throwing hand above the feet. */
+  handHeight: 1.45,
+} as const;
+
+export interface Ball {
+  position: Vec3;
+  velocity: Vec3;
+  age: number;
+}
+
+export interface Puff {
+  position: Vec3;
+  age: number;
+}
+
+export interface SnowballState {
+  hand: "empty" | "packing" | "ready";
+  packed: number;
+  balls: readonly Ball[];
+  puffs: readonly Puff[];
+}
+
+export function createSnowballs(): SnowballState {
+  return { hand: "empty", packed: 0, balls: [], puffs: [] };
+}
+
+export function startPacking(state: SnowballState): SnowballState {
+  return state.hand === "empty" ? { ...state, hand: "packing", packed: 0 } : state;
+}
+
+/** Elevation of the throw, in radians, for the camera's pitch above the horizon: look down to lob short. */
+export function throwElevation(cameraPitch: number): number {
+  return Math.max(-0.35, Math.min(0.9, 0.5 - cameraPitch));
+}
+
+/** Where the segment first meets the ground, a wall or a prop, or null. */
+function firstHit(from: Vec3, to: Vec3, collision: WorldCollision): Vec3 | null {
+  const delta = { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z };
+  const length = Math.hypot(delta.x, delta.y, delta.z);
+  if (length === 0) return null;
+  const direction = { x: delta.x / length, y: delta.y / length, z: delta.z / length };
+  const ray = collision.raycast(from, direction, length);
+  // Rays pass through props, so a small capsule sweep finds those.
+  const r = SNOWBALL.radius;
+  const [sweep] = collision.sweepCapsule(
+    { x: from.x, y: from.y - r, z: from.z }, { x: to.x, y: to.y - r, z: to.z }, r, r * 2,
+  );
+  if (sweep && (!ray || sweep.t * length < ray.distance)) {
+    return { x: sweep.position.x, y: sweep.position.y + r, z: sweep.position.z };
+  }
+  return ray ? ray.point : null;
+}
+
+function addPuff(state: SnowballState, position: Vec3): SnowballState {
+  return { ...state, puffs: [...state.puffs, { position, age: 0 }].slice(-SNOWBALL.maxPuffs) };
+}
+
+/** Throws the held ball from beside the walker, the way the camera looks. */
+export function throwSnowball(
+  state: SnowballState,
+  feet: Vec3,
+  cameraYaw: number,
+  cameraPitch: number,
+  collision: WorldCollision,
+): SnowballState {
+  if (state.hand !== "ready" || state.balls.length >= SNOWBALL.maxInFlight) return state;
+  const elevation = throwElevation(cameraPitch);
+  const forward = { x: Math.sin(cameraYaw), z: -Math.cos(cameraYaw) };
+  const chest = { x: feet.x, y: feet.y + SNOWBALL.handHeight, z: feet.z };
+  const position = {
+    x: chest.x - forward.z * 0.3 + forward.x * 0.3,
+    y: chest.y,
+    z: chest.z + forward.x * 0.3 + forward.z * 0.3,
+  };
+  const emptied: SnowballState = { ...state, hand: "empty", packed: 0 };
+  // Against a wall, the hand may be on its far side: the ball must not start there.
+  const blocked = firstHit(chest, position, collision);
+  if (blocked) return addPuff(emptied, blocked);
+  const flat = Math.cos(elevation) * SNOWBALL.speed;
+  const velocity = { x: forward.x * flat, y: Math.sin(elevation) * SNOWBALL.speed, z: forward.z * flat };
+  return { ...emptied, balls: [...state.balls, { position, velocity, age: 0 }] };
+}
+
+export function stepSnowballs(
+  state: SnowballState,
+  collision: WorldCollision,
+  bounds: Bounds,
+  dt: number,
+): SnowballState {
+  let { hand, packed } = state;
+  if (hand === "packing") {
+    packed += dt;
+    if (packed >= SNOWBALL.packSeconds) hand = "ready";
+  }
+  let next: SnowballState = {
+    hand, packed, balls: [],
+    puffs: state.puffs.map((p) => ({ ...p, age: p.age + dt })).filter((p) => p.age < SNOWBALL.puffSeconds),
+  };
+  const balls: Ball[] = [];
+  for (const ball of state.balls) {
+    const velocity = { ...ball.velocity, y: ball.velocity.y - SNOWBALL.gravity * dt };
+    const position = {
+      x: ball.position.x + velocity.x * dt,
+      y: ball.position.y + velocity.y * dt,
+      z: ball.position.z + velocity.z * dt,
+    };
+    const hit = firstHit(ball.position, position, collision);
+    const age = ball.age + dt;
+    const ground = collision.terrainHeight(position.x, position.z);
+    if (hit) next = addPuff(next, hit);
+    else if (position.y <= ground) next = addPuff(next, { ...position, y: ground });
+    else if (
+      age < SNOWBALL.maxFlight &&
+      position.x >= bounds.minX && position.x <= bounds.maxX && position.z >= bounds.minZ && position.z <= bounds.maxZ
+    ) balls.push({ position, velocity, age });
+  }
+  return { ...next, balls };
+}
