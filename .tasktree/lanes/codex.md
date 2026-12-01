@@ -12,3 +12,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - FEAT-104.3 is queued behind REL-001. Production Chrome and a fresh reviewer verified native pointer lock, explicit release, canvas-scoped context menus and drag fallback. Full smoke passed using the native Apple GPU. Physical Escape release remains unverified.
 
 - FEAT-104.4 is queued behind REL-001. Jump and debug now share the movement action dispatcher. A fresh reviewer passed production smoke and verified WASD, arrows, sprint, short-tap jump, modifier handling, form focus, and blur cleanup. Map and settings actions will be wired with their panels.
+
+- UX-101.1 is queued behind REL-001. Independent production smoke and visual review passed at desktop and mobile sizes. Opaque fallback text measured at least 10.12:1 contrast, and keyboard focus remained visible.
