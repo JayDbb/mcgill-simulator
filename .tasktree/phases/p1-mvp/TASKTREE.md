@@ -57,7 +57,7 @@ p1-mvp/
 ├── [ ] FEAT-105 Minimap, full map and areas -> ../../details/p1-mvp/map-areas.md
 │   ├── [ ] FEAT-105.1 Cached map base raster
 │   ├── [ ] FEAT-105.2 Circular minimap with heading-up and north-up
-│   ├── [ ] FEAT-105.3 Full map with pan and 1x-8x zoom
+│   ├── [I] FEAT-105.3 Full map with pan and 1x-8x zoom {owner:justin-codex}
 │   ├── [ ] FEAT-105.4 Marker and place names
 │   ├── [ ] FEAT-105.5 Teleport snaps to walkable surface and resets velocity
 │   └── [ ] FEAT-105.6 Area definitions and banners
