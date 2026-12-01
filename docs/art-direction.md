@@ -39,7 +39,8 @@ In a screenshot of Stanford Simulator, edges look stair-stepped and colours flat
 
 ## Limits
 
-- No McGill logos, crests or flags, and no transit or business logos. Red is used as a colour only.
+- No McGill logos or crests, no McGill flags except one, and no transit or business logos. Red is used as a colour elsewhere.
+- The one exception, at the owner's request on 2026-12-01: a flag on the Arts Building's flagpole (red and white, three simplified martlets on a red zigzag chief; original pixels, a simplification of the arms and banner that leaves out the book, crowns and motto). It is the owner's decision, not McGill's permission, and implies no endorsement. It waves with the weather, hangs limp when calm or wet, and is still with reduced motion. One switch, `SHOW_MCGILL_FLAG` in `src/render/mcgillFlag.ts`, removes it; see `.tasktree/details/decisions/mcgill-flag.md`.
 - No assets or code from Stanford Simulator.
 - Every texture, sound, model and reference photo is original or openly licensed with a provenance record.
 - City LOD2 shapes may be used with attribution (none are imported; see `ART-113`). Their aerial photo textures do not fit this style and are not used by default.

@@ -5,11 +5,13 @@
  * portico left open. Elevations: proportions read by eye from openly licensed photographs
  * (docs/provenance/landmark-references.json), scaled by the outline's widths. Nothing is
  * surveyed. The rear and side windows, roof pitches, the depth of the raised blocks and the
- * east pavilion's gable are guesses. The flag, the shield on the portico and all lettering
- * are deliberately left out.
+ * east pavilion's gable are guesses. The shield on the portico and all lettering are
+ * deliberately left out. The flag cloth is its own layer (layers/mcgillFlag.ts), behind one
+ * switch in mcgillFlag.ts; this file only adds the halyard and the finial when it is on.
  */
 import { bays, edgeWall, frontWall, MIN_BARRIER, ngon, rect, sideWall, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
 import { KIND } from "../facades/geometry.ts";
+import { SHOW_MCGILL_FLAG } from "../mcgillFlag.ts";
 import type { Landmark } from "./landmark.ts";
 
 /** World direction of +s: along the front, south-west to north-east. +d faces the Lower Field. */
@@ -27,7 +29,10 @@ const EAST_FRONT = -221.5;
 /** Heights above the ground at the foot of the main stairs. */
 export const ARTS_HEIGHT = { belt: 7.4, wing: 13.2, pavilion: 14.2, centre: 16, landing: 2, cupolaTop: 28.3 } as const;
 
-export const ARTS_PLAN: readonly P2[] = [
+/** The flagpole on the cupola: its place in the landmark frame, and its top in metres above the datum. */
+export const ARTS_POLE = { s: MID, d: -231.5, top: 33.8, datumS: MID, datumD: PORTICO_FRONT + 3.6 } as const;
+
+export const ARTS_PLAN:readonly P2[] = [
   [-14.2, WEST_FRONT], [1.6, WEST_FRONT], [1.6, WEST_WING_FRONT], [23.7, WEST_WING_FRONT],
   [23.7, -223.6], [49.4, -223.6], [49.4, EAST_WING_FRONT], [71, EAST_WING_FRONT], [71, EAST_FRONT],
   [87.4, EAST_FRONT], [87, -247.8], [70.5, -247.6], [70.6, -244.4], [44.2, -244.2], [44.4, -256.6],
@@ -190,8 +195,15 @@ function cupola(kit: Kit): void {
   kit.prism(ring(2.65), 25.55, 25.85, GREEN_TRIM, GREEN_TRIM, GREEN_TRIM);
   kit.dome(s, d, 2.35, 25.85, ARTS_HEIGHT.cupolaTop - 25.85, DOME);
   kit.prism(ngon(s, d, 0.3, 8), ARTS_HEIGHT.cupolaTop - 0.1, ARTS_HEIGHT.cupolaTop + 0.55, GREEN_TRIM);
-  // A bare pole: no flag.
-  kit.prism(ngon(s, d, 0.08, 5), ARTS_HEIGHT.cupolaTop + 0.5, 33.8, { ...TRIM, kind: KIND.bare });
+  kit.prism(ngon(s, d, 0.08, 5), ARTS_HEIGHT.cupolaTop + 0.5, ARTS_POLE.top, { ...TRIM, kind: KIND.bare });
+  if (SHOW_MCGILL_FLAG) {
+    // Halyard: a thin rope beside the pole with a toggle where each corner of the flag clips on,
+    // and a small ball at the head of the pole. The cloth itself is drawn by layers/mcgillFlag.ts.
+    const rope: Paint = { surface: "smooth", color: "#d8d0bc", kind: KIND.bare };
+    kit.prism(ngon(s + 0.14, d, 0.016, 4), 29.3, ARTS_POLE.top - 0.3, rope);
+    for (const y of [ARTS_POLE.top - 0.4, ARTS_POLE.top - 1.8]) kit.prism(ngon(s + 0.11, d, 0.045, 4), y, y + 0.1, IRON);
+    kit.prism(ngon(s, d, 0.14, 6), ARTS_POLE.top, ARTS_POLE.top + 0.26, GREEN_TRIM);
+  }
 }
 
 /** Four Doric columns, a plain entablature, the main stairs and the lit entrance. */

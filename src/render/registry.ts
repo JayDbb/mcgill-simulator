@@ -8,6 +8,7 @@ import { facades } from "./layers/facades.ts";
 import { footprints } from "./layers/footprints.ts";
 import { grass } from "./layers/grass.ts";
 import { ground } from "./layers/ground.ts";
+import { mcgillFlag } from "./layers/mcgillFlag.ts";
 import { pixel } from "./layers/pixel.ts";
 import { props } from "./layers/props.ts";
 import { rain } from "./layers/rain.ts";
@@ -28,6 +29,8 @@ export const LAYERS: readonly (LayerFactory | AsyncLayerFactory)[] = [
   // Mapped walls, fences and railings, with their snow; collision is built from the same pieces.
   barriers,
   props,
+  // The one McGill flag the owner allowed, on the Arts Building's pole (src/render/mcgillFlag.ts).
+  mcgillFlag,
   water,
   grass,
   snowfall,

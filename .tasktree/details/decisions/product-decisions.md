@@ -105,6 +105,10 @@ Decided 2026-12-01 by a documentation worker agent in Brik's lane. **Reviewer: p
 - **Reason:** two SPEC sections and the tasktree agree, and normal physics gets tested first.
 - **Reverse:** move FEAT-401 and FEAT-402 to an earlier phase and edit SPEC §5.4, §5.5, §5.6, §15 and §20.
 
+### Later decision: McGill flag
+
+2026-12-01, owner: one McGill flag is allowed on the Arts Building's flagpole, no other logos or crests. See `mcgill-flag.md`.
+
 ## Verification
 
 Written; awaiting independent review. No app checks were run because no code changed. The OPS-001.5 distances come from a one-off script (point-to-segment distance on a local equirectangular projection, not committed). They are approximate, not survey measurements.

@@ -96,7 +96,7 @@ Brik and Justin each own a lane. Ownership gives priority, not exclusivity: the 
 
 - **Original work:** do not copy Stanford Simulator's code or assets.
 - **Data:** record source, license, retrieval date and transformations (`SPEC.md` §10.4) before using a dataset in the project. Do not assume public means reusable.
-- **McGill brand:** the name is not cleared (`SEC-001`). Do not add McGill logos or imply endorsement.
+- **McGill brand:** the name is not cleared (`SEC-001`). Do not add McGill logos or crests or imply endorsement. One exception, at the owner's request on 2026-12-01: the simplified flag on the Arts Building's flagpole, behind `SHOW_MCGILL_FLAG` in `src/render/mcgillFlag.ts`. It is the owner's decision, not McGill's permission; keep the "unofficial, not affiliated" notice. Reverse it by setting the switch to false (`.tasktree/details/decisions/mcgill-flag.md`).
 - **Offline first:** exploration must work without our servers.
 - **Social features:** nothing goes public without moderation and privacy policy (`SEC-301`).
 - **Scope:** follow the priority order in the task index, including allowed work ahead. Do not add structure for later phases before it is needed.
