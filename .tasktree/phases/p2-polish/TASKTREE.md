@@ -40,7 +40,7 @@ p2-polish/
 │   ├── [ ] FEAT-206.3 Mobile HUD, safe areas and minimap size
 │   └── [ ] FEAT-206.4 Test mobile viewports and touch in browser emulation
 ├── [ ] FEAT-207 Campus Dash -> ../../details/p2-polish/campus-dash.md
-│   ├── [I] FEAT-207.1 Confirm checkpoints are safe, reachable and not in water #decision {owner:justin-cursor}
+│   ├── [Q] FEAT-207.1 Confirm checkpoints are safe, reachable and not in water #decision {owner:justin-cursor}
 │   ├── [ ] FEAT-207.2 Start prompt, hold-to-abandon and timer
 │   ├── [ ] FEAT-207.3 Checkpoint HUD, markers and capture effect
 │   └── [ ] FEAT-207.4 Results and local history

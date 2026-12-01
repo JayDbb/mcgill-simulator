@@ -1,0 +1,33 @@
+/** FEAT-207.1: Campus Dash checkpoints safe, reachable, not in water. */
+import { describe, expect, it } from "vitest";
+import { toLocal } from "../src/core/coords.ts";
+import { DASH_CHECKPOINTS, evaluateDashCheckpoints } from "../src/player/dash.ts";
+import { FootprintCollision } from "../src/world/collision.ts";
+import { loadRealWorld } from "./helpers.ts";
+
+describe("FEAT-207.1 Campus Dash checkpoints", () => {
+  it("adopts five SPEC-recommended McGill checkpoints", () => {
+    expect(DASH_CHECKPOINTS).toHaveLength(5);
+    expect(DASH_CHECKPOINTS.map((c) => c.id)).toEqual([
+      "roddick",
+      "arts-steps",
+      "redpath-museum",
+      "y-intersection",
+      "three-bares",
+    ]);
+  });
+
+  it("marks each checkpoint safe, dry and reachable from Lower Field spawn", async () => {
+    const world = await loadRealWorld();
+    const collision = new FootprintCollision(world);
+    const points = DASH_CHECKPOINTS.map((c) => {
+      const { x, z } = toLocal({ lat: c.lat, lon: c.lon });
+      return { id: c.id, x, z };
+    });
+    const results = evaluateDashCheckpoints(collision, world.bounds, points, 0, 0);
+    for (const result of results) {
+      expect(result.safe, `${result.id} safe: ${result.reasons.join(",")}`).toBe(true);
+      expect(result.reachable, `${result.id} reachable: ${result.reasons.join(",")}`).toBe(true);
+    }
+  }, 120_000);
+});
