@@ -204,6 +204,7 @@ async function start(): Promise<void> {
   const qualitySelect = element<HTMLSelectElement>("quality");
   const fpsHud = element("fps");
   const reducedMotionInput = element<HTMLInputElement>("reduced-motion");
+  const highContrastInput = element<HTMLInputElement>("high-contrast");
   const post = createPostProcess(renderer, scene, camera, resolvedQuality);
   const resizeLook = (): void => {
     const width = window.innerWidth;
@@ -224,23 +225,28 @@ async function start(): Promise<void> {
   applyQuality();
   showFpsInput.checked = display.showFps;
   reducedMotionInput.checked = display.reducedMotion;
+  highContrastInput.checked = display.highContrast;
   frameCapSelect.value = String(display.frameCap);
   qualitySelect.value = display.quality;
   fpsHud.hidden = !display.showFps;
   document.documentElement.classList.toggle("reduced-motion", display.reducedMotion);
+  document.documentElement.classList.toggle("high-contrast", display.highContrast);
   const persistDisplay = (): void => {
     display = saveDisplaySettings({
       frameCap: Number(frameCapSelect.value) as FrameCap,
       showFps: showFpsInput.checked,
       reducedMotion: reducedMotionInput.checked,
+      highContrast: highContrastInput.checked,
       quality: qualitySelect.value as QualityPreset,
     });
     fpsHud.hidden = !display.showFps;
     document.documentElement.classList.toggle("reduced-motion", display.reducedMotion);
+    document.documentElement.classList.toggle("high-contrast", display.highContrast);
     applyQuality();
   };
   showFpsInput.addEventListener("change", persistDisplay);
   reducedMotionInput.addEventListener("change", persistDisplay);
+  highContrastInput.addEventListener("change", persistDisplay);
   frameCapSelect.addEventListener("change", persistDisplay);
   qualitySelect.addEventListener("change", persistDisplay);
   const renderFrame = (): void => {

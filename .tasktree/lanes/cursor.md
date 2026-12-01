@@ -313,3 +313,5 @@ none after this commit
 - 2026-12-01T12:35Z FEAT-206.4 [Q]. Mobile emulation: touch-hud + 108px minimap; screenshot artifacts/feat-206-4-mobile.png.
 
 - 2026-12-01T12:36Z Claiming UX-201.2 high contrast / non-colour cues.
+
+- 2026-12-01T12:43Z UX-201.2 [Q]. High contrast setting + non-colour cues; check+smoke; reviewer APPROVE.

@@ -8,6 +8,7 @@ export interface DisplaySettings {
   frameCap: FrameCap;
   showFps: boolean;
   reducedMotion: boolean;
+  highContrast: boolean;
   quality: QualityPreset;
 }
 
@@ -15,6 +16,7 @@ const DEFAULTS: DisplaySettings = {
   frameCap: 60,
   showFps: false,
   reducedMotion: prefersReducedMotion(),
+  highContrast: prefersHighContrast(),
   quality: "auto",
 };
 
@@ -26,6 +28,17 @@ export interface DeviceHints {
 function prefersReducedMotion(): boolean {
   try {
     return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
+}
+
+function prefersHighContrast(): boolean {
+  try {
+    return typeof matchMedia === "function" && (
+      matchMedia("(prefers-contrast: more)").matches ||
+      matchMedia("(forced-colors: active)").matches
+    );
   } catch {
     return false;
   }
@@ -48,6 +61,7 @@ export function loadDisplaySettings(): DisplaySettings {
       frameCap: isFrameCap(parsed.frameCap) ? parsed.frameCap : DEFAULTS.frameCap,
       showFps: parsed.showFps === true,
       reducedMotion: parsed.reducedMotion === true || (parsed.reducedMotion !== false && prefersReducedMotion()),
+      highContrast: parsed.highContrast === true || (parsed.highContrast !== false && prefersHighContrast()),
       quality: isQuality(parsed.quality) ? parsed.quality : DEFAULTS.quality,
     };
   } catch {
@@ -60,6 +74,7 @@ export function saveDisplaySettings(settings: DisplaySettings): DisplaySettings 
     frameCap: isFrameCap(settings.frameCap) ? settings.frameCap : DEFAULTS.frameCap,
     showFps: settings.showFps === true,
     reducedMotion: settings.reducedMotion === true,
+    highContrast: settings.highContrast === true,
     quality: isQuality(settings.quality) ? settings.quality : DEFAULTS.quality,
   };
   try {

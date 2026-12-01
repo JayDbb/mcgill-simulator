@@ -335,6 +335,7 @@ html, body {
 #north-up-control,
 #show-fps-control,
 #reduced-motion-control,
+#high-contrast-control,
 #pixel-look-control {
   display: flex;
   align-items: center;
@@ -347,6 +348,7 @@ html, body {
 #north-up-control input,
 #show-fps-control input,
 #reduced-motion-control input,
+#high-contrast-control input,
 #pixel-look-control input {
   accent-color: var(--ui-focus);
 }
@@ -412,6 +414,41 @@ html, body {
 #credits a { color: var(--ui-link); }
 #terrain-notice { color: var(--ui-notice); }
 @media (max-width: 700px) { #help, #debug { display: none; } }
+/* UX-201.2: high contrast + non-colour cues (borders/underline, not hue alone). */
+html.high-contrast {
+  --ui-text: #ffffff;
+  --ui-link: #ffffff;
+  --ui-notice: #ffffff;
+  --ui-focus: #ffff00;
+  --panel-solid: #000000;
+  --panel-glass: #000000;
+  --panel-border: #ffffff;
+}
+html.high-contrast .panel,
+html.high-contrast .sheet-panel {
+  border-width: 2px;
+  background: #000 !important;
+  backdrop-filter: none;
+}
+html.high-contrast #area-banner {
+  border-left-width: 6px;
+  border-left-style: double;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+html.high-contrast #hud-prompts,
+html.high-contrast #hud-dash {
+  border-width: 2px;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+html.high-contrast #minimap {
+  border-width: 3px;
+  border-style: solid;
+}
+html.high-contrast a {
+  text-decoration: underline;
+}
 #touch-controls {
   position: fixed;
   inset: 0;

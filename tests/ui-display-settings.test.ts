@@ -34,22 +34,27 @@ describe("UX-101.8 display settings", () => {
     expect(loaded.showFps).toBe(false);
     expect(loaded.quality).toBe("auto");
     expect(typeof loaded.reducedMotion).toBe("boolean");
+    expect(typeof loaded.highContrast).toBe("boolean");
     expect(frameInterval(60)).toBeCloseTo(1 / 60);
     expect(frameInterval(0)).toBe(0);
   });
 
-  it("persists frame cap, Show FPS, reduced motion and quality", () => {
+  it("persists frame cap, Show FPS, reduced motion, high contrast and quality", () => {
     installStorage();
-    expect(saveDisplaySettings({ frameCap: 30, showFps: true, reducedMotion: true, quality: "high" })).toEqual({
+    expect(saveDisplaySettings({
+      frameCap: 30, showFps: true, reducedMotion: true, highContrast: true, quality: "high",
+    })).toEqual({
       frameCap: 30,
       showFps: true,
       reducedMotion: true,
+      highContrast: true,
       quality: "high",
     });
     expect(loadDisplaySettings()).toEqual({
       frameCap: 30,
       showFps: true,
       reducedMotion: true,
+      highContrast: true,
       quality: "high",
     });
   });
