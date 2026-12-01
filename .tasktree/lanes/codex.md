@@ -103,3 +103,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - 2026-12-01T05:21Z TEST-101.3 [Q]. Smoke covers Play/settings/map/pointer/keyboard/Display + context-loss. Review APPROVE.
 
 - 2026-12-01T05:22Z Claiming TEST-101.4 static hosting config.
+
+- 2026-12-01T05:24Z TEST-101.4 [Q]. public/_headers + vercel.json; local production smoke. Review APPROVE. No deploy.
