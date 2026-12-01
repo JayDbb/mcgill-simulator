@@ -15,7 +15,18 @@ Each is recognisable from reference photos without labels.
 
 ## Notes
 
-None yet.
+### FEAT-102.1 Which five (#decision)
+
+**Reviewer: pending.** The decision is not approved until a reviewer approves it, and the task state is unchanged.
+
+- **Options:**
+  1. The proposed five, which are the first five of the SPEC §3.3 priority list: Roddick Gates, Arts Building, Redpath Museum, the Redpath and McLennan library complex, and the Leacock Building.
+  2. Swap one of them for a later entry on that list, such as Burnside Hall or James Administration.
+  3. Include McIntyre or Molson Stadium. OPS-001.5 already puts McIntyre in Phase 2 and Molson in Phase 4.
+- **Choice:** option 1. All five are hand-built modules in `src/render/landmarks/` (`arts`, `gates`, `museum`, `libraries`, `leacock`), which is the OPS-001.10 default of procedural first. None is imported from a model or from LOD2.
+- **Reason:** they are SPEC's own highest priorities (SPEC §15 asks the MVP for five). The Arts Building and Roddick Gates are in the fixed review poses, and the other three stand around the Lower Field and the approach to it, so a player meets all five near the spawn. Openly licensed reference photographs were found for each (`docs/provenance/landmark-references.json`), though some show only a few sides, so parts of the models are guesses (each module says which).
+- **Not shown by this decision:** that each is recognisable (this task's Done When, which needs a blind review), or that the rights to depict them are cleared (SEC-001.5 and OPS-900).
+- **Reverse:** delete a landmark's line in `src/render/landmarks/registry.ts` and its module. Its footprints then return to the generic facade and prism collision. Then run `npm run props:build` (the prop build keeps clear of landmark prisms, so move any hand-placed prop that relied on the old shape), and update its checks in `tests/landmarks.test.ts`, `LANDMARK_POSES` in `tools/smoke.ts` and its review poses in `src/render/poses.ts`. A replacement is a new module and registry line.
 
 ## Verification
 
