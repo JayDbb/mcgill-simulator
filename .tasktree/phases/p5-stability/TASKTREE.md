@@ -21,10 +21,10 @@ p5-stability/
 │   ├── [Q] TEST-502.5 Multiplayer helpers poseCodec.ts and plausibility.ts: record that they wait for Phase 3 {owner:justin-cursor}
 │   └── [Q] TEST-502.6 Fix the Roddick Gates position in dash.ts, which review found about 135 m off {owner:justin-cursor}
 ├── [ ] TEST-503 Verify the [Q] backlog -> ../../details/p5-stability/q-sweep.md
-│   ├── [I] TEST-503.1 Phase 1 [Q] tasks {owner:justin-cursor}
-│   ├── [I] TEST-503.2 Phase 2 [Q] tasks {owner:justin-cursor}
-│   ├── [I] TEST-503.3 Phase 3 and 4 [Q] tasks {owner:justin-cursor}
-│   └── [I] TEST-503.4 Report of reopened tasks {owner:justin-cursor}
+│   ├── [x] TEST-503.1 Phase 1 [Q] tasks {owner:justin-cursor}
+│   ├── [x] TEST-503.2 Phase 2 [Q] tasks {owner:justin-cursor}
+│   ├── [x] TEST-503.3 Phase 3 and 4 [Q] tasks {owner:justin-cursor}
+│   └── [x] TEST-503.4 Report of reopened tasks {owner:justin-cursor}
 ├── [x] TEST-504 World robustness -> ../../details/p5-stability/robustness.md
 │   ├── [x] TEST-504.1 Fuzz walking, jumping and climbing at every solid building
 │   ├── [x] TEST-504.2 Long scripted route including the hill and stairs

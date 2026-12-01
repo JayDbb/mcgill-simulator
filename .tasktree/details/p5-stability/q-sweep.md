@@ -14,8 +14,8 @@ Every [Q] task has a verdict from a fresh reviewer with evidence; unreachable or
 
 ## Notes
 
-None yet.
+- justin-cursor sweep report: q-sweep-justin-cursor.md (2026-12-01). No reopens.
 
 ## Verification
 
-Not started.
+- TEST-503.1–.4 (justin-cursor scope): check+smoke; reviewer APPROVE → [x]. Parent left open.
