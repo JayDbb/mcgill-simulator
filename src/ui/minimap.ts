@@ -1,5 +1,6 @@
 import type { WorldData } from "../world/types.ts";
-import { MAP_STYLE, rasterize, type MapFrame } from "./mapDraw.ts";
+import { MapBaseRaster } from "./mapBase.ts";
+import { MAP_STYLE } from "./mapDraw.ts";
 
 /** Metres across the visible circle. */
 const SPAN = 220;
@@ -7,17 +8,22 @@ const SPAN = 220;
 /** North-up debug minimap. The base map is drawn once; frames only copy and add the marker. */
 export class Minimap {
   private readonly ctx: CanvasRenderingContext2D;
-  private readonly base: { canvas: HTMLCanvasElement; frame: MapFrame };
+  private readonly base: MapBaseRaster;
   private last = "";
   private readonly canvas: HTMLCanvasElement;
 
-  constructor(canvas: HTMLCanvasElement, world: WorldData) {
+  constructor(canvas: HTMLCanvasElement, world: WorldData, base?: MapBaseRaster) {
     this.canvas = canvas;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("2D canvas is not available");
     this.ctx = ctx;
-    const { minX, minZ, maxX, maxZ } = world.bounds;
-    this.base = rasterize(world, minX, minZ, maxX - minX, maxZ - minZ, 2048, MAP_STYLE);
+    this.base = base ?? new MapBaseRaster(world, MAP_STYLE);
+    void this.base.warmBitmap();
+  }
+
+  /** Shared campus raster for the full map (FEAT-105.3). */
+  mapBase(): MapBaseRaster {
+    return this.base;
   }
 
   update(x: number, z: number, facing: number): void {
@@ -35,7 +41,7 @@ export class Minimap {
     ctx.save();
     ctx.translate(size / 2, size / 2);
     ctx.scale(scale, scale);
-    ctx.drawImage(base.canvas, -px, -pz);
+    ctx.drawImage(base.source(), -px, -pz);
     ctx.restore();
 
     ctx.save();

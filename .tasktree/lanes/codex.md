@@ -41,3 +41,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - 2026-12-01T04:35Z UX-101.5 [Q]. Roddick spawn, eased title cut. Review APPROVE. smoke pass.
 
 - 2026-12-01T04:36Z Taking over FEAT-105.1 (Codex claimed, no implementation).
+
+- 2026-12-01T04:37Z FEAT-105.1 [Q]. MapBaseRaster + ImageBitmap warm; minimap shares it. Review APPROVE.
