@@ -1,13 +1,13 @@
-/** FEAT-202.1: kinematic two-contact bicycle. */
+/** FEAT-202.1 / FEAT-202.2: kinematic two-contact bicycle. */
 import { describe, expect, it } from "vitest";
 import { FIXED_DT } from "../src/core/fixedStep.ts";
 import { BIKE, createBike, stepBike, type BikeIntent } from "../src/player/bike.ts";
 import { FootprintCollision } from "../src/world/collision.ts";
-import { flatWorld } from "./helpers.ts";
+import { box, flatWorld } from "./helpers.ts";
 
-const coast: BikeIntent = { drive: 0, hop: false };
+const coast: BikeIntent = { drive: 0, steer: 0, hop: false };
 
-describe("FEAT-202.1 two-contact bike", () => {
+describe("FEAT-202 bicycle physics", () => {
   it("samples separate front and rear contact heights on a slope", () => {
     const world = flatWorld([], (x) => x * 0.2);
     const collision = new FootprintCollision(world);
@@ -20,7 +20,9 @@ describe("FEAT-202.1 two-contact bike", () => {
     const world = flatWorld();
     const collision = new FootprintCollision(world);
     let bike = createBike(collision, 0, 0, 0);
-    for (let i = 0; i < 120; i++) bike = stepBike(bike, { drive: 1, hop: false }, collision, world.bounds, FIXED_DT);
+    for (let i = 0; i < 120; i++) {
+      bike = stepBike(bike, { drive: 1, steer: 0, hop: false }, collision, world.bounds, FIXED_DT);
+    }
     expect(bike.speed).toBeGreaterThan(3);
     expect(bike.position.z).toBeLessThan(-2);
 
@@ -33,7 +35,7 @@ describe("FEAT-202.1 two-contact bike", () => {
     const world = flatWorld();
     const collision = new FootprintCollision(world);
     let bike = createBike(collision, 0, 0, 0);
-    bike = stepBike(bike, { drive: 0, hop: true }, collision, world.bounds, FIXED_DT);
+    bike = stepBike(bike, { drive: 0, steer: 0, hop: true }, collision, world.bounds, FIXED_DT);
     expect(bike.mode).toBe("air");
     for (let i = 0; i < 180 && bike.mode === "air"; i++) {
       bike = stepBike(bike, coast, collision, world.bounds, FIXED_DT);
@@ -45,12 +47,29 @@ describe("FEAT-202.1 two-contact bike", () => {
 
   it("keeps wheelBase spacing between contact samples", () => {
     expect(BIKE.wheelBase).toBeCloseTo(1.1, 5);
+    const dx = Math.sin(0.3) * BIKE.wheelBase;
+    const dz = -Math.cos(0.3) * BIKE.wheelBase;
+    expect(Math.hypot(dx, dz)).toBeCloseTo(BIKE.wheelBase, 5);
+  });
+
+  it("steers yaw and leans with roll", () => {
     const world = flatWorld();
     const collision = new FootprintCollision(world);
-    const bike = createBike(collision, 5, -5, 0.3);
-    const dx = Math.sin(bike.yaw) * BIKE.wheelBase;
-    const dz = -Math.cos(bike.yaw) * BIKE.wheelBase;
-    // Front is +half forward from centre; rear is -half. Separation equals wheelBase.
-    expect(Math.hypot(dx, dz)).toBeCloseTo(BIKE.wheelBase, 5);
+    let bike = createBike(collision, 0, 0, 0);
+    for (let i = 0; i < 90; i++) {
+      bike = stepBike(bike, { drive: 1, steer: 1, hop: false }, collision, world.bounds, FIXED_DT);
+    }
+    expect(bike.yaw).toBeGreaterThan(0.2);
+    expect(bike.roll).toBeLessThan(-0.05);
+  });
+
+  it("stops against a wall without tunneling", () => {
+    const world = flatWorld([box("wall", -20, -30, 20, -8)]);
+    const collision = new FootprintCollision(world);
+    let bike = createBike(collision, 0, 0, 0);
+    for (let i = 0; i < 400; i++) {
+      bike = stepBike(bike, { drive: 1, steer: 0, hop: false }, collision, world.bounds, FIXED_DT);
+    }
+    expect(bike.position.z).toBeGreaterThanOrEqual(-8 + BIKE.radius - 0.05);
   });
 });

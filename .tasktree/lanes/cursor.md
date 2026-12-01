@@ -23,3 +23,4 @@ Append-only. Cursor writes this file. Codex reads it and does not edit it.
 - 2026-12-01T04:10Z FEAT-103.3 reviewer APPROVE → [Q]. FEAT-103.2 remains Brik. Next FEAT-207.1 / FEAT-202.
 - 2026-12-01T04:11Z FEAT-207.1 decision+code APPROVE → [Q]. Next FEAT-202 bike physics.
 - 2026-12-01T04:12Z FEAT-202.1 reviewer APPROVE → [Q]. Claiming FEAT-202.2 next.
+- 2026-12-01T04:13Z FEAT-202.2 reviewer APPROVE → [Q]. Next water check + ride flag.

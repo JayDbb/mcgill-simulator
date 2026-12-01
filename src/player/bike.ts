@@ -4,6 +4,9 @@ import type { Vec3, WorldCollision } from "../world/types.ts";
 export const BIKE = {
   /** Distance between front and rear contact points (metres). */
   wheelBase: 1.1,
+  /** Horizontal collision radius for the frame sweep. */
+  radius: 0.4,
+  height: 1.1,
   maxSpeed: 11,
   driveAccel: 5,
   brakeAccel: 9,
@@ -11,11 +14,17 @@ export const BIKE = {
   hopSpeed: 4.5,
   gravity: 18,
   groundSnap: 0.35,
+  maxSteer: 0.7,
+  /** yaw rate scale: steer * speed / wheelBase (bicycle model). */
+  steerResponsiveness: 1,
+  maxRoll: 0.45,
 } as const;
 
 export interface BikeIntent {
   /** -1..1, positive throttle, negative brake/reverse. */
   drive: number;
+  /** -1..1, positive steers right (toward +yaw). */
+  steer: number;
   hop: boolean;
 }
 
@@ -63,7 +72,7 @@ export function createBike(collision: WorldCollision, x: number, z: number, yaw 
   };
 }
 
-/** One fixed step of kinematic two-contact bike motion (FEAT-202.1). */
+/** One fixed step of kinematic two-contact bike motion. */
 export function stepBike(
   state: BikeState,
   intent: BikeIntent,
@@ -72,6 +81,7 @@ export function stepBike(
   dt: number,
 ): BikeState {
   const drive = clamp(intent.drive, -1, 1);
+  const steer = clamp(intent.steer, -1, 1) * BIKE.maxSteer;
   let speed = state.speed;
   if (drive > 0) speed += drive * BIKE.driveAccel * dt;
   else if (drive < 0) speed += drive * BIKE.brakeAccel * dt;
@@ -81,17 +91,33 @@ export function stepBike(
   }
   speed = clamp(speed, -BIKE.maxSpeed * 0.35, BIKE.maxSpeed);
 
-  const sin = Math.sin(state.yaw);
-  const cos = Math.cos(state.yaw);
-  let x = state.position.x + sin * speed * dt;
-  let z = state.position.z - cos * speed * dt;
+  let yaw = state.yaw;
+  if (state.mode === "ground" && Math.abs(speed) > 0.05) {
+    yaw += (steer * speed / BIKE.wheelBase) * BIKE.steerResponsiveness * dt;
+  }
+
+  const sin = Math.sin(yaw);
+  const cos = Math.cos(yaw);
+  const from = { x: state.position.x, y: state.position.y, z: state.position.z };
+  let x = from.x + sin * speed * dt;
+  let z = from.z - cos * speed * dt;
+  const [hit] = collision.sweepCapsule(from, { x, y: from.y, z }, BIKE.radius, BIKE.height);
+  if (hit) {
+    x = hit.position.x;
+    z = hit.position.z;
+    // Kill the speed component into the wall.
+    const into = Math.min(0, sin * hit.normal.x + -cos * hit.normal.z);
+    speed *= 1 + into;
+  }
   x = clamp(x, bounds.minX, bounds.maxX);
   z = clamp(z, bounds.minZ, bounds.maxZ);
 
-  const wheels = wheelPoints(x, z, state.yaw);
+  const wheels = wheelPoints(x, z, yaw);
   const frontY = collision.surfaceHeight(wheels.front.x, wheels.front.z, state.frontY);
   const rearY = collision.surfaceHeight(wheels.rear.x, wheels.rear.z, state.rearY);
   const pitch = Math.atan2(frontY - rearY, BIKE.wheelBase);
+  // Lean into the turn; fade when nearly stopped.
+  const roll = clamp(-steer * Math.min(1, Math.abs(speed) / 6), -BIKE.maxRoll, BIKE.maxRoll);
 
   let mode = state.mode;
   let verticalSpeed = state.verticalSpeed;
@@ -120,10 +146,10 @@ export function stepBike(
 
   return {
     position: { x, y, z },
-    yaw: state.yaw,
+    yaw,
     speed,
     pitch,
-    roll: 0,
+    roll: mode === "ground" ? roll : state.roll * 0.9,
     verticalSpeed,
     mode,
     frontY,
