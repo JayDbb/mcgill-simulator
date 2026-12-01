@@ -15,8 +15,8 @@ Smooth under latency and loss; 120 remote avatars tested.
 
 ## Notes
 
-None yet.
+- FEAT-301.2 (justin-cursor): 16-byte poseCodec encode/decode. Stretch [Q].
 
 ## Verification
 
-Not started.
+- FEAT-301.2: independent reviewer APPROVE. `npm run check` pass (84 tests). Marked [Q].
