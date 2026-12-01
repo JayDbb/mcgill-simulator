@@ -84,6 +84,14 @@ describe("campus download", () => {
     await expect(downloadCampus({ props, fetcher: server({ [url]: route }).fetcher })).rejects.toThrow(message);
   });
 
+  it.each<[string, (bytes: Uint8Array) => Uint8Array]>([
+    ["cut short", (bytes) => bytes.slice(0, bytes.length >> 1)],
+    ["with scrambled contents", (bytes) => bytes.map((byte, i) => (i > 100 && i < 4000 ? byte ^ 0x5a : byte))],
+  ])("says the pack is damaged when it arrives %s", async (_name, damage) => {
+    const bytes = damage(new Uint8Array(readPackBytes()));
+    await expect(openPack(bytes, manifest)).rejects.toThrow(/world\.pack\.gz is damaged/);
+  });
+
   it("goes on without props, saying why, and still fills the bar", async () => {
     const { fetcher } = server({ "data/props.json": () => new Response("", { status: 500 }) });
     const seen: ByteProgress[] = [];

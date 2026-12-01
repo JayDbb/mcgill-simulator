@@ -12,7 +12,12 @@ async function gunzip(bytes: Uint8Array): Promise<Uint8Array> {
 /** Inflates if needed and checks the content against its manifest entry. */
 export async function openBytes(bytes: Uint8Array, expected: PackFile): Promise<Uint8Array> {
   // Some servers send .gz files with Content-Encoding, so the browser has already inflated them.
-  const decoded = bytes[0] === 0x1f && bytes[1] === 0x8b ? await gunzip(bytes) : bytes;
+  const damaged = (error: unknown): never => {
+    // A browser reports a bad gzip stream only as "Failed to fetch".
+    const why = error instanceof Error ? error.message : String(error);
+    throw new Error(`${expected.file} is damaged and could not be decompressed (${why}). Reload to download it again.`);
+  };
+  const decoded = bytes[0] === 0x1f && bytes[1] === 0x8b ? await gunzip(bytes).catch(damaged) : bytes;
   if (decoded.length !== expected.decodedBytes || (await sha256(decoded)) !== expected.decodedSha256) {
     throw new Error("World pack does not match its manifest. Rebuild with: npm run data:build");
   }
