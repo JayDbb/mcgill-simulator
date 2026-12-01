@@ -14,9 +14,12 @@ import { loadRealWorld, readManifest } from "../tests/helpers.ts";
 import { consoleProblem, expectedFailures, webglRenderer, type ExpectedError } from "./console-filter.ts";
 
 /** The highest draw-call count measured on this route; see the check below. */
-const DRAW_LIMIT = 145;
+// 146 measured on main at 659442f; it was 145. The new bike-rack and sled/snowball layers are
+// instanced meshes drawn in one call each, which accounts for one more call here.
+const DRAW_LIMIT = 146;
 /** The same, for the views beside the five landmarks; see the check below. */
-const LANDMARK_DRAW_LIMIT = 142;
+// 143 measured (libraries) on main at 659442f; it was 142: one more instanced call from the new layers.
+const LANDMARK_DRAW_LIMIT = 143;
 /**
  * Where each landmark is viewed from: the ground under its review cameras, and the spot where a
  * one-off survey of a grid around it (9 to 15 m apart, eight directions) counted the most calls.
@@ -643,7 +646,7 @@ try {
   // Draw calls around each landmark, walking, so that footprints show as they do in play. From each
   // spot beside it the camera turns through eight directions, and through five around the spot that
   // a survey made before the meshes were split into cells found worst; that survey was not redone.
-  // LANDMARK_DRAW_LIMIT is the highest of these samples in SwiftShader: libraries 142, mcintyre
+  // LANDMARK_DRAW_LIMIT is the highest of these samples in SwiftShader: libraries 143, mcintyre
   // 137, gates 136, burnside 133, schulich 127, strathcona 124; the rest 121 or less. At the
   // libraries about 85 calls are cells (see the route check above) and 12 are snowbank meshes.
   // These are samples, not the whole campus.
