@@ -335,3 +335,7 @@ none after this commit
 - 2026-12-01T13:55Z FEAT-401.2 [Q]. Web swing + zip physics; ability off by default; check+smoke; reviewer APPROVE.
 
 - 2026-12-01T13:55Z Claiming FEAT-401.8 roll and ability animations.
+
+- 2026-12-01T13:57Z Lane request (Brik/render): dedicated AnimClip poses for `roll`, `wallrun`, and `swing` in `src/render/character/pose.ts`. Physics currently uses stand-ins (`land`/`run`/`jump`) so we do not widen AnimClip without render cases.
+
+- 2026-12-01T14:00Z FEAT-401.8 [Q]. Roll physics + ability anim stand-ins; check+smoke; reviewer APPROVE.

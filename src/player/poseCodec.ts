@@ -31,7 +31,9 @@ export function encodePose(state: PlayerState, bounds: Bounds): Uint8Array {
   view.setUint16(4, quantize(state.position.y, -50, 150, 16), true);
   const yaw = ((state.facing % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
   view.setUint16(6, quantize(yaw, 0, Math.PI * 2, 16), true);
-  const modeBits = Math.max(0, MODES.indexOf(state.mode));
+  // Roll is local-only; the wire still has four mode slots (encode as ground).
+  const wireMode: MoveMode = state.mode === "roll" ? "ground" : state.mode;
+  const modeBits = Math.max(0, MODES.indexOf(wireMode));
   const animBits = Math.max(0, ANIMS.indexOf(state.anim));
   const flags =
     (modeBits & 0b11) |

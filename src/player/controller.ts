@@ -33,6 +33,10 @@ export const PLAYER = {
   webZipSpeed: 14,
   /** Lateral push while swinging. */
   webSwingPush: 5,
+  /** Timed dodge-roll duration (FEAT-401.8). */
+  rollDuration: 0.4,
+  /** Horizontal speed while rolling. */
+  rollSpeed: 9.5,
 } as const;
 
 /** Optional Fun Mode ability flags for stepPlayer (defaults all off). */
@@ -41,6 +45,7 @@ export interface PlayerAbilities {
   chargeJump?: boolean;
   wallRun?: boolean;
   webSwing?: boolean;
+  roll?: boolean;
 }
 
 export interface MoveIntent {
@@ -54,11 +59,13 @@ export interface MoveIntent {
   chargeJump?: boolean;
   /** Fun Mode web swing hold (SPEC §5.4 default R). */
   webSwing?: boolean;
+  /** Fun Mode dodge roll (FEAT-401.8). */
+  roll?: boolean;
   /** Radians. 0 faces north (-z); positive turns toward east. */
   cameraYaw: number;
 }
 
-export type MoveMode = "ground" | "air" | "climb" | "wallrun";
+export type MoveMode = "ground" | "air" | "climb" | "wallrun" | "roll";
 
 /** Placeholder clip ids for FEAT-103.7 / FEAT-205.1. Codex selects meshes from this. */
 export type AnimClip = "idle" | "walk" | "run" | "jump" | "fall" | "climb" | "land" | "bike";
@@ -84,6 +91,8 @@ export interface PlayerState {
   wallNormalZ?: number;
   /** Active web-swing attach point (FEAT-401.2). Omitted when free. */
   swingAnchor?: WebAnchor;
+  /** Seconds remaining in a dodge roll (FEAT-401.8). */
+  rollTime?: number;
 }
 
 function clampAxis(value: number): number {
@@ -241,11 +250,28 @@ export function stepPlayer(
   dt: number,
   abilities: PlayerAbilities = {},
 ): PlayerState {
-  const forward = clampAxis(intent.forward);
-  const right = clampAxis(intent.right);
+  let forward = clampAxis(intent.forward);
+  let right = clampAxis(intent.right);
+  let rollTime = abilities.roll ? (state.rollTime ?? 0) : 0;
+  const canStartRoll = state.mode === "ground" || state.mode === "climb";
+  let rolling = Boolean(abilities.roll && (state.mode === "roll" || (intent.roll && canStartRoll)));
+  if (rolling && rollTime <= 0 && intent.roll && canStartRoll) {
+    rollTime = PLAYER.rollDuration;
+  }
+  if (rolling && rollTime > 0) {
+    // Keep rolling along camera forward when the stick is neutral.
+    if (Math.hypot(forward, right) < 0.1) {
+      forward = 1;
+      right = 0;
+    }
+    rollTime = Math.max(0, rollTime - dt);
+  } else {
+    rolling = false;
+    rollTime = 0;
+  }
   const length = Math.hypot(forward, right);
   const scale = length > 1 ? 1 / length : 1;
-  const speed = intent.sprint ? PLAYER.sprintSpeed : PLAYER.walkSpeed;
+  const speed = rolling ? PLAYER.rollSpeed : intent.sprint ? PLAYER.sprintSpeed : PLAYER.walkSpeed;
   const sin = Math.sin(intent.cameraYaw);
   const cos = Math.cos(intent.cameraYaw);
   const moveX = (forward * sin + right * cos) * scale * speed * dt;
@@ -311,10 +337,11 @@ export function stepPlayer(
   }
 
   let position = { x: from.x + moveX, y: from.y, z: from.z + moveZ };
-  let mode: MoveMode = state.mode === "climb" ? "ground" : state.mode;
+  let mode: MoveMode = state.mode === "climb" ? "ground" : state.mode === "roll" ? "ground" : state.mode;
+  if (rolling) mode = "roll";
   let steppedRise = 0;
 
-  const grounded = mode === "ground";
+  const grounded = mode === "ground" || mode === "roll";
   const [hit] = collision.sweepCapsule(from, position, PLAYER.radius, PLAYER.height);
   if (hit) {
     const desired = { x: from.x + moveX, y: from.y, z: from.z + moveZ };
@@ -376,11 +403,13 @@ export function stepPlayer(
   } else {
     charge = 0;
   }
-  if (mode === "ground" && intent.jump && !intent.chargeJump) {
+  if ((mode === "ground" || mode === "roll") && intent.jump && !intent.chargeJump) {
     mode = "air";
     verticalSpeed = PLAYER.jumpSpeed;
     airJumps = abilities.doubleJump ? PLAYER.doubleJumpCount : 0;
     charge = 0;
+    rollTime = 0;
+    rolling = false;
   } else if (mode === "air" && intent.jump && abilities.doubleJump && airJumps > 0) {
     verticalSpeed = PLAYER.jumpSpeed;
     airJumps -= 1;
@@ -389,7 +418,7 @@ export function stepPlayer(
   // Prefer the post-step feet height so roof-aware surfaceHeight can keep the ledge.
   const probeY = steppedRise > 0 ? position.y : from.y;
   const ground = collision.surfaceHeight(position.x, position.z, probeY);
-  if (mode === "ground" || mode === "climb") {
+  if (mode === "ground" || mode === "climb" || mode === "roll") {
     if (steppedRise > 0) {
       // Already snapped onto the ledge top by tryElevate.
       position.y = ground;
@@ -399,6 +428,8 @@ export function stepPlayer(
     } else {
       // Ledge drop beyond snap: fall instead of sticking to the old height.
       mode = "air";
+      rollTime = 0;
+      rolling = false;
     }
   }
   let wallNormalX = state.wallNormalX;
@@ -470,18 +501,31 @@ export function stepPlayer(
     if (position.y <= landing) {
       position.y = landing;
       verticalSpeed = 0;
-      mode = "ground";
       airJumps = 0;
       wallNormalX = undefined;
       wallNormalZ = undefined;
+      // Landing roll: Fun Mode roll on touchdown uses the crouched land clip as a stand-in.
+      if (abilities.roll && intent.roll) {
+        mode = "roll";
+        rollTime = PLAYER.rollDuration;
+        rolling = true;
+      } else {
+        mode = "ground";
+      }
     }
   }
 
+  if (mode === "roll" && rollTime <= 0) {
+    mode = "ground";
+    rolling = false;
+  }
+
   const moved = Math.hypot(moveX, moveZ) > 1e-6;
-  const landed = mode === "ground" && (previousMode === "air" || previousMode === "climb" || previousMode === "wallrun");
+  const landed = mode === "ground" && (previousMode === "air" || previousMode === "climb" || previousMode === "wallrun" || previousMode === "roll");
   let anim: AnimClip;
   if (mode === "climb") anim = "climb";
-  else if (mode === "wallrun") anim = "run";
+  else if (mode === "wallrun") anim = "run"; // stand-in until render adds a wallrun clip
+  else if (mode === "roll") anim = "land"; // stand-in crouched roll until render adds a roll clip
   else if (mode === "air") anim = verticalSpeed > 0.4 ? "jump" : "fall";
   else if (landed) anim = "land";
   else if (!moved) anim = "idle";
@@ -500,5 +544,6 @@ export function stepPlayer(
     wallNormalX,
     wallNormalZ,
     swingAnchor: undefined,
+    rollTime: rolling || mode === "roll" ? rollTime : 0,
   };
 }
