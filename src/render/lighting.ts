@@ -71,7 +71,7 @@ export const LIGHTING: Record<TimePreset, LightingPreset> = {
 /** Enable sun shadow maps on the gray-box terrain and buildings. */
 export function configureShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene): void {
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   const sun = scene.getObjectByName("sun") as THREE.DirectionalLight | undefined;
   if (sun) {
     sun.castShadow = true;
