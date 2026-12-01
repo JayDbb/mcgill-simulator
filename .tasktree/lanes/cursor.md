@@ -419,3 +419,5 @@ none after this commit
 - 2026-12-01T17:48Z Claiming TEST-502.2, TEST-502.4.1 (Look.setTreadSamples wired from main), TEST-502.4.3 (Fun Mode → doubleJump).
 
 - 2026-12-01T17:49Z TEST-502.2 + TEST-502.4.1 [x]. main calls look.setTreadSamples(grassTreadUniform); reviewer APPROVE. TEST-502.4.3 [x]. Fun Mode → toPlayerAbilities.doubleJump; FEAT-401.1 [Q]; reviewer APPROVE. TEST-501.2 left [Q] (CI Smoke still running at check time). FEAT-205.2 left [B]; TEST-501.1 left [R].
+
+- 2026-12-01T18:01Z Codex stopped; claiming FEAT-301.1/.4/.5/.6 multiplayer client shell (pose/reconnect/interp/pool/Online tab). Social stays off by default. Leaving SEC-303 to Brik.
