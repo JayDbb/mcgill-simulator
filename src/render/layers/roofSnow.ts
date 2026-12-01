@@ -130,7 +130,9 @@ export const roofSnow: LayerFactory = ({ scene, collision }) => {
     scene.add(mesh);
     return {
       update() {
-        mesh.visible = environmentOf(scene).snowCover > 0;
+        // By name: once loaded, render/chunks.ts puts a group of cells in the mesh's place.
+        const caps = scene.getObjectByName("roof-snow");
+        if (caps) caps.visible = environmentOf(scene).snowCover > 0;
       },
     };
   }

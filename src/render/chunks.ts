@@ -132,6 +132,8 @@ export function chunkMesh(mesh: THREE.Mesh, cell: number = CHUNKING.cell): Chunk
   source.dispose();
   const group = new THREE.Group();
   group.name = mesh.name;
+  // A layer may already have hidden it, such as roof snow out of season.
+  group.visible = mesh.visible;
   const detail = DETAIL_NAMES.has(mesh.name);
   const chunks = ranges.map((range, i): Chunk => {
     const part = new THREE.Mesh(cellGeometry(whole, range), mesh.material);

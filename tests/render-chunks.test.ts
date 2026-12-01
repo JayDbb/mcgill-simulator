@@ -6,6 +6,7 @@ import { CHUNKING, chunkScene, cullByDistance, orderByCell, triangleCount, type 
 import type { LookContext } from "../src/render/layer.ts";
 import { createLook } from "../src/render/look.ts";
 import { campusBuildingsGeometry } from "../src/render/layers/facades.ts";
+import { roofSnow } from "../src/render/layers/roofSnow.ts";
 import { releaseAfterUpload } from "../src/render/release.ts";
 import { showEverything, warmUp } from "../src/render/warmup.ts";
 import { FootprintCollision } from "../src/world/collision.ts";
@@ -216,6 +217,32 @@ describe("warm-up", () => {
     showEverything(root)();
     expect([hidden.visible, hidden.frustumCulled, root.visible]).toEqual([false, true, true]);
   });
+});
+
+describe("seasons after the split", () => {
+  it("still take the snow off split roofs, and put it back", async () => {
+    const world = await loadRealWorld();
+    const root = new THREE.Scene();
+    const buildings = new THREE.Mesh(campusBuildingsGeometry(world), new THREE.MeshLambertMaterial());
+    buildings.name = "buildings";
+    root.add(buildings);
+    const collision = new FootprintCollision(world);
+    const layer = roofSnow({ scene: root, collision } as unknown as LookContext);
+    const choose = (season: string): void => {
+      root.userData.environment = { time: "dusk", weather: "clear", season };
+      layer.update!({ dt: 0, elapsed: 0, focus: { x: 0, y: 0, z: 0 } });
+    };
+    // As when the saved choice is summer: the caps are already hidden when they are split.
+    choose("summer");
+    expect(chunkScene(root).map((split) => split.name)).toContain("roof-snow");
+    const caps = root.getObjectByName("roof-snow")!;
+    expect(caps.children.length).toBeGreaterThan(1);
+    expect(caps.visible).toBe(false);
+    choose("winter");
+    expect(caps.visible).toBe(true);
+    choose("summer");
+    expect(caps.visible).toBe(false);
+  }, 30_000);
 });
 
 describe("layers added during loading", () => {
