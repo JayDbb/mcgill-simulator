@@ -12,11 +12,17 @@ export type Action =
   | "dash"
   | "cycleView"
   | "swapShoulder"
-  | "firstPerson";
+  | "firstPerson"
+  | "webSwing"
+  | "chargeJump"
+  | "releaseLedge"
+  | "glider"
+  | "roll";
 
 export const ACTIONS: readonly Action[] = [
   "forward", "back", "left", "right", "sprint", "jump", "toggleDebug", "toggleMap", "interact", "callBike", "dash",
   "cycleView", "swapShoulder", "firstPerson",
+  "webSwing", "chargeJump", "releaseLedge", "glider", "roll",
 ] as const;
 
 /** Defaults from SPEC.md section 6.1. */
@@ -35,13 +41,20 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   cycleView: ["KeyF"],
   swapShoulder: ["KeyQ"],
   firstPerson: ["KeyV"],
+  webSwing: ["KeyR"],
+  chargeJump: ["KeyC"],
+  releaseLedge: ["KeyC"],
+  glider: ["KeyX"],
+  roll: ["ControlLeft"],
 };
 
 /**
  * Action pairs that may share a key (SPEC §6.1 intentional overlaps).
- * MVP actions have none yet; wall-run/sprint will land here in Fun Mode.
+ * Wall run reuses sprint; charge jump and ledge release share C.
  */
-export const ALLOWED_OVERLAPS: ReadonlyArray<readonly [Action, Action]> = [];
+export const ALLOWED_OVERLAPS: ReadonlyArray<readonly [Action, Action]> = [
+  ["chargeJump", "releaseLedge"],
+];
 
 const STORAGE_KEY = "mcgill.bindings.v1";
 

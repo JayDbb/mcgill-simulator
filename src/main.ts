@@ -28,7 +28,14 @@ import {
   stepDash,
   type DashState,
 } from "./player/dash.ts";
-import { Input } from "./player/input.ts";
+import { Input, type Action } from "./player/input.ts";
+import {
+  FUN_ABILITY_IDS,
+  loadFunSettings,
+  saveFunSettings,
+  toPlayerAbilities,
+  type FunSettings,
+} from "./ui/funSettings.ts";
 import { callBike, dismountBike, mountBike, withRideAvailability } from "./player/ride.ts";
 import { createBikeMesh, syncBikeMesh } from "./life/bikeMesh.ts";
 import { createDashView } from "./life/dashView.ts";
@@ -218,7 +225,72 @@ async function start(): Promise<void> {
   });
   element<HTMLButtonElement>("reset-keys").addEventListener("click", () => {
     input.resetBindings();
+    refreshFunBindings();
   });
+
+  let fun: FunSettings = loadFunSettings();
+  const funMaster = element<HTMLInputElement>("fun-master");
+  const funBindingsRoot = element("fun-bindings");
+  const funBindingList = element("fun-binding-list");
+  const funBindActions: { action: Action; label: "bindWebSwing" | "bindChargeJump" | "bindReleaseLedge" | "bindGlider" | "bindRoll" }[] = [
+    { action: "webSwing", label: "bindWebSwing" },
+    { action: "chargeJump", label: "bindChargeJump" },
+    { action: "releaseLedge", label: "bindReleaseLedge" },
+    { action: "glider", label: "bindGlider" },
+    { action: "roll", label: "bindRoll" },
+  ];
+  let listeningAction: Action | null = null;
+  const applyFunUi = (): void => {
+    funMaster.checked = fun.enabled;
+    for (const id of FUN_ABILITY_IDS) {
+      const box = element<HTMLInputElement>(`fun-${id}`);
+      box.checked = fun.abilities[id];
+      box.disabled = !fun.enabled;
+    }
+    funBindingsRoot.hidden = !fun.enabled;
+  };
+  const persistFun = (): void => {
+    const abilities = { ...fun.abilities };
+    for (const id of FUN_ABILITY_IDS) {
+      abilities[id] = element<HTMLInputElement>(`fun-${id}`).checked;
+    }
+    fun = saveFunSettings({ enabled: funMaster.checked, abilities });
+    applyFunUi();
+  };
+  const refreshFunBindings = (): void => {
+    funBindingList.replaceChildren();
+    const map = input.getBindings();
+    for (const row of funBindActions) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.action = row.action;
+      const label = document.createElement("span");
+      locale.setText(label, row.label);
+      const codes = document.createElement("span");
+      codes.textContent = (map[row.action] ?? []).join(" / ") || "—";
+      button.append(label, codes);
+      button.addEventListener("click", () => {
+        listeningAction = row.action;
+        for (const child of funBindingList.querySelectorAll("button")) child.classList.remove("is-listening");
+        button.classList.add("is-listening");
+      });
+      funBindingList.append(button);
+    }
+  };
+  window.addEventListener("keydown", (event) => {
+    if (!listeningAction || event.defaultPrevented) return;
+    event.preventDefault();
+    event.stopPropagation();
+    input.setBinding(listeningAction, 0, event.code);
+    listeningAction = null;
+    refreshFunBindings();
+  }, true);
+  funMaster.addEventListener("change", persistFun);
+  for (const id of FUN_ABILITY_IDS) {
+    element<HTMLInputElement>(`fun-${id}`).addEventListener("change", persistFun);
+  }
+  applyFunUi();
+  refreshFunBindings();
 
   const sensitivityInput = element<HTMLInputElement>("sensitivity");
   let multiplier = loadSensitivityMultiplier();
@@ -488,8 +560,12 @@ async function start(): Promise<void> {
         right: input.axis("right", "left"),
         sprint: input.isDown("sprint"),
         jump: jumpQueued || input.isDown("jump"),
+        chargeJump: input.isDown("chargeJump"),
+        webSwing: input.isDown("webSwing"),
+        roll: input.isDown("roll"),
+        releaseLedge: input.isDown("releaseLedge"),
         cameraYaw: orbit.yaw,
-      }, collision, world.bounds, FIXED_DT);
+      }, collision, world.bounds, FIXED_DT, toPlayerAbilities(fun));
       jumpQueued = false;
       current = withRideAvailability(current, bike);
     }

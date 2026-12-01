@@ -68,11 +68,32 @@
         </header>
         <div id="settings-tabs" class="settings-tabs" role="tablist">
           <button type="button" data-tab="controls" role="tab" aria-selected="true" data-text="tabControls">Controls</button>
+          <button type="button" data-tab="fun" role="tab" aria-selected="false" data-text="tabFun">Fun Mode</button>
           <button type="button" data-tab="display" role="tab" aria-selected="false" data-text="tabDisplay">Display</button>
         </div>
         <section id="settings-controls" role="tabpanel">
           <p class="settings-note" data-text="controlsNote">Desktop defaults: WASD move, Shift sprint, Space jump, M map, Backquote debug.</p>
           <button type="button" id="reset-keys" data-text="resetKeys">Reset Keys</button>
+          <div id="fun-bindings" class="fun-bindings" hidden>
+            <p class="settings-note" data-text="funBindingsNote">Fun Mode keys (click a row, then press a key):</p>
+            <div id="fun-binding-list" class="fun-binding-list"></div>
+          </div>
+        </section>
+        <section id="settings-fun" role="tabpanel" hidden>
+          <label id="fun-master-control" for="fun-master">
+            <input type="checkbox" id="fun-master" />
+            <span data-text="funMaster">Enable Fun Mode</span>
+          </label>
+          <p class="settings-note" data-text="funMasterNote">Abilities stay off until Fun Mode is enabled. Each toggle works alone.</p>
+          <div id="fun-ability-list" class="fun-ability-list">
+            <label for="fun-webSwing"><input type="checkbox" id="fun-webSwing" data-fun-ability="webSwing" checked /><span data-text="funWebSwing">Web swing</span></label>
+            <label for="fun-wallRun"><input type="checkbox" id="fun-wallRun" data-fun-ability="wallRun" checked /><span data-text="funWallRun">Wall run</span></label>
+            <label for="fun-doubleJump"><input type="checkbox" id="fun-doubleJump" data-fun-ability="doubleJump" checked /><span data-text="funDoubleJump">Double jump</span></label>
+            <label for="fun-glider"><input type="checkbox" id="fun-glider" data-fun-ability="glider" checked /><span data-text="funGlider">Glider</span></label>
+            <label for="fun-ledgeGrab"><input type="checkbox" id="fun-ledgeGrab" data-fun-ability="ledgeGrab" checked /><span data-text="funLedgeGrab">Ledge grab</span></label>
+            <label for="fun-chargeJump"><input type="checkbox" id="fun-chargeJump" data-fun-ability="chargeJump" checked /><span data-text="funChargeJump">Charge jump</span></label>
+            <label for="fun-roll"><input type="checkbox" id="fun-roll" data-fun-ability="roll" checked /><span data-text="funRoll">Dodge roll</span></label>
+          </div>
         </section>
         <section id="settings-display" role="tabpanel" hidden>
           <label id="sensitivity-control" for="sensitivity">

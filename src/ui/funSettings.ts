@@ -1,0 +1,87 @@
+/** FEAT-401.1: Fun Mode master switch + per-ability registry (SPEC §5.4). */
+import type { PlayerAbilities } from "../player/controller.ts";
+
+const STORAGE_KEY = "mcgill.fun.v1";
+
+export const FUN_ABILITY_IDS = [
+  "webSwing",
+  "wallRun",
+  "doubleJump",
+  "glider",
+  "ledgeGrab",
+  "chargeJump",
+  "roll",
+] as const;
+
+export type FunAbilityId = (typeof FUN_ABILITY_IDS)[number];
+
+export interface FunSettings {
+  /** Master switch; when false every ability is off regardless of toggles. */
+  enabled: boolean;
+  abilities: Record<FunAbilityId, boolean>;
+}
+
+const DEFAULT_ABILITIES: Record<FunAbilityId, boolean> = {
+  webSwing: true,
+  wallRun: true,
+  doubleJump: true,
+  glider: true,
+  ledgeGrab: true,
+  chargeJump: true,
+  roll: true,
+};
+
+export const DEFAULT_FUN_SETTINGS: FunSettings = {
+  enabled: false,
+  abilities: { ...DEFAULT_ABILITIES },
+};
+
+function sanitizeAbilities(raw: Partial<Record<FunAbilityId, unknown>> | undefined): Record<FunAbilityId, boolean> {
+  const out = { ...DEFAULT_ABILITIES };
+  if (!raw || typeof raw !== "object") return out;
+  for (const id of FUN_ABILITY_IDS) {
+    if (typeof raw[id] === "boolean") out[id] = raw[id]!;
+  }
+  return out;
+}
+
+export function loadFunSettings(): FunSettings {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { enabled: false, abilities: { ...DEFAULT_ABILITIES } };
+    const parsed = JSON.parse(raw) as Partial<FunSettings>;
+    return {
+      enabled: parsed.enabled === true,
+      abilities: sanitizeAbilities(parsed.abilities),
+    };
+  } catch {
+    return { enabled: false, abilities: { ...DEFAULT_ABILITIES } };
+  }
+}
+
+export function saveFunSettings(settings: FunSettings): FunSettings {
+  const next: FunSettings = {
+    enabled: settings.enabled === true,
+    abilities: sanitizeAbilities(settings.abilities),
+  };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Session still uses in-memory settings.
+  }
+  return next;
+}
+
+/** Map registry state to the physics ability bag. Glider waits on FEAT-401.5. */
+export function toPlayerAbilities(settings: FunSettings): PlayerAbilities {
+  if (!settings.enabled) return {};
+  const a = settings.abilities;
+  return {
+    webSwing: a.webSwing,
+    wallRun: a.wallRun,
+    doubleJump: a.doubleJump,
+    ledgeGrab: a.ledgeGrab,
+    chargeJump: a.chargeJump,
+    roll: a.roll,
+  };
+}
