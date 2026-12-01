@@ -127,6 +127,20 @@
       "page": "https://commons.wikimedia.org/wiki/File:Macdonald-Stewart_Library_Building.jpg",
       "author": "RedAndr",
       "license": "CC BY-SA 3.0"
+    },
+    {
+      "landmark": "macdonald-engineering",
+      "title": "File:Macdonald Engineering Building - McGill University - Montreal, Canada - DSC07715.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Macdonald_Engineering_Building_-_McGill_University_-_Montreal,_Canada_-_DSC07715.jpg",
+      "author": "Daderot",
+      "license": "CC0"
+    },
+    {
+      "landmark": "macdonald-engineering",
+      "title": "File:Macdonald Engineering Building 01.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Macdonald_Engineering_Building_01.jpg",
+      "author": "Jeangagnon",
+      "license": "CC BY-SA 3.0"
     }
   ]
 }

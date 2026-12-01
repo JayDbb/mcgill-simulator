@@ -23,7 +23,7 @@ Source: © OpenStreetMap contributors, ODbL 1.0, via the Overpass API. Retrieved
 | lamp | 90 | 88 | 17 |
 | bench | 157 | 123 | 0 |
 | bin | 13 | 10 | 5 |
-| rack | 169 | 76 | 0 |
+| rack | 168 | 75 | 0 |
 | bollard | 28 | 25 | 0 |
 | cone | 0 | 0 | 6 |
 | barrier | 0 | 0 | 2 |
@@ -64,6 +64,7 @@ OSM features that conflict with the footprints or ways, trees hidden for the vie
 - lamp (hand run): too close to a road, path or building: 5
 - lamp: inside a hand-built landmark model: 3
 - rack: inside a building footprint: 8
+- rack: inside a hand-built landmark model: 1
 - rack: on a drawn road or path with no free spot within 3.5 m: 8
 - tree: hidden to keep the Lower Field to Arts view clear (artistic choice): 9
 - tree: in the middle of a road: 9

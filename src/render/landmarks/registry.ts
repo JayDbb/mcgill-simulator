@@ -4,6 +4,7 @@ import { burnside } from "./burnside.ts";
 import { gates } from "./gates.ts";
 import { leacock } from "./leacock.ts";
 import { libraries } from "./libraries.ts";
+import { macdonald } from "./macdonald.ts";
 import { schulich } from "./schulich.ts";
 import type { Landmark } from "./landmark.ts";
 import { museum } from "./museum.ts";
@@ -17,6 +18,7 @@ export const LANDMARKS: readonly Landmark[] = [
   leacock,
   burnside,
   schulich,
+  macdonald,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
