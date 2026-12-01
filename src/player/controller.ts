@@ -323,10 +323,12 @@ export function stepPlayer(
   }
   if (mode === "air") {
     verticalSpeed -= PLAYER.gravity * dt;
-    let newY = from.y + verticalSpeed * dt;
+    // A jump on the same step as a step-up leaves from the ledge, not from below it.
+    const takeoff = steppedRise > 0 ? position.y : from.y;
+    let newY = takeoff + verticalSpeed * dt;
     // Capsule head against ceilings: stop upward motion and keep the body below the plane.
-    const spanLow = Math.min(from.y, newY);
-    const spanHigh = Math.max(from.y, newY) + PLAYER.height;
+    const spanLow = Math.min(takeoff, newY);
+    const spanHigh = Math.max(takeoff, newY) + PLAYER.height;
     const ceiling = collision.ceiling(position.x, position.z, spanLow, spanHigh);
     if (ceiling !== null && newY + PLAYER.height > ceiling) {
       newY = ceiling - PLAYER.height;

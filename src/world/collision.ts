@@ -9,7 +9,14 @@ export interface Solid {
   top: number;
   /** A tread or landing: its lid can be stood on and it has no walls. */
   floor?: boolean;
+  /** Its lid holds whoever comes down on it, so a low wall cannot be sunk into from above. */
+  landable?: boolean;
 }
+
+/** How far the feet may have passed a landable lid within one step and still be caught. */
+const LID_CATCH = 0.2;
+/** A capsule rests on a landable lid when it overlaps it, so this equals the player's radius. */
+const LID_OVERHANG = 0.35;
 
 /** How far above the feet a floor is picked up. Must equal the controller's step height. */
 export const FLOOR_REACH = 0.45;
@@ -87,6 +94,19 @@ export function buildingExtent(data: WorldData, building: Building): { base: num
   return { base: low - 0.5, top: high + building.height };
 }
 
+/** Whether a circle reaches into a footprint. */
+function overlaps(x: number, z: number, radius: number, rings: readonly Float32Array[]): boolean {
+  if (pointInRings(x, z, rings)) return true;
+  return rings.some((ring) => {
+    for (let i = 0; i < ring.length; i += 2) {
+      const j = (i + 2) % ring.length;
+      const c = closestOnSegment(x, z, ring[i]!, ring[i + 1]!, ring[j]!, ring[j + 1]!);
+      if (Math.hypot(x - c.x, z - c.z) < radius) return true;
+    }
+    return false;
+  });
+}
+
 /**
  * Prism collision over building footprints with a uniform-grid edge index.
  * Floors given by landmarks can be stood on. Not modelled yet: roofs you can stand on,
@@ -94,6 +114,8 @@ export function buildingExtent(data: WorldData, building: Building): { base: num
  */
 export class FootprintCollision implements WorldCollision {
   private readonly edges = new Map<number, Edge[]>();
+  /** Sides of floors: they never block the capsule, but rays stop at them. */
+  private readonly floorEdges = new Map<number, Edge[]>();
   private readonly solidCells = new Map<number, Solid[]>();
   private readonly wayCells = new Map<number, WaySegment[]>();
   private readonly data: WorldData;
@@ -118,7 +140,7 @@ export class FootprintCollision implements WorldCollision {
         for (let i = 0; i < n; i++) {
           const j = (i + 1) % n;
           const edge: Edge = { ax: ring[i * 2]!, az: ring[i * 2 + 1]!, bx: ring[j * 2]!, bz: ring[j * 2 + 1]!, solid };
-          if (!solid.floor) this.insert(this.edges, edge, Math.min(edge.ax, edge.bx), Math.min(edge.az, edge.bz), Math.max(edge.ax, edge.bx), Math.max(edge.az, edge.bz));
+          this.insert(solid.floor ? this.floorEdges : this.edges, edge, Math.min(edge.ax, edge.bx), Math.min(edge.az, edge.bz), Math.max(edge.ax, edge.bx), Math.max(edge.az, edge.bz));
           box.minX = Math.min(box.minX, edge.ax);
           box.minZ = Math.min(box.minZ, edge.az);
           box.maxX = Math.max(box.maxX, edge.ax);
@@ -165,13 +187,20 @@ export class FootprintCollision implements WorldCollision {
     return { x: gradient.x / slope, z: gradient.z / slope };
   }
 
-  /** The ground, or a floor within reach of `fromY`; without `fromY`, the highest floor. */
+  /**
+   * The ground, a floor within reach of `fromY`, or a landable lid at about `fromY` or below.
+   * Without `fromY`, the highest floor.
+   */
   surfaceHeight(x: number, z: number, fromY?: number): number {
     let height = this.terrainHeight(x, z);
-    for (const solid of this.query(this.solidCells, x, z, 0)) {
-      if (!solid.floor || solid.top <= height) continue;
-      if (fromY !== undefined && solid.top > fromY + FLOOR_REACH) continue;
-      if (pointInRings(x, z, solid.rings)) height = solid.top;
+    for (const solid of this.query(this.solidCells, x, z, LID_OVERHANG)) {
+      if (solid.top <= height) continue;
+      if (solid.floor) {
+        if (fromY !== undefined && solid.top > fromY + FLOOR_REACH) continue;
+        if (pointInRings(x, z, solid.rings)) height = solid.top;
+      } else if (solid.landable && fromY !== undefined && solid.top <= fromY + LID_CATCH) {
+        if (overlaps(x, z, LID_OVERHANG, solid.rings)) height = solid.top;
+      }
     }
     return height;
   }
@@ -259,7 +288,8 @@ export class FootprintCollision implements WorldCollision {
     const midZ = origin.z + (direction.z * maxDistance) / 2;
     const reach = maxDistance / 2 + 1;
 
-    for (const edge of this.query(this.edges, midX, midZ, reach)) {
+    const sides = [...this.query(this.edges, midX, midZ, reach), ...this.query(this.floorEdges, midX, midZ, reach)];
+    for (const edge of sides) {
       const ex = edge.bx - edge.ax;
       const ez = edge.bz - edge.az;
       const denom = direction.x * ez - direction.z * ex;
@@ -271,9 +301,10 @@ export class FootprintCollision implements WorldCollision {
       if (y >= edge.solid.base && y <= edge.solid.top) best = Math.min(best, t);
     }
 
-    if (direction.y < 0) {
+    if (direction.y !== 0) {
       for (const solid of this.query(this.solidCells, midX, midZ, reach)) {
-        const t = (solid.top - origin.y) / direction.y;
+        // Lids from above; from below, the underside of a piece that hangs in the air.
+        const t = ((direction.y < 0 ? solid.top : solid.base) - origin.y) / direction.y;
         if (t >= 0 && t <= maxDistance && t < best &&
           pointInRings(origin.x + direction.x * t, origin.z + direction.z * t, solid.rings)) best = t;
       }

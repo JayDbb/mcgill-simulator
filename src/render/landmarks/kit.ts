@@ -235,7 +235,7 @@ export class Kit {
   solid(poly: readonly P2[], y0: number | "ground", y1: number): void {
     const ring = Float32Array.from(poly.flatMap((p) => this.toWorld(p)));
     const low = y0 === "ground" ? this.footing(poly) : y0;
-    this.solids.push({ rings: [ring], base: this.datum + low, top: this.datum + y1 });
+    this.solids.push({ rings: [ring], base: this.datum + low, top: this.datum + y1, landable: true });
   }
 
   /** A surface the player can stand on, such as a tread. It has no walls of its own. */
