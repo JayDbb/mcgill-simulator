@@ -57,7 +57,7 @@ p1v-look/
 │   ├── [x] ART-109.2 Parka, toque, scarf and boots with colour options
 │   ├── [ ] ART-109.3 Idle, walk, sprint, jump, climb and bike poses match movement
 │   └── [x] ART-109.4 Contact shadow and visibility against snow and dusk
-├── [ ] ART-110 HUD and menu restyle -> ../../details/p1v-look/hud-restyle.md
+├── [I] ART-110 HUD and menu restyle -> ../../details/p1v-look/hud-restyle.md {owner:justin-cursor}
 │   ├── [x] ART-110.1 Hide the debug panel by default {owner:justin-cursor}
 │   ├── [x] ART-110.2 Compact controls hint that fades {owner:justin-cursor}
 │   ├── [x] ART-110.3 Area banner and time readout in the art-direction style {owner:justin-cursor}
