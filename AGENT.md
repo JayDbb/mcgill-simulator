@@ -1,0 +1,79 @@
+# Agent Guide
+
+## Read first
+
+1. `VISION.md`: why the project exists.
+2. `.tasktree/TASKTREE.md`: current tasks, blockers and next step.
+3. `SPEC.md`: only the sections your task needs.
+
+## Current state
+
+There is no application code yet. The structure, tools and budgets in `SPEC.md` are plans. Do not describe them as built, or assume a command exists without checking.
+
+## The spec
+
+- Keep its labels. An inference or recommendation about Stanford is not a confirmed fact or a requirement.
+- It has known inconsistencies, listed under `DOC-002` in the tasktree. Do not resolve them silently.
+- Agents settle tasks tagged `#decision`; see Autonomy.
+
+## Tasks
+
+- Task state lives in `.tasktree/` ([tasktree](https://github.com/alvax64/tasktree), Local Mode). Update it as you work and add the tasks you discover.
+- Mark `[x]` only after checks pass and an independent reviewer approves. Record both as evidence.
+- Never delete unfinished tasks or reuse task IDs.
+- The team is small and task state travels with the code, so check for others' changes before editing it.
+
+## Autonomy
+
+Agents run unattended. Do not stop to ask a person.
+
+- **Decisions (`#decision`):** pick the simplest reversible option that fits `VISION.md`. A reviewer must approve it. Record options, reason and how to reverse it in the parent's detail file.
+- **Review:** a reviewer is a fresh subagent that did not write the work. Give it the task, its done-when criteria and the diff or decision, not your conclusion. It runs the checks itself and approves or rejects with reasons. This applies to code, decisions, docs and phase gates. For landmark recognition, review blind: show screenshots and openly licensed reference photos without names, and ask it to match them.
+- **Visual criteria:** the reviewer inspects screenshots of the running app. If it cannot run or see something, that item is unverified.
+- **Retries:** after 3 rejections or failed attempts, mark `[B]`, record why and take other work.
+- **No faking:** never weaken a test, budget or criterion to pass. A reviewer's approval does not override a failing check.
+- **Gates:** all criteria must be verified. The only waivable checks are those that need physical hardware the machine lacks, including GPU-dependent timing (frame rate and long tasks) when no GPU is usable. Add them to `OPS-900` and list them in the gate evidence. Functional checks and measured failures are never waivable.
+- **Not planned:** when a reviewed decision defers or rejects work, mark it `[-]` with the reason. A parent can be `[x]` when each child is `[x]` or `[-]` and its own criteria pass. Never use `[-]` for gate criteria or to avoid failed or difficult work.
+- **Measure honestly:** record checkpoints, reference sources and tolerances, and get them reviewed, before measuring against them. References must be independent of the model's input data; otherwise the check is unverified.
+- **Human-only:** if something needs `OPS-900`, add it there, do any safe local part and continue. Never deploy, publish, contact anyone outside, spend money, create accounts or accept agreements.
+- **Unclear license:** do not use the data or asset. Pick another source.
+- **Next work:** `[ ]`, `[?]` and `[!]` can be assigned once dependencies are met. `[Q]` goes to verification and `[R]` to review. An `[I]` task whose agent stopped is reassigned, keeping its branch.
+- **Stop:** when no task is ready, including when a blocked gate holds back later phases, write a report in `.tasktree/sessions/` and end.
+
+## Swarm coordination
+
+All work happens on `main`. More than one person or swarm may be pushing to it.
+
+**Before starting workers**, the orchestrator checks that a signed commit and a push can be made without a prompt: git author identity is set, the signing key is usable and the remote accepts this login. If not, report it and stop. Do not change git config or disable signing.
+
+- Each agent that edits files uses its own clone on `main`. Agents never share a working directory.
+- In each swarm, only its orchestrator writes `.tasktree/`. Workers and reviewers send it findings, new tasks and results.
+- **Pull:** run `git pull --rebase` before starting a task and again before pushing.
+- **Claim:** the orchestrator marks the task `[I] ... {owner:<agent>}`, commits and pushes before work starts. If the push is rejected, pull and check the claim again. If someone else has the task, take another. Do not take over another swarm's claim unless it is clearly abandoned; record why.
+- **Push:** only reviewed work that passes checks. Pull first, then rerun the checks on the combined result. Push small, complete commits soon after approval.
+- **Rejected push:** pull, rerun the checks and try again.
+- **Conflicts:** keep both sides' intent, including all unfinished tasks and journal entries. A reviewer approves any resolution beyond joining separate additions. If unsure, run `git rebase --abort`, keep your commits, mark the task `[B]` and report where they are.
+- **Broken `main`:** if checks fail after a pull, fix that first or revert the cause with a new commit. Push nothing else on top.
+- Never force push, run `git clean`, hard reset, force delete or force checkout, rewrite pushed history, or delete another agent's or a person's work.
+- If the commit skill would ask for direction because of unrelated staged or changed files, leave them untouched and use a fresh clone.
+- The final report lists completed work, decisions made, `[B]` tasks, unverified items, unpushed commits and new `OPS-900` entries. Commit and push it.
+
+## Project rules
+
+- **Original work:** do not copy Stanford Simulator's code or assets.
+- **Data:** record source, license, retrieval date and transformations (`SPEC.md` §10.4) before using a dataset in the project. Do not assume public means reusable.
+- **McGill brand:** the name is not cleared (`SEC-001`). Do not add McGill logos or imply endorsement.
+- **Offline first:** exploration must work without our servers.
+- **Social features:** nothing goes public without moderation and privacy policy (`SEC-301`).
+- **Scope:** build the current phase. Do not add structure for later phases before it is needed.
+
+## Verification
+
+Report which checks you ran and their results. If a check does not exist or was skipped, say so.
+
+## Git
+
+- Interactive sessions: commit and push only when asked.
+- Swarm runs: this file is the explicit request to commit on `main`, run `git pull --rebase` (which rebases only your unpushed commits) and push to `origin/main`, under the rules above.
+- Use the `mcgill-commit` skill for commits.
+- If a push to `main` would deploy or publish something, stop pushing and add it to `OPS-900`.
