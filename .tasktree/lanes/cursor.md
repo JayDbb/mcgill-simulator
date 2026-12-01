@@ -291,3 +291,5 @@ none after this commit
 - 2026-12-01T12:09Z Claiming FEAT-203.1 camera presets.
 
 - 2026-12-01T12:12Z FEAT-203.1–.2 [Q]. F presets, Q shoulder, V first-person; check+smoke; reviewer APPROVE.
+
+- 2026-12-01T12:13Z Reclaiming ART-110.1: smoke now supports hidden-by-default debug (a1e8d07).
