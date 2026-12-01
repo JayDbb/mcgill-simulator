@@ -1,0 +1,73 @@
+# Features
+
+What is built and reachable in the running game, where it lives, and how to try it. This lists only what exists. Plans stay in `SPEC.md` and `.tasktree/`. Everything is unofficial, not affiliated with McGill University, and **none of the geometry or heights has been checked on site**; see the README's Known inaccuracies. Controls are in [controls.md](controls.md). Run with `npm run dev`; the browser checks named below need `npm run build` first and a local Chrome.
+
+## Query parameters
+
+| Parameter | Effect | Code |
+|---|---|---|
+| `?look=gray` | Plain gray-box buildings and ground, no props, no landmarks or barriers in collision | `src/main.ts`, `docs/architecture.md` |
+| `?life=1` | Turns on ambient students, squirrels and steam (needs a density other than Off in Settings, Display) | `src/main.ts`, `src/life/` |
+| `?pose=vista\|gates\|path\|mountain\|downtown` | Holds the camera at a fixed review pose | `src/render/poses.ts` |
+| `?at=<code>` | Starts at a shared spot, see "Share this place" | `src/ui/share/` |
+| `?coat=red\|mustard\|teal\|violet` | Starts with that coat colour and remembers it | `src/ui/characterSettings.ts` |
+| `?pixel=on\|off`, `?dither=1` | Pixel look on or off, dither | `src/render/layers/pixel.ts` |
+| `?view=directory` | A map and search list of the named campus places, without the game | `src/ui/campusDirectory.ts` |
+| `/viewer.html` | The map data drawn from the pack | `src/viewer.ts` |
+
+## World
+
+| Feature | Where | Try it |
+|---|---|---|
+| Terrain, 4 m grid from the federal 1 m model | `src/world/terrain.ts`, `tools/pipeline/terrain/` | Walk the Lower Field slope up to the Arts steps |
+| Buildings from OSM footprints, heights from a surface model; facades, windows, doors, flat and pitched roofs, roof snow | `src/render/layers/facades.ts`, `src/render/facades/` | Look around from the spawn; compare with `?look=gray` |
+| 12 hand-built landmarks: Arts, Roddick Gates, Redpath Museum, McLennan and Redpath libraries, Leacock, Burnside, Schulich, Macdonald Engineering, James Administration, Morrice, Strathcona, McIntyre | `src/render/landmarks/` (one line each in `registry.ts`) | `?pose=gates`, `?pose=vista`; `node tools/landmark-shots.ts` takes the review screenshots |
+| Roads, paths, grass and pitches painted from vectors; stairs with treads and some cheek walls | `src/render/layers/ground/`, `ground/stairs.ts` | Walk up the Arts steps |
+| Walls, fences and railings from OSM, drawn and blocking; masonry is landable | `src/world/barriers.ts`, `src/render/layers/barriers.ts`, `tools/pipeline/barriers.ts` | Walk into the fence across the Lower Field |
+| Trees, lamps, benches, bins, bike racks, bollards, signs from OSM, plus our own artistic props; posts collide | `src/render/layers/props.ts`, `src/render/props/`, `src/world/propCollision.ts`, `tools/pipeline/props/` | Walk along the main paths at dusk |
+| Water: OSM fountains and streams, drawn only | `src/render/layers/water.ts`, `data/water.json` | Look for fountains; you can walk through them |
+| Time of day, weather (clear, overcast, snow, rain), seasons (winter, autumn, summer), snowbanks, grass | `src/render/environment.ts`, `src/render/weatherLight.ts`, `layers/{sky,snowfall,rain,snowbanks,grass}.ts` | HUD selects for Time, Weather, Season |
+| Pixel look, dusk light, bloom | `src/render/layers/pixel.ts`, `duskLight.ts`, `docs/art-direction.md` | Settings, Display, Pixel look |
+| Chunked drawing and distance culling | `src/render/chunks.ts` | Debug overlay (backquote) shows visible chunks |
+
+## Movement and activities
+
+| Feature | Where | Try it |
+|---|---|---|
+| Walking, sprint, jump, slopes, stairs; fixed 60 Hz simulation | `src/player/controller.ts`, `src/core/fixedStep.ts` | Move around |
+| Camera presets, shoulder swap, first person, wall and ground clearance | `src/camera/` | F, Q, V |
+| Bike, bike racks, bell, tracks in snow | `src/player/bike.ts`, `ride.ts`, `bikeRacks.ts`, `src/life/bikeMesh.ts`, `src/render/layers/bikeTracks.ts` | B calls your bike; E rides |
+| Sledding (winter, at game sled spots) | `src/activities/sled.ts`, `spots.ts`, `activities.ts` | Winter season, go to a sled spot (marked on the map), L |
+| Snowballs (winter) | `src/activities/snowball.ts` | Winter season, J then J |
+| Photo mode with free camera and PNG save, credit line in the picture | `src/photo/` | Y; `node tests/photo-emotes.browser.ts` |
+| Emotes: wave, cheer, sit, snow angel (leaves a fading imprint) | `src/emotes/`, `src/render/character/emotePose.ts` | 1 to 4 |
+| Campus Dash: five checkpoints, best time kept in this browser; Fun Campus Dash when Fun Mode is on | `src/player/dash.ts`, `src/life/dashView.ts` | H |
+| Fun Mode abilities: web swing, wall run, double jump, glider, ledge grab, charge jump, dodge roll; off by default | `src/ui/funSettings.ts`, `src/player/{webSwing,glider}.ts`, `controller.ts` | Settings, Fun Mode |
+| Ambient students, squirrels, steam, procedural ambient sound and footsteps | `src/life/`, `src/audio/` | `?life=1`; sound starts after the first click |
+
+## Finding your way
+
+| Feature | Where | Try it |
+|---|---|---|
+| Minimap (north-up), full map with marker and teleport | `src/ui/minimap.ts`, `fullMap.ts`, `mapDraw.ts` | M |
+| Place search and a straight-line waypoint arrow (no route) | `src/ui/wayfinding/` | P, then O to clear; `node tests/wayfinding.browser.ts` |
+| Campus passport: places you stayed beside, kept only in this browser | `src/ui/passport/` | K; `node tests/passport.browser.ts` |
+| "Where on campus?": ten rounds of guessing a place from a view or text clue | `src/ui/whereis/` | I; `node tests/whereis.browser.ts` |
+| Share this place: a link with position, facing, time, weather and season, no name or token | `src/ui/share/` | U; `node tests/share.browser.ts` |
+| Campus directory page | `src/ui/campusDirectory.ts` | `?view=directory` |
+
+## Shell and settings
+
+| Feature | Where | Try it |
+|---|---|---|
+| Title screen with loading progress; Settings (Controls with remapping, Character, Fun Mode, Display, Online); English and French; credits; reduced motion, high contrast, quality presets, frame cap, FPS display | `src/ui/title.ts`, `settings.ts`, `locale.ts`, `displaySettings.ts`, `credits.ts` | Play, then Esc |
+| Touch controls | `src/ui/touchControls.ts`, `src/activities/touch.ts`, `src/emotes/touch.ts` | Emulate a phone in browser devtools |
+| Developer overlay | `src/ui/overlay.ts`, `src/core/perf.ts` | Backquote |
+
+## Optional online features (off by default, local only)
+
+Account, chat, notes, tag, Campus Dash rankings and a player count exist as a separate Node server and a client that talks only to a loopback address, only after the player enables it. Nothing is deployed, the policies in `docs/policy/` are drafts, and exploring never needs it. Code: `server/`, `src/net/`, `src/ui/social/`, `src/ui/titleOnline.ts`. Try: `npm run server` with `SERVER_SOCIAL_ENABLED=true`, then Settings, Online. See [architecture](architecture.md#server-local-only).
+
+## Checks
+
+`npm run check` (lint, types, unit tests, pack check, build) and `npm run smoke` (browser walk, draw-call limits). The per-feature browser checks are `tests/*.browser.ts`, run as `node tests/<name>.browser.ts` after a build. Measurement tools: `npm run perf`, `npm run perf:pan`, `npm run session`, `npm run shots`.

@@ -9,7 +9,7 @@
 
 ## Current state
 
-There is a walkable gray-box prototype on real OSM footprints and a real elevation model whose **height accuracy is unverified**. Read `docs/architecture.md` before changing code. Much of `SPEC.md` is still a plan: do not describe it as built.
+There is a walkable, styled prototype on real OSM footprints and a real elevation model whose **height accuracy is unverified**. `docs/features.md` lists what is built and where it lives; `?look=gray` still draws the plain gray boxes. Read `docs/architecture.md` before changing code. Much of `SPEC.md` is still a plan: do not describe it as built.
 
 - `npm ci`, then `npm run check` (lint, types, tests, pack check, build). It must pass before any push.
 - `npm run smoke` after a build, for changes to anything visible or interactive. Add checks to it as features land.
@@ -48,7 +48,7 @@ Agents run unattended. Do not stop to ask a person.
 - **Look:** visual work follows `docs/art-direction.md`. Review it from screenshots at the fixed poses.
 - **Green main:** run `npm run check` before every push and `npm run smoke` for anything visible. Either lane may claim `TEST-501.1`; the first claim wins. Until it is done, a smoke run whose only problems are the SwiftShader "GPU stall due to ReadPixels" warnings counts as passing; any other problem fails.
 - **CI:** after pushing, read it with `curl -s "https://api.github.com/repos/JayDbb/mcgill-simulator/actions/runs?head_sha=<sha>"` (`gh` may be missing). If it cannot be read, record that and run `npm run check` in a fresh clone. Whoever broke `main` fixes or reverts it first; if they are silent for 30 minutes, anyone does. Do not push unrelated work onto a red `main`. Check smoke works on the CI runner before making it required.
-- **Draw calls:** instance repeated objects. The smoke limit of 20 draw calls fit the gray box. It may be raised for new content only to a measured value, below `SPEC.md`'s Medium target of 450, with reviewer approval.
+- **Draw calls:** instance repeated objects. The smoke limits (`DRAW_LIMIT` and the others in `tools/smoke.ts`) were first 20 for the gray box and are now measured values. They may be raised for new content only to a measured value, below `SPEC.md`'s Medium target of 450, with reviewer approval.
 - **No usable GPU:** `ART-102.5`, `ART-114.3` and `PERF-501` report performance as unverified and claim no pass.
 - **Shared files:** the look track adds its code in new files under `src/world/` or `src/render/` (Brik); campus life and audio go in new `src/life/` and `src/audio/` (Cursor). To get a hook in a file another lane owns, either side writes the request in `.tasktree/lanes/codex.md` or the journal and takes other work. If there is no answer in 30 minutes, add the smallest hook yourself and log it.
 - **Next work:** `[ ]`, `[?]` and `[!]` can be assigned once dependencies are met. `[Q]` goes to verification (work done ahead waits there until its gate passes) and `[R]` to review. An `[I]` task whose agent stopped is reassigned and continues from the pushed work; across lanes, use **Taking over**.

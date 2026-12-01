@@ -1,0 +1,64 @@
+# Controls
+
+The keys below are the defaults in `DEFAULT_BINDINGS` (`src/player/input.ts`). The on-screen hint line and the Settings, Controls tab show them in English or French (`src/ui/locale.ts`). Most actions can be remapped in Settings, Controls (click a row, then press a key); each action takes up to two keys, and the choice is kept in this browser (`localStorage`, `mcgill.bindings.v1`). Only charge jump and ledge release share a key by design. Keys that are held down do nothing while a text field, button or link has focus.
+
+## Keyboard and mouse
+
+| Action | Default key |
+|---|---|
+| Move | W A S D or the arrow keys |
+| Sprint | Left Shift |
+| Jump | Space |
+| Look | Click the view (pointer lock), then move the mouse; Esc releases it. Without pointer lock, drag with the left button |
+| Zoom the camera | Mouse wheel |
+| Cycle camera preset | F |
+| Swap shoulder | Q |
+| First person | V |
+| Ride a bike nearby, or get off | E |
+| Call your bike | B |
+| Bell (on a bike) | G |
+| Campus Dash: start, retry; hold to abandon | H |
+| Map (click to place a marker, arrows pan, + and - zoom, Enter teleports, Esc closes) | M |
+| Find a place (search), then a waypoint arrow | P |
+| Clear the waypoint | O |
+| Campus passport | K |
+| Share this place (link) | U |
+| "Where on campus?" game | I |
+| Photo mode | Y |
+| Emotes: wave, cheer, sit, snow angel (winter, level open ground) | 1, 2, 3, 4 |
+| Sled: sit down, stand up (winter, at a sled spot) | L |
+| Snowball: pack, then throw (winter) | J |
+| Debug overlay | Backquote (`) |
+| Settings | Esc |
+
+In photo mode: arrows or W A S D orbit, Q and E change height, + and - change distance, Enter saves, Escape leaves (Y also leaves). The mouse drags to orbit and the wheel moves closer.
+
+On a bike: W pedals, S brakes (hold to back up), A and D steer, Shift sprints, Space hops, G rings the bell. On a sled: forward or Space pushes off, A and D steer, S brakes, L stands up.
+
+### Fun Mode (off until enabled in Settings, Fun Mode)
+
+Each ability has its own switch and, where listed, its own key.
+
+| Ability | How |
+|---|---|
+| Web swing | R |
+| Double jump | Space again in the air |
+| Wall run | Sprint into a wall in the air |
+| Glider | X |
+| Ledge grab | Reach a ledge's lip in the air; the jump key climbs up, C lets go |
+| Charge jump | C |
+| Dodge roll | Left Ctrl |
+
+With Fun Mode on, the Campus Dash becomes the "Fun Campus Dash".
+
+### Online keys (only when you have turned online features on and a local server is running)
+
+`/` opens chat to people nearby, Enter opens campus chat, N leaves a note, T starts or answers a tag invite (hold to quit). See [architecture](architecture.md#server-local-only). They are not bound through the Settings table.
+
+## Touch
+
+On a coarse-pointer device a touch layer appears (`src/ui/touchControls.ts`, `src/activities/touch.ts`, `src/emotes/touch.ts`): a stick on the left to move; buttons for Jump, Bike (ride or call), and, only when they would work, Bell on a bike, Swing and Glide (Fun Mode), Sled and Snow (winter), Emote (a list of the four emotes) and Photo. One finger dragging on the view looks around and two fingers pinching zoom. Map, search, passport, share and the game open from their on-screen buttons.
+
+## Where it is tested
+
+Unit tests: `tests/ui-bindings.test.ts` and `tests/ui-touch-controls.test.ts`. Browser checks with emulated touch contexts and real keys are `tests/*.browser.ts`; see [features](features.md). Touch has not been tried on a physical device.

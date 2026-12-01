@@ -19,8 +19,33 @@ Inputs: `data/raw/osm-campus.json.gz`, `data/raw/hrdem-campus.tpk.gz`, `data/raw
 
 | File | Contents |
 |---|---|
-| `world.pack.gz` | `WorldData` (`src/world/types.ts`): inner terrain, buildings, ways, areas, and optional barriers (meta `barriers`, arrays `barrierLengths` and `barrierCoords`; a pack without them still decodes, so the schema stays 2) |
-| `terrain-outer.pack.gz` | The coarse grid around the campus (`docs/coordinates.md`). Same container: meta is a `TerrainGrid` without heights, plus `schema`; one `terrainHeights` f32 array. `openOuter` in `src/pack/outerPack.ts` verifies and decodes it. The app does not load or draw it yet |
+| `world.pack.gz` | `WorldData` (`src/world/types.ts`): inner terrain, buildings, ways, areas, and optional barriers (see [Optional fields](#optional-fields)) |
+| `terrain-outer.pack.gz` | The coarse grid around the campus (`docs/coordinates.md`). Same container: meta is a `TerrainGrid` without heights, plus `schema`; one `terrainHeights` f32 array. `openOuter` in `src/pack/outerPack.ts` verifies and decodes it. The app does not load or draw it; only the build and `data:check` read it |
+
+## Optional fields
+
+`WorldData` (`src/world/types.ts`) has one optional top-level field and a few optional fields inside it. A reader must cope with their absence: hand-made worlds in tests omit them, and older packs lack some.
+
+| Field | Meaning when present | When absent |
+|---|---|---|
+| `WorldData.barriers?: Barrier[]` | Mapped walls, fences and railings as polylines of at least two points, each with a `kind` (`wall`, `retaining`, `fence`, `railing`), a `height` in metres and a `heightSource` (`tag` from OSM, or `default` of ours). Openings at mapped ways and gates are already cut out by the build, so each run is solid along its length | No barriers. `FootprintCollision` and the barrier layer do nothing; a pack made before barriers still decodes |
+| `TerrainGrid.originElevation?` | Metres (CGVD2013) at the origin, for real terrain only | Synthetic terrain, such as a test fixture |
+| `Building.style?` | `BuildingStyle` from OSM tags only (archetype, and roof shape, wall, roof material and start year when tagged). Always present in a built pack | Renderer picks a look from a seed |
+| `Building.name?`, `Area.name?` | The OSM name, exactly as mapped | Not searchable by name |
+| `BuildingStyle.roofShape?`, `wall?`, `roofMaterial?`, `startYear?` | The tag's value mapped to our small vocabulary | Means there is no tag, never a guess |
+
+In the file, barriers are the meta key `barriers` (id, kind, height, heightSource per run) and the arrays `barrierLengths` (u32) and `barrierCoords` (f32); both must be present together. The pack schema number stays 2 because a pack without them still decodes. `src/pack/worldPack.ts` encodes and decodes them and the validator checks them.
+
+## Files that are not in the world pack
+
+| File | Built by | Contents |
+|---|---|---|
+| `public/data/props.json` | `npm run props:build` (`tools/pipeline/props/`) from `data/raw/osm-props.json.gz` and `data/props-placement.json` | Trees, lamps, benches, bins, racks, bollards, cones and barrier props as rows `[x, z, heading, variant, size, source]` (source 0 mapped in OSM, 1 artistic placement), and `signs`. Schema in `src/render/props/schema.ts`; it carries its own sources and a notice that placed props are not survey data. Checked by `npm run data:check` |
+| `data/water.json` | `npm run water:build` from `data/raw/osm-water.json.gz` | Outdoor fountains and streams; a test checks it is current. Visual only |
+| `data/facade-osm-tags.json`, `src/render/layers/ground/wayTags.json` | `tools/facade-tags.ts`, `tools/ground-tags.ts` | Tags copied from the OSM extract, with no values added; tests compare them with a fresh extraction |
+| `data/overrides.json` | By hand | Per-footprint overrides of the pack build, each with a reason (for example the Roddick Gates footprint is made non-solid so the entrance stays open) |
+| `data/facade-overrides.json` | By hand | Artistic facade and roof choices for named buildings, marked `artistic-choice`; they claim nothing about the real buildings |
+| `data/reports/*.md` | The pipeline or analysis scripts, or by hand where the file says so | Quality, heights, barriers, props and the data inspections; the generated ones say "Do not edit by hand" |
 
 ## Footprint normalization
 
@@ -48,6 +73,8 @@ The pack carries no ground raster. The app already paints the ground texture in 
 - the pack directory has a file the manifest does not list;
 - the decoded packs or the manifest differ from the fresh build, which covers changed inputs, provenance and pipeline code;
 - any of the three reports differs from the fresh build, except the compressed sizes in the quality report, which depend on the zlib version.
+
+`npm run data:check` also runs `tools/pipeline/validate-props.ts`: the committed `props.json` and `osm-props.md` must match a fresh offline build.
 
 To check copies instead: `node tools/pipeline/validate-pack.ts <packDir> <reportDir>`.
 

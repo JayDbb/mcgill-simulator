@@ -8,12 +8,18 @@ One Vite + TypeScript + Three.js app plus offline tools. `SPEC.md` §11.2 propos
 |---|---|---|
 | `src/core/` | Coordinates, 2D geometry, fixed timestep, performance marks | shared |
 | `src/world/types.ts` | **Shared contract:** `WorldData` and `WorldCollision` | shared |
-| `src/world/` | Terrain sampling, collision, gray-box meshes | Brik |
+| `src/world/` | Terrain sampling, collision, barrier pieces, prop collision | Brik |
+| `src/render/` | Layer registry, layers (`layers/`), facades, hand-built landmarks, props, character, pixel pass, environment | Brik (look track) |
 | `src/pack/` | Pack container, schema, validation, decode worker | Brik |
-| `tools/pipeline/` | OSM download, normalization, pack build and check | Brik |
-| `src/player/`, `src/camera/`, `src/ui/` | Controller, input, camera, map, overlay | Justin |
+| `tools/pipeline/` | OSM download, normalization, pack, props and water build and check | Brik |
+| `src/player/`, `src/camera/`, `src/ui/` | Controller, bike, input, camera, map, settings, search, passport, games, share | Justin |
+| `src/activities/`, `src/emotes/`, `src/photo/` | Sled and snowballs, emotes and imprints, photo mode | see lane files |
+| `src/life/`, `src/audio/` | Ambient walkers, steam, bike mesh, dash markers; procedural sound | see AGENT.md, Shared files |
+| `src/net/`, `server/` | Wire types and client; the local-only server | see lane files |
 | `src/main.ts` | Wires the parts together | Justin |
-| `tests/`, `tools/smoke.ts` | Unit tests and browser smoke test | shared |
+| `tests/`, `tools/smoke.ts` | Unit tests, per-feature browser checks and the browser smoke test | shared |
+
+A feature-by-feature list with code locations is in [features.md](features.md). The lane column is only as clear as `AGENT.md`, `BRIK.md` and `JUSTIN.md` make it; code does not enforce it.
 
 Tell the other lane before changing a shared file.
 
@@ -84,7 +90,7 @@ Known inaccuracies, none checked on site:
 - Flights follow OSM `highway=steps` lines, including ones tagged indoor or on another layer. Heights come from the NRCan terrain through the 4 m grid, not from real stairs: risers, tread depths, landings and counts do not match `step_count`, and some short flights lose much of their rise ([terrain-features.md](../data/reports/terrain-features.md)). Widths without a tag are assumed to be 2.4 m, and the materials are one grey stone whatever `surface` says.
 - A tread more than one step (0.45 m) above the ground before it cannot be picked up from there, so the player walks inside it for a moment (seen on OSM ways 1272849862 and 1282008585). On the steepest treads, walking down is a very short fall.
 - The camera's rays and ground clearance, and ambient walkers, use the terrain under the treads.
-- Cheek walls stand beside two flights only (`MAJOR_STAIRS`). Their design and size are ours. No handrails are modelled.
+- Cheek walls stand beside two flights only (`MAJOR_STAIRS`). Their design and size are ours. Handrails come only from the OSM-tagged ones in the barrier data (next section).
 - Y-intersection: that this OSM fork is the place called the Y is an inference; the round paving and its size are guesses (`Y_PLAZA`). The Campus Dash "Y-Intersection" checkpoint (`src/player/dash.ts`) is about 31 m away from it, and neither position is verified. No monument or artwork there is modelled.
 - Lower Field: the lawn comes from OSM way 19912775, and paths, trees, benches and lamps from OSM. Mapped walls, fences and railings are drawn and collided; see Walls, fences and railings below.
 
@@ -118,10 +124,14 @@ The HUD's time, weather and season become one `Environment` (`src/render/environ
 
 ## Photo mode and emotes
 
-Both are offline and sit in new folders with small hooks in `main.ts`. `src/photo/`: the photo key (I) freezes the player (it counts as an open panel, so the fixed step stops), hides everything but the canvas and opens a dialog with the time of day and weather (it drives the HUD's own selects) and Save. `photoCamera.ts` wraps `OrbitCamera.place`, so the eye gets the game camera's wall and ground clearance at any tilt, height (+4.5 m to -1 m) and distance (1.6 to 16 m), and the point looked at stays under ceilings; `tests/photo-camera.test.ts` fuzzes it on the real campus. Save draws one frame, enlarges the canvas by a whole number to at least 1080 px (pixel look kept) and writes the credit line "Map data (c) OpenStreetMap contributors (ODbL)" on the picture. Escape always leaves, in the capture phase so it never opens Settings as well.
+Both are offline and sit in new folders with small hooks in `main.ts`. `src/photo/`: the photo key (Y) freezes the player (it counts as an open panel, so the fixed step stops), hides everything but the canvas and opens a dialog with the time of day and weather (it drives the HUD's own selects) and Save. `photoCamera.ts` wraps `OrbitCamera.place`, so the eye gets the game camera's wall and ground clearance at any tilt, height (+4.5 m to -1 m) and distance (1.6 to 16 m), and the point looked at stays under ceilings; `tests/photo-camera.test.ts` fuzzes it on the real campus. Save draws one frame, enlarges the canvas by a whole number to at least 1080 px (pixel look kept) and writes the credit line "Map data (c) OpenStreetMap contributors (ODbL)" on the picture. Escape always leaves, in the capture phase so it never opens Settings as well.
 
 `src/emotes/`: wave, cheer, sit and (winter, level open ground only) a snow angel, keys 1-4. The walker keeps being simulated, so any movement, jump, ride or snowball ends an emote at once. Poses are `render/character/emotePose.ts`, laid over the animator's clip in `character.ts`; lying down uses the figure's `Seat` tilt. A snow angel held for 1.6 s leaves an imprint (`imprints.ts`, drawn by the `snowAngels` layer, one draw call, fades after four minutes and is cleared when the snow goes). Reduced motion holds every pose still and skips the slow lying down. Browser check: `npm run build && node tests/photo-emotes.browser.ts`.
 
 ## Not built yet
 
-Pitched roof shapes and water collision. `waterAt` returns `null`. Also title screen, settings, remapping, French, quality profiles and touch.
+- Water collision and swimming: `waterAt` returns `null`, and water is only drawn.
+- Interiors, walkable arches and passages in ordinary buildings, entrances taken from data, handrails on stairs OSM does not tag, and a route planner (the waypoint is a straight line).
+- The outer terrain pack is built and validated but the app does not load or draw it.
+- Online features have no public deployment, moderation tooling beyond the local CLI, or final policies (`docs/policy/` is drafts).
+- Verified height and datum accuracy, and a performance budget: see the README's Known inaccuracies.
