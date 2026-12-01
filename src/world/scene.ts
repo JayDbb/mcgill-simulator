@@ -40,6 +40,8 @@ export function terrainGeometry(terrain: TerrainGrid): THREE.BufferGeometry {
 function buildTerrain(world: WorldData, anisotropy: number): THREE.Mesh {
   const { minX, minZ, cellSize, cols, rows } = world.terrain;
   const geometry = terrainGeometry(world.terrain);
+  // Lets its CPU copy be dropped after upload (render/release.ts).
+  geometry.userData.rebuild = () => terrainGeometry(world.terrain);
 
   const { canvas } = rasterize(world, minX, minZ, (cols - 1) * cellSize, (rows - 1) * cellSize, 4096, GROUND_STYLE);
   const texture = new THREE.CanvasTexture(canvas);

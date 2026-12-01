@@ -5,47 +5,35 @@ import type * as THREE from "three";
 import type { LayerFactory } from "../layer.ts";
 import { lampHalos, lightPools } from "../props/lampLight.ts";
 import { dryable } from "../props/dry.ts";
-import { propInstances, solidPosts, type PropSets } from "../props/scene.ts";
-import { PROPS_SCHEMA, type PropsFile } from "../props/schema.ts";
+import { propInstances, solidPosts } from "../props/scene.ts";
 import { signMeshes } from "../props/signs.ts";
 
 /** Culling is redone after the camera has moved this far. */
 const RECULL_DISTANCE = 6;
 
-export const props: LayerFactory = ({ renderer, scene, camera, collision }) => {
-  let dressed: PropSets | null = null;
+export const props: LayerFactory = ({ renderer, scene, camera, collision, props: file }) => {
+  // Downloaded by pack/campusData.ts. Without it the campus stays walkable, with no props.
+  if (!file) return {};
+  const dressed = propInstances(file, collision);
   let shown: Environment | null = null;
   /** The sign frames have their own material, with the same snow to paint out. */
   const signBare = { value: 0 };
   let culledAt: { x: number; z: number } | null = null;
-
-  const load = async (): Promise<void> => {
-    const response = await fetch("data/props.json", { cache: "no-cache" });
-    if (!response.ok) throw new Error(`Could not load data/props.json (${response.status})`);
-    const file = (await response.json()) as PropsFile;
-    if (file.schema !== PROPS_SCHEMA) throw new Error(`Unsupported props schema ${file.schema}`);
-    dressed = propInstances(file, collision);
-    culledAt = null;
-    shown = null;
-    const signs = signMeshes(file.signs, collision, renderer.capabilities.getMaxAnisotropy());
-    const frames = signs.find((object) => object.name === "props-sign-frames") as THREE.Mesh | undefined;
-    if (frames) dryable(frames.material as THREE.MeshLambertMaterial, signBare);
-    scene.add(
-      ...dressed.sets.map((set) => set.mesh),
-      lightPools(file.props.lamp, collision),
-      lampHalos(file.props.lamp, collision),
-      ...signs,
-    );
-    // Solid only where the props are also drawn.
-    if (collision instanceof PropCollision) collision.setPosts(solidPosts(file, collision));
-    document.body.dataset.props = String(Object.values(file.props).reduce((sum, rows) => sum + rows.length, 0));
-  };
-  // The campus stays walkable without props, so a failure is reported and not fatal.
-  load().catch((error: unknown) => console.error(error));
+  const signs = signMeshes(file.signs, collision, renderer.capabilities.getMaxAnisotropy());
+  const frames = signs.find((object) => object.name === "props-sign-frames") as THREE.Mesh | undefined;
+  if (frames) dryable(frames.material as THREE.MeshLambertMaterial, signBare);
+  scene.add(
+    ...dressed.sets.map((set) => set.mesh),
+    lightPools(file.props.lamp, collision),
+    lampHalos(file.props.lamp, collision),
+    ...signs,
+  );
+  // Solid only where the props are also drawn.
+  if (collision instanceof PropCollision) collision.setPosts(solidPosts(file, collision));
+  document.body.dataset.props = String(Object.values(file.props).reduce((sum, rows) => sum + rows.length, 0));
 
   return {
     update() {
-      if (!dressed) return;
       const environment = environmentOf(scene);
       if (environment !== shown) {
         shown = environment;

@@ -1,4 +1,4 @@
-export type Stage = "fetch" | "decode" | "terrain" | "buildings" | "first-frame";
+export type Stage = "fetch" | "decode" | "terrain" | "buildings" | "chunks" | "warm-up" | "first-frame";
 
 export function startStage(stage: Stage): () => void {
   performance.mark(`${stage}:start`);

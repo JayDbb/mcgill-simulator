@@ -5,6 +5,7 @@
  */
 import type * as THREE from "three";
 import type { Vec3, WorldCollision, WorldData } from "../world/types.ts";
+import type { PropsFile } from "./props/schema.ts";
 
 export interface LookContext {
   renderer: THREE.WebGLRenderer;
@@ -12,6 +13,8 @@ export interface LookContext {
   camera: THREE.PerspectiveCamera;
   world: WorldData;
   collision: WorldCollision;
+  /** Downloaded with the world pack; absent if it failed to load or is not drawn. */
+  props?: PropsFile | null;
 }
 
 export interface FrameInfo {
@@ -29,6 +32,8 @@ export interface Layer {
   render?(): void;
   /** Ground contacts as [x, z, strength, ...]; see `Look.setTreadSamples`. */
   setTreadSamples?(samples: Float32Array): void;
+  /** For the layer with `render`: compiles the shaders for the targets it draws into. */
+  compile?(): Promise<unknown>;
   /** For the layer with `render`: false while it is switched off, so other post effects may draw. */
   active?(): boolean;
   /** `pixelRatio` is what the quality setting asks for; a layer that overrides it restores this. */

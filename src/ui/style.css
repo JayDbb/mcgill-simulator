@@ -257,6 +257,15 @@ html, body {
   cursor: default;
 }
 #play:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
+#title-detail {
+  margin: 0;
+  max-width: min(32rem, 90vw);
+  font: 500 0.85rem/1.35 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-shadow: 0 1px 10px rgb(0 0 0 / 65%);
+}
+#title-detail[hidden] { display: none; }
 #title-caption {
   margin: 0;
   color: #ffc774;

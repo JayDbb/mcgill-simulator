@@ -19,7 +19,11 @@ Tell the other lane before changing a shared file.
 
 ## Boot
 
-`main.ts` → fetch manifest and pack → decode and validate in a worker → build terrain and buildings → collision index → render loop.
+`main.ts` follows `SPEC.md` §11.3: fetch the manifest and `props.json` in parallel, then the world pack (the title screen counts the bytes) → decode and validate in a worker → build terrain and buildings and the collision index → add the `FIRST_LAYERS` and draw the title scene once → add the other layers one at a time → split the large meshes into cells → compile shaders and draw a warm-up frame → enable Play. The outer terrain pack is not fetched: nothing draws it.
+
+- A layer in `src/render/registry.ts` is added after the first frame unless it is in `FIRST_LAYERS`. A layer must not need data after its factory returns.
+- `src/render/chunks.ts` runs after every layer. It replaces each large mesh named in `CHUNKED_NAMES` with a group of the same name, with one mesh per ground cell. Cells wholly past the fog, and thin details far away, are hidden.
+- `src/render/release.ts` drops the CPU arrays of a split mesh after upload only if its geometry has `userData.rebuild` (terrain and buildings), and rebuilds them when a lost context is restored. Do not read those arrays after Play, and do not set `rebuild` on a geometry that is changed after it is built.
 
 ## Rules that keep it testable
 

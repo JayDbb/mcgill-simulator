@@ -31,3 +31,9 @@ export const LAYERS: readonly LayerFactory[] = [
   // Takes over drawing, so it comes after everything it has to draw.
   pixel,
 ];
+
+/**
+ * Built before the title scene first draws: the lights and sky, the final shapes of the ground and
+ * buildings, and the pass that draws the frame. Every other layer is added afterwards, one at a time.
+ */
+export const FIRST_LAYERS: ReadonlySet<LayerFactory> = new Set([duskLight, sky, facades, ground, pixel]);

@@ -1,0 +1,230 @@
+/** FEAT-101.5, .7 and .8: cells and culling, warm-up, and dropping CPU data that can be rebuilt. */
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import { compileShaders } from "../src/render/compile.ts";
+import { CHUNKING, chunkScene, cullByDistance, orderByCell, triangleCount, type Chunk } from "../src/render/chunks.ts";
+import type { LookContext } from "../src/render/layer.ts";
+import { createLook } from "../src/render/look.ts";
+import { campusBuildingsGeometry } from "../src/render/layers/facades.ts";
+import { releaseAfterUpload } from "../src/render/release.ts";
+import { showEverything, warmUp } from "../src/render/warmup.ts";
+import { FootprintCollision } from "../src/world/collision.ts";
+import { terrainGeometry } from "../src/world/scene.ts";
+import { loadRealWorld } from "./helpers.ts";
+
+/** Every triangle as the text of all its corners' data, sorted: the same whatever the order. */
+function triangles(geometry: THREE.BufferGeometry): string[] {
+  const index = geometry.getIndex();
+  const attributes = Object.values(geometry.attributes) as THREE.BufferAttribute[];
+  return Array.from({ length: triangleCount(geometry) }, (_, t) => [0, 1, 2].map((k) => {
+    const v = index ? index.getX(t * 3 + k) : t * 3 + k;
+    return attributes.map((a) => Array.from({ length: a.itemSize }, (_, c) => a.array[v * a.itemSize + c]).join()).join();
+  }).join(";")).sort();
+}
+
+/** What three does when it first draws a geometry. */
+function upload(geometry: THREE.BufferGeometry): void {
+  for (const attribute of [...Object.values(geometry.attributes), geometry.getIndex()]) {
+    (attribute as THREE.BufferAttribute | null)?.onUploadCallback();
+  }
+}
+
+const copyOf = (geometry: THREE.BufferGeometry): number[][] =>
+  [...Object.values(geometry.attributes), geometry.getIndex()]
+    .filter((a) => a !== null).map((a) => Array.from((a as THREE.BufferAttribute).array));
+
+describe("cells", () => {
+  it("keep every triangle of the real terrain and buildings, inside bounds that hold it", async () => {
+    const world = await loadRealWorld();
+    for (const source of [terrainGeometry(world.terrain), campusBuildingsGeometry(world)]) {
+      const { geometry, ranges } = orderByCell(source, CHUNKING.cell);
+      expect(ranges.length).toBeGreaterThan(4);
+      expect(triangles(geometry)).toEqual(triangles(source));
+      const position = geometry.getAttribute("position");
+      const index = geometry.getIndex();
+      const point = new THREE.Vector3();
+      let next = 0;
+      let outside = 0;
+      for (const { start, count, sphere, box } of ranges) {
+        expect(start).toBe(next);
+        next += count;
+        for (let i = start; i < next; i++) {
+          point.fromBufferAttribute(position, index ? index.getX(i) : i);
+          if (sphere.center.distanceTo(point) > sphere.radius + 1e-6 || !box.containsPoint(point)) outside++;
+        }
+        // A cell is much smaller than the whole mesh, or culling could leave nothing out.
+        expect(sphere.radius).toBeLessThan(CHUNKING.cell * 1.5);
+      }
+      expect(next).toBe(triangleCount(source) * 3);
+      expect(outside).toBe(0);
+    }
+  }, 60_000);
+
+  it("replace a large mesh with a group of its name that shares buffers and keeps its settings", () => {
+    const scene = new THREE.Scene();
+    const material = new THREE.MeshLambertMaterial();
+    const large = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000, 100, 100).rotateX(-Math.PI / 2), material);
+    large.name = "buildings";
+    large.castShadow = large.receiveShadow = true;
+    const small = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
+    small.name = "terrain";
+    scene.add(large, small);
+    const [split, ...others] = chunkScene(scene);
+    expect(others).toEqual([]);
+    const group = scene.getObjectByName("buildings")!;
+    expect(group).toBeInstanceOf(THREE.Group);
+    expect(group.children).toHaveLength(split!.chunks.length);
+    expect(scene.getObjectByName("terrain")).toBe(small);
+    for (const { mesh } of split!.chunks) {
+      expect([mesh.material, mesh.castShadow, mesh.receiveShadow, mesh.frustumCulled]).toEqual([material, true, true, true]);
+      expect(mesh.geometry.getAttribute("position")).toBe(split!.whole.getAttribute("position"));
+      expect(mesh.geometry.getIndex()).toBe(split!.whole.getIndex());
+    }
+    expect(split!.chunks.reduce((sum, c) => sum + c.mesh.geometry.drawRange.count, 0)).toBe(100 * 100 * 6);
+
+    // Seen from above one corner, three's own frustum test leaves out cells.
+    const camera = new THREE.PerspectiveCamera(50, 1, 1, 5000);
+    camera.position.set(-400, 100, -400);
+    camera.lookAt(-480, 0, -480);
+    camera.updateMatrixWorld();
+    const frustum = new THREE.Frustum().setFromProjectionMatrix(
+      new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const inView = split!.chunks.filter(({ mesh }) => frustum.intersectsObject(mesh)).length;
+    expect(inView).toBeGreaterThan(0);
+    expect(inView).toBeLessThan(split!.chunks.length / 2);
+  });
+
+  it("are hidden only when wholly past the fog, measured as fog is, and details sooner", () => {
+    const cell = (x: number, z: number, detail = false): Chunk =>
+      ({ mesh: new THREE.Mesh(), sphere: new THREE.Sphere(new THREE.Vector3(x, 0, z), 50), detail });
+    const camera = new THREE.PerspectiveCamera();
+    camera.lookAt(0, 0, -1);
+    const near = cell(0, -300);
+    const edge = cell(0, -940);
+    const beyond = cell(0, -960);
+    // Far to the side but not deep in view: fog has not covered it, so it stays.
+    const side = cell(2000, -100);
+    const paintNear = cell(0, -440, true);
+    const paintFar = cell(0, -500, true);
+    const all = [near, edge, beyond, side, paintNear, paintFar];
+    cullByDistance(all, camera, 900);
+    expect(all.map((c) => c.mesh.visible)).toEqual([true, true, false, true, true, false]);
+    // Coming closer shows them again.
+    camera.position.z = -400;
+    cullByDistance(all, camera, 900);
+    expect(all.every((c) => c.mesh.visible)).toBe(true);
+  });
+});
+
+describe("dropping CPU data after upload", () => {
+  it("frees the real terrain and buildings and rebuilds them byte for byte", async () => {
+    const world = await loadRealWorld();
+    const collision = new FootprintCollision(world);
+    const heights = (): number[] => [-300, -87, 0, 120].map((x) => collision.surfaceHeight(x, -84));
+    const before = heights();
+    for (const build of [() => terrainGeometry(world.terrain), () => campusBuildingsGeometry(world)]) {
+      const ordered = orderByCell(build(), CHUNKING.cell).geometry;
+      const released = releaseAfterUpload(ordered, () => orderByCell(build(), CHUNKING.cell).geometry);
+      const original = copyOf(ordered);
+      const bytes = original.reduce((sum, a) => sum + a.length * 4, 0);
+      expect(released.freedBytes()).toBe(0);
+      // Two rounds: a context can be lost more than once.
+      for (let round = 0; round < 2; round++) {
+        upload(ordered);
+        expect(released.freedBytes()).toBe(bytes);
+        expect(ordered.getAttribute("position").array).toBeNull();
+        // The counts three draws with survive.
+        expect(ordered.getAttribute("position").count).toBeGreaterThan(10_000);
+        released.restore();
+        expect(released.freedBytes()).toBe(0);
+        expect(copyOf(ordered)).toEqual(original);
+      }
+    }
+    expect(heights()).toEqual(before);
+  }, 60_000);
+
+  it("refuses to restore from a rebuild that does not match", () => {
+    const geometry = new THREE.PlaneGeometry(1, 1, 2, 2);
+    const released = releaseAfterUpload(geometry, () => new THREE.PlaneGeometry(1, 1, 3, 3));
+    upload(geometry);
+    expect(() => released.restore()).toThrow(/Could not rebuild/);
+  });
+});
+
+describe("warm-up", () => {
+  const scene = (): { scene: THREE.Scene; hidden: THREE.Mesh; light: THREE.PointLight } => {
+    const root = new THREE.Scene();
+    const hidden = new THREE.Mesh();
+    hidden.visible = false;
+    const light = new THREE.PointLight();
+    light.visible = false;
+    root.add(hidden, light);
+    return { scene: root, hidden, light };
+  };
+
+  it("compiles first, then draws once with everything forced in", async () => {
+    const { scene: root, hidden, light } = scene();
+    const steps: string[] = [];
+    await warmUp({
+      scene: root,
+      compile: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        steps.push("compiled");
+      },
+      draw: () => steps.push(`draw ${hidden.visible} ${hidden.frustumCulled} ${light.visible}`),
+    });
+    expect(steps).toEqual(["compiled", "draw true false false"]);
+    expect([hidden.visible, hidden.frustumCulled]).toEqual([false, true]);
+  });
+
+  it("does not hold Play back for ever when the driver never reports ready", async () => {
+    let draws = 0;
+    await warmUp({ scene: scene().scene, compile: () => new Promise(() => {}), draw: () => draws++, timeoutMs: 10 });
+    expect(draws).toBe(1);
+  });
+
+  it("compiles in the background only where the driver can, which three would otherwise warn about", async () => {
+    for (const parallel of [true, false]) {
+      const calls: string[] = [];
+      await compileShaders({
+        extensions: { has: () => parallel },
+        compile: () => { calls.push("compile"); },
+        compileAsync: async () => { calls.push("compileAsync"); },
+      } as unknown as THREE.WebGLRenderer, new THREE.Scene(), new THREE.PerspectiveCamera());
+      expect(calls).toEqual([parallel ? "compileAsync" : "compile"]);
+    }
+  });
+
+  it("draws one cell of a split mesh, which uploads the buffers all of them share", async () => {
+    const root = new THREE.Scene();
+    const large = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000, 100, 100).rotateX(-Math.PI / 2));
+    large.name = "terrain";
+    root.add(large);
+    const [split] = chunkScene(root);
+    const rest = new Set<THREE.Object3D>(split!.chunks.slice(1).map((c) => c.mesh));
+    let drawn: boolean[] = [];
+    await warmUp({
+      scene: root, leaveOut: rest, compile: async () => {},
+      draw: () => { drawn = split!.chunks.map((c) => c.mesh.visible); },
+    });
+    expect(drawn).toEqual(split!.chunks.map((_, i) => i === 0));
+    expect(split!.chunks.every((c) => c.mesh.visible)).toBe(true);
+  });
+
+  it("puts every flag back", () => {
+    const { scene: root, hidden } = scene();
+    showEverything(root)();
+    expect([hidden.visible, hidden.frustumCulled, root.visible]).toEqual([false, true, true]);
+  });
+});
+
+describe("layers added during loading", () => {
+  it("get the size already set, and only one may draw", () => {
+    const sizes: unknown[] = [];
+    const look = createLook({} as LookContext, []);
+    look.resize(800, 600, 1.5);
+    look.add(() => ({ resize: (...size) => { sizes.push(size); }, render: () => {} }));
+    expect(sizes).toEqual([[800, 600, 1.5]]);
+    expect(() => look.add(() => ({ render: () => {} }))).toThrow(/Only one layer/);
+  });
+});

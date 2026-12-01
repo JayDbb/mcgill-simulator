@@ -8,12 +8,16 @@ import {
 import { FIXED_DT, FixedStepper } from "./core/fixedStep.ts";
 import { stageDurations, startStage } from "./core/perf.ts";
 import { loadWorld } from "./pack/load.ts";
+import { chunkScene, cullByDistance, type Chunk } from "./render/chunks.ts";
 import { drawFrame } from "./render/frame.ts";
 import { applyEnvironment } from "./render/weatherLight.ts";
 import { configureShadows } from "./render/lighting.ts";
 import { createLook } from "./render/look.ts";
 import { buildLandmarks } from "./render/landmarks/build.ts";
 import { POSES, REVIEW_POSES } from "./render/poses.ts";
+import { FIRST_LAYERS, LAYERS } from "./render/registry.ts";
+import { releaseAfterUpload, type Released } from "./render/release.ts";
+import { warmUp } from "./render/warmup.ts";
 import { createCharacter, type AvatarSnapshot } from "./render/character/character.ts";
 import type { OutfitName } from "./render/character/colorways.ts";
 import {
@@ -60,7 +64,7 @@ import { createAmbientView } from "./life/ambientView.ts";
 import { collectSteamSites, createSteamState, stepSteam, type SteamState } from "./life/steamVents.ts";
 import { createSteamView } from "./life/steamView.ts";
 import { createAmbientAudio, type FootSurface } from "./audio/ambient.ts";
-import { Locale } from "./ui/locale.ts";
+import { Locale, type Message } from "./ui/locale.ts";
 import { Minimap } from "./ui/minimap.ts";
 import { DebugOverlay } from "./ui/overlay.ts";
 import { CampusDirectory } from "./ui/campusDirectory.ts";
@@ -93,6 +97,21 @@ import { FootprintCollision } from "./world/collision.ts";
 import { PropCollision } from "./world/propCollision.ts";
 import { buildScene } from "./world/scene.ts";
 
+/** Size of data/props.json in bytes, set by vite.config.ts. */
+declare const __PROPS_BYTES__: number;
+
+/** The share of the progress bar taken by each stage; the first is filled by downloaded bytes. */
+const PROGRESS = { download: 0.5, decode: 0.55, core: 0.65, layers: 0.9, shaders: 0.92 } as const;
+
+/** Lets the browser paint. A hidden tab gets no animation frames, so a timer also ends the wait. */
+const nextFrame = (): Promise<void> => new Promise((resolve) => {
+  const fallback = setTimeout(resolve, 250);
+  requestAnimationFrame(() => {
+    clearTimeout(fallback);
+    setTimeout(resolve, 0);
+  });
+});
+
 /** How far the riding pose is raised so that the hips rest on the saddle of the bike mesh. */
 const RIDER_LIFT = 0.1;
 
@@ -120,6 +139,12 @@ export interface SimSnapshot {
   triangles: number;
   rendererMemory: { geometries: number; textures: number };
   stages: Record<string, number>;
+  /** Shader programs compiled so far. */
+  programs: number;
+  /** Cells of the large static meshes, and how many distance culling leaves in. */
+  chunks: { total: number; near: number };
+  /** Bytes of CPU vertex data dropped after upload. */
+  releasedBytes: number;
   time: string;
   weather: string;
   season: string;
@@ -162,19 +187,37 @@ async function start(): Promise<void> {
     locale.setText(element("title-caption"), key);
   });
   title.show();
-  title.setProgress(0.08, true);
   status.hidden = true;
+  const detail = element("title-detail");
+  const progressBar = element("title-progress");
+  const setLoading = (fraction: number, message: Message, extra = ""): void => {
+    title.setProgress(fraction, true);
+    locale.setText(detail, message, extra);
+    progressBar.setAttribute("aria-valuetext", detail.textContent ?? "");
+  };
+  setLoading(0, "loadingDownload");
 
-  const { world, manifest } = await loadWorld();
-  title.setProgress(0.55, true);
+  const gray = query.get("look") === "gray";
+  let shown = 0;
+  const { world, manifest, props, propsError } = await loadWorld({
+    props: gray ? null : { url: "data/props.json", bytes: __PROPS_BYTES__ },
+    onProgress: ({ loaded, total }) => {
+      if (!total) return;
+      shown = Math.max(shown, loaded / total);
+      const kb = (bytes: number): number => Math.round(bytes / 1000);
+      setLoading(shown * PROGRESS.download, "loadingDownload", `${kb(loaded)} / ${kb(total)} kB`);
+    },
+    onDownloaded: () => setLoading(PROGRESS.download, "loadingDecode"),
+  });
+  if (propsError) console.error(propsError);
+  setLoading(PROGRESS.decode, "building");
   // Let the progress bar paint before the main thread is busy.
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await nextFrame();
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   const scene = buildScene(world, renderer.capabilities.getMaxAnisotropy());
   configureShadows(renderer, scene);
   renderer.shadowMap.autoUpdate = false;
-  title.setProgress(0.85, true);
   const camera = new THREE.PerspectiveCamera(EXPLORE.fov, 1, EXPLORE.near, 2000);
   const resize = (): void => {
     renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -196,7 +239,6 @@ async function start(): Promise<void> {
   const steamView = createSteamView();
   scene.add(steamView.root);
 
-  const gray = query.get("look") === "gray";
   // Collision follows what is drawn: landmark shapes, except in the gray-box comparison view.
   const collision = new PropCollision(new FootprintCollision(world, gray ? undefined : buildLandmarks(world)));
   title.setCollision(collision);
@@ -215,7 +257,10 @@ async function start(): Promise<void> {
     avatar.visible = visible;
     scene.add(avatar);
   };
-  const look = createLook({ renderer, scene, camera, world, collision }, gray ? [] : undefined);
+  const layers = gray ? [] : LAYERS;
+  // The rest follow once the title scene is drawing.
+  const look = createLook({ renderer, scene, camera, world, collision, props },
+    layers.filter((layer) => FIRST_LAYERS.has(layer)));
   let ambientAudio = createAmbientAudio();
   let ambient: AmbientState = createAmbientState(
     ambientPaths,
@@ -460,9 +505,16 @@ async function start(): Promise<void> {
   frameCapSelect.addEventListener("change", persistDisplay);
   qualitySelect.addEventListener("change", persistDisplay);
   lifeDensitySelect.addEventListener("change", persistDisplay);
+  // Filled in once every layer has been added.
+  let chunks: Chunk[] = [];
+  const released: Released[] = [];
+  let ready = false;
+  // The one frame of the title scene shown while the rest loads.
+  let stillDrawn = false;
   const renderFrame = (): void => {
     if (shadowFrame % shadowCadence === 0) renderer.shadowMap.needsUpdate = true;
     shadowFrame += 1;
+    if (scene.fog instanceof THREE.Fog) cullByDistance(chunks, camera, scene.fog.far);
     drawFrame(look, post, renderer.info);
   };
 
@@ -760,6 +812,9 @@ async function start(): Promise<void> {
           textures: renderer.info.memory.textures,
         },
         stages: stageDurations(),
+        programs: renderer.info.programs?.length ?? 0,
+        chunks: { total: chunks.length, near: chunks.filter((chunk) => chunk.mesh.visible).length },
+        releasedBytes: released.reduce((sum, item) => sum + item.freedBytes(), 0),
         time: prefs.time,
         weather: prefs.weather,
         season: prefs.season,
@@ -773,7 +828,14 @@ async function start(): Promise<void> {
   let renderCarry = 0;
   let fpsFrames = 0;
   let fpsElapsed = 0;
-  renderer.setAnimationLoop((now: number) => {
+  const frame = (now: number): void => {
+    // The canvas keeps its last picture when nothing is drawn. Redrawing a still scene while it
+    // loads would only slow the loading, a great deal on a software GPU.
+    if (!ready && stillDrawn) {
+      last = now;
+      return;
+    }
+    stillDrawn = true;
     const seconds = Math.max(0, (now - last) / 1000);
     last = now;
     const interval = frameInterval(
@@ -795,7 +857,7 @@ async function start(): Promise<void> {
       const [x, y, z] = place(pose.target);
       look.update(seconds, { x, y, z });
       renderFrame();
-      if (firstFrame) {
+      if (ready && firstFrame) {
         firstFrame = false;
         endFirstFrame();
         document.body.dataset.poseReady = "true";
@@ -814,10 +876,13 @@ async function start(): Promise<void> {
         look.update(seconds, view.target);
         renderFrame();
       }
-      if (firstFrame) {
+      if (ready && firstFrame) {
         firstFrame = false;
         endFirstFrame();
         title.setContentReady(true);
+        // A props failure stays readable beside Play; the campus is walkable without them.
+        if (propsError) locale.setText(detail, "propsError", propsError.message);
+        else detail.hidden = true;
       }
       return;
     }
@@ -915,7 +980,8 @@ async function start(): Promise<void> {
         fpsElapsed = 0;
       }
     }
-  });
+  };
+  renderer.setAnimationLoop(frame);
 
   canvas.addEventListener("webglcontextlost", (event) => {
     event.preventDefault();
@@ -924,6 +990,8 @@ async function start(): Promise<void> {
     locale.setText(status, "contextLost");
   });
   canvas.addEventListener("webglcontextrestored", () => {
+    // Three uploads everything again on the next frame, so the dropped arrays must be back first.
+    for (const item of released) item.restore();
     display = saveDisplaySettings({ ...display, quality: "low" });
     qualitySelect.value = "low";
     applyQuality();
@@ -933,6 +1001,40 @@ async function start(): Promise<void> {
       if (status.dataset.text === "contextRestored") status.hidden = true;
     }, 4000);
   });
+
+  // The title scene is drawing. Decoration follows one layer at a time, so the page stays alive.
+  const rest = layers.filter((layer) => !FIRST_LAYERS.has(layer));
+  setLoading(PROGRESS.core, "building");
+  await nextFrame();
+  for (const [i, layer] of rest.entries()) {
+    look.add(layer);
+    setLoading(PROGRESS.core + ((i + 1) / rest.length) * (PROGRESS.layers - PROGRESS.core), "building");
+    await nextFrame();
+  }
+  const endChunks = startStage("chunks");
+  const splits = chunkScene(scene);
+  for (const split of splits) {
+    chunks = [...chunks, ...split.chunks];
+    if (split.rebuild) released.push(releaseAfterUpload(split.whole, split.rebuild));
+  }
+  endChunks();
+  setLoading(PROGRESS.shaders, "loadingShaders");
+  await nextFrame();
+  const endWarmUp = startStage("warm-up");
+  await warmUp({
+    scene,
+    compile: () => look.compile(),
+    leaveOut: new Set(splits.flatMap((split) => split.chunks.slice(1).map((chunk) => chunk.mesh))),
+    draw: () => {
+      renderer.shadowMap.needsUpdate = true;
+      drawFrame(look, post, renderer.info);
+    },
+  });
+  endWarmUp();
+  ready = true;
+  // The real view over the warm-up frame, in the same task and whatever the frame cap says.
+  renderCarry = 1;
+  frame(performance.now());
 }
 
 start().catch((error: unknown) => {

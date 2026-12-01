@@ -10,6 +10,7 @@
  * pattern is fixed to the pixel grid.
  */
 import * as THREE from "three";
+import { compileShaders } from "../compile.ts";
 import type { LayerFactory } from "../layer.ts";
 import { BAYER, LEVELS, LUT_SIZE, STORAGE_KEY, gradeLut, pixelPreference, pixelSize } from "./pixelMath.ts";
 
@@ -126,6 +127,14 @@ export const pixel: LayerFactory = ({ renderer, scene, camera }) => {
 
   return {
     active: () => enabled,
+    compile() {
+      // A shader is built for the target it draws into, so each pass is compiled with its own bound.
+      // The target is read before the call returns, so it can be unbound straight away.
+      renderer.setRenderTarget(enabled ? target : null);
+      const world = compileShaders(renderer, scene, camera);
+      renderer.setRenderTarget(null);
+      return Promise.all(enabled ? [world, compileShaders(renderer, quad, quadCamera)] : [world]);
+    },
     resize(width, height, pixelRatio) {
       view = { width, height };
       nativeRatio = pixelRatio ?? nativeRatio;

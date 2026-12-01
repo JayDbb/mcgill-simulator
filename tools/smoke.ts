@@ -2,7 +2,7 @@
  * Browser smoke test in the locally installed Chrome, against the production build.
  * Run `npm run build` first. Screenshots go to artifacts/ (not committed).
  */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, statSync } from "node:fs";
 import { chromium, type Page } from "playwright-core";
 import { preview } from "vite";
 import type { SimSnapshot } from "../src/main.ts";
@@ -10,12 +10,12 @@ import { PLAY_SPAWN } from "../src/ui/spawn.ts";
 import { REVIEW_POSES } from "../src/render/poses.ts";
 import { toLocal } from "../src/core/coords.ts";
 import { pointInRings } from "../src/core/geometry2d.ts";
-import { loadRealWorld } from "../tests/helpers.ts";
+import { loadRealWorld, readManifest } from "../tests/helpers.ts";
 
 /** The highest draw-call count measured on this route; see the check below. */
-const DRAW_LIMIT = 62;
+const DRAW_LIMIT = 140;
 /** The same, for the views beside the five landmarks; see the check below. */
-const LANDMARK_DRAW_LIMIT = 64;
+const LANDMARK_DRAW_LIMIT = 137;
 /**
  * Where each landmark is viewed from: the ground under its review cameras, and the spot where a
  * one-off survey of a grid around it (9 to 15 m apart, eight directions) counted the most calls.
@@ -69,12 +69,44 @@ try {
   watch(page);
   const snapshot = (): Promise<SimSnapshot> => page.evaluate(() => window.__sim!.snapshot());
 
+  // Records everything the title screen says while loading.
+  await page.addInitScript(() => {
+    const seen: { value: number; text: string; playable: boolean }[] = [];
+    (window as unknown as { __loading: typeof seen }).__loading = seen;
+    new MutationObserver(() => {
+      const bar = document.getElementById("title-progress");
+      const play = document.getElementById("play") as HTMLButtonElement | null;
+      if (!bar || !play) return;
+      seen.push({
+        value: Number(bar.getAttribute("aria-valuenow")),
+        text: document.getElementById("title-detail")?.textContent ?? "",
+        playable: !play.disabled,
+      });
+    }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  });
   await page.goto(url);
   await page.locator("#play").waitFor({ state: "visible", timeout: 60_000 });
   await page.waitForFunction(() => {
     const play = document.getElementById("play") as HTMLButtonElement | null;
     return !!play && !play.disabled;
-  });
+  }, undefined, { timeout: 120_000 });
+  // FEAT-101.1: the bar only moves forward, and the byte counts end at the real file sizes.
+  const loading = await page.evaluate(() =>
+    (window as unknown as { __loading: { value: number; text: string; playable: boolean }[] }).__loading);
+  // Vite's preview server sends the .gz pack inflated; other servers may send it as stored.
+  const { pack } = readManifest();
+  const totals = [pack.bytes, pack.decodedBytes].map((size) => Math.round((size + statSync("public/data/props.json").size) / 1000));
+  const counted = [...new Set(loading.map((entry) => entry.text).filter((text) => / kB$/.test(text)))];
+  const ends = counted.at(-1)?.match(/: (\d+) \/ (\d+) kB$/);
+  check(!!ends && ends[1] === ends[2] && totals.includes(Number(ends[2])) &&
+    counted.every((text) => text.endsWith(`/ ${ends[2]} kB`)),
+    `the title screen counts downloaded bytes to the real total ("${counted.at(-1)}", ${counted.length} steps)`);
+  check(loading.every((entry, i) => i === 0 || entry.value >= loading[i - 1]!.value) && loading.at(-1)!.value === 100,
+    `the progress bar only moves forward and ends at 100 (${new Set(loading.map((e) => e.value)).size} values)`);
+  // FEAT-101.7: Play waits for the shaders and the warm-up frame.
+  const readyAt = await page.evaluate(() => window.__sim!.snapshot());
+  check(loading.some((e) => e.text === "Preparing graphics" && !e.playable) && "warm-up" in readyAt.stages,
+    `Play is enabled only after the shaders are warmed up (${readyAt.stages["warm-up"]?.toFixed(0)} ms, ${readyAt.programs} programs)`);
   await page.locator("#play").click();
   await page.locator("#minimap").waitFor({ state: "visible", timeout: 30_000 });
   console.log("renderer:", await page.evaluate(() => {
@@ -88,7 +120,7 @@ try {
   const start = await snapshot();
   const spawnDistance = Math.hypot(start.position.x - PLAY_SPAWN.x, start.position.z - PLAY_SPAWN.z);
   check(spawnDistance < 0.5, `spawns near Roddick Gates (${spawnDistance.toFixed(2)} m)`);
-  for (const stage of ["fetch", "decode", "terrain", "buildings", "first-frame"]) {
+  for (const stage of ["fetch", "decode", "terrain", "buildings", "chunks", "warm-up", "first-frame"]) {
     check(stage in start.stages, `performance measure "${stage}" = ${start.stages[stage]?.toFixed(0)} ms`);
   }
   await page.locator("body[data-props]").waitFor({ state: "attached", timeout: 30_000 });
@@ -237,18 +269,27 @@ try {
   const reach = Math.hypot(turned.cameraEye.x - turned.position.x, turned.cameraEye.z - turned.position.z);
   check(reach < 1.5 && !turned.cameraInsideBuilding, `camera pulls in against a wall behind (${reach.toFixed(2)} m)`);
   await page.screenshot({ path: "artifacts/05-wall-behind.png" });
-  // The gray-box limit was 19. DRAW_LIMIT is the highest frame measured on this route with sky,
-  // facades, ground, winter, props, the pixel pass (one extra call) and sun shadows (one more on
-  // frames that redraw them), landmarks and the avatar, in SwiftShader: 57 in each of three runs of
-  // 327 or 328 frames (SPEC.md's Medium target is 450). Counts depend on the quality setting, where the
-  // player is and looks (chunks in view, prop sets within draw distance, footprints showing), and
-  // frame timing changes the frames drawn and where the walk ends, so peaks may differ between
-  // machines or runs. It covers this route only, not the whole campus. Remeasure when layers are added.
-  // FEAT-204 remeasured it: 62 in winter, 5 more for the oak (two near shapes and one far), the
-  // water and the fountain rims.
+  // The gray-box limit was 19, and 57 before the large meshes were split into cells (FEAT-101.5).
+  // Splitting draws more calls and fewer triangles: the cells outside the view or the shadow box,
+  // or past the fog, are left out. DRAW_LIMIT is the highest frame measured on this route with sky,
+  // facades, ground, winter, props, the pixel pass (one extra call), sun shadows (more on frames
+  // that redraw them), landmarks and the avatar, in SwiftShader: 140 of about 330 frames
+  // (SPEC.md's Medium target is 450). Counts depend on the quality setting, where the player is and
+  // looks (cells in view, prop sets within draw distance, footprints showing), and frame timing
+  // changes the frames drawn and where the walk ends, so peaks may differ between machines or runs.
+  // It covers this route only, not the whole campus. Remeasure when layers are added.
   const draws = await page.evaluate(() => (window as unknown as { __draws: number[] }).__draws);
   const peak = Math.max(...draws);
   check(Math.min(...draws) > 0 && peak <= DRAW_LIMIT, `draw calls: peak ${peak} of ${draws.length} frames, limit ${DRAW_LIMIT}`);
+  // FEAT-101.5, .7 and .8, after a walk of the campus.
+  const walkedTo = await snapshot();
+  console.log(`after the walk: ${walkedTo.drawCalls} draw calls, ${walkedTo.triangles} triangles`);
+  check(walkedTo.chunks.total > 20 && walkedTo.chunks.near > 0,
+    `the large meshes are split into cells (${walkedTo.chunks.total}, ${walkedTo.chunks.near} within distance)`);
+  check(walkedTo.programs === readyAt.programs,
+    `no shader is compiled after Play on this route (${readyAt.programs} before, ${walkedTo.programs} after)`);
+  check(walkedTo.releasedBytes > 20_000_000,
+    `CPU copies of terrain and buildings are dropped (${(walkedTo.releasedBytes / 1e6).toFixed(1)} MB)`);
 
   check(await page.locator("#debug").isVisible(), "the debug overlay is open before the toggle check");
   await page.keyboard.press("Backquote");
@@ -429,15 +470,53 @@ try {
   "?look=gray stays plain and hides the pixel setting");
   await gray.close();
 
+  // FEAT-101.8: after the context is lost and restored, the dropped data must be rebuilt and the
+  // same still view drawn again.
+  const restored = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
+  watch(restored);
+  await restored.goto(`${url}?pose=gates&pixel=on`);
+  await restored.locator("body[data-pose-ready]").waitFor({ timeout: 120_000 });
+  await restored.addStyleTag({ content: "#hud, #credits, #fps, #title, #status { display: none !important; }" });
+  await restored.waitForTimeout(1000);
+  const before = await restored.screenshot();
+  const droppedBefore = await restored.evaluate(() => window.__sim!.snapshot().releasedBytes);
+  await restored.evaluate(() => new Promise<void>((done) => {
+    const canvas = document.getElementById("view") as HTMLCanvasElement;
+    const lose = canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!;
+    canvas.addEventListener("webglcontextlost", () => setTimeout(() => lose.restoreContext(), 500), { once: true });
+    canvas.addEventListener("webglcontextrestored", () => done(), { once: true });
+    lose.loseContext();
+  }));
+  await restored.waitForTimeout(3000);
+  const droppedAfter = await restored.evaluate(() => window.__sim!.snapshot().releasedBytes);
+  const differing = await restored.evaluate(async (pictures) => {
+    const [first, second] = await Promise.all(pictures.map(async (data) => {
+      const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+      const context = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true })!;
+      context.drawImage(image, 0, 0);
+      return context.getImageData(0, 0, image.width, image.height).data;
+    }));
+    let count = 0;
+    for (let i = 0; i < first!.length; i += 4) {
+      if ([0, 1, 2].reduce((sum, k) => sum + Math.abs(first![i + k]! - second![i + k]!), 0) > 40) count++;
+    }
+    return count / (first!.length / 4);
+  }, [before.toString("base64"), (await restored.screenshot({ path: "artifacts/07-restored.png" })).toString("base64")]);
+  check(droppedBefore > 20_000_000 && droppedAfter === droppedBefore && differing < 0.01,
+    `a restored context rebuilds the dropped data and draws the same view (${(differing * 100).toFixed(2)}% of pixels differ)`);
+  await restored.close();
+
   // Context-loss recovery surfaces a semantic status message (TEST-101.3).
   const lost = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   watch(lost);
   await lost.goto(url);
   await lost.locator("#play").waitFor({ state: "visible", timeout: 60_000 });
+  // A load deadline, not a check: this page shares the software GPU with the one still playing.
+  // On a busy machine even the build before staged loading took 28 s here (FEAT-101).
   await lost.waitForFunction(() => {
     const play = document.getElementById("play") as HTMLButtonElement | null;
     return !!play && !play.disabled;
-  });
+  }, undefined, { timeout: 120_000 });
   await lost.locator("#play").click();
   await lost.locator("#minimap").waitFor({ state: "visible", timeout: 30_000 });
   const lostContext = await lost.evaluate(() => {
@@ -481,6 +560,25 @@ try {
   await broken.goto(url);
   await broken.locator("#status[role=alert]").waitFor({ timeout: 30_000 });
   check((await broken.locator("#status").innerText()).includes("Could not start"), "a corrupt pack shows an error");
+
+  // A missing pack names the file and the status; missing props are reported and do not block Play.
+  const missing = await browser.newPage();
+  await missing.route("**/world.pack.gz", (route) => route.fulfill({ status: 404, body: "" }));
+  await missing.goto(url);
+  await missing.locator("#status[role=alert]").waitFor({ timeout: 30_000 });
+  const missingText = await missing.locator("#status").innerText();
+  check(/world\.pack\.gz \(HTTP 404\)/.test(missingText), `a missing pack shows a readable error ("${missingText}")`);
+  await missing.close();
+  const bare = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  await bare.route("**/data/props.json", (route) => route.fulfill({ status: 404, body: "" }));
+  await bare.goto(url);
+  await bare.waitForFunction(() => {
+    const play = document.getElementById("play") as HTMLButtonElement | null;
+    return !!play && !play.disabled;
+  }, undefined, { timeout: 120_000 });
+  const notice = await bare.locator("#title-detail").innerText();
+  check(/props could not load.*props\.json \(HTTP 404\)/.test(notice), `missing props leave Play enabled and say why ("${notice}")`);
+  await bare.close();
 
   // Two checks that move the player about, on a page of their own so they leave the route alone.
   // They come last, with every other page closed: pages left drawing in software starve this one.
@@ -538,12 +636,10 @@ try {
     `the avatar is drawn in open ground (${figure} pixels change when it is taken out, ${noise} between two frames with the same setting)`);
 
   // Draw calls around each landmark, walking, so that footprints show as they do in play. From each
-  // spot beside it the camera turns through eight directions, and through five around the worst
-  // surveyed one. Walking, the survey (a hardware GPU) counted up to 59 near the Arts Building
-  // and the gates, two more than on the smoke route: arts 59, gates 59, libraries 58, museum 57,
-  // leacock 55. These are samples, not the whole campus. With FEAT-204's five winter draws (oak,
-  // water, rims) SwiftShader counted arts 63, gates 64, museum 62, leacock 59, libraries 62, and
-  // LANDMARK_DRAW_LIMIT is that peak.
+  // spot beside it the camera turns through eight directions, and through five around the spot that
+  // a survey made before the meshes were split into cells found worst; that survey was not redone.
+  // LANDMARK_DRAW_LIMIT is the highest of these samples in SwiftShader: arts 112, gates 131,
+  // libraries 137, museum 113, leacock 117. These are samples, not the whole campus.
   const nearLandmarks: Record<string, number> = {};
   let placed = 0;
   let views = 0;
