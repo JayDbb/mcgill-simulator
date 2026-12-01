@@ -221,3 +221,5 @@ none after this commit
 - 2026-12-01T06:19Z Claiming FEAT-106.1 day/dusk/night lighting (Codex cover).
 
 - 2026-12-01T06:20Z FEAT-106.1 [Q]. Day/dusk/night applyLighting wired to HUD. Next FEAT-106.2.
+
+- 2026-12-01T06:21Z Claiming FEAT-106.2 shadows and building lights.
