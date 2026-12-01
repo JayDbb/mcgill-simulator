@@ -1,7 +1,7 @@
 # Phase 1: offline exploration MVP
 
 Root index: ../../TASKTREE.md
-Estimate: 6-10 weeks (spec §15)
+Target: Hours 0-6 (see root schedule)
 
 p1-mvp/
 ├── [ ] DATA-101 Full map data pipeline -> ../../details/p1-mvp/map-pipeline.md

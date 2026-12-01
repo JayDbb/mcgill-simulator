@@ -1,7 +1,7 @@
 # Phase 3: social beta
 
 Root index: ../../TASKTREE.md
-Estimate: 8-12 weeks plus moderation readiness (spec §15)
+Target: Stretch: after the 8-hour target (see root schedule)
 
 p3-social/
 ├── [ ] SEC-301 Policy, privacy and moderation readiness -> ../../details/p3-social/policy-moderation.md

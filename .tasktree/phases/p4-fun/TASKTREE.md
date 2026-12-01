@@ -1,7 +1,7 @@
 # Phase 4: Fun Mode and expansion
 
 Root index: ../../TASKTREE.md
-Estimate: not estimated in spec
+Target: Stretch: after the 8-hour target (see root schedule)
 
 p4-fun/
 ├── [ ] FEAT-401 Fun Mode abilities -> ../../details/p4-fun/fun-mode.md

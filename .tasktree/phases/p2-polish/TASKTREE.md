@@ -1,7 +1,7 @@
 # Phase 2: campus polish
 
 Root index: ../../TASKTREE.md
-Estimate: 6-8 weeks (spec §15)
+Target: Hours 6-8 (see root schedule)
 
 p2-polish/
 ├── [ ] FEAT-201 Remaining landmarks -> ../../details/p2-polish/landmarks-all.md

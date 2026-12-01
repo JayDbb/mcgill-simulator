@@ -1,7 +1,7 @@
 # Phase 0: data spike
 
 Root index: ../../TASKTREE.md
-Estimate: 2-3 weeks (spec §15)
+Target: Hours 0-3 (see root schedule)
 
 p0-data/
 ├── [?] DATA-001 Source data evaluation -> ../../details/p0-data/source-evaluation.md

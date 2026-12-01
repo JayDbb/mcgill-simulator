@@ -22,6 +22,21 @@ mcgill-simulator/
 - Gates are approved by an independent reviewer subagent (see ../AGENT.md). OPS-900 never blocks.
 - Within Phase 0: start DATA-001 and INF-001; DATA-002 needs DATA-001; FEAT-001 needs DATA-002 and INF-001.
 
+## Schedule: 8-hour target
+
+Replaces the week estimates in SPEC.md section 15. A target, not a measured estimate. Gates and verification rules do not change.
+Run all ready, independent tasks in parallel; add agents where it does not cause conflicts.
+
+| Hours | Goal | Checkpoint at end of block |
+|---|---|---|
+| 0-3 | Phase 0, start Phase 1 | REL-001 approved; gray-box walkable on real data |
+| 3-6 | Finish Phase 1 | TEST-101 gate: offline MVP in a local production build |
+| 6-8 | Phase 2 | REL-201 gate: polished single-player build |
+
+- Stretch: Phases 3 and 4 after the hour 8 checkpoint, in the existing phase order.
+- At hour 3, compare finished and remaining tasks and revise this schedule.
+- If behind, defer lower-priority work with reviewed [-] decisions; never lower gate criteria.
+
 ## Next Recommended Task
 
 - DATA-001.1 Check Montreal LOD2 3D buildings cover the campus
