@@ -78,6 +78,8 @@ The core promise should be:
 
 > A fast-loading, atmospheric, explorable 3D model of McGill's downtown campus where visitors can walk, bike, locate buildings, meet others, and complete campus-specific activities.
 
+**RECOMMENDED (McGill, OPS-001.2, .3):** Until the name, rights and licence follow-ups are cleared, the audience is a private development prototype with no public launch. Scope is exterior only: no building interiors. "Meet others" arrives only with the Phase 3 social beta. Decision records: `.tasktree/details/decisions/product-decisions.md`.
+
 ### 3.3 Initial geographic scope
 
 **RECOMMENDED — MVP:** Model the downtown campus bounded approximately by Sherbrooke Street, University Street, Pine Avenue, and the western campus edge, including the lower and upper campus elevation change.
@@ -96,10 +98,14 @@ Priority landmarks:
 10. James Administration Building
 11. Morrice Hall
 12. McIntyre Medical Sciences Building
-13. Molson Stadium (phase 2 if terrain scope is constrained)
+13. Molson Stadium (deferred to Phase 4; see below)
 14. Lower Field, Y-Intersection, and major stairs/paths
 
-**OPEN:** Whether Macdonald Campus is a separate room/world, a later expansion, or out of scope.
+**RECOMMENDED (McGill, OPS-001.5):** The list above is a campus priority list, not the MVP deliverable (the MVP delivers five hero landmarks, §15). Pine Avenue stays the MVP's northern edge (the Montreal-north, uphill side), and the western edge is drawn to include the McIntyre Medical Sciences Building. In OpenStreetMap (`way/1434436103`) McIntyre is on the downtown side of Pine Avenue, so it needs no wider northern boundary; it is a Phase 2 landmark. Percival Molson Stadium (`way/165265805`) is on the uphill side of Pine Avenue and extends past the current data bounds; it moves to Phase 4 expansion and is not required by Phase 2's priority landmarks. Method and dates are in the decision record.
+
+**RECOMMENDED (McGill, OPS-001.9):** The walkable, data-backed world is the campus bounds in `docs/coordinates.md`, which are wider than the MVP campus to give context. Beyond them, draw only a low-detail, non-collidable, original backdrop (Mount Royal and a downtown silhouette). Real data for the backdrop needs a provenance record first.
+
+**RECOMMENDED (McGill, OPS-001.4):** Macdonald Campus is later work: nothing before Phase 4, which decides whether to build it. If built, it is a separate world and data pack.
 
 ## 4. User states and primary flows
 
@@ -116,6 +122,8 @@ Priority landmarks:
 - a loading progress indicator while world preparation completes.
 
 **CONFIRMED — SOURCE:** The camera cycles through a list of title viewpoints. Enter can start play when the title is ready. The title is not a static splash; it is the loaded 3D world.
+
+**RECOMMENDED (McGill):** Offline builds (builds without a multiplayer server, including all Phase 1 and Phase 2 builds) and sessions that cannot reach the server hide the title's "on campus now" count entirely. Show it only from a current value that a server actually reported in this session; never show a placeholder, estimate, stale value or made-up zero. The count must not delay or block Play.
 
 **RECOMMENDED:** Use McGill hero shots such as Roddick Gates at dusk, Arts Building from Lower Field, Redpath Museum in autumn, and the upper-campus skyline in snow. Keep Play available only once collision-critical geometry is ready; decorative content may continue warming in the background.
 
@@ -170,6 +178,10 @@ interface WorldCollision {
 
 Do not use triangle-mesh rigid-body simulation for routine walking. Precompute simplified collision meshes and a terrain height field.
 
+**RECOMMENDED (McGill, OPS-001.6):** Do not build swimming or water entry; no phase delivers them. Water, where modelled, is scenery that players and bikes cannot enter. `waterAt` stays in the interface for blocking and to keep the choice reversible. The McGill controller needs no `swim` mode.
+
+**RECOMMENDED (McGill, OPS-001.7):** Snow is cosmetic only. It changes no collision, speed, friction, jump, route, map or teleport result, and snowbanks never block a route.
+
 ### 5.2 Bicycle
 
 **CONFIRMED — UI/SOURCE:** A bicycle is a primary traversal system:
@@ -219,7 +231,7 @@ Other camera behavior:
 
 **CONFIRMED — SOURCE:** Web targets are scored using camera-zone raycasts, distance, angle, clearance, and tree-top candidates. Wall run uses recent wall-contact normals. Ledge climbing checks clearance and ceiling space. Fun Mode can be temporarily enabled for multiplayer tag or recorded as a separate fountain-hop leaderboard category.
 
-**RECOMMENDED:** Treat Fun Mode as phase 3. Keep abilities isolated behind a capability registry so normal physics remains testable.
+**RECOMMENDED (McGill, OPS-001.11; replaces an earlier "phase 3"):** Treat Fun Mode as Phase 4, as in §15 and §20. Keep abilities isolated behind a capability registry so normal physics remains testable. Any ability code built earlier stays off by default.
 
 ### 5.5 Fountain-hop speedrun
 
@@ -244,7 +256,9 @@ Behavior:
 - online submission accepts a 24-character name and a client device identifier;
 - leaderboard API is `/api/hop?mode=regular|fun`.
 
-**RECOMMENDED — McGill adaptation:** Replace with “Campus Dash,” a five-checkpoint route that does not encourage entering restricted water or unsafe areas. Candidate checkpoints: Roddick Gates, Arts steps, Redpath Museum, Y-Intersection, and the Three Bares statue. Preserve the route-independent design and separate Regular/Fun boards.
+**RECOMMENDED — McGill adaptation:** Replace with “Campus Dash,” a five-checkpoint route that does not encourage entering restricted water or unsafe areas. Candidate checkpoints: Roddick Gates, Arts steps, Redpath Museum, Y-Intersection, and the Three Bares statue. Preserve the route-independent design and tag each result with its mode so Regular and Fun boards stay separate.
+
+**RECOMMENDED (McGill, OPS-001.11):** Phase 2 and Phase 3 ship Regular only; the Fun board arrives in Phase 4 with Fun Mode.
 
 ### 5.6 Tag
 
@@ -263,6 +277,8 @@ Behavior:
 - final ranked scoreboard.
 
 **RECOMMENDED:** Implement tag only after authoritative multiplayer position validation and abuse controls exist. Server must own game state and tag transitions.
+
+**RECOMMENDED (McGill, OPS-001.11):** Phase 3 tag is Regular only, with no Fun Mode rules and no temporary Fun Mode. Fun tag and its movement validation arrive in Phase 4. The `fun` field in the §13.2 sketch stays `false` until then.
 
 ## 6. Controls
 
@@ -319,6 +335,8 @@ Behavior:
 - mobile-scaled minimap (108 or 132 px versus 160 px desktop).
 
 **RECOMMENDED:** Support touch after desktop MVP. Do not ship a mobile layout that merely exposes buttons; target stable 30 fps and test iOS Safari gesture/pointer-lock constraints separately.
+
+**RECOMMENDED (McGill, OPS-001.8):** Mobile support is light exploration, not full parity: walking (stick, drag look, pinch zoom, jump), the bike button, minimap, full map with teleport and essential settings, on Low quality. Later features carry no mobile parity promise, and the chat and Fun Mode buttons listed above are not required.
 
 ## 7. Interface inventory
 
@@ -384,6 +402,10 @@ Confirmed Online options:
 
 - Show other players toggle;
 - connection status note.
+
+### 7.5 Languages
+
+**RECOMMENDED (McGill):** The whole UI is available in English and French, including the title, HUD, settings, map, dialogs, errors, accessibility labels, live-region announcements, affiliation disclaimer and attribution text. Follow a saved choice, else the browser's language (French if it is French, otherwise English), and let players switch without reloading. Set the document language to match. Put French first on bilingual in-world signs. Later social screens, policies and notices need both languages before release. Have the French text reviewed. Place and building names come from the data and are not machine-translated.
 
 ## 8. Social and account systems
 
@@ -481,7 +503,9 @@ Source confirms:
 - explicit depth textures and full-screen shader passes;
 - warm-up renders and asynchronous shader compilation.
 
-**RECOMMENDED:** Start with a deterministic art-directed weather preset rather than a live weather API. Support clear, overcast, rain, snow, day, dusk, and night as data presets. Real weather can be phase 3.
+**RECOMMENDED:** Start with a deterministic art-directed weather preset rather than a live weather API. Support clear, overcast, rain, snow, day, dusk, and night as data presets.
+
+**RECOMMENDED (McGill):** Real weather, if justified, is Phase 4, as in §15.
 
 ### 9.3 Quality profiles
 
@@ -530,6 +554,8 @@ The renderer merges compatible geometry into chunk/material groups, splits chunk
 - shared facade material atlas;
 - nighttime window masks;
 - simplified collision meshes distinct from visual meshes.
+
+**RECOMMENDED (McGill, OPS-001.10):** Hybrid, procedural first: each hero landmark starts as a hand-parameterized module in code. Use a glTF or imported shape for a landmark only if it is original or openly licensed, has a provenance record, fits the budgets and is kept apart from OpenStreetMap-derived data. Rights for representing McGill buildings are not cleared (§18.1).
 
 ## 10. World-data and map-generation pipeline
 
@@ -856,6 +882,8 @@ Server responsibilities:
 - opt-out of multiplayer by default if institutional/legal review requires it;
 - clearly distinguish official McGill service from an independent project.
 
+**RECOMMENDED (McGill):** Before any feature that collects or processes personal information (for example accounts, multiplayer, chat, notes, leaderboards, analytics or server logs), complete and record a review against Quebec's private-sector privacy law, CQLR c. P-39.1, including the amendments made by Law 25 (2021, c. 25). Name a person responsible for the conclusions; agents cannot certify compliance. This spec states no conclusion about which obligations apply, and other privacy law may also apply.
+
 ## 15. Implementation phases
 
 ### Phase 0 — Data spike (2–3 weeks)
@@ -883,6 +911,7 @@ Deliver:
 - minimap/full map/teleport;
 - area labels;
 - day/dusk/night presets;
+- English and French UI (§7.5);
 - Low/Medium/High quality;
 - desktop controls and settings;
 - OSM/data attribution.
@@ -893,13 +922,13 @@ Exit criteria: complete a 10-minute walking route without falling through terrai
 
 Deliver:
 
-- all priority landmarks;
+- all priority landmarks except Molson Stadium (Phase 4), so including McIntyre;
 - bike;
-- water/snow/rain presets;
+- snow (cosmetic only) and rain presets, and water as non-enterable scenery;
 - vegetation and seasonal variants;
 - character customization;
-- touch controls;
-- Campus Dash checkpoint activity;
+- touch controls for light exploration (§6.3);
+- Campus Dash checkpoint activity (Regular only);
 - performance/QA overlay;
 - accessibility pass.
 
@@ -911,8 +940,9 @@ Deliver:
 - roomed multiplayer;
 - nearby and campus chat;
 - notes and reporting;
-- leaderboard;
-- tag;
+- leaderboard (Regular only);
+- tag (Regular only);
+- privacy review, including Quebec Law 25, before collecting personal information (§14.2);
 - moderation/admin tools;
 - load testing and abuse testing.
 
@@ -920,8 +950,9 @@ Deliver:
 
 Deliver:
 
-- optional abilities;
-- additional campus areas;
+- optional abilities (Fun Mode);
+- Fun variants of the dash board and tag;
+- additional campus areas, including Molson Stadium;
 - Macdonald Campus decision/implementation;
 - live events/weather only if operationally justified.
 
@@ -1021,6 +1052,16 @@ Deliver:
 10. **Accessibility:** provide a useful non-3D route/directory experience, not merely canvas ARIA labels.
 11. **World extent:** large Montreal context improves skyline shots but increases pack and draw budgets.
 12. **Art strategy:** glTF hero models versus code-generated procedural landmarks. A hybrid is recommended.
+
+**RECOMMENDED (McGill):** Current state of these items (records in `.tasktree/details/decisions/`):
+
+- Item 4: exterior only (OPS-001.3).
+- Item 5: snow is cosmetic only (OPS-001.7).
+- Item 8: light exploration (OPS-001.8).
+- Item 11: campus bounds plus a stylized backdrop (OPS-001.9).
+- Item 12: hybrid, procedural first (OPS-001.10).
+- Item 1 remains open: see SEC-001 for McGill's name and trademark policy and its guidance on AI-made representations of its buildings.
+- Item 2: terrain currently uses NRCan HRDEM; licence follow-ups are under DOC-001.
 
 ## 19. Recommended first coding-agent task
 
