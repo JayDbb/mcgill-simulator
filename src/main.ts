@@ -220,7 +220,11 @@ async function start(): Promise<void> {
   configureShadows(renderer, scene);
   renderer.shadowMap.autoUpdate = false;
   const camera = new THREE.PerspectiveCamera(EXPLORE.fov, 1, EXPLORE.near, 2000);
+  // The one frame of the title scene shown while the rest loads.
+  let stillDrawn = false;
   const resize = (): void => {
+    // A new size clears the canvas, so the still frame is drawn again. A restored context also comes through here.
+    stillDrawn = false;
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
@@ -510,8 +514,6 @@ async function start(): Promise<void> {
   let chunks: Chunk[] = [];
   const released: Released[] = [];
   let ready = false;
-  // The one frame of the title scene shown while the rest loads.
-  let stillDrawn = false;
   const renderFrame = (): void => {
     if (shadowFrame % shadowCadence === 0) renderer.shadowMap.needsUpdate = true;
     shadowFrame += 1;
