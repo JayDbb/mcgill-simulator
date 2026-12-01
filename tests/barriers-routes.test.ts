@@ -1,11 +1,14 @@
 /** FEAT-102.7: solid walls and fences leave the spawn, the checkpoints, the stairs and every mapped way reachable. */
+import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
+import { solidPosts } from "../src/render/props/scene.ts";
+import { PropCollision } from "../src/world/propCollision.ts";
 import { SLED_SPOTS } from "../src/activities/spots.ts";
 import { toLocal } from "../src/core/coords.ts";
 import { FIXED_DT } from "../src/core/fixedStep.ts";
 import { DASH_CHECKPOINTS } from "../src/player/dash.ts";
-import { RACK_STATIONS } from "../src/player/bikeRacks.ts";
-import { createPlayer, PLAYER, stepPlayer } from "../src/player/controller.ts";
+import { RACK_STATIONS, rackPosts } from "../src/player/bikeRacks.ts";
+import { createPlayer, PLAYER, stepPlayer, teleportPlayer } from "../src/player/controller.ts";
 import { GATE_ARCS } from "../src/render/landmarks/gates.ts";
 import { MAJOR_STAIRS } from "../src/render/landmarks/stairs.ts";
 import { PLAY_SPAWN } from "../src/ui/spawn.ts";
@@ -169,16 +172,46 @@ describe("routes with solid barriers", () => {
 
   it("lets the standard smoke route, holding forward from the Lower Field fence's west end, reach the Arts Building", () => {
     const arts = toLocal({ lat: 45.505233, lon: -73.577635 });
-    // tools/smoke.ts places the player here: from the spawn itself the fence stops a straight walk.
-    const start = { x: 20, z: 20 };
+    // tools/smoke.ts places the player here: from the spawn itself the fence stops a straight walk. The game's trees
+    // and posts are solid too, as the browser has them: one stands at (19.9, 19.9), so (20, 20) cannot be placed.
+    const start = { x: 16, z: 16 };
+    const withProps = new PropCollision(walled);
+    withProps.setPosts(solidPosts(JSON.parse(readFileSync("public/data/props.json", "utf8")), withProps));
+    withProps.addFixedPosts(rackPosts(withProps));
+    const first = createPlayer(withProps, 0, 0);
+    expect(teleportPlayer(first, 20, 20, withProps, world.bounds), "20,20 is under a tree").toBe(first);
     const yaw = Math.atan2(arts.x - start.x, -(arts.z - start.z));
-    let state = createPlayer(walled, start.x, start.z);
+    let state = teleportPlayer(first, start.x, start.z, withProps, world.bounds);
+    expect(state, "can be placed").not.toBe(first);
     for (let i = 0; i < 60 * 80; i++) {
-      state = stepPlayer(state, { forward: 1, right: 0, sprint: true, jump: false, cameraYaw: yaw }, walled, world.bounds, FIXED_DT);
+      state = stepPlayer(state, { forward: 1, right: 0, sprint: true, jump: false, cameraYaw: yaw }, withProps, world.bounds, FIXED_DT);
     }
     expect(Math.hypot(state.position.x, state.position.z), "walked").toBeGreaterThan(150);
     expect(Math.hypot(arts.x - state.position.x, arts.z - state.position.z), "from the Arts Building").toBeLessThan(60);
+
+    // The mapped fence in front of the Arts Building stops that walk short of the wall, so tools/smoke.ts walks the
+    // last stretch from (-150, -150), which is inside the fence and ends against the building.
+    const inside = teleportPlayer(first, -150, -150, withProps, world.bounds);
+    expect(inside, "can be placed inside the fence").not.toBe(first);
+    const insideYaw = Math.atan2(arts.x + 150, -(arts.z + 150));
+    let wall = inside;
+    for (let i = 0; i < 60 * 40; i++) {
+      wall = stepPlayer(wall, { forward: 1, right: 0, sprint: true, jump: false, cameraYaw: insideYaw }, withProps, world.bounds, FIXED_DT);
+    }
+    expect(Math.hypot(arts.x - wall.position.x, arts.z - wall.position.z), "pressed against the Arts Building").toBeLessThan(20);
   }, 60_000);
+
+  it("places a player on the open step beside the James review camera, though not at its inside-the-wall ground", () => {
+    // tools/smoke.ts stands at (-127, -227): the review camera's ground, (-128, -227), is inside mapped retaining walls.
+    const player = createPlayer(walled, 0, 0);
+    expect(teleportPlayer(player, -127, -227, walled, world.bounds)).not.toBe(player);
+    expect(teleportPlayer(player, -128, -227, open, world.bounds)).not.toBe(player);
+    expect(teleportPlayer(player, -128, -227, walled, world.bounds)).toBe(player);
+    // The Leacock survey spot (-215.8, -31.5) lies on a retaining wall; smoke stands 1 m east of it.
+    expect(teleportPlayer(player, -214.8, -31.5, walled, world.bounds)).not.toBe(player);
+    expect(teleportPlayer(player, -215.8, -31.5, open, world.bounds)).not.toBe(player);
+    expect(teleportPlayer(player, -215.8, -31.5, walled, world.bounds)).toBe(player);
+  });
 
   it("starts the player in the open, with room to walk in some direction", () => {
     const feet = { x: PLAY_SPAWN.x, y: walled.terrainHeight(PLAY_SPAWN.x, PLAY_SPAWN.z), z: PLAY_SPAWN.z };

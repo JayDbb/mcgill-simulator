@@ -7,6 +7,8 @@ import { chromium, type Page } from "playwright-core";
 import { preview } from "vite";
 import type { SimSnapshot } from "../src/main.ts";
 import { PLAY_SPAWN } from "../src/ui/spawn.ts";
+import { pixelSize } from "../src/render/layers/pixelMath.ts";
+import { qualityProfile } from "../src/ui/displaySettings.ts";
 import { REVIEW_POSES } from "../src/render/poses.ts";
 import { toLocal } from "../src/core/coords.ts";
 import { pointInRings } from "../src/core/geometry2d.ts";
@@ -16,11 +18,16 @@ import { consoleProblem, expectedFailures, webglRenderer, type ExpectedError } f
 
 /** The highest draw-call count measured on this route; see the check below. */
 // 146 measured on main at 659442f; it was 145. The new bike-rack and sled/snowball layers are
-// instanced meshes drawn in one call each, which accounts for one more call here.
-const DRAW_LIMIT = 146;
+// instanced meshes drawn in one call each, which accounts for one more call here. Then 148 (peaks of 147 and 148 in
+// two runs on main at ffb8c1f): the barriers layer (a79e0f7) draws the mapped walls, fences and railings as a wall
+// mesh and a snow-cap mesh, cut into cells like the other meshes, so each cell in view that holds a fence adds
+// calls; the Lower Field fence is on this route.
+const DRAW_LIMIT = 148;
 /** The same, for the views beside the five landmarks; see the check below. */
-// 143 measured (libraries) on main at 659442f; it was 142: one more instanced call from the new layers.
-const LANDMARK_DRAW_LIMIT = 143;
+// 143 measured (libraries) on main at 659442f; it was 142: one more instanced call from the new layers. Then 145
+// (libraries, measured on main at ffb8c1f, as were gates 140 and burnside 138): the barriers layer's wall and
+// snow-cap meshes add calls in cells that hold a mapped wall or fence.
+const LANDMARK_DRAW_LIMIT = 145;
 /**
  * Where each landmark is viewed from: the ground under its review cameras, and the spot where a
  * one-off survey of a grid around it (9 to 15 m apart, eight directions) counted the most calls.
@@ -29,13 +36,18 @@ const LANDMARK_VIEWS = {
   arts: { poses: ["a", "b"], worst: { x: -110.8, z: -151.5, yaw: 4.71 } },
   gates: { poses: ["c", "d"], worst: { x: 63.5, z: -48.4, yaw: 4.71 } },
   museum: { poses: ["e"], worst: { x: -112.2, z: -123.1, yaw: 4.71 } },
-  leacock: { poses: ["f"], worst: { x: -215.8, z: -31.5, yaw: 0 } },
+  // The surveyed spot, (-215.8, -31.5), lies on the retaining wall OSM way 1218674126 (0.4 m thick), where nobody can
+  // be placed; the views use the spot 1 m east of it, beside the wall.
+  leacock: { poses: ["f"], worst: { x: -214.8, z: -31.5, yaw: 0 } },
   libraries: { poses: ["g", "h"], worst: { x: -74.4, z: 68.8, yaw: 5.5 } },
   // The later landmarks: sampled at their review cameras only, with no grid survey.
   burnside: { poses: ["i"], worst: { x: 45, z: -55, yaw: 0 } },
   schulich: { poses: ["j"], worst: { x: 46, z: -136, yaw: 4.71 } },
   macdonald: { poses: ["k"], worst: { x: -75, z: -140, yaw: 5.9 } },
-  james: { poses: ["l"], worst: { x: -128, z: -227, yaw: 5.7 } },
+  // The review camera's ground, (-128, -227), is inside the mapped retaining walls of the steps below James (OSM
+  // ways 1218387322-28, 0.4 m thick): the capsule overlaps one, so the game refuses to place anyone there. The
+  // views are taken from the nearest open step, 1 m east.
+  james: { poses: ["l"], stand: { x: -127, z: -227 }, worst: { x: -127, z: -227, yaw: 5.7 } },
   morrice: { poses: ["m"], worst: { x: -138, z: -18, yaw: 4.2 } },
   strathcona: { poses: ["n"], worst: { x: -280, z: -370, yaw: 4.2 } },
   mcintyre: { poses: ["o"], worst: { x: -494, z: 150, yaw: 5.6 } },
@@ -53,7 +65,10 @@ const SEASON_DRAW_LIMIT = 105;
 const HALF = 6;
 const OPEN_SPOT = { x: -87, z: -84 };
 /** West of the fence across the Lower Field, from where a straight walk reaches the Arts Building (tests/barriers-routes.test.ts). */
-const ARTS_RUN_START = { x: 20, z: 20 };
+/** Inside the fence in front of the Arts Building: holding forward from here ends against the building's wall. */
+const WALL_RUN_START = { x: -150, z: -150 };
+// (20, 20) is under a tree (props.json, 19.9 / 19.9), and the game does not place anyone inside a tree.
+const ARTS_RUN_START = { x: 16, z: 16 };
 /** About a third of what the figure covers at this camera distance (22000 pixels when measured). */
 const AVATAR_PIXELS = 8000;
 // SMOKE_SHARD=2/3 runs the second of three independent parts of the suite (each starts its own server,
@@ -124,11 +139,12 @@ async function landmarkViews(half: 0 | 1): Promise<void> {
   let placed = 0;
   let views = 0;
   await field.keyboard.down("KeyW");
-  for (const [landmark, { poses, worst }] of Object.entries(LANDMARK_VIEWS).filter((_, i) => (i < HALF) === (half === 0))) {
+  for (const [landmark, { poses, worst, ...rest }] of Object.entries(LANDMARK_VIEWS).filter((_, i) => (i < HALF) === (half === 0))) {
     const spots = poses.flatMap((name) => {
       const { eye, target } = REVIEW_POSES[name]!;
       const facing = Math.atan2(target.x - eye.x, -(target.z - eye.z));
-      return Array.from({ length: 8 }, (_, turn) => ({ x: eye.x, z: eye.z, yaw: facing + (turn * Math.PI) / 4 }));
+      const at = "stand" in rest ? rest.stand : eye;
+      return Array.from({ length: 8 }, (_, turn) => ({ x: at.x, z: at.z, yaw: facing + (turn * Math.PI) / 4 }));
     });
     for (const view of [...spots, ...[-0.4, -0.2, 0, 0.2, 0.4].map((turn) => ({ ...worst, yaw: worst.yaw + turn }))]) {
       views++;
@@ -350,6 +366,23 @@ const sections: Record<SectionName, () => Promise<void>> = {
     }, { samples, fill: [0xa8, 0x9c, 0x8a] });
     check(samples.length > 100 && matches / samples.length > 0.97, `minimap matches the footprints at ${matches}/${samples.length} points`);
 
+    // The Lower Field walk now ends at the mapped fence in front of the Arts Building (way 1218387362, 1.8 m tall,
+    // 12 m short of the wall), and a fence does not pull the camera in, only masonry does. So walk the last stretch
+    // from inside the fence, where the player ends up pressed against the building itself.
+    check(await page.evaluate(([x, z, yaw]) => window.__sim!.place(x!, z!, yaw!), [WALL_RUN_START.x, WALL_RUN_START.z,
+      Math.atan2(arts.x - WALL_RUN_START.x, -(arts.z - WALL_RUN_START.z))]), "the player can be placed inside the fence before the Arts wall");
+    await page.keyboard.down("ShiftLeft");
+    await page.keyboard.down("KeyW");
+    let wallStill = 0;
+    let wallLast = await snapshot();
+    for (let i = 0; i < 120 && wallStill < 3; i++) {
+      await page.waitForTimeout(500);
+      const now = await snapshot();
+      wallStill = Math.hypot(now.position.x - wallLast.position.x, now.position.z - wallLast.position.z) < 0.3 ? wallStill + 1 : 0;
+      wallLast = now;
+    }
+    await page.keyboard.up("KeyW");
+    await page.keyboard.up("ShiftLeft");
     // Turn around so the wall is behind the player: the camera has to pull in.
     await page.mouse.move(10, 360);
     await page.mouse.down();
@@ -500,16 +533,31 @@ const sections: Record<SectionName, () => Promise<void>> = {
     await page.waitForTimeout(500);
     const on = await frameDraws();
     // The same view, plus the one upscale pass: both passes are counted.
-    check(await viewSize() === "640x360" && off[0] > 1 && on[0] === off[0] + 1 && on[1] === off[1] + 1,
+    // Low draws 270 lines at most (PERF-501.3), so a 1280x720 window takes whole 3x3 art pixels: 427x240.
+    const lowSize = pixelSize(1280, 720, 1, qualityProfile("low").maxLines);
+    check(`${lowSize.width}x${lowSize.height}` === "427x240", `Low's pixel size in a 1280x720 window is ${lowSize.width}x${lowSize.height}`);
+    check(await viewSize() === "427x240" && off[0] > 1 && on[0] === off[0] + 1 && on[1] === off[1] + 1,
       `pixel look switches back on (${await viewSize()}, ${on.join("-")} draw calls over both passes, ${off.join("-")} without)`);
-    // Medium and High have a post stack, which must not replace the pixel pass or let counts pile up.
+    // Medium and High have a post stack, which must not replace the pixel pass or let counts pile up. Since the
+    // quality profiles (PERF-501.3) they also draw more than Low: sun shadows (a shadow pass on every frame at High,
+    // every second frame at Medium), a longer draw distance and more props. Measured in SwiftShader here: Low 122,
+    // Medium 131 and 137, High 145 (the highest, 3 draw calls under the route limit).
+    const lines = pixelSize(1280, 720, 1, qualityProfile("high").maxLines);
+    const MEDIUM_MOST = 137;
+    const HIGH_MOST = 145;
+    let mediumMost = 0;
     for (const quality of ["medium", "high"]) {
       await page.locator("#quality").selectOption(quality);
       await page.waitForTimeout(1500);
       const counts = await frameDraws();
-      // Only how often shadows are redrawn differs from Low, so every frame stays in the range seen there.
-      check(await viewSize() === "640x360" && counts[0] >= on[0] && counts[1] <= on[1],
-        `${quality} quality keeps the pixel look (${await viewSize()}, ${counts.join("-")} draw calls a frame)`);
+      const sized = await viewSize() === `${lines.width}x${lines.height}` && lines.height === 360;
+      // Medium alternates shadow and plain frames, so its counts differ between frames; High redraws the shadows every
+      // frame, so its count does not. Both draw more than Low, and High more than Medium.
+      const shape = quality === "medium"
+        ? counts[0] > on[1] && counts[1] > counts[0] && counts[1] <= MEDIUM_MOST
+        : counts[0] === counts[1] && counts[0] > mediumMost && counts[1] <= HIGH_MOST;
+      if (quality === "medium") mediumMost = counts[1];
+      check(sized && shape, `${quality} quality keeps the pixel look (${await viewSize()}, ${counts.join("-")} draw calls a frame; Low ${on.join("-")})`);
     }
     await page.locator("#quality").selectOption(chosenQuality);
     await page.locator("#settings-resume").click();
@@ -573,7 +621,6 @@ const sections: Record<SectionName, () => Promise<void>> = {
     await restored.locator("body[data-pose-ready]").waitFor({ timeout: 120_000 });
     await restored.addStyleTag({ content: "#hud, #credits, #fps, #title, #status { display: none !important; }" });
     await restored.waitForTimeout(1000);
-    const before = await restored.screenshot();
     const droppedBefore = await restored.evaluate(() => window.__sim!.snapshot().releasedBytes);
     await restored.evaluate(() => new Promise<void>((done) => {
       const canvas = document.getElementById("view") as HTMLCanvasElement;
@@ -583,7 +630,20 @@ const sections: Record<SectionName, () => Promise<void>> = {
       lose.loseContext();
     }));
     await restored.waitForTimeout(3000);
+    const after = await restored.screenshot({ path: "artifacts/07-restored.png" });
     const droppedAfter = await restored.evaluate(() => window.__sim!.snapshot().releasedBytes);
+    // A lost context makes the game fall back to Low, which is a different look on purpose (no sun shadows, 270
+    // lines, shorter draw distance). So the restored view is compared with a fresh boot at Low, not with High:
+    // the same page context shares the saved setting. Both must show the same still view.
+    const reference = await restored.context().newPage();
+    watch(reference);
+    await reference.setViewportSize({ width: 1280, height: 720 });
+    await reference.emulateMedia({ reducedMotion: "reduce" });
+    await reference.goto(`${url}?pose=gates&pixel=on`);
+    await reference.locator("body[data-pose-ready]").waitFor({ timeout: 120_000 });
+    await reference.addStyleTag({ content: "#hud, #credits, #fps, #title, #status { display: none !important; }" });
+    await reference.waitForTimeout(1000);
+    const before = await reference.screenshot({ path: "artifacts/07-low-reference.png" });
     const differing = await restored.evaluate(async (pictures) => {
       const [first, second] = await Promise.all(pictures.map(async (data) => {
         const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
@@ -596,7 +656,7 @@ const sections: Record<SectionName, () => Promise<void>> = {
         if ([0, 1, 2].reduce((sum, k) => sum + Math.abs(first![i + k]! - second![i + k]!), 0) > 40) count++;
       }
       return count / (first!.length / 4);
-    }, [before.toString("base64"), (await restored.screenshot({ path: "artifacts/07-restored.png" })).toString("base64")]);
+    }, [before.toString("base64"), after.toString("base64")]);
     check(droppedBefore > 20_000_000 && droppedAfter === droppedBefore && differing < 0.01,
       `a restored context rebuilds the dropped data and draws the same view (${(differing * 100).toFixed(2)}% of pixels differ)`);
     await restored.close();
