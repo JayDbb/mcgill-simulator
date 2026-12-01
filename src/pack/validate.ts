@@ -1,5 +1,5 @@
 /** Semantic checks shared by the CI validator and the browser loader. */
-import { ARCHETYPES, TAGGED_ROOF_SHAPES, TAGGED_ROOFS, TAGGED_WALLS, type WorldData } from "../world/types.ts";
+import { ARCHETYPES, BARRIER_KINDS, TAGGED_ROOF_SHAPES, TAGGED_ROOFS, TAGGED_WALLS, type WorldData } from "../world/types.ts";
 import { SCHEMA_VERSION, type Manifest } from "./schema.ts";
 
 /** Buildings the pack must contain, by OSM id. */
@@ -45,7 +45,7 @@ export function validateWorld(world: WorldData, manifest: Manifest): string[] {
   if (terrain.heights.some((h) => Math.abs(h) > 300)) errors.push("terrain heights are implausible");
 
   const ids = new Set<string>();
-  for (const item of [...world.buildings, ...world.ways, ...world.areas]) {
+  for (const item of [...world.buildings, ...world.ways, ...world.areas, ...(world.barriers ?? [])]) {
     if (ids.has(item.id)) errors.push(`duplicate id ${item.id}`);
     ids.add(item.id);
   }
@@ -88,11 +88,19 @@ export function validateWorld(world: WorldData, manifest: Manifest): string[] {
     if (!["road", "path", "steps"].includes(way.kind)) errors.push(`${way.id}: unknown way kind`);
     if (way.points.length < 4 || way.points.length % 2 !== 0 || way.points.some((v) => !Number.isFinite(v))) errors.push(`${way.id}: invalid polyline`);
   }
+  for (const barrier of world.barriers ?? []) {
+    if (!BARRIER_KINDS.includes(barrier.kind)) errors.push(`${barrier.id}: unknown barrier kind`);
+    if (!(barrier.height > 0 && barrier.height <= 12)) errors.push(`${barrier.id}: implausible height ${barrier.height}`);
+    if (!["tag", "default"].includes(barrier.heightSource)) errors.push(`${barrier.id}: unknown heightSource`);
+    const { points } = barrier;
+    if (points.length < 4 || points.length % 2 !== 0 || !inRange(points)) errors.push(`${barrier.id}: invalid polyline`);
+  }
   for (const [id, name] of Object.entries(REQUIRED_BUILDINGS)) {
     if (!world.buildings.some((b) => b.id === id)) errors.push(`required building missing: ${name} (${id})`);
   }
 
-  const counts = { buildings: world.buildings.length, ways: world.ways.length, areas: world.areas.length };
+  const counts = { buildings: world.buildings.length, ways: world.ways.length, areas: world.areas.length, barriers: world.barriers?.length };
+  if (manifest.counts.barriers !== counts.barriers) errors.push(`manifest says ${manifest.counts.barriers} barriers, pack has ${counts.barriers}`);
   for (const key of ["buildings", "ways", "areas"] as const) {
     if (counts[key] !== manifest.counts[key]) errors.push(`manifest says ${manifest.counts[key]} ${key}, pack has ${counts[key]}`);
   }

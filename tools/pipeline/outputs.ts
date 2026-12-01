@@ -6,6 +6,7 @@ import { openOuter, validateOuter } from "../../src/pack/outerPack.ts";
 import { openPack } from "../../src/pack/openPack.ts";
 import type { Manifest, PackFile } from "../../src/pack/schema.ts";
 import { REQUIRED_BUILDINGS, validateWorld } from "../../src/pack/validate.ts";
+import { barrierReport } from "./barrierReport.ts";
 import { buildPack } from "./build.ts";
 import { geometryReport } from "./geometryReport.ts";
 import { heightsReport } from "./heightsReport.ts";
@@ -27,6 +28,7 @@ export function buildOutputs() {
     /** Keyed by file name in the report directory. */
     reports: {
       "osm-quality.md": qualityReport(build),
+      "barriers.md": barrierReport(build.barrierReport),
       "building-heights.md": heightsReport(heights),
       "geometry-review.md": geometryReport({
         world, outer: outer.terrain, report, estimates: heights.estimates, tags: heights.tags, required: REQUIRED_BUILDINGS,

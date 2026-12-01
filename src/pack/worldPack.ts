@@ -1,5 +1,5 @@
 /** Maps WorldData to and from the TPK1 container. */
-import type { Area, Building, TerrainGrid, Way, WorldData } from "../world/types.ts";
+import type { Area, Barrier, Building, TerrainGrid, Way, WorldData } from "../world/types.ts";
 import { decodePack, encodePack, type PackArray } from "./format.ts";
 import { SCHEMA_VERSION } from "./schema.ts";
 
@@ -13,6 +13,8 @@ export interface WorldMeta {
   buildings: WithoutRings<Building>[];
   ways: Omit<Way, "points">[];
   areas: WithoutRings<Area>[];
+  /** Absent in packs made before barriers; the arrays barrierLengths and barrierCoords go with it. */
+  barriers?: Omit<Barrier, "points">[];
 }
 
 function concat(parts: Float32Array[]): Float32Array {
@@ -32,6 +34,7 @@ export function encodeWorld(world: WorldData, shuffle = true): Uint8Array {
   const buildingRings = world.buildings.flatMap((b) => b.rings);
   const areaRings = world.areas.flatMap((a) => a.rings);
   const wayLines = world.ways.map((w) => w.points);
+  const barrierLines = world.barriers?.map((b) => b.points);
   const meta: WorldMeta = {
     schema: SCHEMA_VERSION,
     origin: world.origin,
@@ -40,6 +43,7 @@ export function encodeWorld(world: WorldData, shuffle = true): Uint8Array {
     buildings: world.buildings.map(({ rings, ...rest }) => ({ ...rest, ringCount: rings.length })),
     ways: world.ways.map(({ id, kind }) => ({ id, kind })),
     areas: world.areas.map(({ rings, ...rest }) => ({ ...rest, ringCount: rings.length })),
+    ...(world.barriers && { barriers: world.barriers.map(({ points, ...rest }) => rest) }),
   };
   return encodePack(
     meta,
@@ -51,6 +55,7 @@ export function encodeWorld(world: WorldData, shuffle = true): Uint8Array {
       wayCoords: concat(wayLines),
       areaRingLengths: lengths(areaRings),
       areaCoords: concat(areaRings),
+      ...(barrierLines && { barrierLengths: lengths(barrierLines), barrierCoords: concat(barrierLines) }),
     },
     shuffle,
   );
@@ -86,6 +91,9 @@ export function decodeWorld(bytes: Uint8Array): WorldData {
   const buildingLines = splitter(required(arrays, "buildingCoords", Float32Array), required(arrays, "buildingRingLengths", Uint32Array), "buildings");
   const wayLines = splitter(required(arrays, "wayCoords", Float32Array), required(arrays, "wayLengths", Uint32Array), "ways");
   const areaLines = splitter(required(arrays, "areaCoords", Float32Array), required(arrays, "areaRingLengths", Uint32Array), "areas");
+  const barrierLines = meta.barriers
+    ? splitter(required(arrays, "barrierCoords", Float32Array), required(arrays, "barrierLengths", Uint32Array), "barriers")
+    : null;
   const take = (source: { next(): Float32Array }, count: number): Float32Array[] =>
     Array.from({ length: count }, () => source.next());
 
@@ -96,9 +104,11 @@ export function decodeWorld(bytes: Uint8Array): WorldData {
     buildings: meta.buildings.map(({ ringCount, ...rest }) => ({ ...rest, rings: take(buildingLines, ringCount) })),
     ways: meta.ways.map((way) => ({ ...way, points: wayLines.next() })),
     areas: meta.areas.map(({ ringCount, ...rest }) => ({ ...rest, rings: take(areaLines, ringCount) })),
+    ...(meta.barriers && barrierLines && { barriers: meta.barriers.map((barrier) => ({ ...barrier, points: barrierLines.next() })) }),
   };
   buildingLines.finish();
   wayLines.finish();
   areaLines.finish();
+  barrierLines?.finish();
   return world;
 }

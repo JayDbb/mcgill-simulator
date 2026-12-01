@@ -73,7 +73,8 @@ export interface Area {
 }
 
 /** What a mapped barrier is. Walls and retaining walls are masonry; fences and railings are open and thin. */
-export type BarrierKind = "wall" | "retaining" | "fence" | "railing";
+export const BARRIER_KINDS = ["wall", "retaining", "fence", "railing"] as const;
+export type BarrierKind = (typeof BARRIER_KINDS)[number];
 
 /**
  * A run of a mapped wall, fence or railing that blocks walking. Openings where a mapped way or a

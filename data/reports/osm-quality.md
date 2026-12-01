@@ -44,6 +44,6 @@ World pack encodings, then the outer terrain pack (189137 bytes gzipped). Gzip s
 
 | Encoding | Raw | Gzip -9 |
 |---|---:|---:|
-| JSON, 2 decimals | 860917 | 258280 |
-| TPK1, no shuffle | 615504 | 357470 |
-| TPK1, byte shuffle | 615496 | 318946 |
+| JSON, 2 decimals | 901041 | 264993 |
+| TPK1, no shuffle | 648088 | 365023 |
+| TPK1, byte shuffle | 648072 | 324979 |

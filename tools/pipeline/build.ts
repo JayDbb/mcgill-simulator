@@ -7,6 +7,7 @@ import { SCHEMA_VERSION, type DataProvenance, type Manifest, type PackFile } fro
 import { encodeOuter } from "../../src/pack/outerPack.ts";
 import { encodeWorld } from "../../src/pack/worldPack.ts";
 import type { TerrainGrid, WorldData } from "../../src/world/types.ts";
+import { barriersFrom, type WallElement } from "./barriers.ts";
 import { normalize, type OsmElement, type Overrides } from "./normalize.ts";
 import { PATHS } from "./paths.ts";
 import { readExtract, windowHash } from "./terrain/extract.ts";
@@ -81,11 +82,19 @@ export function buildPack() {
     estimates,
     tags: new Map(osm.elements.map((e) => [`${e.type}/${e.id}`, e.tags ?? {}])),
   };
-  const world: WorldData = { origin: { ...ORIGIN }, bounds, terrain, buildings, ways, areas };
+  const wallBytes = readFileSync(PATHS.rawWalls);
+  const walls = JSON.parse(gunzipSync(wallBytes).toString("utf8")) as { elements: WallElement[] };
+  const wallInfo = readJson<{ retrievedAt: string; osmTimestamp: string }>(PATHS.rawWallsInfo);
+  const built = barriersFrom(walls.elements, ways, buildings);
+  const world: WorldData = { origin: { ...ORIGIN }, bounds, terrain, buildings, ways, areas, barriers: built.barriers };
 
   const osmProvenance = readJson<DataProvenance>(`${PATHS.provenance}/openstreetmap.json`);
   if (osmProvenance.retrievedAt !== info.retrievedAt) {
     throw new Error(`docs/provenance/openstreetmap.json retrievedAt must be ${info.retrievedAt}`);
+  }
+  const wallProvenance = readJson<DataProvenance>(`${PATHS.provenance}/openstreetmap-walls.json`);
+  if (wallProvenance.retrievedAt !== wallInfo.retrievedAt) {
+    throw new Error(`docs/provenance/openstreetmap-walls.json retrievedAt must be ${wallInfo.retrievedAt}`);
   }
   const terrainProvenance = readJson<DataProvenance>(`${PATHS.provenance}/hrdem.json`);
   if (terrainProvenance.retrievedAt !== elevationInfo.retrievedAt) {
@@ -103,6 +112,10 @@ export function buildPack() {
     {
       ...osmProvenance,
       sourceRevision: `OSM data as of ${info.osmTimestamp}; input sha256 ${hash(rawBytes)}`,
+    },
+    {
+      ...wallProvenance,
+      sourceRevision: `OSM data as of ${wallInfo.osmTimestamp}; input sha256 ${hash(wallBytes)}`,
     },
     {
       ...terrainProvenance,
@@ -133,11 +146,11 @@ export function buildPack() {
     origin: world.origin,
     bounds,
     terrainSynthetic: terrain.synthetic,
-    counts: { buildings: buildings.length, ways: ways.length, areas: areas.length },
+    counts: { buildings: buildings.length, ways: ways.length, areas: areas.length, barriers: built.barriers.length },
     sources,
   };
   return {
-    world, report, decoded, compressed: worldPack.compressed, manifest, heights,
+    world, report, barrierReport: built.report, decoded, compressed: worldPack.compressed, manifest, heights,
     outer: { terrain: outer.terrain, compressed: outerPack.compressed },
   };
 }

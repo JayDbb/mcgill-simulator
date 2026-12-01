@@ -1,8 +1,8 @@
 {
  "world.pack.gz": {
   "schema": 2,
-  "sha256": "2ad4ce0b860ac012c65745af026013453826abe0be07dbdea51a9cc28f7bd96b",
-  "bytes": 615496,
+  "sha256": "96b5cdcd4db31ac2617124f5d586a588f8d487b9fa6f50f4963044be4b74374a",
+  "bytes": 648072,
   "arrays": {
    "terrainHeights": 69300,
    "buildingRingLengths": 757,
@@ -10,7 +10,9 @@
    "wayLengths": 1767,
    "wayCoords": 17672,
    "areaRingLengths": 156,
-   "areaCoords": 4108
+   "areaCoords": 4108,
+   "barrierLengths": 300,
+   "barrierCoords": 1652
   }
  },
  "terrain-outer.pack.gz": {

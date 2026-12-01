@@ -1,6 +1,6 @@
 /** FEAT-102.7: mapped walls, fences and railings become barrier runs with openings. */
 import { describe, expect, it } from "vitest";
-import { ORIGIN } from "../src/core/coords.ts";
+import { ORIGIN, toLocal } from "../src/core/coords.ts";
 import type { Building, Way } from "../src/world/types.ts";
 import { barriersFrom, DEFAULT_HEIGHT, OPENING, type WallElement } from "../tools/pipeline/barriers.ts";
 import { box } from "./helpers.ts";
@@ -109,7 +109,7 @@ describe("barriers from OSM", () => {
     const left = build([line(6, { highway: "steps", handrail: "left" }, [[0, 20], [10, 20]])], ways).barriers;
     expect(left).toHaveLength(1);
     // Facing east, left is north, which is -z.
-    expect(left[0]!.points[1]).toBeCloseTo(18.7, 2);
+    expect(left[0]!.points[1]).toBeCloseTo(toLocal(at(0, 20)).z - 1.3, 2);
     expect(build([steps(5, "no")], ways).barriers).toEqual([]);
     expect(build([steps(7, "yes")], ways).barriers).toEqual([]);
   });

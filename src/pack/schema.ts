@@ -28,6 +28,6 @@ export interface Manifest {
   origin: LatLon;
   bounds: Bounds;
   terrainSynthetic: boolean;
-  counts: { buildings: number; ways: number; areas: number };
+  counts: { buildings: number; ways: number; areas: number; barriers?: number };
   sources: DataProvenance[];
 }
