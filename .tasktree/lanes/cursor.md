@@ -407,3 +407,7 @@ none after this commit
 - 2026-12-01T16:34Z Re-claiming FEAT-205.2–.4 (prior claim commit missed status lines). Body/top/hair mesh variants need Brik src/render hooks.
 
 - 2026-12-01T16:35Z TEST-501.2 [Q], .3–.5 [x]. CI smoke/Chrome+xvfb; verify; ci:confirm; pack:identity. Reviewer APPROVE. .1 left [R].
+
+- 2026-12-01T16:42Z FEAT-205.2 [B] (body/top/hair need Brik render hooks). FEAT-205.3–.4 [Q] Character tab name/look/coat preview; check+smoke; reviewer APPROVE.
+- 2026-12-01T16:42Z Lane request (Brik/render): Character.setOutfit / body+top+hair mesh variants for FEAT-205.2 SPEC §7.3.
+- 2026-12-01T16:42Z Stop: Codex takeover list done or blocked. Open: TEST-501.1 [R], TEST-501.2 [Q] awaiting first CI smoke, TEST-502.2/.4.1 wait FEAT-204.6, FEAT-205.2 [B] on Brik. REL-001 still holds FEAT/UX at [Q].

@@ -13,8 +13,16 @@ import { applyLighting, configureShadows } from "./render/lighting.ts";
 import { createLook } from "./render/look.ts";
 import { buildLandmarks } from "./render/landmarks/build.ts";
 import { POSES, REVIEW_POSES } from "./render/poses.ts";
-import { loadOutfit } from "./render/character/colorways.ts";
 import { createCharacter, type AvatarSnapshot } from "./render/character/character.ts";
+import type { OutfitName } from "./render/character/colorways.ts";
+import {
+  decodeLookCode,
+  encodeLookCode,
+  loadCharacterSettings,
+  resetCharacterSettings,
+  saveCharacterSettings,
+  type CharacterSettings,
+} from "./ui/characterSettings.ts";
 import { createBike, stepBike, type BikeState } from "./player/bike.ts";
 import { createPlayer, stepPlayer, teleportPlayer, type PlayerState } from "./player/controller.ts";
 import {
@@ -192,10 +200,18 @@ async function start(): Promise<void> {
   title.setCollisionReady(collisionPlayReady(collision, PLAY_SPAWN.x, PLAY_SPAWN.z));
   const poseName = query.get("pose") ?? "";
   const pose = POSES[poseName] ?? REVIEW_POSES[poseName];
-  const character = createCharacter(collision, loadOutfit(query.get("coat")));
-  const avatar = character.object;
+  let characterSettings: CharacterSettings = loadCharacterSettings(query.get("coat"));
+  let character = createCharacter(collision, characterSettings.outfit);
+  let avatar = character.object;
   avatar.visible = false;
   scene.add(avatar);
+  const rebuildAvatar = (outfit: OutfitName, visible: boolean): void => {
+    scene.remove(avatar);
+    character = createCharacter(collision, outfit);
+    avatar = character.object;
+    avatar.visible = visible;
+    scene.add(avatar);
+  };
   const look = createLook({ renderer, scene, camera, world, collision }, gray ? [] : undefined);
   let ambientAudio = createAmbientAudio();
   let ambient: AmbientState = createAmbientState(
@@ -300,6 +316,38 @@ async function start(): Promise<void> {
   applyFunUi();
   refreshFunBindings();
   syncFunTouch();
+
+  const characterName = element<HTMLInputElement>("character-name");
+  const characterOutfit = element<HTMLSelectElement>("character-outfit");
+  const characterLook = element<HTMLInputElement>("character-look");
+  const syncCharacterUi = (): void => {
+    characterName.value = characterSettings.name;
+    characterOutfit.value = characterSettings.outfit;
+    characterLook.value = encodeLookCode(characterSettings);
+  };
+  const persistCharacter = (next: CharacterSettings, rebuild: boolean): void => {
+    const visible = avatar.visible;
+    characterSettings = saveCharacterSettings(next);
+    syncCharacterUi();
+    if (rebuild && character.snapshot().outfit !== characterSettings.outfit) {
+      rebuildAvatar(characterSettings.outfit, visible);
+    }
+  };
+  syncCharacterUi();
+  characterName.addEventListener("change", () => {
+    persistCharacter({ ...characterSettings, name: characterName.value }, false);
+  });
+  characterOutfit.addEventListener("change", () => {
+    persistCharacter({ ...characterSettings, outfit: characterOutfit.value as OutfitName }, true);
+  });
+  element<HTMLButtonElement>("character-apply").addEventListener("click", () => {
+    const decoded = decodeLookCode(characterLook.value);
+    if (decoded) persistCharacter(decoded, true);
+    else syncCharacterUi();
+  });
+  element<HTMLButtonElement>("character-reset").addEventListener("click", () => {
+    persistCharacter(resetCharacterSettings(), true);
+  });
 
   const sensitivityInput = element<HTMLInputElement>("sensitivity");
   let multiplier = loadSensitivityMultiplier();

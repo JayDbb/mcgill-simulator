@@ -1,6 +1,6 @@
 import { FocusTrap } from "./focusTrap.ts";
 
-export type SettingsTab = "controls" | "fun" | "display";
+export type SettingsTab = "controls" | "character" | "fun" | "display";
 
 export class SettingsSheet {
   private readonly root: HTMLElement;
@@ -17,15 +17,21 @@ export class SettingsSheet {
     this.trap = new FocusTrap(root);
     this.tabs = root.querySelector("#settings-tabs") as HTMLElement;
     const controls = root.querySelector("#settings-controls") as HTMLElement;
+    const character = root.querySelector("#settings-character") as HTMLElement;
     const fun = root.querySelector("#settings-fun") as HTMLElement;
     const display = root.querySelector("#settings-display") as HTMLElement;
-    if (!this.tabs || !controls || !fun || !display) throw new Error("Settings sheet is missing tabs");
-    this.panels = { controls, fun, display };
+    if (!this.tabs || !controls || !character || !fun || !display) throw new Error("Settings sheet is missing tabs");
+    this.panels = { controls, character, fun, display };
 
     this.tabs.addEventListener("click", (event) => {
       const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>("[data-tab]");
       if (!button?.dataset.tab) return;
-      if (button.dataset.tab === "controls" || button.dataset.tab === "fun" || button.dataset.tab === "display") {
+      if (
+        button.dataset.tab === "controls" ||
+        button.dataset.tab === "character" ||
+        button.dataset.tab === "fun" ||
+        button.dataset.tab === "display"
+      ) {
         this.setTab(button.dataset.tab);
       }
     });

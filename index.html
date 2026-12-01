@@ -68,6 +68,7 @@
         </header>
         <div id="settings-tabs" class="settings-tabs" role="tablist">
           <button type="button" data-tab="controls" role="tab" aria-selected="true" data-text="tabControls">Controls</button>
+          <button type="button" data-tab="character" role="tab" aria-selected="false" data-text="tabCharacter">Character</button>
           <button type="button" data-tab="fun" role="tab" aria-selected="false" data-text="tabFun">Fun Mode</button>
           <button type="button" data-tab="display" role="tab" aria-selected="false" data-text="tabDisplay">Display</button>
         </div>
@@ -77,6 +78,27 @@
           <div id="fun-bindings" class="fun-bindings" hidden>
             <p class="settings-note" data-text="funBindingsNote">Fun Mode keys (click a row, then press a key):</p>
             <div id="fun-binding-list" class="fun-binding-list"></div>
+          </div>
+        </section>
+        <section id="settings-character" role="tabpanel" hidden>
+          <p class="settings-note" data-text="characterNote">Coat colours preview live. Body, top and hair mesh options wait on a render hook.</p>
+          <label for="character-name"><span data-text="characterName">Name</span>
+            <input type="text" id="character-name" maxlength="24" autocomplete="nickname" />
+          </label>
+          <label for="character-outfit"><span data-text="characterOutfit">Coat</span>
+            <select id="character-outfit">
+              <option value="red" data-text="outfitRed">Red</option>
+              <option value="mustard" data-text="outfitMustard">Mustard</option>
+              <option value="teal" data-text="outfitTeal">Teal</option>
+              <option value="violet" data-text="outfitViolet">Violet</option>
+            </select>
+          </label>
+          <label for="character-look"><span data-text="characterLook">Look code</span>
+            <input type="text" id="character-look" spellcheck="false" />
+          </label>
+          <div class="character-actions">
+            <button type="button" id="character-apply" data-text="characterApply">Apply look code</button>
+            <button type="button" id="character-reset" data-text="characterReset">Reset character</button>
           </div>
         </section>
         <section id="settings-fun" role="tabpanel" hidden>
