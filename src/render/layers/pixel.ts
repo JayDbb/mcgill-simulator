@@ -1,0 +1,145 @@
+/**
+ * Pixel look (ART-102): the scene is drawn at a low internal height, graded, and shown with a
+ * whole-number nearest-neighbour upscale. HUD text is HTML, so it stays at native resolution.
+ *
+ * The canvas itself is made small and CSS upscales it. Anything another layer sizes in pixels
+ * (point sprites, lines) therefore keeps its proportion to the picture.
+ *
+ * Anti-shimmer: the scene is multisampled at the internal size, so thin edges fade between
+ * pixels instead of popping. Nothing in the pass changes with time, and the optional dither
+ * pattern is fixed to the pixel grid.
+ */
+import * as THREE from "three";
+import type { LayerFactory } from "../layer.ts";
+import { BAYER, LEVELS, LUT_SIZE, STORAGE_KEY, gradeLut, pixelPreference, pixelSize } from "./pixelMath.ts";
+
+const VERTEX = /* glsl */ `
+void main() {
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}
+`;
+
+const FRAGMENT = /* glsl */ `
+precision highp sampler3D;
+uniform sampler2D uScene;
+uniform sampler3D uGrade;
+uniform float uBayer[16];
+uniform float uDither;
+out vec4 outColor;
+
+void main() {
+  ivec2 pixel = ivec2(gl_FragCoord.xy);
+  // The target is stored as sRGB and read back as linear; grade in display space.
+  vec3 color = sRGBTransferOETF(vec4(texelFetch(uScene, pixel, 0).rgb, 1.0)).rgb;
+  color = texture(uGrade, color * ${(LUT_SIZE - 1) / LUT_SIZE} + ${0.5 / LUT_SIZE}).rgb;
+  float threshold = mix(0.5, uBayer[(pixel.y & 3) * 4 + (pixel.x & 3)], uDither);
+  // The same rule as bandColor(): step the brightness and keep the hue.
+  float y = dot(color, vec3(0.2126, 0.7152, 0.0722));
+  float stepped = floor(y * ${(LEVELS - 1).toFixed(1)} + threshold) / ${(LEVELS - 1).toFixed(1)};
+  outColor = vec4(clamp(color + (stepped - y), 0.0, 1.0), 1.0);
+}
+`;
+
+function savedChoice(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export const pixel: LayerFactory = ({ renderer, scene, camera }) => {
+  const query = new URLSearchParams(location.search);
+  const canvas = renderer.domElement;
+  const nativeRatio = renderer.getPixelRatio();
+  let enabled = pixelPreference(query.get("pixel"), savedChoice());
+  let view = { width: window.innerWidth, height: window.innerHeight };
+  let ratio = window.devicePixelRatio;
+
+  const target = new THREE.WebGLRenderTarget(1, 1, {
+    samples: 4,
+    colorSpace: THREE.SRGBColorSpace,
+    magFilter: THREE.NearestFilter,
+    minFilter: THREE.NearestFilter,
+  });
+  const grade = new THREE.Data3DTexture(gradeLut(), LUT_SIZE, LUT_SIZE, LUT_SIZE);
+  grade.magFilter = grade.minFilter = THREE.LinearFilter;
+  grade.needsUpdate = true;
+  const quad = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      vertexShader: VERTEX,
+      fragmentShader: FRAGMENT,
+      uniforms: {
+        uScene: { value: target.texture },
+        uGrade: { value: grade },
+        uBayer: { value: BAYER },
+        // Off by default: the art direction prefers flat bands, and flat walls showed the
+        // pattern even at half strength. `?dither=1` turns it on.
+        uDither: { value: query.get("dither") === "1" ? 1 : 0 },
+      },
+      depthTest: false,
+      depthWrite: false,
+    }),
+  );
+  quad.frustumCulled = false;
+  const quadCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+  const apply = (): void => {
+    ratio = window.devicePixelRatio;
+    if (enabled) {
+      const size = pixelSize(view.width, view.height, ratio);
+      renderer.setPixelRatio(1);
+      renderer.setSize(size.width, size.height, false);
+      target.setSize(size.width, size.height);
+      canvas.style.width = `${size.cssWidth}px`;
+      canvas.style.height = `${size.cssHeight}px`;
+      canvas.style.imageRendering = "pixelated";
+    } else {
+      renderer.setPixelRatio(nativeRatio);
+      renderer.setSize(view.width, view.height, false);
+      canvas.style.width = canvas.style.height = canvas.style.imageRendering = "";
+      // Free the GPU memory; three allocates it again if the look is switched back on.
+      target.dispose();
+    }
+    // With two passes per frame, the draw statistics must not reset between them.
+    renderer.info.autoReset = !enabled;
+  };
+
+  const toggle = document.querySelector<HTMLInputElement>("#pixel-look");
+  if (toggle) {
+    // The control ships hidden, so it only shows when this layer is running (not with ?look=gray).
+    toggle.closest("label")!.hidden = false;
+    toggle.checked = enabled;
+    toggle.addEventListener("change", () => {
+      enabled = toggle.checked;
+      try {
+        localStorage.setItem(STORAGE_KEY, enabled ? "on" : "off");
+      } catch {
+        // The choice still applies to this visit.
+      }
+      apply();
+    });
+  }
+
+  return {
+    resize(width, height) {
+      view = { width, height };
+      apply();
+    },
+    render() {
+      // Moving to a screen with another pixel density does not always fire a resize.
+      if (window.devicePixelRatio !== ratio) apply();
+      if (!enabled) {
+        renderer.render(scene, camera);
+        return;
+      }
+      renderer.info.reset();
+      renderer.setRenderTarget(target);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      renderer.render(quad, quadCamera);
+    },
+  };
+};

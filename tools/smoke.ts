@@ -224,6 +224,14 @@ try {
   check(await page.locator("#reduced-motion").isVisible(), "Display tab includes Reduced motion");
   check(await page.locator("#frame-cap").isVisible(), "Display tab includes frame cap");
   check(await page.locator("#quality").isVisible(), "Display tab includes quality");
+  const viewSize = (): Promise<string> =>
+    page.locator("#view").evaluate((view) => `${(view as HTMLCanvasElement).width}x${(view as HTMLCanvasElement).height}`);
+  check(await page.locator("#pixel-look").isVisible() && await page.locator("#pixel-look").isChecked(),
+    "Display tab includes the pixel look, on by default");
+  check(await viewSize() === "640x360", `pixel look renders at ${await viewSize()} in a 1280x720 window`);
+  await page.locator("#pixel-look").uncheck();
+  await page.waitForTimeout(200);
+  check(await viewSize() === "1280x720", `switching the pixel look off renders at ${await viewSize()}`);
   await page.locator("#show-fps").check();
   await page.locator("#settings-resume").click();
   await page.locator("#settings").waitFor({ state: "hidden" });
@@ -248,8 +256,67 @@ try {
     return !!play && !play.disabled;
   });
   check(await page.locator("#language").inputValue() === "fr", "language selection survives reload");
+  check(!await page.locator("#pixel-look").isChecked() && await viewSize() === "1280x720",
+    "pixel look off survives reload");
+  check((await page.locator("#pixel-look-control").textContent())?.trim() === "Style pixel",
+    "pixel look setting is in French");
   await page.locator("#play").click();
   await page.locator("#minimap").waitFor({ state: "visible", timeout: 30_000 });
+  await page.locator("#settings-open").click();
+  await page.locator("[data-tab=display]").click();
+  await page.locator("#pixel-look").check();
+  await page.waitForTimeout(200);
+  const onStats = await snapshot();
+  check(await viewSize() === "640x360" && onStats.drawCalls > 1 && onStats.drawCalls < 20,
+    `pixel look switches back on (${await viewSize()}, ${onStats.drawCalls} draw calls counted over both passes)`);
+  await page.locator("#settings-resume").click();
+
+  // Every art pixel must be a whole square of screen pixels, also on a 125% desktop, and a
+  // still view must not flicker. Measured on real screenshots at a fixed pose.
+  for (const [width, height, ratio, scale] of [[1280, 720, 1, 2], [1920, 1080, 1, 3], [1536, 864, 1.25, 3]] as const) {
+    const still = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: ratio });
+    watch(still);
+    await still.goto(`${url}?pose=gates&pixel=on`);
+    await still.locator("body[data-pose-ready]").waitFor({ timeout: 90_000 });
+    await still.addStyleTag({ content: "#hud, #credits, #fps, #title { display: none !important; }" });
+    await still.waitForTimeout(500);
+    const first = await still.screenshot();
+    await still.waitForTimeout(500);
+    check(first.equals(await still.screenshot()), `a still view does not flicker at ${width}x${height} @${ratio}`);
+    const blocks = await still.evaluate(async ({ data, scale }) => {
+      const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+      const copy = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true })!;
+      copy.drawImage(image, 0, 0);
+      const pixels = new Uint32Array(copy.getImageData(0, 0, image.width, image.height).data.buffer);
+      // The canvas is anchored top left, so any partial art pixel is cropped at the right and bottom.
+      let uneven = 0;
+      for (let y = 0; y + scale <= image.height; y += scale) {
+        for (let x = 0; x + scale <= image.width; x += scale) {
+          const corner = pixels[y * image.width + x];
+          for (let i = 0; i < scale * scale; i++) {
+            if (pixels[(y + Math.floor(i / scale)) * image.width + x + (i % scale)] !== corner) {
+              uneven++;
+              break;
+            }
+          }
+        }
+      }
+      return { uneven, size: `${image.width}x${image.height}` };
+    }, { data: first.toString("base64"), scale });
+    check(blocks.uneven === 0, `${blocks.size} screen: every art pixel is ${scale}x${scale} (${blocks.uneven} uneven)`);
+    await still.close();
+  }
+
+  const gray = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  watch(gray);
+  await gray.goto(`${url}?look=gray&pose=vista`);
+  await gray.locator("body[data-pose-ready]").waitFor({ timeout: 90_000 });
+  check(await gray.locator("#view").evaluate((view) => {
+    const canvas = view as HTMLCanvasElement;
+    return canvas.width === 1280 && canvas.height === 720 && !canvas.style.imageRendering;
+  }) && await gray.locator("#pixel-look-control").evaluate((label) => (label as HTMLElement).hidden === true),
+  "?look=gray stays plain and hides the pixel setting");
+  await gray.close();
 
   // Context-loss recovery surfaces a semantic status message (TEST-101.3).
   const lost = await browser.newPage({ viewport: { width: 1280, height: 720 } });

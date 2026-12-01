@@ -4,6 +4,7 @@ import { duskLight } from "./layers/duskLight.ts";
 import { facades } from "./layers/facades.ts";
 import { footprints } from "./layers/footprints.ts";
 import { ground } from "./layers/ground.ts";
+import { pixel } from "./layers/pixel.ts";
 import { props } from "./layers/props.ts";
 import { roofSnow } from "./layers/roofSnow.ts";
 import { sky } from "./layers/sky.ts";
@@ -21,4 +22,6 @@ export const LAYERS: readonly LayerFactory[] = [
   props,
   snowfall,
   footprints,
+  // Takes over drawing, so it comes after everything it has to draw.
+  pixel,
 ];
