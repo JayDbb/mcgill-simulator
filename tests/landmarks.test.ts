@@ -280,7 +280,14 @@ describe("landmarks with the rest of the campus", () => {
       ["paint-white", details.white], ["paint-yellow", details.yellow], ["curbs", details.curbs],
     ];
     const outlines = landmarkOutlines(world);
-    const covered = (x: number, z: number): boolean => outlines.some((o) => pointInRings(x, z, o.rings));
+    // A box test first: with hundreds of outlines, testing every ring for every sample is too slow.
+    const boxes = outlines.map((o) => {
+      const xs = Array.from(o.rings[0]!).filter((_, k) => k % 2 === 0);
+      const zs = Array.from(o.rings[0]!).filter((_, k) => k % 2 === 1);
+      return { o, minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
+    });
+    const covered = (x: number, z: number): boolean => boxes.some((b) =>
+      x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ && pointInRings(x, z, b.o.rings));
     /** Deeper than the cut's coarseness inside all the outlines together: stair treads are narrower than it. */
     const under = (x: number, z: number): boolean => covered(x, z) &&
       [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]
