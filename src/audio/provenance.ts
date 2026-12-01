@@ -43,4 +43,25 @@ export const AUDIO_PROVENANCE: readonly AudioProvenance[] = [
     license: "CC0-1.0-equivalent-original",
     notes: "Low-passed noise with slow amplitude drift; original procedural.",
   },
+  {
+    id: "bike-bell",
+    title: "Bicycle bell",
+    source: "original-procedural",
+    license: "CC0-1.0-equivalent-original",
+    notes: "Two struck pairs of sine partials made at runtime; no external sample.",
+  },
+  {
+    id: "bike-rolling",
+    title: "Bicycle tyres rolling",
+    source: "original-procedural",
+    license: "CC0-1.0-equivalent-original",
+    notes: "Looping band-passed noise whose pitch and level follow speed and surface; no external sample.",
+  },
+  {
+    id: "bike-freewheel",
+    title: "Bicycle freewheel ticks",
+    source: "original-procedural",
+    license: "CC0-1.0-equivalent-original",
+    notes: "Very short square-wave clicks while coasting; no external sample.",
+  },
 ] as const;

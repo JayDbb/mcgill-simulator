@@ -9,6 +9,7 @@ export type Action =
   | "toggleMap"
   | "interact"
   | "callBike"
+  | "bell"
   | "dash"
   | "cycleView"
   | "swapShoulder"
@@ -20,7 +21,7 @@ export type Action =
   | "roll";
 
 export const ACTIONS: readonly Action[] = [
-  "forward", "back", "left", "right", "sprint", "jump", "toggleDebug", "toggleMap", "interact", "callBike", "dash",
+  "forward", "back", "left", "right", "sprint", "jump", "toggleDebug", "toggleMap", "interact", "callBike", "bell", "dash",
   "cycleView", "swapShoulder", "firstPerson",
   "webSwing", "chargeJump", "releaseLedge", "glider", "roll",
 ] as const;
@@ -37,6 +38,7 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   toggleMap: ["KeyM"],
   interact: ["KeyE"],
   callBike: ["KeyB"],
+  bell: ["KeyG"],
   dash: ["KeyH"],
   cycleView: ["KeyF"],
   swapShoulder: ["KeyQ"],

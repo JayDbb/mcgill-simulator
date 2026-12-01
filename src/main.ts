@@ -714,6 +714,13 @@ async function start(): Promise<void> {
     if (!title.isPlaying() || transitionT !== null || panelOpen() || current.mounted) return;
     bike = callBike(current, bike, collision);
   });
+  input.onPress("bell", () => {
+    if (title.isPlaying() && transitionT === null && !panelOpen() && current.mounted) ambientAudio.bell();
+  });
+  // A hidden tab stops drawing frames, so the tyres would otherwise keep humming.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) ambientAudio.ride(null);
+  });
   input.onPress("dash", () => {
     if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
     if (dash.phase === "running") return;
@@ -1061,6 +1068,15 @@ async function start(): Promise<void> {
       transitionT = Math.min(TITLE_TRANSITION_SECONDS, transitionT + seconds);
       if (transitionT >= TITLE_TRANSITION_SECONDS) transitionT = null;
     }
+    const motion = current.mounted && !panelOpen() ? current.ride : undefined;
+    ambientAudio.ride(motion && !motion.airborne
+      ? {
+          speed: motion.speed,
+          coasting: !motion.pedaling && motion.speed > 0,
+          braking: motion.braking,
+          snow: environmentOf(scene).snowCover > 0,
+        }
+      : null);
     if (!shouldRender) return;
     const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
     const feet = {

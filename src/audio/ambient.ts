@@ -10,12 +10,39 @@ export function footSurface(mode: string, anim: string, snowCover: number): Foot
   return anim === "run" || snowCover === 0 ? "pavement" : "snow";
 }
 
+/** What the bicycle is doing, for its sounds. */
+export interface RideSound {
+  /** Metres per second. */
+  speed: number;
+  /** Rolling without pedalling, when the freewheel ticks. */
+  coasting: boolean;
+  braking: boolean;
+  snow: boolean;
+}
+
+/** How loud the tyres are, where their noise sits in Hz, and freewheel ticks per second. */
+export function rideVoice(ride: RideSound | null): { gain: number; frequency: number; ticks: number } {
+  const speed = ride ? Math.abs(ride.speed) : 0;
+  if (!ride || speed < 0.3) return { gain: 0, frequency: 300, ticks: 0 };
+  const share = Math.min(1, speed / 11);
+  return {
+    gain: (0.03 + 0.15 * share) * (ride.braking ? 1.6 : 1),
+    // Snow crunches high and soft; tyres on bare ground hum low.
+    frequency: (ride.snow ? 900 : 240) + speed * (ride.snow ? 110 : 45) + (ride.braking ? 700 : 0),
+    ticks: ride.coasting ? Math.min(18, speed * 2.6) : 0,
+  };
+}
+
 export interface AmbientAudio {
   unlock(): void;
   setSettings(settings: AudioSettings): void;
   settings(): AudioSettings;
   /** Call from the player step when feet move on a surface. */
   footstep(surface: FootSurface): void;
+  /** Rings the bicycle bell. False when muted, not yet unlocked or still ringing. */
+  bell(): boolean;
+  /** Call every frame with what the bike is doing, or null off the bike or while paused. */
+  ride(sound: RideSound | null): void;
   dispose(): void;
   provenance: typeof AUDIO_PROVENANCE;
 }
@@ -36,6 +63,10 @@ export function createAmbientAudio(target: typeof globalThis = globalThis): Ambi
   let cityGain: GainNode | null = null;
   let unlocked = false;
   let lastStep = 0;
+  let lastBell = -Infinity;
+  let lastTick = 0;
+  let rolling: { gain: GainNode; filter: BiquadFilterNode } | null = null;
+  const audible = (): boolean => unlocked && !settings.muted && settings.volume > 0;
 
   const ensure = (): void => {
     if (ctx || typeof (target as { AudioContext?: unknown }).AudioContext === "undefined") return;
@@ -111,12 +142,69 @@ export function createAmbientAudio(target: typeof globalThis = globalThis): Ambi
       src.start(now);
       src.stop(now + 0.2);
     },
+    bell() {
+      if (!audible() || !ctx || !master || ctx.currentTime - lastBell < 0.35) return false;
+      const now = (lastBell = ctx.currentTime);
+      // Two strikes, each a pair of slightly clashing partials that ring out.
+      for (const strike of [0, 0.13]) {
+        for (const [frequency, level] of [[2093, 0.16], [2637, 0.1]] as const) {
+          const tone = ctx.createOscillator();
+          tone.frequency.value = frequency;
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(level, now + strike);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + strike + 0.55);
+          tone.connect(gain);
+          gain.connect(master);
+          tone.start(now + strike);
+          tone.stop(now + strike + 0.6);
+        }
+      }
+      return true;
+    },
+    ride(sound) {
+      if (!unlocked || !ctx || !master) return;
+      const voice = rideVoice(audible() ? sound : null);
+      if (!rolling) {
+        if (voice.gain === 0) return;
+        const source = ctx.createBufferSource();
+        source.buffer = noiseBuffer(ctx, 2);
+        source.loop = true;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.Q.value = 0.8;
+        const gain = ctx.createGain();
+        gain.gain.value = 0;
+        source.connect(filter);
+        filter.connect(gain);
+        gain.connect(master);
+        source.start();
+        rolling = { gain, filter };
+      }
+      const now = ctx.currentTime;
+      rolling.gain.gain.setTargetAtTime(voice.gain, now, 0.08);
+      rolling.filter.frequency.setTargetAtTime(voice.frequency, now, 0.08);
+      if (voice.ticks === 0 || now - lastTick < 1 / voice.ticks) return;
+      lastTick = now;
+      const click = ctx.createOscillator();
+      click.type = "square";
+      click.frequency.value = 3200;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.025, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.015);
+      click.connect(gain);
+      gain.connect(master);
+      click.start(now);
+      click.stop(now + 0.02);
+    },
     dispose() {
       void ctx?.close();
       ctx = null;
       master = null;
       windGain = null;
       cityGain = null;
+      rolling = null;
+      lastBell = -Infinity;
+      lastTick = 0;
       unlocked = false;
     },
   };
