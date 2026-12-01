@@ -16,8 +16,11 @@ Smooth under latency and loss; 120 remote avatars tested.
 ## Notes
 
 - FEAT-301.2 (justin-cursor): 16-byte poseCodec encode/decode. Stretch [Q].
+- FEAT-301.3 (justin-cursor): movement plausibility checks. Stretch [Q].
+- **TEST-502.5 (2026-12-01):** `poseCodec.ts` and `plausibility.ts` wait for Phase 3 multiplayer wiring (INF-301 / FEAT-301 shell). Do not import them into the single-player `main.ts` until then.
 
 ## Verification
 
 - FEAT-301.2: independent reviewer APPROVE. `npm run check` pass (84 tests). Marked [Q].
 - FEAT-301.3: independent reviewer APPROVE. plausibility checks. Marked [Q].
+- TEST-502.5: Phase 3 wait recorded here and in `integration.md`.

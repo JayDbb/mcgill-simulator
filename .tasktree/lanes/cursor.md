@@ -269,3 +269,5 @@ none after this commit
 - 2026-12-01T11:56Z TEST-502.4 [Q]. Inventory in integration.md; children .4.1 tread, .4.2 anim/ART-109, .4.3 Fun switch.
 
 - 2026-12-01T11:57Z Claiming TEST-502.5 Phase 3 wait note for poseCodec/plausibility.
+
+- 2026-12-01T11:58Z TEST-502.5 [Q]. Phase 3 wait recorded in multiplayer.md and integration.md.
