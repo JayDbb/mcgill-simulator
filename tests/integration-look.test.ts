@@ -48,7 +48,7 @@ function pixelHarness(search: string): { context: LookContext; ratio: () => numb
   vi.stubGlobal("location", { search });
   vi.stubGlobal("document", { querySelector: () => null });
   const renderer = {
-    domElement: { style: {} },
+    domElement: Object.assign(new EventTarget(), { style: {} }),
     info: { autoReset: true, reset: () => {} },
     getPixelRatio: () => ratio,
     setPixelRatio: (next: number) => { ratio = next; },

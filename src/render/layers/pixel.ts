@@ -59,33 +59,33 @@ export const pixel: LayerFactory = ({ renderer, scene, camera }) => {
   let ratio = window.devicePixelRatio;
   let maxLines = MAX_LINES;
 
-  const target = new THREE.WebGLRenderTarget(1, 1, {
-    samples: 4,
-    colorSpace: THREE.SRGBColorSpace,
-    magFilter: THREE.NearestFilter,
-    minFilter: THREE.NearestFilter,
-  });
+  const makeTarget = (width: number, height: number, samples: number): THREE.WebGLRenderTarget =>
+    new THREE.WebGLRenderTarget(width, height, {
+      samples,
+      colorSpace: THREE.SRGBColorSpace,
+      magFilter: THREE.NearestFilter,
+      minFilter: THREE.NearestFilter,
+    });
+  let target = makeTarget(1, 1, 4);
   const grade = new THREE.Data3DTexture(gradeLut(), LUT_SIZE, LUT_SIZE, LUT_SIZE);
   grade.magFilter = grade.minFilter = THREE.LinearFilter;
   grade.needsUpdate = true;
-  const quad = new THREE.Mesh(
-    new THREE.PlaneGeometry(2, 2),
-    new THREE.ShaderMaterial({
-      glslVersion: THREE.GLSL3,
-      vertexShader: VERTEX,
-      fragmentShader: FRAGMENT,
-      uniforms: {
-        uScene: { value: target.texture },
-        uGrade: { value: grade },
-        uBayer: { value: BAYER },
-        // Off by default: the art direction prefers flat bands, and flat walls showed the
-        // pattern even at half strength. `?dither=1` turns it on.
-        uDither: { value: query.get("dither") === "1" ? 1 : 0 },
-      },
-      depthTest: false,
-      depthWrite: false,
-    }),
-  );
+  const material = new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    vertexShader: VERTEX,
+    fragmentShader: FRAGMENT,
+    uniforms: {
+      uScene: { value: target.texture },
+      uGrade: { value: grade },
+      uBayer: { value: BAYER },
+      // Off by default: the art direction prefers flat bands, and flat walls showed the
+      // pattern even at half strength. `?dither=1` turns it on.
+      uDither: { value: query.get("dither") === "1" ? 1 : 0 },
+    },
+    depthTest: false,
+    depthWrite: false,
+  });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
   quad.frustumCulled = false;
   const quadCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
@@ -109,6 +109,16 @@ export const pixel: LayerFactory = ({ renderer, scene, camera }) => {
     // With two passes per frame, the draw statistics must not reset between them.
     renderer.info.autoReset = !enabled;
   };
+
+  // After a lost context the GPU objects of the old target are gone, but three still holds the listener
+  // that deletes them when the target is disposed, and a delete of a dead object logs a WebGL warning.
+  // So the old target is dropped, not disposed, and a new one (no GPU objects yet) takes its place. This
+  // listener captures, so it runs before other handlers of the event, which may resize or change quality.
+  canvas.addEventListener("webglcontextrestored", () => {
+    const next = makeTarget(target.width, target.height, target.samples);
+    target = next;
+    material.uniforms.uScene!.value = next.texture;
+  }, true);
 
   const toggle = document.querySelector<HTMLInputElement>("#pixel-look");
   if (toggle) {
