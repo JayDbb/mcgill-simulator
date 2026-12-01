@@ -52,11 +52,11 @@ p1v-look/
 │   ├── [ ] ART-108.3 Lower Field lawn, paths and tree lines in this view
 │   ├── [ ] ART-108.4 Roddick Gates as the view's starting landmark
 │   └── [ ] ART-108.5 Before and after screenshots at the fixed pose
-├── [ ] ART-109 Winter student character -> ../../details/p1v-look/character-art.md
-│   ├── [ ] ART-109.1 Wire an animated humanoid into the running game
-│   ├── [ ] ART-109.2 Parka, toque, scarf and boots with colour options
-│   ├── [ ] ART-109.3 Idle, walk, sprint, jump, climb and bike poses match movement
-│   └── [ ] ART-109.4 Contact shadow and visibility against snow and dusk
+├── [I] ART-109 Winter student character -> ../../details/p1v-look/character-art.md {owner:brik}
+│   ├── [I] ART-109.1 Wire an animated humanoid into the running game {owner:brik}
+│   ├── [I] ART-109.2 Parka, toque, scarf and boots with colour options {owner:brik}
+│   ├── [I] ART-109.3 Idle, walk, sprint, jump, climb and bike poses match movement {owner:brik}
+│   └── [I] ART-109.4 Contact shadow and visibility against snow and dusk {owner:brik}
 ├── [ ] ART-110 HUD and menu restyle -> ../../details/p1v-look/hud-restyle.md
 │   ├── [ ] ART-110.1 Hide the debug panel by default
 │   ├── [ ] ART-110.2 Compact controls hint that fades
