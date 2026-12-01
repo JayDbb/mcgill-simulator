@@ -1,6 +1,6 @@
 # DATA-001.1 and .2: Montreal LOD2 buildings, data inspection
 
-Inspected 2026-11-30 (first look, one tile) and 2026-12-01 (both editions). **Data inspection only:** nothing was modelled, imported into the app or rendered in 3D. Landmark modelling is paused (`OPS-900.6`). Provenance: `docs/provenance/montreal-lod2.json` and `montreal-lod2-2016.json`. See "Review" at the end.
+Inspected 2026-11-30 (first look, one tile) and 2026-12-01 (both editions). Sections up to "Rendered inspection" are a data inspection. Three landmarks were later rendered offline (see that section). Nothing was imported into the app. Landmark modelling is paused (`OPS-900.6`). Provenance: `docs/provenance/montreal-lod2.json` and `montreal-lod2-2016.json`. See "Review" at the end.
 
 - **Datasets:** "Bâtiments 3D 2016" and "Bâtiments 3D 2020 (Maquette LOD2 avec textures)", Ville de Montréal, CC BY 4.0 per the city catalogue ([2016](https://donnees.montreal.ca/dataset/batiment-3d-2016-maquette-citygml-lod2-avec-textures2), [2020](https://donnees.montreal.ca/dataset/batiments-3d-2020-maquette-lod2-avec-textures)).
 - **Catalogue notes:** roofs by photogrammetry, ±30-40 cm; walls extrapolated from roofs down to three metres below ground; CMM aerial photos of the edition year projected as textures; NAD83(CSRS) MTM 8; heights CGVD28 (the shipped terrain is CGVD2013). **The GML files name no coordinate system.**
@@ -69,10 +69,36 @@ Roof shapes broadly agree with an independent survey for most samples. The tails
 
 **Textures:** sizes and pixel dimensions only in this pass. In the first inspection, one atlas was viewed (`Groupe9132551`: aerial photographs of copper roofs, a cupola and a portico) and a reviewer viewed two others (Leacock's showed tarps and construction equipment).
 
+## Rendered inspection (2020 edition, 2026-12-01)
+
+`node tools/analysis/lod2-render.ts <VM12_2020.gml> docs/screenshots/lod2` draws the objects in the table above (three.js in headless Chrome, software GL, orthographic views, polygons triangulated with `ShapeUtils`; ground polygons are not drawn). The tile was downloaded again to a temporary folder outside the repository; the member's sha256 (`afc6faaa...`) and the GML's (`5aae5aa4...`) match the provenance record. The six textures' byte sizes and pixel dimensions were re-read from JPEG headers and match the table.
+
+| Sheet | Objects | Roof and wall polygons (with texture coordinates) | Triangles drawn | Extent E-W x N-S x height, m |
+|---|---:|---:|---:|---|
+| [arts.png](../../docs/screenshots/lod2/arts.png) | 4 | 1213 (1213) | 1443 | 93.0 x 141.4 x 32.7 |
+| [leacock.png](../../docs/screenshots/lod2/leacock.png) | 2 | 401 (401) | 474 | 45.8 x 109.2 x 40.9 |
+| [redpath-museum.png](../../docs/screenshots/lod2/redpath-museum.png) | 1 | 489 (489) | 559 | 43.8 x 38.0 x 26.1 |
+
+Heights run from the lowest wall point, which the catalogue puts below ground, to the highest point, so they are not building heights. The Arts and Leacock sheets share `Groupe9132545`, and each sheet therefore includes parts of neighbouring buildings. The extents are of whole objects.
+
+The committed sheets show geometry only. Textured sheets were made with `--textures`, viewed locally by the author, and **not committed** (DOC-001.2, unclear item 2). A reviewer who wants to check the texture findings must download the tile and render them.
+
+**What was seen** (the author's visual judgement; no reference photo was put beside the renders, so likeness is **not verified**):
+
+- **Geometry, all three:** closed-looking massing with sloped and flat roofs; no obvious holes or stray faces were noticed in these views (600 x 480 pixels each). Faces are drawn double-sided, so wrong face orientation would not show. Walls are flat planes: no window recesses, columns or doorway openings are modelled.
+- **Arts:** the central cupola is present but crude, a faceted drum and cap with a knot of thin triangles under it. The central portico is only a shallow flat-fronted block. The top view shows narrow slots between some volumes; they may be real gaps or parts held by objects under the 5% cut, and were not checked. As plain geometry the long wall reads as boxes: most of what identifies the front is in the texture.
+- **Leacock:** the best massing of the three: the tower, its set-back top storey, the low wedge-shaped link with its rows of rooftop boxes. The tower walls are blank planes without texture.
+- **Redpath Museum:** the strongest shape: the rounded end (as many flat facets), the long pitched roof, chimneys and the gabled front. The front columns are not modelled; the entrance steps are a plain raised block.
+- **Triangulation:** many long thin triangles, and very dense fans on curved parts. This would need cleaning for a game mesh; no performance was measured.
+- **Textures, roofs:** the sharpest part. Roof materials, skylights and equipment are readable.
+- **Textures, walls:** uneven. Some upper facades are good (the Leacock tower window grid, the museum's front and rounded end). Many lower walls are smeared or carry things that are not the wall: white sheeting and equipment at the foot of the Leacock tower, tree foliage and branches on Arts and museum walls, stretched streaks on narrow faces. Strong shadows are baked in and shaded sides are nearly black. Small coloured figures on the museum forecourt may be people. They are unsuitable as they are for the project's look, and their rights remain unclear.
+
+**Verdict:** usable as a shape and proportion reference or as a starting mesh for the roofs and massing. Not usable unchanged as landmark models: facade relief is missing, and one object does not equal one building. This does not reopen DATA-001.7.
+
 ## Task status
 
 - **DATA-001.1:** the coverage question is answered for these tiles, with the gaps and limits above.
-- **DATA-001.2: stays open.** Inspected as data only (structure, counts, sizes, planarity, roof heights, texture sizes). **Not rendered**, and texture images were not viewed for all three landmarks on record, so appearance, texture mapping, wall quality and whether the shapes look right are **unverified**.
+- **DATA-001.2:** structure, counts, sizes, planarity and roof heights were inspected as data, and the 2020 edition of the three landmarks was rendered with and without textures. The 2016 object was not rendered. **The rendered inspection and the earlier fix (Museum figure, provenance wording) await independent review.**
 
 ## Review
 
@@ -80,4 +106,4 @@ Roof shapes broadly agree with an independent survey for most samples. The tails
 
 ## Verification gaps
 
-Walls were not compared with anything. No horizontal accuracy test of the LOD2 itself. The 3DM, FGDB and DWG variants were not read. Licence files inside the archives were not checked.
+Walls were not compared with any measurement or photograph. No horizontal accuracy test of the LOD2 itself. The 3DM, FGDB and DWG variants were not read. Licence files inside the archives were not checked.
