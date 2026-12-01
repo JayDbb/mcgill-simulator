@@ -4,6 +4,7 @@
  * it after any layer that reshapes the buildings.
  */
 import * as THREE from "three";
+import { KIND } from "../facades/geometry.ts";
 import type { LayerFactory, LookContext } from "../layer.ts";
 import { MeshBuilder, planarUv, rgb, type Point } from "./ground/mesh.ts";
 import { SNOW_GLOW } from "./ground/terrainMaterial.ts";
@@ -32,10 +33,13 @@ export function roofSnowGeometry(
     const geometry = object.geometry as THREE.BufferGeometry;
     const position = geometry.getAttribute("position");
     const index = geometry.getIndex();
+    // Facade geometry marks surfaces that stay free of snow, such as copper domes.
+    const info = geometry.getAttribute("aInfo") as THREE.BufferAttribute | undefined;
     const count = index ? index.count : position.count;
     const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] as const;
     const normal = new THREE.Vector3();
     for (let i = 0; i < count; i += 3) {
+      if (info?.getZ(index ? index.getX(i) : i) === KIND.bare) continue;
       for (let k = 0; k < 3; k++) {
         v[k]!.fromBufferAttribute(position, index ? index.getX(i + k) : i + k).applyMatrix4(object.matrixWorld);
       }

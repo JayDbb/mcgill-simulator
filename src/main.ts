@@ -11,7 +11,8 @@ import { loadWorld } from "./pack/load.ts";
 import { drawFrame } from "./render/frame.ts";
 import { applyLighting, configureShadows } from "./render/lighting.ts";
 import { createLook } from "./render/look.ts";
-import { POSES } from "./render/poses.ts";
+import { buildLandmarks } from "./render/landmarks/build.ts";
+import { POSES, REVIEW_POSES } from "./render/poses.ts";
 import { createBike, stepBike, type BikeState } from "./player/bike.ts";
 import { createPlayer, PLAYER, stepPlayer, teleportPlayer, type PlayerState } from "./player/controller.ts";
 import {
@@ -141,12 +142,15 @@ async function start(): Promise<void> {
   const dashView = createDashView(dashPoints);
   scene.add(dashView.root);
 
-  const collision = new PropCollision(new FootprintCollision(world));
+  const query = new URLSearchParams(location.search);
+  const gray = query.get("look") === "gray";
+  // Collision follows what is drawn: landmark shapes, except in the gray-box comparison view.
+  const collision = new PropCollision(new FootprintCollision(world, gray ? undefined : buildLandmarks(world)));
   title.setCollision(collision);
   title.setCollisionReady(collisionPlayReady(collision, PLAY_SPAWN.x, PLAY_SPAWN.z));
-  const query = new URLSearchParams(location.search);
-  const pose = POSES[query.get("pose") ?? ""];
-  const look = createLook({ renderer, scene, camera, world, collision }, query.get("look") === "gray" ? [] : undefined);
+  const poseName = query.get("pose") ?? "";
+  const pose = POSES[poseName] ?? REVIEW_POSES[poseName];
+  const look = createLook({ renderer, scene, camera, world, collision }, gray ? [] : undefined);
   const input = new Input(window);
   const orbit = new OrbitCamera(PLAY_SPAWN.facing);
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);

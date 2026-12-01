@@ -18,7 +18,12 @@ import { openingLayer, surfaceLayer } from "./atlas.ts";
 import { mix32 } from "./hash.ts";
 import { facadeStyle, type FacadeOverride, type FacadeStyle, type OsmStyleTags, type RoofShape } from "./style.ts";
 
-export const KIND = { wall: 0, roof: 1, cornice: 2, door: 3, shopWall: 4 } as const;
+/**
+ * The last three are used by hand-built landmarks. `pane` is one window or lamp that fills its
+ * quad, lit by `Face.lit`; `bare` is a plain surface that gets no roof snow; `lit` is a plain
+ * surface washed with warm light, at strength `Face.lit`.
+ */
+export const KIND = { wall: 0, roof: 1, cornice: 2, door: 3, shopWall: 4, pane: 5, bare: 6, lit: 7 } as const;
 
 /** Where one building sits in the merged geometry. */
 export interface FacadeRange {
@@ -34,19 +39,25 @@ export interface FacadeRange {
 export interface FacadeInput {
   tags?: Record<string, OsmStyleTags>;
   overrides?: Record<string, FacadeOverride>;
+  /** Buildings drawn elsewhere, such as hand-built landmarks. */
+  exclude?: ReadonlySet<string>;
 }
 
-type P2 = readonly [number, number];
-type P3 = readonly [number, number, number];
+export type P2 = readonly [number, number];
+export type P3 = readonly [number, number, number];
 
-interface Corner {
+export interface Corner {
   p: P3;
   u: number;
   v: number;
   ground: number;
 }
 
-interface Face {
+export interface Face {
+  /** Linear RGB multiplier; without it the buffer's grey tint is used. */
+  color?: P3;
+  /** Overrides the buffer's lit share; the light strength for `pane` and `lit`. */
+  lit?: number;
   kind: number;
   layer: number;
   opening: number;
@@ -55,15 +66,15 @@ interface Face {
   door: readonly [number, number];
 }
 
-const NO_BAYS = [0, 1, 1, 0] as const;
-const NO_DOOR = [-1, 0] as const;
+export const NO_BAYS = [0, 1, 1, 0] as const;
+export const NO_DOOR = [-1, 0] as const;
 const WALL_STEP = 4;
 const CORNICE_DROP = 0.45;
 const CORNICE_LIP = 0.12;
 const DOOR_WIDTH = 1.8;
 const DOOR_HEIGHT = 2.7;
 
-class Buffers {
+export class Buffers {
   readonly position: number[] = [];
   readonly normal: number[] = [];
   readonly color: number[] = [];
@@ -95,11 +106,11 @@ class Buffers {
     for (const corner of corners) {
       this.position.push(...corner.p);
       this.normal.push(...n);
-      this.color.push(this.tint, this.tint, this.tint);
+      this.color.push(...(face.color ?? [this.tint, this.tint, this.tint]));
       this.uv.push(corner.u, corner.v);
       this.bay.push(...face.bay);
       this.info.push(face.layer, face.opening, face.kind, face.seed);
-      this.extra.push(corner.ground, face.door[0], face.door[1], this.lit);
+      this.extra.push(corner.ground, face.door[0], face.door[1], face.lit ?? this.lit);
     }
   }
 
@@ -509,7 +520,7 @@ export function buildFacadeGeometry(world: WorldData, input: FacadeInput = {}): 
   const covered = neighbourTest(world);
   const ranges: FacadeRange[] = [];
   for (const building of world.buildings) {
-    if (!building.solid) continue;
+    if (!building.solid || input.exclude?.has(building.id)) continue;
     const style = facadeStyle(building, input.tags?.[building.id], input.overrides?.[building.id]);
     const start = out.count;
     const built = addBuilding(out, world, building, style,

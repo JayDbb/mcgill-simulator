@@ -12,8 +12,11 @@ import { mix32 } from "./hash.ts";
 export const TILE_PIXELS = 64;
 export const TILE_METRES = 2;
 
-export const SURFACES = ["limestone", "brick", "concrete", "copper", "slate", "flat", "plinth", "trim"] as const;
-export const OPENINGS = ["sash", "arched", "ribbon", "grid", "curtain", "shop", "door"] as const;
+// "greystone", "rusticated", "smooth" and the "pane" and "portal" openings are for landmarks.
+export const SURFACES = [
+  "limestone", "brick", "concrete", "copper", "slate", "flat", "plinth", "trim", "greystone", "rusticated", "smooth",
+] as const;
+export const OPENINGS = ["sash", "arched", "ribbon", "grid", "curtain", "shop", "door", "pane", "portal"] as const;
 export type Surface = (typeof SURFACES)[number];
 export type Opening = (typeof OPENINGS)[number];
 
@@ -108,6 +111,22 @@ const SURFACE_PAINTERS: Record<Surface, Painter> = {
     if (y < 6) return shade(stone, 0.78);
     return stone;
   },
+  // Smooth-cut grey ashlar in large blocks, some paler and some darker.
+  greystone: (x, y) => {
+    const block = masonry(x, y, { height: 16, width: 32 }, 91);
+    if (block.mortar) return rgb("#b6b5b2");
+    const tone = noise(block.id, 4, 92);
+    const base = tone > 0.8 ? rgb("#a9a8a6") : tone < 0.22 ? rgb("#808288") : rgb("#95969a");
+    return shade(base, 0.93 + noise(x >> 1, y >> 1, 93) * 0.14);
+  },
+  // The same stone with deep horizontal joints.
+  rusticated: (x, y) => {
+    const course = y % 16;
+    const base = shade(rgb("#909196"), 0.93 + noise(x >> 2, y >> 1, 94) * 0.13);
+    return shade(base, course < 2 ? 0.58 : course === 2 ? 1.18 : (x + (y >> 4) * 13) % 32 === 0 ? 0.82 : 1);
+  },
+  // Nearly white, so that a vertex colour gives it any hue.
+  smooth: (x, y) => shade(rgb("#f4f4f4"), 0.95 + noise(x >> 1, y >> 1, 95) * 0.05),
 };
 
 interface Texel {
@@ -188,6 +207,22 @@ const OPENING_PAINTERS: Record<Opening, OpeningPainter> = {
     if (y >= 22 && y < 38 && ((x >= 17 && x < 26) || (x >= 38 && x < 47))) return { colour: rgb("#5a4630"), glass: true };
     const panel = x % 22 === 14 || y === 8 || y === 18;
     return solid(shade(rgb("#5b3528"), panel ? 0.72 : 1));
+  },
+  // Fills its quad: a many-paned sash window in a green painted frame.
+  pane: (x, y) => {
+    if (x < 4 || x >= 60 || y < 4 || y >= 60 || (y >= 30 && y < 34)) return solid(rgb("#4f6a60"));
+    return Math.abs(x - 31.5) < 1.5 || x === 17 || x === 46 || y === 17 || y === 47
+      ? solid(rgb("#8c9a8e")) : glass(x, y);
+  },
+  // Fills its quad: tall wooden double doors with small lit lights.
+  portal: (x, y) => {
+    if (x < 3 || x >= 61 || y >= 61 || Math.abs(x - 31.5) < 1) return solid(rgb("#33201a"));
+    const lx = x % 32;
+    if (y >= 34 && y < 52 && lx >= 9 && lx < 23) {
+      return lx === 16 || y === 43 ? solid(rgb("#5b3528")) : { colour: rgb("#6b5236"), glass: true };
+    }
+    const panel = lx < 7 || lx >= 25 || (y > 6 && y < 28 && lx > 9 && lx < 23);
+    return solid(shade(rgb("#7a4a2c"), panel ? 1 : 0.76));
   },
 };
 

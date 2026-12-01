@@ -1,0 +1,48 @@
+{
+  "sourceName": "Wikimedia Commons photographs used as visual references for hand-built landmarks",
+  "sourceUrl": "https://commons.wikimedia.org/",
+  "license": "Per file, listed below",
+  "retrievedAt": "2026-12-01",
+  "transformations": [
+    "Viewed 1280 px renditions to judge shapes, proportions and colours by eye",
+    "No photograph, crop, texture, colour sample or tracing is stored in the repository or the app; all geometry and textures are written in code",
+    "Plan outlines come from OpenStreetMap footprints (docs/provenance/openstreetmap.json); front elevations are estimates scaled by those widths, not measurements"
+  ],
+  "files": [
+    {
+      "landmark": "arts",
+      "title": "File:Arts Building, McGill University, Montréal, Southeast view 20170410 1.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Arts_Building,_McGill_University,_Montr%C3%A9al,_Southeast_view_20170410_1.jpg",
+      "author": "DXR",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "landmark": "arts",
+      "title": "File:Arts Building, McGill University, Montréal, East view 20170410 1.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Arts_Building,_McGill_University,_Montr%C3%A9al,_East_view_20170410_1.jpg",
+      "author": "DXR",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "landmark": "arts",
+      "title": "File:Arts Building, McGill University, Aug 31 2022.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Arts_Building,_McGill_University,_Aug_31_2022.jpg",
+      "author": "D. Benjamin Miller",
+      "license": "CC0"
+    },
+    {
+      "landmark": "arts",
+      "title": "File:Arts Building (Dawson Hall) - McGill University - Montreal, Canada - DSC07723.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Arts_Building_(Dawson_Hall)_-_McGill_University_-_Montreal,_Canada_-_DSC07723.jpg",
+      "author": "Daderot",
+      "license": "CC0"
+    },
+    {
+      "landmark": "arts",
+      "title": "File:McGill University, Winter.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:McGill_University,_Winter.jpg",
+      "author": "Guilhermeduartegarcia",
+      "license": "CC BY-SA 3.0"
+    }
+  ]
+}

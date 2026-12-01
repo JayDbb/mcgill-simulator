@@ -21,3 +21,14 @@ export const POSES: Record<string, Pose> = {
   /** Toward downtown. */
   downtown: { eye: at(45.50500, -73.57720, 12), target: at(45.50150, -73.57250, 14) },
 };
+
+/**
+ * Extra camera positions for reviewing hand-built landmarks. They are not part of the fixed
+ * before-and-after set above. Names are letters so that screenshot file names give nothing away.
+ */
+export const REVIEW_POSES: Record<string, Pose> = {
+  /** Arts: front, from the drive. */
+  a: { eye: { x: -123, z: -135, height: 3 }, target: { x: -163, z: -164.5, height: 11 } },
+  /** Arts: oblique from the south. */
+  b: { eye: { x: -119, z: -106, height: 7 }, target: { x: -163, z: -164, height: 10 } },
+};

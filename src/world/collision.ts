@@ -2,10 +2,17 @@ import { closestOnSegment, pointInRings } from "../core/geometry2d.ts";
 import { sampleTerrain, terrainGradient } from "./terrain.ts";
 import type { Building, RayHit, SweepHit, Vec3, WaterBody, WayKind, WorldCollision, WorldData, TerrainGrid } from "./types.ts";
 
-interface Solid {
+/** A vertical prism that blocks movement: walls from `base` to `top` and a flat lid. */
+export interface Solid {
   rings: Float32Array[];
   base: number;
   top: number;
+}
+
+/** Hand-built shapes that take the place of some buildings' prisms, or add to them. */
+export interface SolidOverrides {
+  replaced: ReadonlySet<string>;
+  solids: readonly Solid[];
 }
 
 interface Edge {
@@ -85,7 +92,7 @@ export class FootprintCollision implements WorldCollision {
   private readonly wayCells = new Map<number, WaySegment[]>();
   private readonly data: WorldData;
 
-  constructor(data: WorldData) {
+  constructor(data: WorldData, overrides?: SolidOverrides) {
     this.data = data;
     for (const way of data.ways) {
       const reach = WAY_CORRIDOR[way.kind];
@@ -95,11 +102,12 @@ export class FootprintCollision implements WorldCollision {
         this.insert(this.wayCells, s, Math.min(s.ax, s.bx) - reach, Math.min(s.az, s.bz) - reach, Math.max(s.ax, s.bx) + reach, Math.max(s.az, s.bz) + reach);
       }
     }
-    for (const building of data.buildings) {
-      if (!building.solid) continue;
-      const solid: Solid = { rings: building.rings, ...buildingExtent(data, building) };
+    const prisms = data.buildings
+      .filter((building) => building.solid && !overrides?.replaced.has(building.id))
+      .map((building): Solid => ({ rings: building.rings, ...buildingExtent(data, building) }));
+    for (const solid of [...prisms, ...(overrides?.solids ?? [])]) {
       const box = { minX: Infinity, minZ: Infinity, maxX: -Infinity, maxZ: -Infinity };
-      for (const ring of building.rings) {
+      for (const ring of solid.rings) {
         const n = ring.length / 2;
         for (let i = 0; i < n; i++) {
           const j = (i + 1) % n;

@@ -74,7 +74,7 @@ vec4 tile(float layer, vec2 uv, vec2 dx, vec2 dy) {
 
 const FRAGMENT_BODY = /* glsl */ `
 vec3 facadeGlow = vec3(0.0);
-vec3 facadeBounce = vec3(0.0);
+float facadeWash = 0.0;
 {
   int kind = int(vInfo.z + 0.5);
   bool isWall = kind == ${KIND.wall} || kind == ${KIND.shopWall};
@@ -85,7 +85,8 @@ vec3 facadeBounce = vec3(0.0);
   vec2 metres = vWall / ${TILE_METRES.toFixed(1)};
   vec2 metresDx = dFdx(metres);
   vec2 metresDy = dFdy(metres);
-  vec2 openingUv = kind == ${KIND.door} ? vWall : cell;
+  bool fills = kind == ${KIND.door} || kind == ${KIND.pane};
+  vec2 openingUv = fills ? vWall : cell;
   vec2 openingDx = dFdx(openingUv);
   vec2 openingDy = dFdy(openingUv);
   float footprint = max(fwidth(cell.x), fwidth(cell.y));
@@ -106,7 +107,7 @@ vec3 facadeBounce = vec3(0.0);
   } else if (kind == ${KIND.cornice}) {
     surfaceUv.y = vWall.y;
   }
-  vec3 colour = kind == ${KIND.door} ? vec3(0.0) : tile(layer, surfaceUv, metresDx, metresDy).rgb;
+  vec3 colour = fills ? vec3(0.0) : tile(layer, surfaceUv, metresDx, metresDy).rgb;
 
   if (isWall) {
     // A window needs a whole storey whose sill clears the base course here.
@@ -142,10 +143,14 @@ vec3 facadeBounce = vec3(0.0);
     float glass = tile(vInfo.y + 1.0, vWall, openingDx, openingDy).a;
     facadeGlow = uWarm * glass * 0.9;
     colour *= 1.0 - 0.6 * glass;
+  } else if (kind == ${KIND.pane}) {
+    colour = tile(vInfo.y, vWall, openingDx, openingDy).rgb;
+    float glass = tile(vInfo.y + 1.0, vWall, openingDx, openingDy).a;
+    facadeGlow = uWarm * glass * vExtra.z;
+    colour *= 1.0 - 0.6 * min(1.0, vExtra.z) * glass;
   }
   diffuseColor.rgb *= colour;
-  // Warm light bounced off the street, so stone and brick keep their own hue in the blue light.
-  facadeBounce = diffuseColor.rgb * vec3(${BOUNCE.map((v) => v.toFixed(3)).join(", ")});
+  facadeWash = kind == ${KIND.lit} ? vExtra.z : 0.0;
 }
 `;
 
@@ -169,7 +174,10 @@ export function facadeMaterial(atlas: THREE.DataArrayTexture): FacadeMaterial {
       .replace("#include <common>", `#include <common>\n${FRAGMENT_DECLARATIONS}`)
       .replace("#include <map_fragment>", FRAGMENT_BODY)
       .replace("#include <emissivemap_fragment>",
-        "#include <emissivemap_fragment>\ntotalEmissiveRadiance += facadeGlow * uWindowLight + facadeBounce;");
+        // After the vertex colour, so tinted surfaces bounce and wash in their own hue. The bounce is warm
+        // light off the street, which keeps stone and brick from turning blue.
+        `#include <emissivemap_fragment>\ntotalEmissiveRadiance += (facadeGlow + diffuseColor.rgb * uWarm * facadeWash) * uWindowLight
+  + diffuseColor.rgb * vec3(${BOUNCE.map((v) => v.toFixed(3)).join(", ")});`);
   };
   material.customProgramCacheKey = () => "facade";
   return material;

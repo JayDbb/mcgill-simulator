@@ -1,0 +1,203 @@
+import * as THREE from "three";
+import { beforeAll, describe, expect, it } from "vitest";
+import { closestOnSegment, pointInRings } from "../src/core/geometry2d.ts";
+import { buildFacadeGeometry, KIND } from "../src/render/facades/geometry.ts";
+import { ARTS_AXIS, ARTS_PLAN } from "../src/render/landmarks/arts.ts";
+import { buildLandmarks, type BuiltLandmarks } from "../src/render/landmarks/build.ts";
+import { Kit } from "../src/render/landmarks/kit.ts";
+import { LANDMARKS } from "../src/render/landmarks/registry.ts";
+import { facades } from "../src/render/layers/facades.ts";
+import { roofSnowGeometry } from "../src/render/layers/roofSnow.ts";
+import type { LookContext } from "../src/render/layer.ts";
+import { buildingExtent, FootprintCollision } from "../src/world/collision.ts";
+import type { Building, WorldData } from "../src/world/types.ts";
+import { box, flatWorld, loadRealWorld } from "./helpers.ts";
+
+let world: WorldData;
+let built: BuiltLandmarks;
+let collision: FootprintCollision;
+beforeAll(async () => {
+  world = await loadRealWorld();
+  built = buildLandmarks(world);
+  collision = new FootprintCollision(world, built);
+});
+
+const building = (id: string): Building => world.buildings.find((b) => b.id === id)!;
+
+/** One landmark's triangles alone, drawn single-sided as in the game. */
+function meshOf(name: string): THREE.Mesh {
+  const range = built.ranges.find((r) => r.name === name)!;
+  const all = built.geometry.getAttribute("position").array as Float32Array;
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position",
+    new THREE.BufferAttribute(all.slice(range.start * 3, (range.start + range.count) * 3), 3));
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
+  mesh.updateMatrixWorld();
+  return mesh;
+}
+
+function drawnDistance(mesh: THREE.Mesh, origin: THREE.Vector3, direction: THREE.Vector3): number {
+  return new THREE.Raycaster(origin, direction, 0, 400).intersectObject(mesh)[0]?.distance ?? Infinity;
+}
+
+describe("landmark exclusion", () => {
+  it("replaces the generic buildings instead of drawing them twice", () => {
+    expect(built.replaced.has("way/21340756")).toBe(true);
+    const generic = buildFacadeGeometry(world, { exclude: built.replaced });
+    const full = buildFacadeGeometry(world);
+    const ids = new Set(generic.ranges.map((r) => r.id));
+    for (const id of built.replaced) expect(ids.has(id)).toBe(false);
+    const removed = full.ranges.filter((r) => built.replaced.has(r.id));
+    expect(generic.geometry.getAttribute("position").count)
+      .toBe(full.geometry.getAttribute("position").count - removed.reduce((n, r) => n + r.count, 0));
+  });
+
+  it("removes the replaced prism from collision", () => {
+    const arts = building("way/21340756");
+    const old = new FootprintCollision(world);
+    const { top } = buildingExtent(world, arts);
+    const kit = new Kit(world);
+    kit.frame("arts", ARTS_AXIS);
+    // A rear corner of a wing, far above the new parapet but inside the old prism.
+    const [x, z] = kit.toWorld([10, -240]);
+    expect(old.solidAt(x, top - 0.5, z)).toBe(true);
+    expect(collision.solidAt(x, top - 0.5, z)).toBe(false);
+  });
+
+  it("builds nothing where the buildings are absent", () => {
+    const empty = buildLandmarks(flatWorld([box("way/1", 0, 0, 10, 10)]));
+    expect(empty.replaced.size).toBe(0);
+    expect(empty.solids).toHaveLength(0);
+    expect(empty.geometry.getAttribute("position").count).toBe(0);
+  });
+
+  it("joins the one buildings mesh, so draw calls do not rise", () => {
+    const scene = new THREE.Scene();
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial());
+    mesh.name = "buildings";
+    scene.add(mesh);
+    const renderer = { capabilities: { getMaxAnisotropy: () => 1 } } as unknown as THREE.WebGLRenderer;
+    facades({ renderer, scene, world } as unknown as LookContext);
+    let meshes = 0;
+    scene.traverse((o) => { if (o instanceof THREE.Mesh) meshes++; });
+    expect(meshes).toBe(1);
+    expect(mesh.geometry.getAttribute("position").count)
+      .toBeGreaterThan(built.geometry.getAttribute("position").count);
+  });
+
+  it("gives every vertex finite attributes", () => {
+    for (const name of Object.keys(built.geometry.attributes)) {
+      const values = built.geometry.getAttribute(name).array as Float32Array;
+      expect(values.every(Number.isFinite), name).toBe(true);
+    }
+  });
+});
+
+describe("landmark collision matches what is drawn", () => {
+  it("keeps every landmark's lids at or below a drawn surface", () => {
+    for (const range of built.ranges) {
+      const mesh = meshOf(range.name);
+      let sampled = 0;
+      for (const solid of built.solids.slice(range.solidStart, range.solidStart + range.solidCount)) {
+        const ring = solid.rings[0]!;
+        const xs = Array.from(ring).filter((_, i) => i % 2 === 0);
+        const zs = Array.from(ring).filter((_, i) => i % 2 === 1);
+        for (let i = 1; i < 8; i++) {
+          for (let j = 1; j < 8; j++) {
+            const x = Math.min(...xs) + ((Math.max(...xs) - Math.min(...xs)) * i) / 8 + 0.013;
+            const z = Math.min(...zs) + ((Math.max(...zs) - Math.min(...zs)) * j) / 8 + 0.017;
+            if (!pointInRings(x, z, solid.rings) || edgeDistance(x, z, ring) < 0.25) continue;
+            const from = new THREE.Vector3(x, 200, z);
+            const roof = 200 - drawnDistance(mesh, from, new THREE.Vector3(0, -1, 0));
+            sampled++;
+            expect(roof, `${range.name} at ${x.toFixed(1)}, ${z.toFixed(1)}`).toBeGreaterThanOrEqual(solid.top - 0.3);
+          }
+        }
+      }
+      expect(sampled, range.name).toBeGreaterThan(20);
+    }
+  });
+
+  it("has no invisible or inward-facing walls at walking height", () => {
+    for (const range of built.ranges) {
+      const mesh = meshOf(range.name);
+      let hits = 0;
+      const solids = built.solids.slice(range.solidStart, range.solidStart + range.solidCount);
+      // Only this landmark's own solids, so a neighbour cannot hide a fault.
+      const own = new FootprintCollision({ ...world, buildings: [] }, { replaced: new Set(), solids });
+      const points = solids.flatMap((s) => Array.from(s.rings[0]!));
+      const xs = points.filter((_, i) => i % 2 === 0);
+      const zs = points.filter((_, i) => i % 2 === 1);
+      const centre = { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 };
+      const reach = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) / 2 + 12;
+      for (let k = 0; k < 180; k++) {
+        const angle = (k / 180) * Math.PI * 2;
+        const from = { x: centre.x + Math.cos(angle) * reach, y: 0, z: centre.z + Math.sin(angle) * reach };
+        const length = Math.hypot(centre.x - from.x, centre.z - from.z);
+        const direction = { x: (centre.x - from.x) / length, y: 0, z: (centre.z - from.z) / length };
+        for (const lift of [0.4, 1.4]) {
+          from.y = range.datum + lift;
+          const solid = own.raycast(from, direction, reach * 2);
+          // The ray may stop on the hillside first; only wall hits are compared.
+          if (!solid || solid.point.y - own.terrainHeight(solid.point.x, solid.point.z) < 0.05) continue;
+          const drawn = drawnDistance(mesh,
+            new THREE.Vector3(from.x, from.y, from.z), new THREE.Vector3(direction.x, 0, direction.z));
+          hits++;
+          // Something visible stands at the blocking wall or within one stair tread of it, seen at a slant.
+          expect(drawn, `${range.name} bearing ${k * 2} height ${lift}`).toBeLessThanOrEqual(solid.distance + 0.5);
+        }
+      }
+      expect(hits, range.name).toBeGreaterThan(40);
+    }
+  });
+
+  it("keeps the Arts outline close to the OSM footprint it comes from", () => {
+    const kit = new Kit(world);
+    kit.frame("arts", ARTS_AXIS);
+    const osm = kit.outline(building("way/21340756"));
+    for (const [s, d] of ARTS_PLAN) {
+      const distance = Math.min(...osm.map((a, i) => {
+        const b = osm[(i + 1) % osm.length]!;
+        const c = closestOnSegment(s, d, a[0], a[1], b[0], b[1]);
+        return Math.hypot(s - c.x, d - c.z);
+      }));
+      // The portico's re-entrant corners are the largest simplification.
+      expect(distance, `${s}, ${d}`).toBeLessThan(1.3);
+    }
+  });
+
+  it("leaves the main Arts stairs open above their treads", () => {
+    const range = built.ranges.find((r) => r.name === "arts")!;
+    const kit = new Kit(world);
+    kit.frame("arts", ARTS_AXIS);
+    const [x, z] = kit.toWorld([36.55, -218.3]);
+    expect(collision.solidAt(x, range.datum + 1, z)).toBe(false);
+    expect(collision.solidAt(x, range.datum + 0.1, z)).toBe(true);
+  });
+
+  it("keeps copper surfaces free of roof snow", () => {
+    const geometry = built.geometry;
+    const info = geometry.getAttribute("aInfo");
+    expect(Array.from({ length: info.count }, (_, i) => info.getZ(i)).includes(KIND.bare)).toBe(true);
+    const mesh = new THREE.Mesh(geometry);
+    const all = roofSnowGeometry(mesh, () => -100).triangles;
+    const plain = geometry.clone();
+    plain.deleteAttribute("aInfo");
+    expect(all).toBeLessThan(roofSnowGeometry(new THREE.Mesh(plain), () => -100).triangles);
+  });
+
+  it("has a unique name per landmark", () => {
+    expect(new Set(LANDMARKS.map((l) => l.name)).size).toBe(LANDMARKS.length);
+  });
+});
+
+function edgeDistance(x: number, z: number, ring: Float32Array): number {
+  const n = ring.length / 2;
+  let least = Infinity;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const c = closestOnSegment(x, z, ring[i * 2]!, ring[i * 2 + 1]!, ring[j * 2]!, ring[j * 2 + 1]!);
+    least = Math.min(least, Math.hypot(x - c.x, z - c.z));
+  }
+  return least;
+}
