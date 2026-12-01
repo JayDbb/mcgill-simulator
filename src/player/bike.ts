@@ -7,17 +7,41 @@ export const BIKE = {
   /** Horizontal collision radius for the frame sweep. */
   radius: 0.4,
   height: 1.1,
+  /** Nothing goes faster, even downhill. The network plausibility check relies on this. */
   maxSpeed: 11,
-  driveAccel: 5,
+  /** Pedalling fades out toward these speeds: seated, and standing on the pedals. */
+  cruiseSpeed: 8,
+  sprintSpeed: 11.5,
+  driveAccel: 4.8,
   brakeAccel: 9,
-  drag: 1.2,
+  /** Coasting slows by a constant rolling part plus air drag that grows with speed squared. */
+  rollingDrag: 0.3,
+  airDrag: 0.011,
+  /** S held at a standstill walks the bike backwards after this pause. */
+  walkBackSpeed: 1.3,
+  walkBackAccel: 3,
+  walkBackDelay: 0.35,
+  /** Below this speed a rider who is not pedalling puts a foot down, so hills never roll them away. */
+  footDownSpeed: 0.35,
+  /** Share of real gravity felt along a slope, and the steepest slope (as a sine) that counts. */
+  slopeGravity: 9,
+  maxSlopeSine: 0.3,
   hopSpeed: 4.5,
   gravity: 18,
   groundSnap: 0.35,
   maxSteer: 0.7,
-  /** yaw rate scale: steer * speed / wheelBase (bicycle model). */
-  steerResponsiveness: 1,
+  /** How fast the handlebars and the lean follow, per second. */
+  steerRate: 9,
+  leanRate: 6,
+  /** Sideways acceleration the tyres allow: it widens turns as speed rises. */
+  maxLateral: 8,
+  maxTurnRate: 2.4,
+  /** Turning a stopped bike round on the spot, in radians per second. */
+  pivotRate: 1.5,
   maxRoll: 0.45,
+  wheelRadius: 0.32,
+  /** Metres per turn of the cranks. Equals the avatar's bike stride. */
+  pedalTravel: 4,
   /** The ends of the frame are probed this far from the middle, so a wheel stops at a wall too. */
   endReach: 0.72,
   endRadius: 0.15,
@@ -29,6 +53,25 @@ export interface BikeIntent {
   /** -1..1, positive steers right (toward +yaw). */
   steer: number;
   hop: boolean;
+  /** Stand on the pedals. */
+  sprint?: boolean;
+}
+
+/** What the rider's pose may read while mounted (`PlayerState.ride`). */
+export interface RideMotion {
+  /** Metres per second; negative while walking the bike backwards. */
+  speed: number;
+  /** Crank angle in [0, 2π). It stands still while coasting. */
+  pedalPhase: number;
+  /** Radians of roll; negative leans right. The game already leans the whole avatar by this and `pitch`. */
+  lean: number;
+  pitch: number;
+  /** Handlebar position, -1..1, positive to the right. */
+  steer: number;
+  pedaling: boolean;
+  braking: boolean;
+  sprinting: boolean;
+  airborne: boolean;
 }
 
 export interface BikeState {
@@ -44,6 +87,31 @@ export interface BikeState {
   rearY: number;
   /** True when either wheel contact is in water (FEAT-202.3). */
   inWater: boolean;
+  /** Handlebar position, -1..1, which follows the steering input. */
+  steer: number;
+  /** Radians the wheels and cranks have turned. Not wrapped, so frames can be interpolated. */
+  wheelAngle: number;
+  pedalPhase: number;
+  pedaling: boolean;
+  braking: boolean;
+  sprinting: boolean;
+  /** Seconds the brake has been held at a standstill. */
+  stillTime: number;
+}
+
+export function rideMotion(bike: BikeState): RideMotion {
+  const turn = Math.PI * 2;
+  return {
+    speed: bike.speed,
+    pedalPhase: ((bike.pedalPhase % turn) + turn) % turn,
+    lean: bike.roll,
+    pitch: bike.pitch,
+    steer: bike.steer,
+    pedaling: bike.pedaling,
+    braking: bike.braking,
+    sprinting: bike.sprinting,
+    airborne: bike.mode === "air",
+  };
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -98,7 +166,33 @@ export function createBike(collision: WorldCollision, x: number, z: number, yaw 
     frontY,
     rearY,
     inWater: Boolean(collision.waterAt(wheels.front.x, wheels.front.z) || collision.waterAt(wheels.rear.x, wheels.rear.z)),
+    steer: 0,
+    wheelAngle: 0,
+    pedalPhase: 0,
+    pedaling: false,
+    braking: false,
+    sprinting: false,
+    stillTime: 0,
   };
+}
+
+/** The speed after one step of pedalling, braking, drag and the slope under the wheels. */
+function nextSpeed(state: BikeState, drive: number, sprint: boolean, dt: number): { speed: number; stillTime: number } {
+  const speed = state.speed;
+  if (drive < 0) {
+    if (speed > 0) return { speed: Math.max(0, speed + drive * BIKE.brakeAccel * dt), stillTime: 0 };
+    const stillTime = state.stillTime + dt;
+    if (stillTime < BIKE.walkBackDelay) return { speed: 0, stillTime };
+    return { speed: Math.max(drive * BIKE.walkBackSpeed, speed - BIKE.walkBackAccel * dt), stillTime };
+  }
+  // Rolling backwards: pedalling or letting go stops the walk first.
+  if (speed < 0) return { speed: Math.min(0, speed + BIKE.brakeAccel * dt), stillTime: 0 };
+  if (drive === 0 && speed < BIKE.footDownSpeed) return { speed: 0, stillTime: 0 };
+  const top = sprint ? BIKE.sprintSpeed : BIKE.cruiseSpeed;
+  const push = drive * BIKE.driveAccel * (sprint ? 1.2 : 1) * Math.max(0, 1 - (speed / top) ** 3);
+  const drag = BIKE.rollingDrag + BIKE.airDrag * speed * speed;
+  const slope = state.mode === "ground" ? clamp(Math.sin(state.pitch), -BIKE.maxSlopeSine, BIKE.maxSlopeSine) : 0;
+  return { speed: clamp(speed + (push - drag - slope * BIKE.slopeGravity) * dt, 0, BIKE.maxSpeed), stillTime: 0 };
 }
 
 /** One fixed step of kinematic two-contact bike motion. */
@@ -110,19 +204,24 @@ export function stepBike(
   dt: number,
 ): BikeState {
   const drive = clamp(intent.drive, -1, 1);
-  const steer = clamp(intent.steer, -1, 1) * BIKE.maxSteer;
-  let speed = state.speed;
-  if (drive > 0) speed += drive * BIKE.driveAccel * dt;
-  else if (drive < 0) speed += drive * BIKE.brakeAccel * dt;
-  else {
-    const drag = Math.min(Math.abs(speed), BIKE.drag * dt);
-    speed -= Math.sign(speed) * drag;
-  }
-  speed = clamp(speed, -BIKE.maxSpeed * 0.35, BIKE.maxSpeed);
+  const sprint = Boolean(intent.sprint) && drive > 0;
+  const steer = state.steer + (clamp(intent.steer, -1, 1) - state.steer) * Math.min(1, BIKE.steerRate * dt);
+  const next = nextSpeed(state, drive, sprint, dt);
+  let speed = next.speed;
 
   let yaw = state.yaw;
-  if (state.mode === "ground" && Math.abs(speed) > 0.05) {
-    yaw += (steer * speed / BIKE.wheelBase) * BIKE.steerResponsiveness * dt;
+  /** Radians per second the ride is turning, which sets the lean. */
+  let turning = 0;
+  if (state.mode === "ground") {
+    if (Math.abs(speed) > 0.05) {
+      const asked = (speed * Math.tan(steer * BIKE.maxSteer)) / BIKE.wheelBase;
+      const limit = Math.min(BIKE.maxTurnRate, BIKE.maxLateral / Math.abs(speed));
+      turning = clamp(asked, -limit, limit);
+      yaw += turning * dt;
+    } else if (drive === 0 && Math.abs(steer) > 0.05) {
+      const pivot = yaw + steer * BIKE.pivotRate * dt;
+      if (bikeFits(collision, state.position, pivot)) yaw = pivot;
+    }
   }
 
   const sin = Math.sin(yaw);
@@ -176,8 +275,9 @@ export function stepBike(
   const inWater = Boolean(
     collision.waterAt(wheels.front.x, wheels.front.z) || collision.waterAt(wheels.rear.x, wheels.rear.z),
   );
-  // Lean into the turn; fade when nearly stopped.
-  const roll = clamp(-steer * Math.min(1, Math.abs(speed) / 6), -BIKE.maxRoll, BIKE.maxRoll);
+  // Lean into the turn as far as its speed and tightness call for.
+  const lean = clamp(-Math.atan((speed * turning) / 9.81), -BIKE.maxRoll, BIKE.maxRoll);
+  const roll = state.roll + (lean - state.roll) * Math.min(1, BIKE.leanRate * dt);
   // Water kills drive and bleeds speed (dismount/prompt is higher-level).
   if (inWater) speed *= Math.max(0, 1 - 3 * dt);
 
@@ -200,9 +300,10 @@ export function stepBike(
     y = state.position.y + verticalSpeed * dt;
     if (y <= rearY) {
       y = rearY;
+      // Only a real landing costs speed, not the small drops of a downhill.
+      if (verticalSpeed < -2) speed *= 0.92;
       verticalSpeed = 0;
       mode = "ground";
-      speed *= 0.85;
     }
   }
 
@@ -217,5 +318,15 @@ export function stepBike(
     frontY,
     rearY,
     inWater,
+    steer,
+    wheelAngle: state.wheelAngle + (Math.hypot(x - from.x, z - from.z) * Math.sign(speed)) / BIKE.wheelRadius,
+    // The cranks never crawl: a push from a standstill still turns them.
+    pedalPhase: drive > 0 && mode === "ground"
+      ? state.pedalPhase + (Math.max(speed, 1.5) / BIKE.pedalTravel) * Math.PI * 2 * dt
+      : state.pedalPhase,
+    pedaling: drive > 0 && mode === "ground",
+    braking: drive < 0 && speed > 0,
+    sprinting: sprint,
+    stillTime: next.stillTime,
   };
 }

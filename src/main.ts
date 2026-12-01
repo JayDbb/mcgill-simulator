@@ -30,7 +30,7 @@ import {
   saveCharacterSettings,
   type CharacterSettings,
 } from "./ui/characterSettings.ts";
-import { createBike, stepBike, type BikeState } from "./player/bike.ts";
+import { createBike, rideMotion, stepBike, type BikeState } from "./player/bike.ts";
 import { grassTreadUniform } from "./player/tread.ts";
 import { createPlayer, stepPlayer, teleportPlayer, type PlayerState } from "./player/controller.ts";
 import {
@@ -786,7 +786,9 @@ async function start(): Promise<void> {
       bike = stepBike(bike, {
         drive,
         steer: input.axis("right", "left"),
-        hop: hopQueued || input.isDown("jump"),
+        // A tap hops once; holding Space no longer bounces the bike over and over.
+        hop: hopQueued,
+        sprint: input.isDown("sprint"),
       }, collision, world.bounds, FIXED_DT);
       current = {
         ...current,
@@ -797,6 +799,7 @@ async function start(): Promise<void> {
         anim: "bike",
         mounted: true,
         rideAvailable: false,
+        ride: rideMotion(bike),
       };
       riding = { speed: bike.speed, drive };
       hopQueued = false;

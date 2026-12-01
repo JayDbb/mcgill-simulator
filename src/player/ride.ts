@@ -17,6 +17,14 @@ function reachable(collision: WorldCollision, from: Vec3, to: Vec3, radius: numb
   return !collision.steepUphill?.(to.x, to.z) && collision.sweepCapsule(from, to, radius, PLAYER.height).length === 0;
 }
 
+/** The bike left standing: upright, still, with nobody pushing it. */
+function parked(bike: BikeState): BikeState {
+  return {
+    ...bike, speed: 0, verticalSpeed: 0, mode: "ground", roll: 0, steer: 0,
+    pedaling: false, braking: false, sprinting: false, stillTime: 0,
+  };
+}
+
 /** Mount when in range and grounded. Rider snaps onto the bike frame. */
 export function mountBike(
   state: PlayerState,
@@ -38,7 +46,7 @@ export function mountBike(
       rideAvailable: false,
       anim: "bike",
     },
-    bike: { ...bike, speed: 0, verticalSpeed: 0, mode: "ground" },
+    bike: parked(bike),
   };
 }
 
@@ -78,8 +86,9 @@ export function dismountBike(
       mounted: false,
       rideAvailable: true,
       anim: "idle",
+      ride: undefined,
     },
-    bike: { ...bike, speed: 0, mode: "ground", verticalSpeed: 0 },
+    bike: parked(bike),
   };
 }
 
