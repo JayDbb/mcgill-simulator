@@ -307,3 +307,5 @@ none after this commit
 - 2026-12-01T12:30Z Claiming FEAT-206.3 mobile HUD / safe areas / minimap size.
 
 - 2026-12-01T12:33Z FEAT-206.3 [Q]. Mobile minimap 108/132 + safe-area touch layout; reviewer APPROVE.
+
+- 2026-12-01T12:34Z Claiming FEAT-206.4 mobile viewport / touch emulation checks.
