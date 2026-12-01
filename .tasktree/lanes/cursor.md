@@ -237,3 +237,5 @@ none after this commit
 - 2026-12-01T06:27Z Claiming FEAT-106.5 context-loss Low fallback.
 
 - 2026-12-01T06:28Z FEAT-106.5 [Q]. Context-loss marker forces Low; restore path applies Low. Next FEAT-106.6.
+
+- 2026-12-01T06:28Z Claiming FEAT-106.6 idle/unfocused throttle.
