@@ -17,3 +17,4 @@
 - The user rejected the 22-33 week estimate for parallel agents and expects under 3 days. Set a 3-day target for Phases 0-2, with 3 and 4 as stretch (that cut was proposed by the agent). Throughput not measured yet.
 - At the user's request, compressed the schedule to an 8-hour target with more parallel work. Same scope, gates and stretch phases. Replaces the 3-day target. Not measured.
 - At the user's request, split work into BRIK.md (world) and JUSTIN.md (game), with takeover when the other lane stalls, commit and push as work advances, and conflict steps. Lane assignment, the 30-minute threshold and work-ahead rule were drafted by the agent. Not test-run.
+- Claimed by Brik's lane at the user's request to build the project skeleton: INF-001 and FEAT-001 (Justin's lane, taken by direct request), DATA-002, DATA-003, DATA-001.6.
