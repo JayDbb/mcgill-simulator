@@ -80,7 +80,7 @@ p1-mvp/
 │   ├── [Q] UX-102.1 hidden/inert panels, focus trap and focus restore {owner:justin-cursor}
 │   ├── [Q] UX-102.2 Keyboard alternative for pointer actions in menus and map {owner:justin-cursor}
 │   ├── [Q] UX-102.3 Live region for areas and prompts; semantic loading errors {owner:justin-cursor}
-│   └── [ ] UX-102.4 Reduced motion option
+│   └── [I] UX-102.4 Reduced motion option {owner:justin-cursor}
 └── [ ] TEST-101 Tests, deployment and MVP gate -> ../../details/p1-mvp/gate-p1.md
     ├── [ ] TEST-101.1 Unit tests: terrain edges, coordinates, bindings, movement states
     ├── [ ] TEST-101.2 Golden tests: pack hashes, rings, heights, map raster, collision proxies

@@ -89,3 +89,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - 2026-12-01T05:13Z Claiming UX-102.3 live regions.
 
 - 2026-12-01T05:14Z UX-102.3 [Q]. Live regions + assertive errors. Review APPROVE.
+
+- 2026-12-01T05:15Z Claiming UX-102.4 reduced motion.
