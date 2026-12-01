@@ -91,26 +91,31 @@ export class Buffers {
 
   /** A triangle that faces along `toward`, whatever order its corners arrive in. */
   triangle(a: Corner, b: Corner, c: Corner, toward: P3, face: Face): void {
-    const e = [b.p[0] - a.p[0], b.p[1] - a.p[1], b.p[2] - a.p[2]] as const;
-    const f = [c.p[0] - a.p[0], c.p[1] - a.p[1], c.p[2] - a.p[2]] as const;
-    let n: P3 = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]];
-    const length = Math.hypot(...n);
+    const e0 = b.p[0] - a.p[0], e1 = b.p[1] - a.p[1], e2 = b.p[2] - a.p[2];
+    const f0 = c.p[0] - a.p[0], f1 = c.p[1] - a.p[1], f2 = c.p[2] - a.p[2];
+    const n0 = e1 * f2 - e2 * f1, n1 = e2 * f0 - e0 * f2, n2 = e0 * f1 - e1 * f0;
+    const length = Math.sqrt(n0 * n0 + n1 * n1 + n2 * n2);
     if (length < 1e-6) return;
-    let corners = [a, b, c];
+    let second = b, third = c;
     let sign = 1 / length;
-    if (n[0] * toward[0] + n[1] * toward[1] + n[2] * toward[2] < 0) {
-      corners = [a, c, b];
+    if (n0 * toward[0] + n1 * toward[1] + n2 * toward[2] < 0) {
+      second = c;
+      third = b;
       sign = -sign;
     }
-    n = [n[0] * sign, n[1] * sign, n[2] * sign];
-    for (const corner of corners) {
-      this.position.push(...corner.p);
-      this.normal.push(...n);
-      this.color.push(...(face.color ?? [this.tint, this.tint, this.tint]));
-      this.uv.push(corner.u, corner.v);
-      this.bay.push(...face.bay);
-      this.info.push(face.layer, face.opening, face.kind, face.seed);
-      this.extra.push(corner.ground, face.door[0], face.door[1], face.lit ?? this.lit);
+    const nx = n0 * sign, ny = n1 * sign, nz = n2 * sign;
+    const [cr, cg, cb] = face.color ?? [this.tint, this.tint, this.tint];
+    const [b0, b1, b2, b3] = face.bay;
+    const door0 = face.door[0], door1 = face.door[1], lit = face.lit ?? this.lit;
+    const { position, normal, color, uv, bay, info, extra } = this;
+    for (const corner of [a, second, third]) {
+      position.push(corner.p[0], corner.p[1], corner.p[2]);
+      normal.push(nx, ny, nz);
+      color.push(cr, cg, cb);
+      uv.push(corner.u, corner.v);
+      bay.push(b0, b1, b2, b3);
+      info.push(face.layer, face.opening, face.kind, face.seed);
+      extra.push(corner.ground, door0, door1, lit);
     }
   }
 
