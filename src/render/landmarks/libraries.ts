@@ -100,8 +100,11 @@ function brutalist(kit: Kit, wall: Wall, length: number, phase: number): void {
     kit.slab(wall, u - 0.36, u + 0.36, lobby - 0.8, top, 1.05, PIER);
     kit.slab(wall, u - 0.36, u + 0.36, top, top + 0.1, 1.05, SNOW);
     // Square posts carry the upper floors in front of the glass.
-    if (i > 0 && i < count && groundAt(kit, wall, u) < lobby - 2.4) {
-      const foot = ccw([onWall(wall, u - 0.3, 0.55), onWall(wall, u + 0.3, 0.55), onWall(wall, u + 0.3, 1.05),
+    // Only on level ground: on the sunken side, posts and the steep bank would pen the player in.
+    const level = [0, 2.5].every((reach) => Math.abs(kit.ground(onWall(wall, u, reach))) < 1.2);
+    if (i > 0 && i < count && level) {
+      // They reach back to the wall: a narrower gap behind them would trap the player.
+      const foot = ccw([onWall(wall, u - 0.3, -0.05), onWall(wall, u + 0.3, -0.05), onWall(wall, u + 0.3, 1.05),
         onWall(wall, u - 0.3, 1.05)]);
       kit.prism(foot, "ground", lobby - 0.8, PIER);
       kit.solid(foot, "ground", lobby - 0.8);
