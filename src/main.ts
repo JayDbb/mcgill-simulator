@@ -525,7 +525,7 @@ async function start(): Promise<void> {
   input.onPress("dash", () => {
     if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
     if (dash.phase === "running") return;
-    dash = startDash(dash, "regular");
+    dash = startDash(dash, fun.enabled ? "fun" : "regular");
     dashRecorded = false;
   });
   input.onPress("cycleView", () => {
@@ -796,13 +796,16 @@ async function start(): Promise<void> {
       const abandon = dash.abandonHold > 0
         ? `${locale.t("dashAbandoning")} ${locale.timer(dash.abandonHold)}/${locale.timer(DASH_ABANDON_HOLD)}`
         : locale.t("dashHoldAbandon");
-      gameHud.setDash(`${locale.t("dashName")} ${locale.timer(dash.elapsed)} s · ${dash.captured.length}/${dashPoints.length}${near} · ${abandon}`);
+      const dashLabel = dash.mode === "fun" ? locale.t("dashNameFun") : locale.t("dashName");
+      gameHud.setDash(`${dashLabel} ${locale.timer(dash.elapsed)} s · ${dash.captured.length}/${dashPoints.length}${near} · ${abandon}`);
     } else if (dash.phase === "finished") {
+      // FEAT-402.1: local boards stay partitioned by DashMode (online Fun board needs server).
       const history = loadDashHistory().filter((e) => e.mode === dash.mode);
       const best = history.reduce((min, e) => Math.min(min, e.timeSeconds), Number.POSITIVE_INFINITY);
       const time = locale.timer(dash.resultTime ?? dash.elapsed);
       const bestText = Number.isFinite(best) ? ` · ${locale.t("dashBest")} ${locale.timer(best)} s (${history.length})` : "";
-      gameHud.setDash(`${locale.t("dashFinished")} · ${time} s${bestText} · ${locale.t("dashAgain")}`);
+      const finished = dash.mode === "fun" ? locale.t("dashFinishedFun") : locale.t("dashFinished");
+      gameHud.setDash(`${finished} · ${time} s${bestText} · ${locale.t("dashAgain")}`);
     } else if (dash.phase === "abandoned") {
       gameHud.setDash(`${locale.t("dashAbandoned")} · ${locale.t("dashRetry")}`);
     } else {

@@ -397,3 +397,5 @@ none after this commit
 - 2026-12-01T16:28Z FEAT-401.9 [Q]. Conditional swing/glider touch buttons; check+smoke; reviewer APPROVE.
 
 - 2026-12-01T16:28Z Claiming FEAT-402.1 separate Fun Dash boards.
+
+- 2026-12-01T16:32Z FEAT-402.1 [Q]. Local Fun/Regular Dash boards; online Fun board needs server. check+smoke; reviewer APPROVE. Claiming TEST-501.2–.5 next; FEAT-205.2 body/hair needs Brik render hooks.

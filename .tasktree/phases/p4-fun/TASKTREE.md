@@ -15,7 +15,7 @@ p4-fun/
 │   ├── [Q] FEAT-401.8 Roll and ability animations {owner:justin-cursor}
 │   └── [Q] FEAT-401.9 Conditional touch buttons {owner:justin-cursor}
 ├── [ ] FEAT-402 Fun variants of activities -> ../../details/p4-fun/fun-activities.md
-│   ├── [I] FEAT-402.1 Separate Fun Dash boards {owner:justin-cursor}
+│   ├── [Q] FEAT-402.1 Separate Fun Dash boards {owner:justin-cursor}
 │   └── [Q] FEAT-402.2 Fun tag rules and movement validation {owner:justin-cursor}
 └── [ ] FEAT-403 Expansion -> ../../details/p4-fun/expansion.md
     ├── [ ] FEAT-403.1 Additional campus areas #decision
