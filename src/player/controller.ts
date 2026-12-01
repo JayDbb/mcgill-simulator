@@ -122,7 +122,8 @@ export function teleportPlayer(
   if (fromSky && fromSky.point.y > y + 0.1) return state;
   const feet = { x, y, z };
   const [overlap] = collision.sweepCapsule(feet, feet, PLAYER.radius, PLAYER.height);
-  if (overlap && Math.hypot(overlap.position.x - x, overlap.position.z - z) > 1e-3) return state;
+  // Any contact rejects. In a wedge it cannot resolve, a wall hit keeps the queried position.
+  if (overlap) return state;
   if (!hasRoom(collision, x, z, bounds)) return state;
   return {
     position: { x, y, z },

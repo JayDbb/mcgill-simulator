@@ -55,3 +55,20 @@ export function placed(x: number, y: number, z: number, heading: number, scale =
     ),
   };
 }
+
+/**
+ * Places a long or deep prop on the plane that best fits the ground under its four feet, so they
+ * neither float nor sink on a slope. The shear keeps uprights vertical. `halfX` and `halfZ` are
+ * the distances from the origin to the feet along the prop's local axes.
+ */
+export function seated(
+  height: (x: number, z: number) => number, x: number, z: number, heading: number, halfX: number, halfZ: number,
+): Placed {
+  const [cos, sin] = [Math.cos(heading), Math.sin(heading)];
+  // Local x is (cos h, sin h) in the world and local z is (-sin h, cos h).
+  const corner = (lx: number, lz: number): number => height(x + cos * lx - sin * lz, z + sin * lx + cos * lz);
+  const [a, b, c, d] = [corner(halfX, halfZ), corner(halfX, -halfZ), corner(-halfX, halfZ), corner(-halfX, -halfZ)];
+  const item = placed(x, (a + b + c + d) / 4, z, heading);
+  item.matrix.multiply(new THREE.Matrix4().makeShear((a + b - c - d) / (4 * halfX), 0, 0, 0, 0, (a - b + c - d) / (4 * halfZ)));
+  return item;
+}

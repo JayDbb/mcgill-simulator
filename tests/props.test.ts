@@ -1,12 +1,15 @@
 /** ART-107: the committed props, tested against the real world pack. */
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
+import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 import { closestOnSegment, pointInRings } from "../src/core/geometry2d.ts";
 import { PROP_TYPES, PROPS_SCHEMA, type PropRow, type PropsFile, type PropType } from "../src/render/props/schema.ts";
 import { arrowStep } from "../src/render/props/signs.ts";
+import { propInstances } from "../src/render/props/scene.ts";
 import { rowFootprint } from "../src/render/props/shapes.ts";
 import { ribbonsOf, type Ribbon } from "../src/render/layers/ground/ways.ts";
+import { FootprintCollision } from "../src/world/collision.ts";
 import { PLAY_SPAWN } from "../src/ui/spawn.ts";
 import type { Way, WorldData } from "../src/world/types.ts";
 import { PROPS_PATHS } from "../tools/pipeline/props/paths.ts";
@@ -95,6 +98,38 @@ describe("ART-107 props data", () => {
       }
     }
     expect(inside).toEqual([]);
+  }, 120_000);
+
+  it("seats benches, barriers and bike hoops on sloping ground", () => {
+    const collision = new FootprintCollision(world);
+    const sets = propInstances(file, collision);
+    const feet: Record<string, [number, number][]> = {
+      "props-benches": [[-0.72, -0.17], [0.72, -0.17], [-0.72, 0.17], [0.72, 0.17]],
+      "props-backless-benches": [[-0.72, -0.17], [0.72, -0.17], [-0.72, 0.17], [0.72, 0.17]],
+      "props-barriers": [[-0.78, -0.28], [0.78, -0.28], [-0.78, 0.28], [0.78, 0.28]],
+      "props-hoops": [[0, -0.35], [0, 0.35]],
+    };
+    const matrix = new THREE.Matrix4();
+    const point = new THREE.Vector3();
+    let checked = 0;
+    let worst = 0;
+    for (const set of sets) {
+      const local = feet[set.mesh.name];
+      if (!local) continue;
+      for (const row of [...file.props.bench, ...file.props.barrier, ...file.props.rack]) {
+        set.cull(row[0], row[1]);
+        for (let i = 0; i < set.mesh.count; i++) {
+          set.mesh.getMatrixAt(i, matrix);
+          for (const [x, z] of local) {
+            point.set(x, 0, z).applyMatrix4(matrix);
+            worst = Math.max(worst, Math.abs(point.y - collision.terrainHeight(point.x, point.z)));
+            checked++;
+          }
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(500);
+    expect(worst).toBeLessThanOrEqual(0.15);
   }, 120_000);
 
   it("puts no prop inside a building", () => {
