@@ -86,6 +86,10 @@ try {
     await page.mouse.move(x + (next() * 2 - 1) * 900, 360 + (next() * 2 - 1) * 250, { steps: 8 });
     await page.mouse.up();
     await page.mouse.wheel(0, (next() * 2 - 1) * 1200);
+    // A drag's click locks the pointer, which would swallow later clicks on the interface.
+    await page.waitForTimeout(100);
+    await page.evaluate(() => document.exitPointerLock());
+    await page.waitForFunction(() => !document.pointerLockElement);
   };
 
   const teleport = async (): Promise<void> => {
@@ -139,10 +143,10 @@ try {
       }
       await page.keyboard.up("KeyW");
       await page.keyboard.up("ShiftLeft");
-    } else if (roll < 0.88) await drag();
-    else if (roll < 0.94) await teleport();
-    else if (roll < 0.97) await settings();
-    else if (roll < 0.985) await page.keyboard.press("Backquote");
+    } else if (roll < 0.86) await drag();
+    else if (roll < 0.96) await teleport();
+    else if (roll < 0.98) await settings();
+    else if (roll < 0.99) await page.keyboard.press("Backquote");
     else await page.locator("#language").selectOption(next() < 0.5 ? "fr" : "en")
       .then(() => page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur()));
     const elapsed = Math.floor((Date.now() - began) / 60_000);
