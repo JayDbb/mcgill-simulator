@@ -1,0 +1,17 @@
+{
+  "retrievedAt": "2026-12-01T04:22:55.799Z",
+  "url": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-mosaic-1m/9_2-mosaic-1m-dtm.tif",
+  "etag": "\"3cfb3d4f157a43c2ec0d3c2b8be9579b-1153\"",
+  "lastModified": "Tue, 26 May 2026 16:35:26 GMT",
+  "bytes": 309309153393,
+  "window": {
+    "cols": 1395,
+    "rows": 1339,
+    "left": 1666661,
+    "top": -107253,
+    "resX": 1,
+    "resY": 1,
+    "noData": -32767
+  },
+  "windowSha256": "85bd04e66b77ea051da19646229b5eb9d1d3679715512d35c62a020b1025268b"
+}

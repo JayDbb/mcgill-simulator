@@ -1,6 +1,6 @@
 import { closestOnSegment, pointInRings } from "../core/geometry2d.ts";
 import { sampleTerrain } from "./terrain.ts";
-import type { Building, RayHit, SweepHit, Vec3, WaterBody, WorldCollision, WorldData } from "./types.ts";
+import type { Building, RayHit, SweepHit, Vec3, WaterBody, WorldCollision, WorldData, TerrainGrid } from "./types.ts";
 
 interface Solid {
   rings: Float32Array[];
@@ -20,15 +20,38 @@ const CELL = 16;
 const SKIN = 1e-3;
 const key = (cx: number, cz: number): number => (cx + 4096) * 8192 + (cz + 4096);
 
+/**
+ * Terrain along a wall edge is straight between the places where the edge crosses a grid
+ * line or a cell diagonal, so sampling those and the ends finds its true low and high.
+ */
+function edgeParameters(grid: TerrainGrid, ax: number, az: number, bx: number, bz: number): number[] {
+  const u = (x: number): number => (x - grid.minX) / grid.cellSize;
+  const v = (z: number): number => (z - grid.minZ) / grid.cellSize;
+  const parameters = [0, 1];
+  // Grid lines are integer u or v; diagonals are integer u + v.
+  for (const [from, to] of [[u(ax), u(bx)], [v(az), v(bz)], [u(ax) + v(az), u(bx) + v(bz)]] as const) {
+    if (from === to) continue;
+    for (let line = Math.ceil(Math.min(from, to)); line <= Math.floor(Math.max(from, to)); line++) {
+      parameters.push((line - from) / (to - from));
+    }
+  }
+  return parameters;
+}
+
 /** Vertical extent used by both collision and rendering, so they cannot disagree. */
 export function buildingExtent(data: WorldData, building: Building): { base: number; top: number } {
   let low = Infinity;
   let high = -Infinity;
   for (const ring of building.rings) {
-    for (let i = 0; i < ring.length; i += 2) {
-      const h = sampleTerrain(data.terrain, ring[i]!, ring[i + 1]!);
-      low = Math.min(low, h);
-      high = Math.max(high, h);
+    const n = ring.length / 2;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const [ax, az, bx, bz] = [ring[i * 2]!, ring[i * 2 + 1]!, ring[j * 2]!, ring[j * 2 + 1]!];
+      for (const t of edgeParameters(data.terrain, ax, az, bx, bz)) {
+        const h = sampleTerrain(data.terrain, ax + (bx - ax) * t, az + (bz - az) * t);
+        low = Math.min(low, h);
+        high = Math.max(high, h);
+      }
     }
   }
   return { base: low - 0.5, top: high + building.height };

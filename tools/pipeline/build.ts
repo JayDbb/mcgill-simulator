@@ -8,7 +8,8 @@ import { encodeWorld } from "../../src/pack/worldPack.ts";
 import type { WorldData } from "../../src/world/types.ts";
 import { normalize, type OsmElement, type Overrides } from "./normalize.ts";
 import { PATHS } from "./paths.ts";
-import { standInTerrain } from "./standInTerrain.ts";
+import { readExtract, windowHash } from "./terrain/extract.ts";
+import { terrainFromSource } from "./terrain/grid.ts";
 
 const hash = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
@@ -19,19 +20,33 @@ export function buildPack() {
   const info = readJson<{ retrievedAt: string; osmTimestamp: string }>(PATHS.rawOsmInfo);
   const { buildings, ways, areas, report } = normalize(osm.elements, readJson<Overrides>(PATHS.overrides));
   const bounds = campusBounds();
-  const terrain = standInTerrain(bounds);
+  const elevation = readExtract(PATHS.rawTerrain);
+  const elevationInfo = readJson<{ retrievedAt: string; etag: string; lastModified: string; windowSha256: string; window: Record<string, number | null> }>(PATHS.rawTerrainInfo);
+  if (windowHash(elevation) !== elevationInfo.windowSha256) throw new Error("The elevation extract does not match its info file");
+  const georeference = ["cols", "rows", "left", "top", "resX", "resY", "noData"] as const;
+  if (georeference.some((key) => elevation[key] !== elevationInfo.window[key])) {
+    throw new Error("The elevation extract's georeferencing does not match its info file");
+  }
+  const terrain = terrainFromSource(elevation, bounds);
   const world: WorldData = { origin: { ...ORIGIN }, bounds, terrain, buildings, ways, areas };
 
   const osmProvenance = readJson<DataProvenance>(`${PATHS.provenance}/openstreetmap.json`);
   if (osmProvenance.retrievedAt !== info.retrievedAt) {
     throw new Error(`docs/provenance/openstreetmap.json retrievedAt must be ${info.retrievedAt}`);
   }
+  const terrainProvenance = readJson<DataProvenance>(`${PATHS.provenance}/hrdem.json`);
+  if (terrainProvenance.retrievedAt !== elevationInfo.retrievedAt) {
+    throw new Error(`docs/provenance/hrdem.json retrievedAt must be ${elevationInfo.retrievedAt}`);
+  }
   const sources: DataProvenance[] = [
     {
       ...osmProvenance,
       sourceRevision: `OSM data as of ${info.osmTimestamp}; input sha256 ${hash(rawBytes)}`,
     },
-    readJson<DataProvenance>(`${PATHS.provenance}/stand-in-terrain.json`),
+    {
+      ...terrainProvenance,
+      sourceRevision: `ETag ${elevationInfo.etag}, modified ${elevationInfo.lastModified}; window sha256 ${elevationInfo.windowSha256}`,
+    },
   ];
 
   const decoded = encodeWorld(world);

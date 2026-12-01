@@ -2,10 +2,10 @@
   "schema": 1,
   "pack": {
     "file": "world.pack.gz",
-    "bytes": 126355,
-    "sha256": "b75df04ad1bdd7eeac00429670ae8c5a4a2b22280868d8262098794302c4e3c4",
-    "decodedBytes": 582672,
-    "decodedSha256": "5ad667e3704e14cca9d00357f332a801a4212b3ebbc62af4116c7411dbea0a48"
+    "bytes": 328461,
+    "sha256": "a0fe193b9f661b395f0e3ba37d7e4ba8be663f9f8f34ab219b7ade1698708c61",
+    "decodedBytes": 582712,
+    "decodedSha256": "1a81140399ff99826da755b5a5d94ee680b098616f779789f889d67d13c79e5a"
   },
   "origin": {
     "lat": 45.50376,
@@ -17,7 +17,7 @@
     "maxX": 352.4694047993669,
     "maxZ": 362.3216884040009
   },
-  "terrainSynthetic": true,
+  "terrainSynthetic": false,
   "counts": {
     "buildings": 750,
     "ways": 1767,
@@ -40,13 +40,16 @@
       "sourceRevision": "OSM data as of 2026-12-01T03:18:58Z; input sha256 bddd9cff55fb7032a0f4aa52466eacf1d7b1cc80fdb26dcb9c5aac26d41b8195"
     },
     {
-      "sourceName": "Synthetic stand-in terrain (invented, not elevation data)",
-      "sourceUrl": "tools/pipeline/standInTerrain.ts",
-      "license": "Original project code",
-      "retrievedAt": "2026-11-30",
+      "sourceName": "NRCan High Resolution Digital Elevation Model (HRDEM) Mosaic, 1 m DTM, item 9_2-mosaic-1m",
+      "sourceUrl": "https://open.canada.ca/data/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b",
+      "license": "Open Government Licence - Canada 2.0; https://open.canada.ca/en/open-government-licence-canada; attribution: Contains information licensed under the Open Government Licence - Canada.",
+      "retrievedAt": "2026-12-01T04:22:55.799Z",
       "transformations": [
-        "Generated a gentle slope rising north-west on a 4 m grid"
-      ]
+        "Extracted a window of the 1 m DTM (EPSG:3979, CGVD2013) covering the campus bounds",
+        "Bilinear sampling onto the 4 m local grid; positions projected from latitude and longitude with no datum shift",
+        "Heights made relative to the source height at the project origin, stored as float32"
+      ],
+      "sourceRevision": "ETag \"3cfb3d4f157a43c2ec0d3c2b8be9579b-1153\", modified Tue, 26 May 2026 16:35:26 GMT; window sha256 85bd04e66b77ea051da19646229b5eb9d1d3679715512d35c62a020b1025268b"
     }
   ]
 }

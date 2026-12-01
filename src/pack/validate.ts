@@ -40,6 +40,9 @@ export function validateWorld(world: WorldData, manifest: Manifest): string[] {
   if (!finite([terrain.minX, terrain.minZ, terrain.cellSize])) errors.push("terrain placement is not finite");
   if (!Number.isInteger(terrain.cols) || !Number.isInteger(terrain.rows)) errors.push("terrain size is not an integer");
   if (typeof terrain.synthetic !== "boolean") errors.push("terrain synthetic flag is not a boolean");
+  if (!terrain.synthetic && !Number.isFinite(terrain.originElevation)) errors.push("real terrain has no origin elevation");
+  // The campus spans well under this relief; a larger value means wrong units or NoData.
+  if (terrain.heights.some((h) => Math.abs(h) > 300)) errors.push("terrain heights are implausible");
 
   const ids = new Set<string>();
   for (const item of [...world.buildings, ...world.ways, ...world.areas]) {

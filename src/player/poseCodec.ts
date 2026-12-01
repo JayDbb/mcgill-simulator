@@ -27,7 +27,7 @@ export function encodePose(state: PlayerState, bounds: Bounds): Uint8Array {
   const view = new DataView(out.buffer);
   view.setUint16(0, quantize(state.position.x, bounds.minX, bounds.maxX, 16), true);
   view.setUint16(2, quantize(state.position.z, bounds.minZ, bounds.maxZ, 16), true);
-  // y: -50..150 m covers campus escarpment stand-ins
+  // y: -50..150 m covers the pack's terrain, about -14 to 122 m relative to the origin
   view.setUint16(4, quantize(state.position.y, -50, 150, 16), true);
   const yaw = ((state.facing % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
   view.setUint16(6, quantize(yaw, 0, Math.PI * 2, 16), true);

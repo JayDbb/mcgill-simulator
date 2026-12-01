@@ -8,8 +8,15 @@ Defined in `src/core/coords.ts`.
 - **Bounds:** latitude 45.5005 to 45.5095, longitude -73.5850 to -73.5710. This is the download and playable area, roughly 1.1 km by 1.0 km. It is wider than the MVP campus so nearby streets give context.
 - **Projection:** equirectangular, scaled by the WGS84 radii at the origin. A test checks that distances from the origin to the corners are within 0.5 m of the geodesic distance. That says nothing about the accuracy of the source data.
 
-## Elevation sources need one more step
+## Elevation
 
-Montreal and Quebec elevation or LiDAR data are likely in a projected system, not WGS84 degrees. Check each file's horizontal and vertical datum and convert to WGS84 before calling `toLocal`. That conversion is not written yet. Heights are relative: the origin should be y = 0.
+The source is NRCan's HRDEM 1 m DTM in EPSG:3979, with CGVD2013 heights. `tools/pipeline/terrain/projection.ts` projects latitude and longitude into it with proj4; a test compares this with the published projection formulas.
+
+- No datum shift is applied between WGS84 (OSM) and NAD83(CSRS) (the source). They differ by roughly 1-2 m horizontally here.
+- Each 4 m grid node is a bilinear sample between 1 m pixel centres. Missing data fails the build.
+- Heights are relative to the source height at the origin. `terrain.originElevation` + height = CGVD2013 elevation.
+- Accuracy against survey marks is **unverified**.
+
+Other sources, such as Montreal's MTM zone 8 data, need their own projection. That is not written.
 
 Changing the origin or axes invalidates every pack.

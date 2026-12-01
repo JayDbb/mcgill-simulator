@@ -15,8 +15,10 @@ export interface TerrainGrid {
   rows: number;
   /** Row-major, rows along +z. */
   heights: Float32Array;
-  /** True while the heights are invented stand-in data rather than a survey. */
+  /** True for invented heights, such as test fixtures. False for heights from an elevation model. */
   synthetic: boolean;
+  /** Real terrain only: metres (CGVD2013) at the origin. Add it to a height to get elevation. */
+  originElevation?: number;
 }
 
 export type HeightSource = "height-tag" | "levels-tag" | "default";

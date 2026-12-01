@@ -5,12 +5,13 @@ import { groupRings } from "../core/geometry2d.ts";
 import { startStage } from "../core/perf.ts";
 import { GROUND_STYLE, rasterize } from "../ui/mapDraw.ts";
 import { buildingExtent } from "./collision.ts";
-import type { Building, WorldData } from "./types.ts";
+import type { Building, WorldData, TerrainGrid } from "./types.ts";
 
 const HIGHLIGHT = new Set(["way/21340756"]);
 
-function buildTerrain(world: WorldData, anisotropy: number): THREE.Mesh {
-  const { minX, minZ, cellSize, cols, rows, heights } = world.terrain;
+/** The drawn ground. `sampleTerrain` must follow the same two triangles per cell. */
+export function terrainGeometry(terrain: TerrainGrid): THREE.BufferGeometry {
+  const { minX, minZ, cellSize, cols, rows, heights } = terrain;
   const positions = new Float32Array(cols * rows * 3);
   const uvs = new Float32Array(cols * rows * 2);
   for (let r = 0; r < rows; r++) {
@@ -32,6 +33,13 @@ function buildTerrain(world: WorldData, anisotropy: number): THREE.Mesh {
   geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
   geometry.setIndex(index);
   geometry.computeVertexNormals();
+
+  return geometry;
+}
+
+function buildTerrain(world: WorldData, anisotropy: number): THREE.Mesh {
+  const { minX, minZ, cellSize, cols, rows } = world.terrain;
+  const geometry = terrainGeometry(world.terrain);
 
   const { canvas } = rasterize(world, minX, minZ, (cols - 1) * cellSize, (rows - 1) * cellSize, 4096, GROUND_STYLE);
   const texture = new THREE.CanvasTexture(canvas);

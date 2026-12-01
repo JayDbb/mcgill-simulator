@@ -9,7 +9,7 @@
 
 ## Current state
 
-There is a walkable gray-box prototype on real OSM footprints with **stand-in terrain**. Read `docs/architecture.md` before changing code. Much of `SPEC.md` is still a plan: do not describe it as built.
+There is a walkable gray-box prototype on real OSM footprints and a real elevation model whose **height accuracy is unverified**. Read `docs/architecture.md` before changing code. Much of `SPEC.md` is still a plan: do not describe it as built.
 
 - `npm ci`, then `npm run check` (lint, types, tests, pack check, build). It must pass before any push.
 - `npm run smoke` after a build, for changes to anything visible or interactive. Add checks to it as features land.

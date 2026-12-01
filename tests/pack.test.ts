@@ -75,7 +75,7 @@ describe("committed world pack", () => {
     const world = await loadRealWorld();
     const heights = world.terrain.heights.slice();
     heights[0] = NaN;
-    const text = validateWorld({ ...world, terrain: { ...world.terrain, heights, synthetic: false } }, readManifest()).join("\n");
+    const text = validateWorld({ ...world, terrain: { ...world.terrain, heights, synthetic: true } }, readManifest()).join("\n");
     expect(text).toContain("non-finite");
     expect(text).toContain("disagree on synthetic");
   });
@@ -109,9 +109,19 @@ describe("committed world pack", () => {
     await expect(openPack(bytes, manifest)).rejects.toThrow("implausible height");
   });
 
-  it("labels the terrain as synthetic and records provenance", () => {
+  it("rejects real terrain without an origin elevation, and NoData-like heights", async () => {
+    const world = await loadRealWorld();
+    const heights = world.terrain.heights.slice();
+    heights[5] = -32767;
+    const text = validateWorld({ ...world, terrain: { ...world.terrain, heights, originElevation: undefined } }, readManifest()).join("\n");
+    expect(text).toContain("no origin elevation");
+    expect(text).toContain("implausible");
+  });
+
+  it("uses real terrain and records its provenance", () => {
     const manifest = readManifest();
-    expect(manifest.terrainSynthetic).toBe(true);
+    expect(manifest.terrainSynthetic).toBe(false);
+    expect(manifest.sources.map((s) => s.license).join(" ")).toContain("Open Government Licence");
     expect(manifest.sources.map((s) => s.license).join(" ")).toContain("ODbL");
   });
 });
