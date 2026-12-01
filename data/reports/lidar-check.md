@@ -1,6 +1,6 @@
 # DATA-001.3 Montreal 2015 LiDAR over the campus
 
-Done 2026-12-01. Provenance: `docs/provenance/montreal-lidar-2015.json`. Nothing from this dataset is in the app or the repository. Not independently reviewed. Counting only: no accuracy or classification-quality check.
+Done 2026-12-01. Provenance: `docs/provenance/montreal-lidar-2015.json`. Nothing from this dataset is in the app or the repository. An independent reviewer approved it (without rerunning the count). Counting only: no accuracy or classification-quality check.
 
 ## Getting the tiles
 
@@ -56,7 +56,7 @@ Ground points in open 1 m cells (not in or within 1 m of an OSM building **way**
 
 - **Density is high:** about 29 to 31 points per m2 overall, above the 10 points per m2 that the city's surface-model record and Quebec's acquisition metadata give for this survey. Those may be nominal pulse or planning densities; this was not resolved.
 - **About 8% of open cells have no ground point.** Vegetation, vehicles, overhangs and buildings missing from the mask are possible reasons; not examined.
-- **The class documentation is inconsistent with itself and with the files.** The catalogue lists classes 1 to 8; the product sheet (updated 2016-05-27) and the tile index file names say only 2, 5 and 6. The files hold 1 to 7 plus **class 28**, about 3% of points, whose meaning was not found. Class 8 does not occur.
+- **Classes.** The catalogue lists classes 1 to 8. The product sheet (updated 2016-05-27) and the per-tile link names say 2, 5 and 6. The catalogue describes the bulk ZIP read here as holding the **raw data with all classes**, which probably explains why these files hold more than 2, 5 and 6 (an inference; the per-tile files could not be fetched to compare). The files hold 1 to 7 plus **class 28**, about 3% of points, which no page read explains. Class 8 does not occur.
 - Usable for a one-time look at 2015 geometry (for example wall or roof heights). It is older than the shipped terrain's late-2023 survey and predates later campus works ([campus-changes.md](campus-changes.md)); [terrain-sources.md](terrain-sources.md) recommends the newer Quebec 2023 cloud if a point cloud is needed.
 
 ## Not done

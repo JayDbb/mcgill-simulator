@@ -1,6 +1,6 @@
 # DATA-001.1 and .2: Montreal LOD2 buildings, data inspection
 
-Inspected 2026-11-30 (first look, one tile) and 2026-12-01 (both editions). **Data inspection only:** nothing was modelled, imported into the app or rendered in 3D. Landmark modelling is paused (`OPS-900.6`). Provenance: `docs/provenance/montreal-lod2.json` and `montreal-lod2-2016.json`. Not independently reviewed unless noted at the end.
+Inspected 2026-11-30 (first look, one tile) and 2026-12-01 (both editions). **Data inspection only:** nothing was modelled, imported into the app or rendered in 3D. Landmark modelling is paused (`OPS-900.6`). Provenance: `docs/provenance/montreal-lod2.json` and `montreal-lod2-2016.json`. See "Review" at the end.
 
 - **Datasets:** "Bâtiments 3D 2016" and "Bâtiments 3D 2020 (Maquette LOD2 avec textures)", Ville de Montréal, CC BY 4.0 per the city catalogue ([2016](https://donnees.montreal.ca/dataset/batiment-3d-2016-maquette-citygml-lod2-avec-textures2), [2020](https://donnees.montreal.ca/dataset/batiments-3d-2020-maquette-lod2-avec-textures)).
 - **Catalogue notes:** roofs by photogrammetry, ±30-40 cm; walls extrapolated from roofs down to three metres below ground; CMM aerial photos of the edition year projected as textures; NAD83(CSRS) MTM 8; heights CGVD28 (the shipped terrain is CGVD2013). **The GML files name no coordinate system.**
@@ -49,7 +49,7 @@ Objects holding at least 5% of a landmark's footprint:
 | 2020 | Groupe9132539 | Redpath Museum 98% | 236 / 253 / 1 | 1,614 | 638 | 1,203,777 (1328 x 1650) |
 | 2016 | Groupe9999426 | all three (93-98%) | 6247 / 4458 / 1063 | 37,510 | 13,978 | 58,264,235 (8836 x 9648) |
 
-Vertices exclude each ring's repeated closing point (the first inspection counted it, hence larger numbers there). "Triangles" is the count after triangulating every polygon.
+Vertices exclude each ring's repeated closing point (the first inspection counted it, hence larger numbers there). "Triangles" is the count a triangulation of every polygon would have (vertices, minus 2 per polygon, plus 2 per hole); no triangulation was performed. Texture sizes come from the ZIP directories and pixel dimensions from each JPEG header, read with a one-off script that is not committed.
 
 **Geometry checks:**
 
@@ -63,7 +63,7 @@ Vertices exclude each ring's repeated closing point (the first inspection counte
 |---|---|---:|---:|---:|---:|---:|
 | Arts | 2016 / 2020 | 2,527 | 0.67 / 0.67 | 0.33 / 0.33 | 1.09 / 1.10 | 4% |
 | Leacock | 2016 / 2020 | 1,723 | 0.37 / 0.37 | 0.34 / 0.34 | 1.99 / 1.99 | 10% |
-| Redpath Museum | 2016 / 2020 | 869 | 0.30 / 0.30 | 0.12 / 0.12 | 1.77 / 1.77 | 8% |
+| Redpath Museum | 2016 / 2020 | 869 | 0.30 / 0.30 | 0.11 / 0.12 | 1.77 / 1.77 | 8% |
 
 Roof shapes broadly agree with an independent survey for most samples. The tails may be edges, trees over roofs, chimneys or errors; they were not examined. Why Arts has a median about 0.3 m above the other two is unknown. The 2016 and 2020 figures are nearly identical, so the editions may share roof geometry here; **that was not tested** polygon by polygon.
 
@@ -72,7 +72,11 @@ Roof shapes broadly agree with an independent survey for most samples. The tails
 ## Task status
 
 - **DATA-001.1:** the coverage question is answered for these tiles, with the gaps and limits above.
-- **DATA-001.2:** inspected as data (structure, counts, sizes, planarity, roof heights, texture sizes). **Not rendered**, so appearance, texture mapping, wall quality and whether the shapes look right are **unverified**. If the task requires a visual check, it stays open.
+- **DATA-001.2: stays open.** Inspected as data only (structure, counts, sizes, planarity, roof heights, texture sizes). **Not rendered**, and texture images were not viewed for all three landmarks on record, so appearance, texture mapping, wall quality and whether the shapes look right are **unverified**.
+
+## Review
+
+2026-12-01, independent reviewer: **DATA-001.1 approved** (done-when met for the McGill grounds, with the gaps above; the coverage tables were reproduced). **DATA-001.2 rejected as complete** and kept open; the reviewer also required a corrected Museum figure and provenance wording, both fixed here. The reviewer did not verify the 2016 texture size or dimensions.
 
 ## Verification gaps
 

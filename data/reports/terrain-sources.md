@@ -1,8 +1,8 @@
 # DATA-001.4 terrain source comparison
 
-Read 2026-12-01. Samples: campus windows read with HTTP range requests by `node tools/analysis/terrain-sources.ts <dir>`; the city DTM was downloaded whole (34 MB) and read by `node tools/analysis/mtl-tin.ts <xml>`. Downloads are not committed. Not independently reviewed.
+Read 2026-12-01. Samples: campus windows read with HTTP range requests by `node tools/analysis/terrain-sources.ts <dir>`; the city DTM was downloaded whole (34 MB) and read by `node tools/analysis/mtl-tin.ts <xml>`. Downloads are not committed. An independent reviewer approved it.
 
-**Agreement between these rasters is not accuracy.** Most come from the same two airborne surveys or each other, and none was compared with an independent surveyed reference. Height accuracy stays unverified.
+**Agreement between these rasters is not accuracy.** Most come from a few airborne surveys (2015, 2018, 2023) or from each other, and none was compared with an independent surveyed reference. Height accuracy stays unverified.
 
 ## Main finding: what the shipped terrain actually is
 
@@ -57,7 +57,7 @@ Ground filtering and gridding of our own would add work and choices of our own, 
 ## Conclusion and recommendation
 
 1. **Keep the NRCan HRDEM mosaic.** Over campus it already carries the newest survey found here, ships DTM and DSM on one grid, is in the current federal vertical datum, has a recorded licence and is small to extract.
-2. The committed extracts pin its content. A future refresh should re-run the comparison, because NRCan builds the mosaic from the most recent project available and may change it.
+2. The committed extracts pin its content. A future refresh should re-run the comparison, because the [catalogue record](https://open.canada.ca/data/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b) says the mosaic is generated from the most recent datasets for a territory, so it may change.
 3. The Quebec 2023 DTM is the best fallback (same period, CC BY 4.0), but needs a datum conversion with its own licence record.
 4. For wall tops, roofs or finer ground, the Quebec 2023 **point cloud** is the candidate to try, not the 2015 city cloud.
 5. The terrain predates later works on campus: see [campus-changes.md](campus-changes.md).

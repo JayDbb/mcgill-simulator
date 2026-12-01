@@ -4,5 +4,5 @@
   "license": "CC-BY 4.0 per the city catalogue; attribution: Ville de Montréal",
   "retrievedAt": "2026-12-01T06:20:00Z",
   "sourceRevision": "Resources 7d178ff5-4626-467f-9c57-0e038b44f9eb (ETag 4b897714d4bc5ec7e614c00bc8d63b38) and a0c45e78-4092-4575-b9f3-486c13df2f33 (ETag af5f1fdcef92897d733e3cac0d9b84a5). GML sha256: VM07 c22a074ba2de1859f59dfa0acd5d37e231c8360d68b7b03ae0cbb3ac5cad2922, VM08 e3110e80399c51513d724c6566fd861e2c32ecaf6b1f0f8b2c8e09955a7144c9, VM11 f05fdcef3b28748faae02709b032608503485ce05974b8d4c914e3492f89015d, VM12 3a768f3c22980365da4b20f9e92980ee880acb62a29de425521806516e9b30b8, VM18 5c5c707c35b806109f6d2ae1254fce90e6d00a7e71cc270cded2e64a23065b8f",
-  "transformations": ["Inspected only: footprint coverage, polygon counts, planarity, edge sharing, roof heights against the HRDEM surface model, and one texture's file size and dimensions (tools/analysis/lod2-inspect.ts). No data from it is in the app or the repository."]
+  "transformations": ["Inspected only: footprint coverage, polygon counts, planarity, edge sharing, roof heights against the HRDEM surface model (tools/analysis/lod2-inspect.ts); one texture's file size from the ZIP directory and pixel dimensions from its JPEG header, by range request (one-off script, not committed). No data from it is in the app or the repository."]
 }

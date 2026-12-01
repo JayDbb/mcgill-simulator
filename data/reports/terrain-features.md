@@ -81,10 +81,10 @@ Ways from the pack, sampled every 0.5 m. **Affected**: |error| >= 0.45 m (the pl
 | path | whole box | 1135 | 28 | 309 |
 | road | McGill grounds | 119 | 5 | 26 |
 | road | whole box | 464 | 11 | 68 |
-| steps | McGill grounds | 86 | 3 | 13 |
+| steps | McGill grounds | 86 | 2 | 10 |
 | steps | whole box | 149 | 6 | 23 |
 
-### Affected ways on the McGill grounds (affected stretch inside the outline)
+### Affected ways on the McGill grounds (length and worst error count only samples inside the outline)
 
 | Way | Kind | Name | Affected m | Worst error m | Middle of way (lat, lon) |
 |---|---|---|---:|---:|---|
@@ -104,7 +104,6 @@ Ways from the pack, sampled every 0.5 m. **Affected**: |error| >= 0.45 m (the pl
 | way/1186873242 | path |  | 2 | 0.9 | 45.50701, -73.57906 |
 | way/1218387373 | path |  | 4 | 0.8 | 45.50709, -73.57979 |
 | way/1428403743 | road |  | 2 | 0.8 | 45.50226, -73.58304 |
-| way/1218387377 | steps |  | 3 | 0.7 | 45.50700, -73.57987 |
 | way/1379110081 | path |  | 4 | 0.7 | 45.50366, -73.58263 |
 
 ## Mapped stairs on or crossing the McGill grounds
@@ -201,6 +200,8 @@ Ways from the pack, sampled every 0.5 m. **Affected**: |error| >= 0.45 m (the pl
 | way/1273944056 | 1.5 | 0.00% |  | - | - | - | - | - |
 
 ## Mapped retaining walls, walls, cliffs and embankments on the McGill grounds
+
+Fences and guard rails in the extract are **not** assessed. Terraces were not identified or assessed as features of their own.
 
 Cross sections 6 m long every 2 m. **Drop** is the model height difference between the two ends (it includes any general slope). **Step** is the largest height change over 1 m. A section touching a building is skipped. 73 features, 73 with at least one section; 43 reach a drop of 1 m or more, 17 have a 1 m model step of at least 0.45 m that the grid reduces below it.
 

@@ -223,36 +223,36 @@ const walkways = world.ways.flatMap((way) => {
     return [];
   }
   const samples = walk(way.points);
-  let runStart: number | null = null;
-  let affectedLength = 0;
-  let worst = 0;
-  let campusAffected = false;
-  let run: Sample[] = [];
-  const close = (): void => {
-    if (runStart !== null && run.length && run.at(-1)!.d - runStart >= RULES.runLength - 1e-6) {
-      affectedLength += run.at(-1)!.d - runStart;
-      worst = Math.max(worst, ...run.map((s) => Math.abs(s.g - s.m!)));
-      campusAffected ||= run.some((s) => onCampus(s.x, s.z));
+  /** Total length and worst error of the affected runs, counting only samples that `counts` accepts. */
+  const runs = (counts: (s: Sample) => boolean): { length: number; worst: number } => {
+    let total = 0;
+    let worst = 0;
+    let run: Sample[] = [];
+    const close = (): void => {
+      const length = run.length ? run.at(-1)!.d - run[0]!.d : 0;
+      if (length >= RULES.runLength - 1e-6) {
+        total += length;
+        worst = Math.max(worst, ...run.map((s) => Math.abs(s.g - s.m!)));
+      }
+      run = [];
+    };
+    for (const s of samples) {
+      if (s.m !== null && Math.abs(s.g - s.m) >= RULES.errorLimit && counts(s)) run.push(s);
+      else close();
     }
-    runStart = null;
-    run = [];
+    close();
+    return { length: total, worst };
   };
-  for (const s of samples) {
-    if (s.m !== null && Math.abs(s.g - s.m) >= RULES.errorLimit) {
-      runStart ??= s.d;
-      run.push(s);
-    } else close();
-  }
-  close();
-  return [{ way, t, samples, affectedLength, worst, campusAffected, campus: samples.some((s) => onCampus(s.x, s.z)), skipped: samples.filter((s) => s.m === null).length / samples.length }];
+  return [{ way, t, samples, box: runs(() => true), grounds: runs((s) => onCampus(s.x, s.z)), campus: samples.some((s) => onCampus(s.x, s.z)), skipped: samples.filter((s) => s.m === null).length / samples.length }];
 });
 const name = (t: Record<string, string>): string => t.name ?? "";
-const affected = walkways.filter((w) => w.affectedLength > 0).sort((a, b) => b.worst - a.worst);
+const affectedOnGrounds = walkways.filter((w) => w.grounds.length > 0).sort((a, b) => b.grounds.worst - a.grounds.worst);
 const kinds = (["path", "road", "steps"] as const).flatMap((kind) =>
   (["McGill grounds", "whole box"] as const).map((area) => {
     const all = walkways.filter((w) => w.way.kind === kind && (area === "whole box" || w.campus));
-    const hit = all.filter((w) => w.affectedLength > 0 && (area === "whole box" || w.campusAffected));
-    return `| ${kind} | ${area} | ${all.length} | ${hit.length} | ${f(hit.reduce((n, w) => n + w.affectedLength, 0), 0)} |`;
+    const measure = (w: (typeof walkways)[number]) => (area === "whole box" ? w.box : w.grounds);
+    const hit = all.filter((w) => measure(w).length > 0);
+    return `| ${kind} | ${area} | ${all.length} | ${hit.length} | ${f(hit.reduce((n, w) => n + measure(w).length, 0), 0)} |`;
   }),
 );
 
@@ -375,11 +375,11 @@ Ways from the pack, sampled every ${RULES.spacing} m. **Affected**: |error| >= $
 |---|---|---:|---:|---:|
 ${kinds.join("\n")}
 
-### Affected ways on the McGill grounds (affected stretch inside the outline)
+### Affected ways on the McGill grounds (length and worst error count only samples inside the outline)
 
 | Way | Kind | Name | Affected m | Worst error m | Middle of way (lat, lon) |
 |---|---|---|---:|---:|---|
-${affected.filter((w) => w.campusAffected).map((w) => `| ${w.way.id} | ${w.way.kind} | ${name(w.t)} | ${f(w.affectedLength, 0)} | ${f(w.worst, 1)} | ${middle(w.way.points)} |`).join("\n")}
+${affectedOnGrounds.map((w) => `| ${w.way.id} | ${w.way.kind} | ${name(w.t)} | ${f(w.grounds.length, 0)} | ${f(w.grounds.worst, 1)} | ${middle(w.way.points)} |`).join("\n")}
 
 ## Mapped stairs on or crossing the McGill grounds
 
@@ -390,6 +390,8 @@ ${stairs.length} OSM \`highway=steps\` ways (bridge and layer ones excluded). Ri
 ${stairs.map((s) => `| ${s.way.id} | ${f(s.length, 1)} | ${pct(s.open)} | ${s.t.step_count ?? ""} | ${f(s.modelRise, 1)} | ${f(s.gridRise, 1)} | ${f(s.modelSlope)} | ${f(s.gridSlope)} | ${f(s.error, 2)} |`).join("\n")}
 
 ## Mapped retaining walls, walls, cliffs and embankments on the McGill grounds
+
+Fences and guard rails in the extract are **not** assessed. Terraces were not identified or assessed as features of their own.
 
 Cross sections ${RULES.transectHalf * 2} m long every ${RULES.transectSpacing} m. **Drop** is the model height difference between the two ends (it includes any general slope). **Step** is the largest height change over 1 m. A section touching a building is skipped. ${campusWalls.length} features, ${measured.length} with at least one section; ${measured.filter((w) => w.max >= 1).length} reach a drop of 1 m or more, ${measured.filter((w) => w.modelGradient >= PLAYER.stepHeight && w.gridGradient < PLAYER.stepHeight).length} have a 1 m model step of at least ${PLAYER.stepHeight} m that the grid reduces below it.
 

@@ -14,7 +14,7 @@ Written by hand after the run, 2026-12-01. Numbers are in [alignment.md](alignme
 - **Zero and best scores are almost equal** (0.366 and 0.367): the data cannot distinguish "no shift" from 0.22 m.
 - The north-east and north-centre regions lean about 0.7 to 1.1 m the same way. The cause was not investigated. They are inside the limit.
 - **A pooled pass does not clear single buildings.** Of 196 buildings of at least 400 m2 with an interior peak, the median individual offset is 2.2 m, the 90th percentile 8.2 m, and 67 exceed 3 m. The method calls a single-building estimate weak where neighbours or trees touch it. These were **not inspected**, so it is unknown which are mapping errors, changed buildings or estimator noise.
-- Listed outliers that are on or beside campus, to look at first: McLennan Library (8.6 m), Faculty of Education (9.7 m), Linguistics (11.3 m), Wilson Hall (6.9 m), New Music Building (4.9 m), McConnell Engineering (3.5 m), Leacock (3.2 m), Stewart Biology (3.1 m). A building missing from the list is not thereby confirmed.
+- Listed outliers that are on or beside campus, to look at first: McLennan Library (8.6 m), Faculty of Education (9.7 m), Linguistics (11.3 m), Wilson Hall (6.9 m), New Music Building (4.9 m), McConnell Engineering (3.5 m), Davis House (3.2 m), Leacock (3.2 m), Stewart Biology (3.1 m) and the unnamed `way/143798697` (9.4 m). This list was picked by hand and may be incomplete. A building missing from the list is not thereby confirmed.
 
 ## Terrain
 
@@ -30,4 +30,4 @@ Overlay the listed campus footprints on a surface-model hillshade and classify e
 
 ## Review
 
-An independent subagent reviewed the method and code before the run: revision 1 rejected (the estimate locked to whole metres, shown on synthetic data), revision 2 approved. The result and these notes have not been independently reviewed.
+An independent subagent reviewed the method and code before the run: revision 1 rejected (the estimate locked to whole metres, shown on synthetic data), revision 2 approved. A second independent reviewer later approved the result and these notes (without rerunning the tool), keeping the status UNVERIFIED.

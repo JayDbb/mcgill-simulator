@@ -1,6 +1,6 @@
 # DATA-001.7 building approach #decision
 
-2026-12-01. **Status: proposed, pending independent review.** The task's detail file is left for whoever owns `.tasktree/` to update.
+2026-12-01. **Status: approved by an independent reviewer, 2026-12-01** (wording narrowed afterwards as the reviewer suggested; DATA-001.2 remains open). The task's detail file is left for whoever owns `.tasktree/` to update.
 
 ## Options
 
@@ -17,7 +17,7 @@
 ## Reasons
 
 1. **It is what exists and passes checks.** 750 footprints, 727 with a surface-based height estimate (unverified against any survey).
-2. **LOD2 does not map onto buildings** ([lod2-check.md](lod2-check.md)). In 2016 one object holds Arts, Leacock, the Redpath Museum and neighbours; in 2020 objects split and share buildings. Swapping per building needs cutting or matching work not yet designed.
+2. **On the three samples, LOD2 objects do not map one to one onto buildings** ([lod2-check.md](lod2-check.md)). In 2016 one object holds Arts, Leacock, the Redpath Museum and neighbours; in 2020 objects split and share buildings. Swapping per building needs cutting or matching work not yet designed.
 3. **LOD2 still has gaps** on the McGill grounds (2020: 103 of 125 footprints at least 80% covered), so footprints are needed anyway.
 4. **Dates.** LOD2 is from 2016 or 2020; the shipped terrain and heights are from late 2023, and OSM is current to the extract ([campus-changes.md](campus-changes.md)).
 5. **Datum and accuracy.** LOD2 is CGVD28 against CGVD2013 terrain, so import needs a conversion with its own licence record. The GML names no coordinate system. Walls are extrapolated.
