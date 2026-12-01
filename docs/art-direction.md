@@ -1,6 +1,6 @@
 # Art direction: "Heure bleue"
 
-**Proposed default.** Either person can change it; agents record changes as a `#decision` (`ART-101.4`).
+**Default (`ART-101.4`, 2026-12-01, reviewer pending):** this style, opening in winter at dusk with light snow. Either person can change it; agents record changes as a `#decision`. The reason and how to reverse it are in `.tasktree/details/p1v-look/art-direction.md`. Colour tokens: `src/render/tokens.ts`. Mood references: `docs/provenance/montreal-references.json`.
 
 McGill in Montreal at the blue hour after snowfall: cold blue snow and sky, warm light in windows and lamps, grey stone under green copper roofs, and red as the one strong accent. Pixel art in a 3D world.
 
@@ -42,7 +42,7 @@ In a screenshot of Stanford Simulator, edges look stair-stepped and colours flat
 - No McGill logos, crests or flags, and no transit or business logos. Red is used as a colour only.
 - No assets or code from Stanford Simulator.
 - Every texture, sound, model and reference photo is original or openly licensed with a provenance record.
-- City LOD2 shapes may be used with attribution. Their aerial photo textures do not fit this style and are not used by default.
+- City LOD2 shapes may be used with attribution (none are imported; see `ART-113`). Their aerial photo textures do not fit this style and are not used by default.
 - Colour is never the only signal for gameplay information.
 
 ## Fixed review poses
