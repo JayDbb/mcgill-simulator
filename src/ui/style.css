@@ -266,6 +266,80 @@ html, body {
   text-shadow: 0 1px 10px rgb(0 0 0 / 65%);
 }
 #title-detail[hidden] { display: none; }
+#title-online {
+  margin: 0;
+  max-width: min(32rem, 90vw);
+  font: 500 0.8rem/1.35 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-shadow: 0 1px 10px rgb(0 0 0 / 65%);
+  color: var(--ui-notice);
+}
+#title-online[hidden] { display: none; }
+.peer-label,
+.note-marker,
+.chat-bubble {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  pointer-events: none;
+  padding: 0.15rem 0.4rem;
+  border-radius: 0.25rem;
+  background: rgb(8 12 20 / 72%);
+  color: #f4f6fa;
+  font: 600 0.7rem/1.2 system-ui, sans-serif;
+  white-space: nowrap;
+  will-change: transform;
+}
+.note-marker {
+  max-width: 14rem;
+  white-space: normal;
+  font-weight: 500;
+}
+#chat-panel {
+  position: fixed;
+  left: var(--edge-left);
+  bottom: calc(var(--edge-bottom) + 4.5rem);
+  z-index: 6;
+  width: min(22rem, calc(100vw - var(--edge-left) - var(--edge-right)));
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  background: rgb(8 12 20 / 78%);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  color: #f4f6fa;
+}
+#chat-panel[hidden] { display: none; }
+#chat-log {
+  max-height: 10rem;
+  overflow: auto;
+  font: 500 0.8rem/1.35 system-ui, sans-serif;
+}
+#chat-log p { margin: 0.15rem 0; }
+#chat-form { display: flex; gap: 0.35rem; }
+#chat-form input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  padding: 0.3rem 0.45rem;
+}
+#chat-form button,
+#chat-touch {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  padding: 0.3rem 0.6rem;
+  cursor: pointer;
+}
+.touch-chat { bottom: calc(var(--touch-bike-bottom) + 16.5rem); right: var(--edge-right); }
 #title-caption {
   margin: 0;
   color: var(--ui-notice);

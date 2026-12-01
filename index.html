@@ -17,6 +17,7 @@
       <p id="title-caption" data-text="captionLowerField">Lower Field</p>
       <button type="button" id="play" data-text="play" disabled>Play</button>
       <p id="title-detail" data-text="loadingDownload">Downloading campus data</p>
+      <p id="title-online" hidden role="status"></p>
       <div
         id="title-progress"
         class="panel"
@@ -72,6 +73,7 @@
           <button type="button" data-tab="character" role="tab" aria-selected="false" data-text="tabCharacter">Character</button>
           <button type="button" data-tab="fun" role="tab" aria-selected="false" data-text="tabFun">Fun Mode</button>
           <button type="button" data-tab="display" role="tab" aria-selected="false" data-text="tabDisplay">Display</button>
+          <button type="button" data-tab="online" role="tab" aria-selected="false" data-text="tabOnline">Online</button>
         </div>
         <section id="settings-controls" role="tabpanel">
           <p class="settings-note" data-text="controlsNote">Desktop defaults: WASD move, Shift sprint, Space jump, M map, Backquote debug.</p>
@@ -117,6 +119,14 @@
             <label for="fun-chargeJump"><input type="checkbox" id="fun-chargeJump" data-fun-ability="chargeJump" checked /><span data-text="funChargeJump">Charge jump</span></label>
             <label for="fun-roll"><input type="checkbox" id="fun-roll" data-fun-ability="roll" checked /><span data-text="funRoll">Dodge roll</span></label>
           </div>
+        </section>
+        <section id="settings-online" role="tabpanel" hidden>
+          <p class="settings-note" data-text="onlineNote">Online features stay off until you enable them under Account and safety. This tab only hides remotes once you are present.</p>
+          <label id="hide-players-control" for="hide-players">
+            <input type="checkbox" id="hide-players" />
+            <span data-text="hidePlayers">Hide other players</span>
+          </label>
+          <p id="online-connection" class="settings-note" data-text="onlineStatusOff" role="status">Not connected</p>
         </section>
         <section id="settings-display" role="tabpanel" hidden>
           <label id="sensitivity-control" for="sensitivity">

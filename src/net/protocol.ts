@@ -51,7 +51,16 @@ export type ClientControl =
   | { t: "hello"; v: number; token: string; room: string }
   | { t: "ping" }
   /** Sent before the first pose after a map teleport. Rate limited. */
-  | { t: "teleport" };
+  | { t: "teleport" }
+  /** Nearby speech (FEAT-302.1). */
+  | { t: "say"; text: string }
+  /** Campus-wide chat (FEAT-302.2). */
+  | { t: "g"; text: string }
+  /** Tag invite / response / quit (FEAT-305). Phase 3 Regular only (`fun` stays false). */
+  | { t: "tagask"; to: number; fun: false }
+  | { t: "tagyes"; from: number }
+  | { t: "tagno"; from: number }
+  | { t: "tagquit" };
 
 export interface PeerInfo {
   /** Short id, valid for one connection. */
@@ -75,7 +84,13 @@ export type ServerControl =
   | { t: "join"; peer: PeerInfo }
   | { t: "leave"; id: number }
   | { t: "pong" }
-  | { t: "error"; code: WsErrorCode };
+  | { t: "error"; code: WsErrorCode }
+  | { t: "say"; from: number; name: string; text: string }
+  | { t: "g"; from: number; name: string; text: string }
+  | { t: "tagask"; from: number; name: string; fun: false }
+  | { t: "tagstart"; it: number; endsAt: number }
+  | { t: "tagit"; id: number }
+  | { t: "tagover"; results: { id: number; name: string; itMs: number }[] };
 
 export const WS_CLOSE = {
   unauthorized: 4001,

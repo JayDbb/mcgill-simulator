@@ -90,7 +90,17 @@ import { GameHud } from "./ui/hud.ts";
 import { CreditsPanel } from "./ui/credits.ts";
 import { HelpHint } from "./ui/helpHint.ts";
 import { SettingsSheet } from "./ui/settings.ts";
+import { MpClient } from "./net/mpClient.ts";
+import { fetchNotes, postNote } from "./net/notesClient.ts";
+import { RemotePoseBuffer } from "./net/remotePoses.ts";
+import { mountChatPanel } from "./ui/social/chatPanel.ts";
+import { formatHopBoard, fetchHopBoard, submitHopRun } from "./ui/social/hopBoard.ts";
 import { mountSocial } from "./ui/social/panel.ts";
+import { PeerAvatarPool } from "./ui/social/peerAvatars.ts";
+import { NotesView } from "./ui/social/notesView.ts";
+import { nearestTagTarget } from "./ui/social/tagClient.ts";
+import { loadOnlineSettings, saveOnlineSettings } from "./ui/onlineSettings.ts";
+import { fetchTitleOnline, formatOnlineCount } from "./ui/titleOnline.ts";
 import { TouchControls } from "./ui/touchControls.ts";
 import { PLAY_SPAWN, TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn.ts";
 import { TitleScreen, collisionPlayReady } from "./ui/title.ts";
@@ -293,7 +303,62 @@ async function start(): Promise<void> {
   const helpHint = new HelpHint(element("help"));
   const touchControls = new TouchControls(input, locale);
   const social = mountSocial({ trigger: element<HTMLButtonElement>("social-open"), locale, beforeOpen: () => settings.hide() });
-  const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen() || social.isOpen();
+
+  // FEAT-301: presence client, remote pose buffer, pooled capsules (off until social + presence).
+  let online = loadOnlineSettings();
+  const hidePlayersBox = element<HTMLInputElement>("hide-players");
+  const onlineConnection = element("online-connection");
+  hidePlayersBox.checked = online.hidePlayers;
+  hidePlayersBox.addEventListener("change", () => {
+    online = saveOnlineSettings({ hidePlayers: hidePlayersBox.checked });
+  });
+  const mp = new MpClient();
+  const remotes = new RemotePoseBuffer();
+  const peerAvatars = new PeerAvatarPool(camera);
+  scene.add(peerAvatars.root);
+  let poseUploadAccum = 0;
+  const chat = mountChatPanel(locale, (scope, text) => mp.sendChat(scope, text));
+  const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen();
+  const syncPresence = (): void => {
+    const token = social.sessionToken();
+    const want = title.isPlaying() && social.presenceOptIn() && Boolean(token) && Boolean(social.serverUrl());
+    if (want && token) {
+      if (mp.status === "closed") mp.connect(social.serverUrl(), token);
+    } else if (mp.status !== "closed") {
+      mp.disconnect();
+      remotes.clear();
+      peerAvatars.sync([], false);
+    }
+    refreshOnlineStatus();
+  };
+  const refreshOnlineStatus = (): void => {
+    if (mp.status === "joined") {
+      const n = String(mp.peers.size);
+      onlineConnection.textContent = locale.t("onlineStatusJoined").replace("{room}", mp.room).replace("{n}", n);
+      onlineConnection.dataset.text = "onlineStatusJoined";
+    } else if (mp.status === "connecting") {
+      locale.setText(onlineConnection, "onlineStatusConnecting");
+    } else {
+      locale.setText(onlineConnection, "onlineStatusOff");
+    }
+  };
+  mp.onChange(refreshOnlineStatus);
+  social.onSessionChange(syncPresence);
+
+  const notesView = new NotesView(camera);
+  let noteMarkers: Awaited<ReturnType<typeof fetchNotes>> = [];
+  let notesRefreshAt = 0;
+  let tagHold = 0;
+
+  const titleOnline = element("title-online");
+  void fetchTitleOnline().then((snapshot) => {
+    if (!snapshot) {
+      titleOnline.hidden = true;
+      return;
+    }
+    titleOnline.hidden = false;
+    titleOnline.textContent = formatOnlineCount(snapshot, (key) => locale.t(key));
+  });
   input.onPress("toggleDebug", () => {
     if (title.isPlaying() && !panelOpen()) overlay.toggle();
   });
@@ -594,6 +659,7 @@ async function start(): Promise<void> {
     if (next === current) return false;
     current = next;
     previous = next;
+    mp.sendTeleport();
     return true;
   });
   window.addEventListener("keydown", (event) => {
@@ -638,6 +704,7 @@ async function start(): Promise<void> {
     if (dash.phase === "running") return;
     dash = startDash(dash, fun.enabled ? "fun" : "regular");
     dashRecorded = false;
+    // Tag uses T; dash uses H — leave KeyT for FEAT-305 via raw listener below.
   });
   input.onPress("cycleView", () => {
     if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
@@ -653,6 +720,50 @@ async function start(): Promise<void> {
     if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
     orbit.toggleFirstPerson();
     avatar.visible = !orbit.firstPerson;
+  });
+  window.addEventListener("keydown", (event) => {
+    if (!title.isPlaying() || transitionT !== null || panelOpen() || event.defaultPrevented) return;
+    const target = event.target;
+    if (target instanceof HTMLElement && target.closest("input, textarea, select")) return;
+    if (event.code === "KeyN") {
+      const token = social.sessionToken();
+      if (!token || !social.serverUrl()) return;
+      event.preventDefault();
+      const text = window.prompt("Leave a note (max 160 characters)")?.trim();
+      if (!text) return;
+      void postNote(social.serverUrl(), token, {
+        text,
+        x: current.position.x,
+        y: current.position.y,
+        z: current.position.z,
+        locationId: "campus",
+      }).then(() => {
+        notesRefreshAt = 0;
+      });
+    } else if (event.code === "KeyT") {
+      if (mp.status !== "joined") return;
+      event.preventDefault();
+      if (event.repeat) {
+        tagHold += FIXED_DT;
+        if (tagHold >= 1.1) {
+          mp.sendTag({ t: "tagquit" });
+          tagHold = 0;
+        }
+        return;
+      }
+      tagHold = 0;
+      const peers = [...mp.peers.values()].map((peer) => {
+        const sample = peer.lastPose ? remotes.views(current.position, performance.now(), false).find((v) => v.id === peer.id) : null;
+        return {
+          id: peer.id,
+          name: peer.name,
+          x: sample?.state.position.x ?? current.position.x + 999,
+          z: sample?.state.position.z ?? current.position.z + 999,
+        };
+      });
+      const target = nearestTagTarget({ id: mp.selfId, x: current.position.x, z: current.position.z }, peers);
+      if (target) mp.sendTag({ t: "tagask", to: target.id });
+    }
   });
   const stepper = new FixedStepper(() => {
     if (transitionT !== null || panelOpen()) return;
@@ -682,6 +793,7 @@ async function start(): Promise<void> {
         jump: jumpQueued || input.isDown("jump"),
         chargeJump: input.isDown("chargeJump"),
         webSwing: input.isDown("webSwing"),
+        glider: input.isDown("glider"),
         roll: input.isDown("roll"),
         releaseLedge: input.isDown("releaseLedge"),
         cameraYaw: orbit.yaw,
@@ -706,6 +818,14 @@ async function start(): Promise<void> {
         order: dash.order,
       });
       dashRecorded = true;
+      const token = social.sessionToken();
+      if (token && social.serverUrl() && dash.mode === "regular") {
+        void submitHopRun(social.serverUrl(), token, {
+          mode: "regular",
+          timeSeconds: dash.resultTime ?? dash.elapsed,
+          order: dash.order,
+        });
+      }
     }
     ambient = stepAmbient(
       ambient,
@@ -725,6 +845,13 @@ async function start(): Promise<void> {
       }
     }
     character.step(current, FIXED_DT);
+    // FEAT-301.1/.2: upload quantized poses at ~12 Hz while joined.
+    poseUploadAccum += FIXED_DT;
+    if (mp.status === "joined" && poseUploadAccum >= 1 / 12) {
+      poseUploadAccum = 0;
+      mp.sendPose(current, world.bounds);
+    }
+    remotes.ingest(mp.peers.values(), world.bounds, performance.now());
   });
 
   title.onStart(() => {
@@ -738,6 +865,8 @@ async function start(): Promise<void> {
     ambientAudio.unlock();
     helpHint.start();
     touchControls.start();
+    chat.setTouchChatVisible(window.matchMedia("(pointer: coarse)").matches);
+    syncPresence();
     if (display.reducedMotion) {
       transitionT = null;
     } else {
@@ -777,6 +906,10 @@ async function start(): Promise<void> {
     avatarHidden = false;
     avatar.visible = false;
     bikeMesh.visible = false;
+    mp.disconnect();
+    remotes.clear();
+    peerAvatars.sync([], false);
+    refreshOnlineStatus();
     title.returnToMenu();
   });
   window.__sim = {
@@ -907,6 +1040,22 @@ async function start(): Promise<void> {
     const seat = current.mounted ? RIDER_LIFT : 0;
     character.update({ x: feet.x, y: feet.y + seat, z: feet.z }, current.facing, alpha);
     syncBikeMesh(bikeMesh, bike);
+    const remoteViews = remotes.views(feet, performance.now(), online.hidePlayers);
+    peerAvatars.sync(remoteViews, !online.hidePlayers);
+    while (mp.inbox.length) {
+      const message = mp.inbox.shift()!;
+      if (message.t === "say") chat.receive("nearby", message.name, message.text, message.from);
+      else if (message.t === "g") chat.receive("campus", message.name, message.text);
+      else if (message.t === "tagask") gameHud.setPrompt(`${message.name} · Tag?`);
+      else if (message.t === "tagover") gameHud.setDash(message.results.map((r) => r.name).join(" · "));
+    }
+    if (social.serverUrl() && performance.now() > notesRefreshAt) {
+      notesRefreshAt = performance.now() + 5000;
+      void fetchNotes(social.serverUrl(), feet).then((notes) => {
+        noteMarkers = notes;
+      });
+    }
+    notesView.sync(noteMarkers, feet);
     dashView.sync(dash, (x, z) => collision.terrainHeight(x, z));
     ambientView.sync(ambient);
     steamView.sync(steam);
@@ -930,6 +1079,12 @@ async function start(): Promise<void> {
       const bestText = Number.isFinite(best) ? ` · ${locale.t("dashBest")} ${locale.timer(best)} s (${history.length})` : "";
       const finished = dash.mode === "fun" ? locale.t("dashFinishedFun") : locale.t("dashFinished");
       gameHud.setDash(`${finished} · ${time} s${bestText} · ${locale.t("dashAgain")}`);
+      if (social.serverUrl() && dash.mode === "regular") {
+        void fetchHopBoard(social.serverUrl(), "regular").then((entries) => {
+          const online = formatHopBoard(entries);
+          if (online) gameHud.setDash(`${finished} · ${time} s${bestText} · ${online}`);
+        });
+      }
     } else if (dash.phase === "abandoned") {
       gameHud.setDash(`${locale.t("dashAbandoned")} · ${locale.t("dashRetry")}`);
     } else {
@@ -958,6 +1113,8 @@ async function start(): Promise<void> {
     eye.z = eyeZ;
     camera.position.set(eyeX, eyeY, eyeZ);
     camera.lookAt(targetX, targetY, targetZ);
+    peerAvatars.projectLabels(window.innerWidth, window.innerHeight);
+    notesView.project(window.innerWidth, window.innerHeight);
     // The avatar would fill the screen when the camera is pulled right up to it.
     avatar.visible = !avatarHidden && !orbit.firstPerson &&
       Math.hypot(eyeX - targetX, eyeY - targetY, eyeZ - targetZ) > 0.9;

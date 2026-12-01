@@ -35,6 +35,13 @@ export function takeSignInFragment(
 
 export interface SocialPanel {
   isOpen(): boolean;
+  /** Live session token when signed in; used by FEAT-301 presence. */
+  sessionToken(): string | null;
+  /** Loopback origin while online features are enabled. */
+  serverUrl(): string;
+  /** True when the signed-in account opted into room presence. */
+  presenceOptIn(): boolean;
+  onSessionChange(listener: () => void): void;
 }
 
 export interface SocialPanelOptions {
@@ -49,7 +56,13 @@ export function mountSocial(options: SocialPanelOptions): SocialPanel {
   // The server runs on loopback only, so a hosted copy of the game offers nothing here.
   if (!isLoopbackHost(location.hostname)) {
     options.trigger.hidden = true;
-    return { isOpen: () => false };
+    return {
+      isOpen: () => false,
+      sessionToken: () => null,
+      serverUrl: () => "",
+      presenceOptIn: () => false,
+      onSessionChange: () => {},
+    };
   }
   const dialog = new SocialDialog(options.locale, new SocialController());
   if (fragment) dialog.offerLink(fragment);
@@ -124,6 +137,22 @@ class SocialDialog implements SocialPanel {
 
   isOpen(): boolean {
     return this.open;
+  }
+
+  sessionToken(): string | null {
+    return this.controller.sessionToken();
+  }
+
+  serverUrl(): string {
+    return this.controller.state().serverUrl;
+  }
+
+  presenceOptIn(): boolean {
+    return this.controller.state().user?.presenceOptIn === true;
+  }
+
+  onSessionChange(listener: () => void): void {
+    this.controller.onChange(listener);
   }
 
   show(): void {

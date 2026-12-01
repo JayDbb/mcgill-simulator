@@ -1,0 +1,269 @@
+/**
+ * FEAT-301.1: rooms, capacity, ping and reconnect for the multiplayer WebSocket.
+ * Social stays off until the caller supplies a live loopback session token.
+ */
+import type { Bounds } from "../core/coords.ts";
+import type { PlayerState } from "../player/controller.ts";
+import { encodePose, POSE_BYTES } from "../player/poseCodec.ts";
+import {
+  PEER_ID_BYTES,
+  PROTOCOL_VERSION,
+  ROOM_PATTERN,
+  WS_CLOSE,
+  WS_PATH,
+  type PeerInfo,
+  type ServerControl,
+  type WsErrorCode,
+} from "./protocol.ts";
+
+export const DEFAULT_ROOM = "campus";
+const PING_MS = 30_000;
+const MAX_BACKOFF_MS = 30_000;
+const MAX_ROOM_ATTEMPTS = 8;
+
+export type MpStatus = "closed" | "connecting" | "joined";
+
+export interface MpPeer extends PeerInfo {
+  lastPose: Uint8Array | null;
+  lastPoseAt: number;
+}
+
+export interface SocketLike {
+  binaryType: BinaryType;
+  send(data: string | ArrayBufferLike | Blob | ArrayBufferView): void;
+  close(code?: number, reason?: string): void;
+  onopen: ((event: unknown) => void) | null;
+  onmessage: ((event: { data: unknown }) => void) | null;
+  onclose: ((event: { code: number }) => void) | null;
+  onerror: ((event: unknown) => void) | null;
+}
+
+export interface MpClientOptions {
+  open?: (url: string) => SocketLike;
+  now?: () => number;
+  rooms?: readonly string[];
+}
+
+export class MpClient {
+  status: MpStatus = "closed";
+  room = DEFAULT_ROOM;
+  selfId = 0;
+  lastError: WsErrorCode | "closed" | null = null;
+  readonly peers = new Map<number, MpPeer>();
+  private socket: SocketLike | null = null;
+  private token = "";
+  private origin = "";
+  private roomIndex = 0;
+  private backoffMs = 1000;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private pingTimer: ReturnType<typeof setInterval> | null = null;
+  private intentionalClose = false;
+  private readonly rooms: string[];
+  private readonly open: (url: string) => SocketLike;
+  private readonly now: () => number;
+  private readonly listeners = new Set<() => void>();
+
+  constructor(opts: MpClientOptions = {}) {
+    this.open = opts.open ?? ((url) => new WebSocket(url) as unknown as SocketLike);
+    this.now = opts.now ?? (() => performance.now());
+    this.rooms = [...(opts.rooms ?? roomCandidates(DEFAULT_ROOM))];
+  }
+
+  onChange(listener: () => void): void {
+    this.listeners.add(listener);
+  }
+
+  /** Start (or restart) presence for an authenticated loopback session. */
+  connect(origin: string, token: string): void {
+    this.origin = origin.replace(/\/$/, "");
+    this.token = token;
+    this.intentionalClose = false;
+    this.roomIndex = 0;
+    this.backoffMs = 1000;
+    this.openSocket();
+  }
+
+  disconnect(): void {
+    this.intentionalClose = true;
+    this.clearTimers();
+    const socket = this.socket;
+    this.socket = null;
+    this.status = "closed";
+    this.peers.clear();
+    this.selfId = 0;
+    socket?.close();
+    this.emit();
+  }
+
+  /** Upload a quantized pose while joined. */
+  sendPose(state: PlayerState, bounds: Bounds): void {
+    if (this.status !== "joined" || !this.socket) return;
+    const bytes = encodePose(state, bounds);
+    this.socket.send(bytes);
+  }
+
+  sendTeleport(): void {
+    if (this.status !== "joined" || !this.socket) return;
+    this.socket.send(JSON.stringify({ t: "teleport" }));
+  }
+
+  sendChat(scope: "nearby" | "campus", text: string): void {
+    if (this.status !== "joined" || !this.socket) return;
+    this.socket.send(JSON.stringify({ t: scope === "nearby" ? "say" : "g", text }));
+  }
+
+  sendTag(message: { t: "tagask"; to: number } | { t: "tagyes" | "tagno"; from: number } | { t: "tagquit" }): void {
+    if (this.status !== "joined" || !this.socket) return;
+    this.socket.send(JSON.stringify(message.t === "tagask" ? { ...message, fun: false } : message));
+  }
+
+  /** Latest social events for UI (chat/tag). Cleared by the consumer. */
+  readonly inbox: ServerControl[] = [];
+
+  private openSocket(): void {
+    this.clearTimers();
+    if (this.socket) {
+      const prev = this.socket;
+      this.socket = null;
+      prev.close();
+    }
+    const room = this.rooms[Math.min(this.roomIndex, this.rooms.length - 1)] ?? DEFAULT_ROOM;
+    this.room = room;
+    this.status = "connecting";
+    this.lastError = null;
+    this.peers.clear();
+    this.emit();
+    let socket: SocketLike;
+    try {
+      socket = this.open(this.origin.replace(/^http/, "ws") + WS_PATH);
+    } catch {
+      this.scheduleReconnect();
+      return;
+    }
+    this.socket = socket;
+    socket.binaryType = "arraybuffer";
+    socket.onopen = () => {
+      if (this.socket !== socket) return;
+      socket.send(JSON.stringify({ t: "hello", v: PROTOCOL_VERSION, token: this.token, room }));
+      this.pingTimer = setInterval(() => {
+        if (this.socket === socket && this.status === "joined") socket.send(JSON.stringify({ t: "ping" }));
+      }, PING_MS);
+    };
+    socket.onmessage = (event) => {
+      if (this.socket === socket) this.onMessage(event.data);
+    };
+    socket.onerror = () => {};
+    socket.onclose = (event) => {
+      if (this.socket !== socket) return;
+      this.socket = null;
+      this.clearPing();
+      this.status = "closed";
+      if (event.code === WS_CLOSE.roomFull && this.roomIndex + 1 < this.rooms.length && this.roomIndex + 1 < MAX_ROOM_ATTEMPTS) {
+        this.roomIndex += 1;
+        this.openSocket();
+        return;
+      }
+      if (!this.intentionalClose) {
+        this.lastError = "closed";
+        this.scheduleReconnect();
+      }
+      this.emit();
+    };
+  }
+
+  private onMessage(data: unknown): void {
+    if (typeof data !== "string") {
+      this.onPoseFrame(data);
+      return;
+    }
+    let message: ServerControl;
+    try {
+      message = JSON.parse(data) as ServerControl;
+    } catch {
+      return;
+    }
+    if (message.t === "welcome") {
+      this.status = "joined";
+      this.selfId = message.id;
+      this.room = message.room;
+      this.backoffMs = 1000;
+      this.peers.clear();
+      for (const peer of message.peers) this.peers.set(peer.id, { ...peer, lastPose: null, lastPoseAt: 0 });
+      this.emit();
+      return;
+    }
+    if (message.t === "join") {
+      this.peers.set(message.peer.id, { ...message.peer, lastPose: null, lastPoseAt: 0 });
+      this.emit();
+      return;
+    }
+    if (message.t === "leave") {
+      this.peers.delete(message.id);
+      this.emit();
+      return;
+    }
+    if (message.t === "error") {
+      this.lastError = message.code;
+      if (message.code === "room-full" && this.roomIndex + 1 < this.rooms.length) {
+        this.roomIndex += 1;
+        this.socket?.close();
+      }
+      this.emit();
+      return;
+    }
+    if (
+      message.t === "say" || message.t === "g" || message.t === "tagask" ||
+      message.t === "tagstart" || message.t === "tagit" || message.t === "tagover"
+    ) {
+      this.inbox.push(message);
+      this.emit();
+    }
+  }
+
+  private onPoseFrame(data: unknown): void {
+    let bytes: Uint8Array | null = null;
+    if (data instanceof ArrayBuffer) bytes = new Uint8Array(data);
+    else if (ArrayBuffer.isView(data)) bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+    if (!bytes || bytes.byteLength < PEER_ID_BYTES + POSE_BYTES) return;
+    const id = new DataView(bytes.buffer, bytes.byteOffset, 4).getUint32(0, true);
+    const peer = this.peers.get(id);
+    if (!peer) return;
+    peer.lastPose = bytes.slice(PEER_ID_BYTES, PEER_ID_BYTES + POSE_BYTES);
+    peer.lastPoseAt = this.now();
+  }
+
+  private scheduleReconnect(): void {
+    if (this.intentionalClose || this.reconnectTimer) return;
+    const wait = this.backoffMs;
+    this.backoffMs = Math.min(MAX_BACKOFF_MS, this.backoffMs * 2);
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      if (!this.intentionalClose && this.token) this.openSocket();
+    }, wait);
+  }
+
+  private clearPing(): void {
+    if (this.pingTimer) clearInterval(this.pingTimer);
+    this.pingTimer = null;
+  }
+
+  private clearTimers(): void {
+    this.clearPing();
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+  }
+
+  private emit(): void {
+    for (const listener of this.listeners) listener();
+  }
+}
+
+/** Prefer campus, then campus-2… when a room is full (SPEC §8.1). */
+export function roomCandidates(base = DEFAULT_ROOM): string[] {
+  const out = [base];
+  for (let i = 2; i <= MAX_ROOM_ATTEMPTS; i++) {
+    const name = `${base}-${i}`;
+    if (ROOM_PATTERN.test(name)) out.push(name);
+  }
+  return out;
+}

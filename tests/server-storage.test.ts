@@ -226,26 +226,40 @@ describe("offline play does not depend on the server", () => {
   const files = (root: string): string[] =>
     readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts")).map((f) => join(root, f));
 
-  // SEC-302.3 added the one exception: the account dialog, which is off by default
-  // (tests/ui-social.test.ts checks that it then sends nothing).
+  // SEC-302.3 / FEAT-301+: social modules stay off by default. Client may import
+  // src/net and src/ui/social, but must never import server/ from the browser tree.
   const dialog = join("src", "ui", "social");
+  const net = join("src", "net");
+  const allowedNetImporters = new Set([
+    join("src", "main.ts"),
+    join("src", "ui", "titleOnline.ts"),
+  ]);
 
-  it("has no client code outside the account dialog that imports the server or protocol, or calls its endpoints", () => {
-    const client = files("src").filter((f) => !f.startsWith(join("src", "net")) && !f.startsWith(dialog));
+  it("has no client code outside social/net that imports the server, or opens sockets/endpoints", () => {
+    const client = files("src").filter((f) => !f.startsWith(net) && !f.startsWith(dialog) && !allowedNetImporters.has(f));
     expect(client.length).toBeGreaterThan(20);
     for (const file of client) {
       expect([file, /from "[./]*(server|net)\/|\/api\/|new WebSocket/.exec(readFileSync(file, "utf8"))?.[0]]).toEqual([file, undefined]);
     }
+    for (const file of [...files(net), ...files(dialog), ...allowedNetImporters]) {
+      expect([file, /from "[./]*server\//.exec(readFileSync(file, "utf8"))?.[0]]).toEqual([file, undefined]);
+    }
   });
 
-  it("lets the game reach the account dialog only to mount it and to read its text", () => {
+  it("keeps social UI imports limited to main, locale and title online helpers", () => {
     const imports = files("src").filter((f) => !f.startsWith(dialog)).flatMap((file) =>
       [...readFileSync(file, "utf8").matchAll(/^import .*["'][^"']*social\/[^"']*["'];$/gm)].map((m) => `${file}: ${m[0]}`));
     expect(imports.sort()).toEqual([
+      `${join("src", "main.ts")}: import { NotesView } from "./ui/social/notesView.ts";`,
+      `${join("src", "main.ts")}: import { PeerAvatarPool } from "./ui/social/peerAvatars.ts";`,
+      `${join("src", "main.ts")}: import { formatHopBoard, fetchHopBoard, submitHopRun } from "./ui/social/hopBoard.ts";`,
+      `${join("src", "main.ts")}: import { mountChatPanel } from "./ui/social/chatPanel.ts";`,
       `${join("src", "main.ts")}: import { mountSocial } from "./ui/social/panel.ts";`,
+      `${join("src", "main.ts")}: import { nearestTagTarget } from "./ui/social/tagClient.ts";`,
+      `${join("src", "net", "notesClient.ts")}: import type { NoteMarker } from "../ui/social/notesView.ts";`,
       `${join("src", "ui", "locale.ts")}: import { socialEnglish, socialFrench } from "./social/strings.ts";`,
-    ]);
-    for (const file of files(dialog)) expect(readFileSync(file, "utf8")).not.toMatch(/["'][./]*server\//);
+      `${join("src", "ui", "titleOnline.ts")}: import { loadSocialConfig, loopbackOrigin } from "./social/config.ts";`,
+    ].sort());
   });
 
   it("keeps the shared protocol free of server and Node imports", () => {
