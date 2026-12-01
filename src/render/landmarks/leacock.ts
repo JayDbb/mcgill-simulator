@@ -15,7 +15,7 @@ import type { Landmark } from "./landmark.ts";
 export const LEACOCK_HEIGHT = { lobby: 4.2, storey: 3.5, storeys: 6, eave: 26.4, mansard: 31, low: 11 } as const;
 
 const TOWER: readonly P2[] = [
-  [-72.7, -216.2], [-72.7, -179.4], [-65.2, -179.4], [-64.7, -178.2], [-54.1, -178.2], [-54.1, -179.4],
+  [-72.7, -216.2], [-72.7, -179.4], [-65.2, -179.4], [-64.7, -178.2], [-58.4, -178.2], [-57.3, -179.4],
   [-50.6, -179.4], [-50.6, -216.2],
 ];
 const NORTH: readonly P2[] = [
