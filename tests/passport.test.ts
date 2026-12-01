@@ -146,6 +146,20 @@ describe("campus places", () => {
     expect(kept.length).toBeGreaterThan(40);
     expect(kept.length).toBeLessThan(buildPlaces(real).length);
   });
+  it("denies private housing and city-owned places even when the name or kind would let them in", async () => {
+    const real = await loadRealWorld();
+    const kept = campusPlaces(real, heroIds()).map((p) => p.name);
+    expect(kept).not.toContain("Square McGill");
+    expect(kept).not.toContain("McTavish Reservoir");
+    expect(kept).toContain("McGill Sports Complex");
+    expect(kept).toContain("Sherbrooke 688 (McGill University)");
+  });
+  it("counts exactly the final campus places", async () => {
+    const real = await loadRealWorld();
+    const kept = campusPlaces(real, heroIds());
+    expect(kept.length).toBe(65);
+    expect(kept.filter((p) => p.kind === "area").map((p) => p.name).sort()).toEqual(["Lower Field", "Parc Gretta-Chambers", "Parc Rutherford", "Quad"]);
+  });
   it("ignores progress stored for dropped places without error", async () => {
     const real = await loadRealWorld();
     const all = buildPlaces(real);

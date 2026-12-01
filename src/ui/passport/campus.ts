@@ -28,6 +28,8 @@ import { buildPlaces, type Place } from "../wayfinding/places.ts";
  *     Pavillion E, Pavillion F, Pavillion R, Pavillon H, Pavillon L, Pavillon S, Institut-Hôpital neurologique
  *     de Montréal, Peoples Church of Montreal, Musée McCord Stewart, Consolato Generale d'Italia,
  *     Institut italien de la culture, Fine Arts Core Education (F.A.C.E.) High School.
+ *   Denied by name although a rule below would admit them: Square McGill (private housing; "McGill" in the name),
+ *     McTavish Reservoir (city-owned; an area).
  *   City or private: Station de pompage McTavish, Maison James-Reid-Wilson, Maison Louis-Joseph-Forget,
  *     Maison Rabinovitch.
  * Doubtful names were dropped rather than guessed; add an id to CAMPUS_EXTRA_IDS if one turns out to be McGill's.
@@ -47,11 +49,18 @@ export const CAMPUS_EXTRA_IDS: ReadonlySet<string> = new Set([
   "relation/18237980", // University Hall Residence
 ]);
 
+/** Places the rules below must never admit: private housing and city-owned land that look like campus by name or kind. */
+export const CAMPUS_DENY_NAMES: ReadonlySet<string> = new Set([
+  "Square McGill", // private housing; only the /mcgill/i name rule would admit it
+  "McTavish Reservoir", // owned by the City of Montréal; only the "area" rule would admit it
+]);
+
 export function campusPlaces(world: WorldData, heroes: ReadonlySet<string>): Place[] {
   const archetype = new Map<string, string | undefined>();
   for (const building of world.buildings) archetype.set(building.id, building.style?.archetype);
   return buildPlaces(world).filter((place) => {
     const id = place.id;
+    if (CAMPUS_DENY_NAMES.has(place.name)) return false;
     if (id !== undefined && heroes.has(id)) return true;
     if (place.kind === "area") return true;
     if (/high school/i.test(place.name)) return false;
