@@ -18,7 +18,7 @@ p2-polish/
 │   ├── [Q] FEAT-202.2 Steering, pitch, roll and collision {owner:justin-cursor}
 │   ├── [Q] FEAT-202.3 Water check {owner:justin-cursor}
 │   ├── [Q] FEAT-202.4 Mount, call, hop and Ride prompt {owner:justin-cursor}
-│   └── [I] FEAT-202.5 Wheel and foot grass tread {owner:justin-cursor}
+│   └── [Q] FEAT-202.5 Wheel and foot grass tread {owner:justin-cursor}
 ├── [ ] FEAT-203 Extra camera views -> ../../details/p2-polish/camera-views.md
 │   ├── [ ] FEAT-203.1 Cinematic, Poster and Ultrawide presets
 │   └── [ ] FEAT-203.2 Shoulder swap and first person
