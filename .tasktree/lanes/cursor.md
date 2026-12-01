@@ -424,16 +424,15 @@ none after this commit
 
 ## Blocked / needs Brik
 
-- FEAT-302 realtime WS hook: after `server/validate.ts` accepts additive `say`/`g` controls, `server/gateway.ts` must pass authenticated sender identity plus its authoritative last pose to `ChatService`, apply block/mute filtering, and fan out nearby/campus messages. The HTTP chat transport and UI can operate without this, but bubbles are polling-based until that hook exists.
-- FEAT-304 authoritative run hook: gateway/game-session code must record server-observed checkpoint crossings and elapsed time (or mint a one-use completion proof) before `/api/hop` can reject a client that fabricates an otherwise plausible complete run. Current standalone validation rejects malformed, stale, incomplete, too-fast, and inconsistent submissions.
-- FEAT-305 realtime tag hook: gateway must map `tagask`/`tagyes`/`tagno`/`tagquit` controls to `TagState` and supply authoritative last poses for invite/tag range checks, then fan out room snapshots. Implementing that inside the current presence/pose gateway would exceed a small additive wire.
-
-- FEAT-302/305 follow-up: basic chat and tag controls now delegate through the standalone `server/realtimeSocial.ts` module, leaving only a small gateway call. Full tag heartbeat snapshots (`tagit`/`tagover`) and server-observed hop checkpoint proof remain Brik integration work.
-
-- 2026-12-01T18:03Z Lane request (Brik/render): add a deployable glider mesh under `src/render/` for FEAT-401.5. Player physics now glides without a mesh because this task cannot edit render.
+- Lane request (Brik/render): deployable glider mesh under `src/render/` for FEAT-401.5 (physics shipped without mesh).
+- FEAT-304 stretch: server-observed checkpoint crossings / one-use completion proof so `/api/hop` can reject fabricated-but-plausible complete runs. Current HopLeaderboard already rejects malformed, stale, incomplete, too-fast, and inconsistent submissions.
+- FEAT-305 stretch: continuous `tagit`/`tagover` heartbeat fan-out from authoritative poses. Basic `tagask`/`tagyes`/`tagno`/`tagquit` + TagArena already live in `server/gateway.ts`.
+- FEAT-302 stretch: apply block/mute filtering on WS chat fan-out (say/g already dispatch from gateway using last pose distance for nearby).
 
 - 2026-12-01T18:03Z Claiming FEAT-302.1–.4, FEAT-303.1–.4, FEAT-304.1–.3, FEAT-305.1–.3, TEST-301.1–.2, FEAT-401.5. TEST-502.4.2 [x]: ART-109 character already driven from PlayerState.anim (no render edit).
 
 - 2026-12-01T18:07Z FEAT-301.1/.4/.5/.6, FEAT-302–305, TEST-301.1–.2, FEAT-401.5 → [Q]. Glider mesh still requested from Brik. Parents left open (REL-001). FEAT-205.2 [B], TEST-501.1 [R], TEST-501.2 [Q] unchanged.
 
 - 2026-12-01T18:09Z FEAT-301 review follow-up: interpolate remotes, pool=120, hide failed title count. Restored gateway chat/tag (TagArena) after a stray edit dropped it.
+
+- 2026-12-01T18:10Z Reconciled [social foundations](580055d0) follow-up: no further code; lane notes corrected (WS chat/tag already in gateway; realtimeSocial.ts not used). Remaining Brik items are glider mesh + hop proof / tag heartbeat / chat mute filter stretches.
