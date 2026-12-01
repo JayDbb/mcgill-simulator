@@ -53,6 +53,15 @@ Ground steeper than `MAX_WALKABLE_SLOPE` (45 degrees) cannot be walked, jumped o
 - Tests: `tests/server-*.test.ts`, part of `npm test`.
 - Known limit to fix before any launch: a reported person can delete the account before a moderator acts. The ban then fails (404), and signing up again gives a new id, which also removes other people's blocks of them. Fixing it means keeping something about deleted accounts, which needs a privacy decision. Sign-in links are not tied to the requesting browser, and a new email address evades a ban.
 
+## Collision
+
+Built in memory at load from the pack and the landmark outlines; the pack stores no collision data.
+
+- Height field: the terrain grid, sampled on the same triangles as the drawn mesh (`src/world/terrain.ts`).
+- Collision meshes: vertical prisms, not render triangles. Building footprints, landmark prisms (`src/world/collision.ts`) and prop posts (`src/world/propCollision.ts`), each with a uniform-grid index.
+- Walk overlay: what changes the height field for walking. Landmark floors and landable lids raise `surfaceHeight`; mapped-way corridors lift the uphill limit.
+- Golden values for the pack and the landmark and prop proxies are in `tests/golden/`; see `docs/data-format.md`.
+
 ## Landmarks
 
 Hand-built models live in `src/render/landmarks/`, one line each in `registry.ts`. Each names the pack buildings it replaces. `buildLandmarks` returns one geometry in the facade kit's vertex layout, plus collision prisms made from the same outlines.
@@ -61,7 +70,7 @@ Hand-built models live in `src/render/landmarks/`, one line each in `registry.ts
 - `FootprintCollision` takes the replaced ids and prisms as its second argument. With `?look=gray` neither is applied, so collision matches the gray boxes.
 - The minimap and map still draw the OSM footprints.
 - Landmark stairs and landings are `floor` solids: the player walks up them, and they have no walls. Ordinary walls near the ground must stand more than the climb height (1.1 m) above it, because the controller walks into lower ledges on rising ground.
-- A landmark prism's lid is landable: whoever comes down on it stands there. Rays also stop at the sides of floors and the undersides of overhead pieces, so the camera stays out of both.
+- A building or landmark prism's lid is landable: whoever comes down on it stands there. The underside of an overhead piece is a ceiling that stops a jump. Rays also stop at the sides of floors and the undersides of overhead pieces, so the camera stays out of both.
 - Roof snow leaves out faces with a bare surface just above them. The prop pipeline and the ground layer treat landmark prisms as occupied ground.
 - The robustness fuzzes, slope flood, long route and prop-trap tests run on the campus with landmarks (`gameCampus` in `tests/robustness.ts`).
 - Reference photographs are listed in `docs/provenance/landmark-references.json`. None is stored here. `node tools/landmark-shots.ts` takes the unlabelled recognition screenshots at the lettered `REVIEW_POSES`.
@@ -75,4 +84,4 @@ The HUD's time, weather and season become one `Environment` (`src/render/environ
 
 ## Not built yet
 
-Walls, stairs, step-up, climbing, ceilings, standing on roofs and water collision. `ceiling` and `waterAt` return `null`. Also title screen, settings, remapping, French, quality profiles and touch.
+Collision for mapped walls and stairs, pitched roof shapes, and water collision. `waterAt` returns `null`. Also title screen, settings, remapping, French, quality profiles and touch.

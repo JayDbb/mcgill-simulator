@@ -109,8 +109,9 @@ function overlaps(x: number, z: number, radius: number, rings: readonly Float32A
 
 /**
  * Prism collision over building footprints with a uniform-grid edge index.
- * Floors given by landmarks can be stood on. Not modelled yet: roofs you can stand on,
- * overhangs, mapped stairs and walls, and water.
+ * Floors given by landmarks can be stood on, building and landmark lids hold whoever comes
+ * down on them, and overhead pieces are ceilings. Not modelled yet: mapped stairs and walls,
+ * and water.
  */
 export class FootprintCollision implements WorldCollision {
   private readonly edges = new Map<number, Edge[]>();
@@ -132,7 +133,7 @@ export class FootprintCollision implements WorldCollision {
     }
     const prisms = data.buildings
       .filter((building) => building.solid && !overrides?.replaced.has(building.id))
-      .map((building): Solid => ({ rings: building.rings, ...buildingExtent(data, building) }));
+      .map((building): Solid => ({ rings: building.rings, ...buildingExtent(data, building), landable: true }));
     for (const solid of [...prisms, ...(overrides?.solids ?? [])]) {
       const box = { minX: Infinity, minZ: Infinity, maxX: -Infinity, maxZ: -Infinity };
       for (const ring of solid.rings) {
@@ -205,8 +206,16 @@ export class FootprintCollision implements WorldCollision {
     return height;
   }
 
-  ceiling(): number | null {
-    return null;
+  /** The lowest underside over the point that starts above `minY` and below `maxY`. */
+  ceiling(x: number, z: number, minY: number, maxY: number): number | null {
+    let lowest: number | null = null;
+    for (const solid of this.query(this.solidCells, x, z, 0)) {
+      if (solid.base <= minY || solid.base >= (lowest ?? maxY)) continue;
+      // A tread within reach is stepped onto, not bumped into.
+      if (solid.floor && solid.top <= minY + FLOOR_REACH) continue;
+      if (pointInRings(x, z, solid.rings)) lowest = solid.base;
+    }
+    return lowest;
   }
 
   waterAt(): WaterBody | null {
