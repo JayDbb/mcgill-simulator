@@ -562,20 +562,23 @@ html, body {
   padding: 0.45rem 0.85rem;
 }
 .fun-ability-list,
-.fun-binding-list {
+.fun-binding-list,
+.key-binding-list {
   display: grid;
   gap: 0.45rem;
   margin-top: 0.65rem;
 }
 .fun-ability-list label,
-.fun-binding-list button {
+.fun-binding-list button,
+.key-binding-list button {
   display: flex;
   align-items: center;
   gap: 0.55rem;
   color: inherit;
   font: inherit;
 }
-.fun-binding-list button {
+.fun-binding-list button,
+.key-binding-list button {
   cursor: pointer;
   background: transparent;
   border: 1px solid var(--panel-border);
@@ -584,7 +587,8 @@ html, body {
   justify-content: space-between;
   width: 100%;
 }
-.fun-binding-list button.is-listening {
+.fun-binding-list button.is-listening,
+.key-binding-list button.is-listening {
   outline: 2px solid var(--ui-focus);
 }
 #sensitivity-control {

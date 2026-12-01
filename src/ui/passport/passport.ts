@@ -1,15 +1,14 @@
-import type { Action, Input } from "../../player/input.ts";
+import type { Input } from "../../player/input.ts";
 import type { WorldData } from "../../world/types.ts";
 import type { Locale, Message } from "../locale.ts";
-import { buildPlaces, type Place } from "../wayfinding/places.ts";
+import { type Place } from "../wayfinding/places.ts";
+import { campusPlaces } from "./campus.ts";
 import { heroIds } from "./heroes.ts";
 import { isHero, progress } from "./progress.ts";
 import { clearVisited, loadVisited, saveVisited, type StorageGetter } from "./store.ts";
 import { VisitTracker, placeKey } from "./visits.ts";
 import "./passport.css";
 
-/** Not in the game's remappable actions; skipped if the player has bound it to something else. */
-export const PASSPORT_KEY = "KeyK";
 const TOAST_MS = 4000;
 const MAX_STEP_SECONDS = 0.25;
 
@@ -67,7 +66,7 @@ export class Passport {
 
   constructor(host: PassportHost) {
     this.host = host;
-    this.places = buildPlaces(host.world);
+    this.places = campusPlaces(host.world, this.heroes);
     this.tracker = new VisitTracker(this.places, loadVisited(host.storage));
     const { locale } = host;
 
@@ -140,7 +139,7 @@ export class Passport {
     this.panel.addEventListener("keydown", (event) => {
       this.trapTab(event);
       // Typing in the dialog must not also drive the game (map, bike, walking).
-      if (event.code !== PASSPORT_KEY) event.stopPropagation();
+      if (!this.isPassportKey(event.code)) event.stopPropagation();
     });
     // Capture, so Escape closes this panel and does not also open the settings.
     window.addEventListener(
@@ -153,11 +152,10 @@ export class Passport {
           else this.close();
           return;
         }
-        if (event.code !== PASSPORT_KEY || event.defaultPrevented || event.repeat) return;
+        if (!this.isPassportKey(event.code) || event.defaultPrevented || event.repeat) return;
         if (event.metaKey || event.ctrlKey || event.altKey) return;
         const target = event.target;
         if (target instanceof HTMLElement && target.closest("input, select, textarea, [contenteditable]:not([contenteditable=false])")) return;
-        if (this.keyTaken()) return;
         if (this.opened || (host.canAct?.() ?? true)) {
           event.preventDefault();
           this.toggle();
@@ -176,15 +174,15 @@ export class Passport {
     return this.opened;
   }
 
-  /** Keys the player has bound in the game's own remap table win over ours. */
-  private keyTaken(): boolean {
-    const bindings = this.host.input.getBindings();
-    return (Object.keys(bindings) as Action[]).some((action) => bindings[action].includes(PASSPORT_KEY));
+  /** The key is the player's own `campusPassport` binding (remappable in Settings). */
+  private isPassportKey(code: string): boolean {
+    return this.host.input.getBindings().campusPassport.includes(code);
   }
 
+  /** Shows the first bound key; nothing when the action has no key. */
   private syncKeys(): void {
-    const text = fill(this.host.locale.t("passportKeys"), { key: this.keyTaken() ? "?" : PASSPORT_KEY.replace(/^Key/, "") });
-    this.keys.textContent = this.keyTaken() ? "" : text;
+    const code = this.host.input.getBindings().campusPassport[0];
+    this.keys.textContent = code ? fill(this.host.locale.t("passportKeys"), { key: code.replace(/^(Key|Digit)/, "") }) : "";
   }
 
   open(): void {

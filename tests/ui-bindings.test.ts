@@ -6,6 +6,7 @@ import {
   Input,
   type BindingMap,
 } from "../src/player/input.ts";
+import { passportEnglish, passportFrench } from "../src/ui/passport/strings.ts";
 
 const memory = new Map<string, string>();
 
@@ -74,5 +75,42 @@ describe("FEAT-104.5 input remapping", () => {
     custom.sprint = ["KeyK"];
     const input = new Input(fakeWindow(), custom);
     expect(input.getBindings().sprint).toEqual(["KeyK"]);
+  });
+});
+
+describe("campus passport key", () => {
+  const fresh = (): Input => {
+    installStorage();
+    return new Input(fakeWindow());
+  };
+
+  it("is a remappable action that defaults to K", () => {
+    expect(ACTIONS).toContain("campusPassport");
+    expect(fresh().getBindings().campusPassport).toEqual(["KeyK"]);
+  });
+
+  it("steals a key from another action, like every other action", () => {
+    const input = fresh();
+    expect(input.setBinding("campusPassport", 0, "KeyM")).toEqual({ ok: true });
+    expect(input.getBindings().campusPassport).toEqual(["KeyM"]);
+    expect(input.getBindings().toggleMap.includes("KeyM")).toBe(false);
+    expect(input.setBinding("jump", 1, "KeyM")).toEqual({ ok: true });
+    expect(input.getBindings().campusPassport.includes("KeyM")).toBe(false);
+  });
+
+  it("does not take K back from an action the player gave it to", () => {
+    installStorage();
+    memory.set("mcgill.bindings.v1", JSON.stringify({ sprint: ["KeyK"] }));
+    const input = new Input(fakeWindow());
+    expect(input.getBindings().sprint).toEqual(["KeyK"]);
+    expect(input.getBindings().campusPassport).toEqual([]);
+  });
+
+  it("has settings row text in English and French", () => {
+    for (const table of [passportEnglish, passportFrench] as Record<string, string>[]) {
+      expect(table.bindCampusPassport).toBeTruthy();
+      expect(table.bindOthersNote).toBeTruthy();
+    }
+    expect(passportFrench.bindCampusPassport).not.toBe(passportEnglish.bindCampusPassport);
   });
 });

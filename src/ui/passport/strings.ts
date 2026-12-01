@@ -21,6 +21,8 @@ export const passportEnglish = {
   passportResetNo: "Keep my progress",
   passportResetDone: "Passport reset.",
   passportClose: "Close",
+  bindCampusPassport: "Campus passport",
+  bindOthersNote: "Other keys (click a row, then press a key):",
   passportKeys: "{key} opens or closes this panel, Esc closes it.",
 };
 
@@ -46,5 +48,7 @@ export const passportFrench: typeof passportEnglish = {
   passportResetNo: "Garder ma progression",
   passportResetDone: "Passeport réinitialisé.",
   passportClose: "Fermer",
+  bindCampusPassport: "Passeport du campus",
+  bindOthersNote: "Autres touches (cliquer une ligne, puis une touche) :",
   passportKeys: "{key} ouvre ou ferme ce panneau, Échap le ferme.",
 };

@@ -9,12 +9,14 @@ import { chromium, type BrowserContext, type Page } from "playwright-core";
 import { preview } from "vite";
 import { PLAY_SPAWN } from "../src/ui/spawn.ts";
 import { distanceToPlace } from "../src/ui/wayfinding/navigation.ts";
-import { buildPlaces, type Place } from "../src/ui/wayfinding/places.ts";
+import type { Place } from "../src/ui/wayfinding/places.ts";
+import { campusPlaces } from "../src/ui/passport/campus.ts";
+import { heroIds } from "../src/ui/passport/heroes.ts";
 import { STORAGE_KEY } from "../src/ui/passport/store.ts";
 import { loadRealWorld } from "./helpers.ts";
 
 const world = await loadRealWorld();
-const places = buildPlaces(world);
+const places = campusPlaces(world, heroIds());
 const total = places.length;
 const near = (kind: Place["kind"], lo: number, hi: number): Place[] =>
   places

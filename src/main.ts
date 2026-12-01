@@ -467,10 +467,15 @@ async function start(): Promise<void> {
     applyFunUi();
     syncFunTouch();
   };
+  const keyBindingList = element("key-binding-list");
+  const keyBindActions: { action: Action; label: "bindCampusPassport" }[] = [
+    { action: "campusPassport", label: "bindCampusPassport" },
+  ];
   const refreshFunBindings = (): void => {
     funBindingList.replaceChildren();
+    keyBindingList.replaceChildren();
     const map = input.getBindings();
-    for (const row of funBindActions) {
+    for (const row of [...keyBindActions, ...funBindActions]) {
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.action = row.action;
@@ -481,10 +486,10 @@ async function start(): Promise<void> {
       button.append(label, codes);
       button.addEventListener("click", () => {
         listeningAction = row.action;
-        for (const child of funBindingList.querySelectorAll("button")) child.classList.remove("is-listening");
+        for (const child of document.querySelectorAll(".fun-binding-list button, .key-binding-list button")) child.classList.remove("is-listening");
         button.classList.add("is-listening");
       });
-      funBindingList.append(button);
+      (keyBindActions.some((entry) => entry.action === row.action) ? keyBindingList : funBindingList).append(button);
     }
   };
   window.addEventListener("keydown", (event) => {

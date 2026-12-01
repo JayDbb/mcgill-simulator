@@ -7,6 +7,7 @@ import {
 import { SCHEMA_VERSION, STORAGE_KEY, clearVisited, loadVisited, parseVisited, saveVisited, type StorageLike } from "../src/ui/passport/store.ts";
 import { isHero, progress } from "../src/ui/passport/progress.ts";
 import { heroIds } from "../src/ui/passport/heroes.ts";
+import { campusPlaces } from "../src/ui/passport/campus.ts";
 
 const named = (id: string, name: string, ...rect: [number, number, number, number]) => ({ ...box(id, ...rect), name });
 const world = {
@@ -129,5 +130,37 @@ describe("real pack", () => {
     expect(hero.length).toBeGreaterThanOrEqual(5);
     expect(hero.map((p) => p.name)).toContain("Redpath Museum");
     expect(new Set(real.map(placeKey)).size).toBe(real.length);
+  });
+});
+
+describe("campus places", () => {
+  it("drops commercial places and keeps campus buildings, heroes and areas", async () => {
+    const real = await loadRealWorld();
+    const kept = campusPlaces(real, heroIds()).map((p) => p.name);
+    for (const name of ["Nike", "Tour KPMG", "Place Montréal Trust", "Hôtel Omni Mont-Royal", "Fine Arts Core Education (F.A.C.E.) High School"]) {
+      expect(kept, name).not.toContain(name);
+    }
+    for (const name of ["Redpath Museum", "Roddick Gates", "Leacock Building", "Trottier Building", "Thomson House", "Quad", "Lower Field", "Parc Rutherford"]) {
+      expect(kept, name).toContain(name);
+    }
+    expect(kept.length).toBeGreaterThan(40);
+    expect(kept.length).toBeLessThan(buildPlaces(real).length);
+  });
+  it("ignores progress stored for dropped places without error", async () => {
+    const real = await loadRealWorld();
+    const all = buildPlaces(real);
+    const nike = all.find((p) => p.name === "Nike")!;
+    const places = campusPlaces(real, heroIds());
+    const redpath = places.find((p) => p.name === "Redpath Museum")!;
+    const store = memory();
+    saveVisited([placeKey(nike), placeKey(redpath)], () => store);
+    const keys = loadVisited(() => store);
+    const tracker = new VisitTracker(places, keys);
+    const p = progress(places, new Set(tracker.visitedKeys()), heroIds());
+    expect(p.count).toBe(1);
+    expect(p.total).toBe(places.length);
+    expect(p.visited.map((x) => x.name)).toEqual(["Redpath Museum"]);
+    expect(tracker.visitedKeys()).toContain(placeKey(nike)); // kept in storage, never counted
+    expect(JSON.parse(store.data[STORAGE_KEY]!).v).toBe(SCHEMA_VERSION);
   });
 });
