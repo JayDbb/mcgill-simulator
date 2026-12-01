@@ -69,10 +69,10 @@ p1v-look/
 │   ├── [x] ART-111.3 Chimney or vent steam in winter {owner:justin-cursor}
 │   └── [x] ART-111.4 Density setting tied to quality {owner:justin-cursor}
 ├── [ ] ART-112 Ambient sound -> ../../details/p1v-look/audio.md
-│   ├── [I] ART-112.1 Footsteps on snow, pavement and stairs {owner:justin-cursor}
-│   ├── [I] ART-112.2 Wind and distant city bed {owner:justin-cursor}
-│   ├── [I] ART-112.3 Volume and mute settings, persisted {owner:justin-cursor}
-│   └── [I] ART-112.4 Provenance records for every clip {owner:justin-cursor}
+│   ├── [x] ART-112.1 Footsteps on snow, pavement and stairs {owner:justin-cursor}
+│   ├── [x] ART-112.2 Wind and distant city bed {owner:justin-cursor}
+│   ├── [x] ART-112.3 Volume and mute settings, persisted {owner:justin-cursor}
+│   └── [x] ART-112.4 Provenance records for every clip {owner:justin-cursor}
 ├── [ ] ART-113 LOD2 geometry for landmarks -> ../../details/p1v-look/lod2-import.md
 │   ├── [ ] ART-113.1 Render three LOD2 landmarks and compare with photos
 │   ├── [ ] ART-113.2 Convert chosen models to the local frame and datum

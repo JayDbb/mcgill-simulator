@@ -14,8 +14,8 @@ Every clip has a provenance record; sound starts only after user input and can b
 
 ## Notes
 
-None yet.
+- ART-112.1–.4 (2026-12-01): procedural footsteps + wind/city beds; mute/volume persisted; provenance for original-procedural clips. Reviewer APPROVE → [x].
 
 ## Verification
 
-Not started.
+- ART-112.1–.4: `npm run check` + `npm run smoke` passed; independent reviewer APPROVE.

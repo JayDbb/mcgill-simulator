@@ -41,6 +41,7 @@ import {
 import { createAmbientView } from "./life/ambientView.ts";
 import { collectSteamSites, createSteamState, stepSteam, type SteamState } from "./life/steamVents.ts";
 import { createSteamView } from "./life/steamView.ts";
+import { createAmbientAudio, type FootSurface } from "./audio/ambient.ts";
 import { Locale } from "./ui/locale.ts";
 import { Minimap } from "./ui/minimap.ts";
 import { DebugOverlay } from "./ui/overlay.ts";
@@ -173,6 +174,7 @@ async function start(): Promise<void> {
   avatar.visible = false;
   scene.add(avatar);
   const look = createLook({ renderer, scene, camera, world, collision }, gray ? [] : undefined);
+  const ambientAudio = createAmbientAudio();
   let ambient: AmbientState = createAmbientState(
     ambientPaths,
     "off",
@@ -263,6 +265,18 @@ async function start(): Promise<void> {
   frameCapSelect.value = String(display.frameCap);
   qualitySelect.value = display.quality;
   lifeDensitySelect.value = display.lifeDensity;
+  const audioMuteInput = element<HTMLInputElement>("audio-mute");
+  const audioVolumeInput = element<HTMLInputElement>("audio-volume");
+  audioMuteInput.checked = ambientAudio.settings().muted;
+  audioVolumeInput.value = String(ambientAudio.settings().volume);
+  const persistAudio = (): void => {
+    ambientAudio.setSettings({
+      muted: audioMuteInput.checked,
+      volume: Number(audioVolumeInput.value),
+    });
+  };
+  audioMuteInput.addEventListener("change", persistAudio);
+  audioVolumeInput.addEventListener("input", persistAudio);
   fpsHud.hidden = !display.showFps;
   document.documentElement.classList.toggle("reduced-motion", display.reducedMotion);
   document.documentElement.classList.toggle("high-contrast", display.highContrast);
@@ -494,6 +508,16 @@ async function start(): Promise<void> {
       { x: current.position.x, z: current.position.z },
     );
     steam = stepSteam(steam, FIXED_DT);
+    if (!current.mounted && (current.mode === "ground" || current.mode === "climb" || current.mode === "roll")) {
+      const movedFeet = Math.hypot(
+        current.position.x - previous.position.x,
+        current.position.z - previous.position.z,
+      );
+      if (movedFeet > 0.02) {
+        const surface: FootSurface = current.mode === "climb" ? "stairs" : current.anim === "run" ? "pavement" : "snow";
+        ambientAudio.footstep(surface);
+      }
+    }
     character.step(current, FIXED_DT);
   });
 
@@ -505,6 +529,7 @@ async function start(): Promise<void> {
     syncBikeMesh(bikeMesh, bike);
     ambientView.sync(ambient);
     steamView.sync(steam);
+    ambientAudio.unlock();
     helpHint.start();
     touchControls.start();
     if (display.reducedMotion) {
