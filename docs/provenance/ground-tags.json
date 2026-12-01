@@ -1,0 +1,10 @@
+{
+  "sourceName": "OpenStreetMap, via the committed extract data/raw/osm-campus.json.gz",
+  "sourceUrl": "https://www.openstreetmap.org/copyright",
+  "license": "Open Database License (ODbL) 1.0; attribution: © OpenStreetMap contributors",
+  "retrievedAt": "2026-12-01T03:20:18.506Z",
+  "transformations": [
+    "tools/ground-tags.ts copies each highway way's drawing tags (class, crossing and markings, lanes, lane markings, one-way, width, surface) into src/render/layers/ground/wayTags.json",
+    "No values are added or edited; a test compares the committed table with a fresh extraction"
+  ]
+}

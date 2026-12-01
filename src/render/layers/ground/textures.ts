@@ -1,0 +1,113 @@
+/** Small original pixel textures, generated from seeded noise. Every one tiles. */
+import * as THREE from "three";
+
+export const TEXTURE_SIZE = 64;
+
+type Rgb = [number, number, number];
+const hex = (value: string): Rgb =>
+  [1, 3, 5].map((i) => Number.parseInt(value.slice(i, i + 2), 16)) as Rgb;
+
+/** Repeatable noise in [0, 1) for integer texel coordinates. */
+function hash(x: number, y: number, seed: number): number {
+  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 1442695041);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/** Smooth noise that repeats every TEXTURE_SIZE texels. `cell` must divide it. */
+export function noise(x: number, y: number, cell: number, seed: number): number {
+  const period = TEXTURE_SIZE / cell;
+  const gx = x / cell, gy = y / cell;
+  const x0 = Math.floor(gx), y0 = Math.floor(gy);
+  const ease = (t: number): number => t * t * (3 - 2 * t);
+  const fx = ease(gx - x0), fy = ease(gy - y0);
+  const corner = (dx: number, dy: number): number => hash((x0 + dx) % period, (y0 + dy) % period, seed);
+  const top = corner(0, 0) + (corner(1, 0) - corner(0, 0)) * fx;
+  const bottom = corner(0, 1) + (corner(1, 1) - corner(0, 1)) * fx;
+  return top + (bottom - top) * fy;
+}
+
+function paint(pixel: (x: number, y: number, grain: number) => string): THREE.DataTexture {
+  const data = new Uint8Array(TEXTURE_SIZE * TEXTURE_SIZE * 4);
+  for (let y = 0; y < TEXTURE_SIZE; y++) {
+    for (let x = 0; x < TEXTURE_SIZE; x++) data.set([...hex(pixel(x, y, hash(x, y, 7))), 255], (y * TEXTURE_SIZE + x) * 4);
+  }
+  const texture = new THREE.DataTexture(data, TEXTURE_SIZE, TEXTURE_SIZE);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  // Hard pixels up close; mipmaps keep the distance from shimmering.
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** Flat colour bands from two scales of noise, as pixel art would shade them. */
+const band = (x: number, y: number, seed: number): number => noise(x, y, 16, seed) * 0.65 + noise(x, y, 4, seed + 1) * 0.35;
+
+/** Smooth grey noise, sampled far larger than a tile to break up the repeat. */
+export function driftTexture(): THREE.DataTexture {
+  const texture = paint((x, y) => {
+    const level = Math.round(255 * (noise(x, y, 16, 101) * 0.7 + noise(x, y, 8, 102) * 0.3));
+    return `#${level.toString(16).padStart(2, "0").repeat(3)}`;
+  });
+  texture.colorSpace = THREE.NoColorSpace;
+  texture.magFilter = THREE.LinearFilter;
+  return texture;
+}
+
+export const TEXTURES = {
+  /** Untouched snow on lawns: soft drifts and rare sparkles. */
+  snow: () => paint((x, y, grain) => {
+    if (grain > 0.996) return "#ffffff";
+    const v = band(x, y, 11) + (grain - 0.5) * 0.12;
+    return v < 0.36 ? "#cdd8ed" : v < 0.5 ? "#d6e0f1" : v < 0.7 ? "#dfe6f4" : "#e8eefa";
+  }),
+  /** Trodden, greyer snow on ground that OSM does not map as green. */
+  packed: () => paint((x, y, grain) => {
+    if (grain > 0.985) return "#767c90";
+    const v = band(x, y, 41) + (grain - 0.5) * 0.3;
+    return v < 0.38 ? "#8c97b1" : v < 0.52 ? "#9ba6c0" : v < 0.68 ? "#a9b4cd" : "#b8c2d9";
+  }),
+  /** Cleared walkway: warm grey concrete with salt and a dusting of snow. */
+  concrete: () => paint((x, y, grain) => {
+    if (grain > 0.975) return "#d5dcea";
+    if (grain < 0.05) return "#756b69";
+    const v = band(x, y, 61) + (grain - 0.5) * 0.25;
+    return v < 0.42 ? "#91857f" : v < 0.62 ? "#9c908a" : v < 0.74 ? "#a69a93" : "#b4b5c2";
+  }),
+  /** Unit pavers in a running bond: 16 x 8 texel bricks. */
+  pavers: () => paint((x, y, grain) => {
+    const row = Math.floor(y / 8);
+    const shifted = (x + (row % 2) * 8) % TEXTURE_SIZE;
+    if (y % 8 === 0 || shifted % 16 === 0) return grain > 0.55 ? "#c3ccdf" : "#4b4344";
+    if (grain > 0.985) return "#d5dcea";
+    const tone = hash(Math.floor(shifted / 16), row, 3);
+    const base = tone < 0.33 ? "#9c776b" : tone < 0.66 ? "#a78576" : "#94807a";
+    return grain < 0.08 ? "#7a625d" : base;
+  }),
+  /** Ploughed asphalt: dark, wet, with thin slush. */
+  asphalt: () => paint((x, y, grain) => {
+    if (grain > 0.985) return "#8b93a8";
+    if (noise(x, y, 8, 83) > 0.74 && grain > 0.45) return "#5d6376";
+    const v = band(x, y, 81) + (grain - 0.5) * 0.4;
+    return v < 0.45 ? "#33353f" : v < 0.62 ? "#3a3c47" : "#42444f";
+  }),
+  /** Boards 16 texels wide. */
+  wood: () => paint((x, y, grain) => {
+    if (x % 16 === 0) return "#3d2e2a";
+    if (grain > 0.97) return "#d5dcea";
+    return noise(x, y, 16, 70 + Math.floor(x / 16)) > 0.5 ? "#7a5a49" : "#6c4f41";
+  }),
+  /** Greystone blocks in courses, with snow caught in some joints. */
+  stone: () => paint((x, y, grain) => {
+    const row = Math.floor(y / 16);
+    const shifted = (x + row * 11) % TEXTURE_SIZE;
+    if (y % 16 === 0 || shifted % 32 === 0) return "#4d4b52";
+    if (y % 16 === 15 && noise(x, y, 8, 91) > 0.55) return "#dfe6f2";
+    const tone = hash(Math.floor(shifted / 32), row, 9);
+    const base = tone < 0.33 ? "#8d8a86" : tone < 0.66 ? "#807d7d" : "#97928c";
+    return grain < 0.12 ? "#6f6c6d" : base;
+  }),
+} as const;

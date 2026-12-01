@@ -2,21 +2,12 @@
 import type { LayerFactory } from "./layer.ts";
 import { duskLight } from "./layers/duskLight.ts";
 import { facades } from "./layers/facades.ts";
-import { footprints } from "./layers/footprints.ts";
 import { ground } from "./layers/ground.ts";
-import { roofSnow } from "./layers/roofSnow.ts";
 import { sky } from "./layers/sky.ts";
-import { snowbanks } from "./layers/snowbanks.ts";
-import { snowfall } from "./layers/snowfall.ts";
 
 export const LAYERS: readonly LayerFactory[] = [
   duskLight,
   sky,
   facades,
   ground,
-  snowbanks,
-  // After the building shapes, so snow caps sit on the final roofs.
-  roofSnow,
-  snowfall,
-  footprints,
 ];

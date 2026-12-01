@@ -1,0 +1,99 @@
+/** All static ground geometry, built without a DOM so tests can run it on the real pack. */
+import type { WorldData } from "../../../world/types.ts";
+import { drape, ribbonPolygons } from "./drape.ts";
+import { curbs, snowbank, type EdgeContext } from "./edges.ts";
+import { BuildingIndex, RibbonIndex } from "./lookup.ts";
+import { crosswalk, laneLines } from "./markings.ts";
+import { MeshBuilder, planarUv } from "./mesh.ts";
+import { stairs } from "./stairs.ts";
+import { retainingWalls } from "./walls.ts";
+import { ribbonsOf, type Role, type Surface } from "./ways.ts";
+
+/**
+ * Height of each surface above the terrain, in metres. Where two overlap the higher one shows:
+ * footways pass under roads (so only a painted crossing is visible on the asphalt).
+ */
+export const LIFT = {
+  pathAsphalt: 0.016, concrete: 0.019, pavers: 0.022, wood: 0.025, road: 0.032, roadOther: 0.035, paint: 0.042,
+} as const;
+
+/** Montreal's street grid is turned from true north; paving patterns follow it. */
+const GRID_ANGLE = -0.58;
+const TILE: Record<Surface, number> = { asphalt: 4, concrete: 4, pavers: 2, wood: 2 };
+
+export type SurfaceKey = `${"road" | "walk"}-${Surface}`;
+
+export const surfaceLift = (role: Role, surface: Surface): number => {
+  if (role === "road") return surface === "asphalt" ? LIFT.road : LIFT.roadOther;
+  return surface === "asphalt" ? LIFT.pathAsphalt : LIFT[surface];
+};
+
+export interface SurfaceMesh {
+  surface: Surface;
+  lift: number;
+  mesh: MeshBuilder;
+}
+
+/** Road, sidewalk and path surfaces, one mesh per material. */
+export function buildSurfaces(world: WorldData): Map<SurfaceKey, SurfaceMesh> {
+  const out = new Map<SurfaceKey, SurfaceMesh>();
+  for (const ribbon of ribbonsOf(world)) {
+    if (ribbon.role === "steps") continue;
+    const key: SurfaceKey = `${ribbon.role === "road" ? "road" : "walk"}-${ribbon.surface}`;
+    let entry = out.get(key);
+    if (!entry) {
+      out.set(key, (entry = { surface: ribbon.surface, lift: surfaceLift(ribbon.role, ribbon.surface), mesh: new MeshBuilder() }));
+    }
+    const uv = planarUv(TILE[ribbon.surface], ribbon.surface === "asphalt" ? 0 : GRID_ANGLE);
+    for (const polygon of ribbonPolygons(ribbon.points, ribbon.halfWidth)) {
+      drape(entry.mesh, world.terrain, polygon, entry.lift, uv);
+    }
+  }
+  return out;
+}
+
+export function edgeContext(world: WorldData): EdgeContext {
+  return {
+    grid: world.terrain,
+    ribbons: new RibbonIndex(ribbonsOf(world)),
+    buildings: new BuildingIndex(world.buildings),
+  };
+}
+
+/** Paint, curbs, stairs and steep stone faces. */
+export function buildDetails(world: WorldData, context: EdgeContext = edgeContext(world)) {
+  const white = new MeshBuilder();
+  const yellow = new MeshBuilder();
+  const kerbs = new MeshBuilder();
+  const steps = new MeshBuilder();
+  const walls = new MeshBuilder();
+  const coping = new MeshBuilder();
+  const counts = { crossingsPainted: 0, roadsWithLanes: 0, stairWays: 0, treads: 0, wallTriangles: 0 };
+  for (const ribbon of ribbonsOf(world)) {
+    if (ribbon.role === "road") {
+      curbs(kerbs, context, ribbon);
+      laneLines(white, yellow, world.terrain, ribbon, context.ribbons, LIFT.paint);
+      if (ribbon.lanes >= 2) counts.roadsWithLanes++;
+    }
+    if (crosswalk(white, world.terrain, ribbon, context.ribbons, LIFT.paint + 0.003) > 0) counts.crossingsPainted++;
+    if (ribbon.role === "steps") {
+      counts.stairWays++;
+      counts.treads += stairs(steps, world.terrain, ribbon);
+    }
+  }
+  counts.wallTriangles = retainingWalls(walls, coping, world.terrain, context.buildings);
+  return { white, yellow, curbs: kerbs, stairs: steps, walls, coping, counts };
+}
+
+/** Snowbanks in square chunks, so the ones behind the camera are not drawn. */
+export function buildSnowbanks(world: WorldData, chunk = 480, context: EdgeContext = edgeContext(world)): MeshBuilder[] {
+  const chunks = new Map<string, MeshBuilder>();
+  const meshAt = (x: number, z: number): MeshBuilder => {
+    const key = `${Math.floor(x / chunk)},${Math.floor(z / chunk)}`;
+    let mesh = chunks.get(key);
+    if (!mesh) chunks.set(key, (mesh = new MeshBuilder()));
+    return mesh;
+  };
+  for (const ribbon of ribbonsOf(world)) snowbank(meshAt, context, ribbon);
+  return [...chunks.values()];
+}
