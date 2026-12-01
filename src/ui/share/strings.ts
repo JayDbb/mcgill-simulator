@@ -1,0 +1,36 @@
+/** Text for "Share this place", merged into the locale tables (src/ui/locale.ts). */
+export const shareEnglish = {
+  shareOpen: "Share this place",
+  shareTitle: "Share this place",
+  shareHelp: "The link holds only where you stand, which way you face, the time, weather and season. Nothing about you.",
+  shareLabel: "Link to this place",
+  shareCopy: "Copy link",
+  shareShare: "Share…",
+  shareClose: "Close",
+  shareCopied: "Link copied.",
+  shareShared: "Link shared.",
+  shareBlocked: "Copying was blocked. Select the link above and copy it by hand.",
+  shareReady: "Link ready.",
+  shareKey: "{key} opens this",
+  shareArrivedMoved: "Starting at the nearest open spot to the shared place.",
+  shareArrivedOk: "Starting at the shared place.",
+  shareArrivedFallback: "That shared place cannot be walked to, so you start at the usual spot.",
+};
+
+export const shareFrench: typeof shareEnglish = {
+  shareOpen: "Partager cet endroit",
+  shareTitle: "Partager cet endroit",
+  shareHelp: "Le lien contient seulement votre position, votre direction, l'heure, la météo et la saison. Rien sur vous.",
+  shareLabel: "Lien vers cet endroit",
+  shareCopy: "Copier le lien",
+  shareShare: "Partager…",
+  shareClose: "Fermer",
+  shareCopied: "Lien copié.",
+  shareShared: "Lien partagé.",
+  shareBlocked: "La copie a été bloquée. Sélectionnez le lien ci-dessus et copiez-le à la main.",
+  shareReady: "Lien prêt.",
+  shareKey: "{key} ouvre ceci",
+  shareArrivedMoved: "Départ au point libre le plus proche de l'endroit partagé.",
+  shareArrivedOk: "Départ à l'endroit partagé.",
+  shareArrivedFallback: "On ne peut pas marcher jusqu'à cet endroit partagé : départ au point habituel.",
+};

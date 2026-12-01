@@ -1,5 +1,7 @@
 import { createPlayer, teleportPlayer, type PlayerState } from "../../player/controller.ts";
-import type { Bounds, WorldCollision } from "../../world/types.ts";
+import type { WorldCollision, WorldData } from "../../world/types.ts";
+
+type Bounds = WorldData["bounds"];
 
 const MAX_SNAP = 40;
 
