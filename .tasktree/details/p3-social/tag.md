@@ -15,6 +15,7 @@ Server rejects impossible tags; full round verified.
 
 ## Notes
 
+- FEAT-305.1–.3 (justin-cursor): TagArena + client invite helpers; WS tagask wired. [Q].
 None yet.
 
 ## Verification

@@ -15,6 +15,7 @@ Each ability toggles alone; normal movement tests still pass.
 
 ## Notes
 
+- FEAT-401.5 (justin-cursor): glider physics in src/player/; mesh requested from Brik. [Q].
 - FEAT-401.4 (justin-cursor): optional PlayerAbilities.doubleJump + airJumps. Stretch [Q].
 
 ## Verification

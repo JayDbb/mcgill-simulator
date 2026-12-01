@@ -27,7 +27,7 @@ Each feature is reached in the running game, with a smoke check and screenshot.
 | `src/player/tread.ts` (FEAT-202.5) | Yes | `main` → `look.setTreadSamples(grassTreadUniform(...))` each frame. **TEST-502.2** / **TEST-502.4.1** [x]. |
 | `src/player/poseCodec.ts` (FEAT-301.2) | No | Waits Phase 3 multiplayer. **TEST-502.5**. |
 | `src/player/plausibility.ts` (FEAT-301.3) | No | Waits Phase 3 multiplayer. **TEST-502.5**. |
-| `PlayerState.anim` / FEAT-205.1 | State only | Capsule avatar; ART-109 is Brik. **TEST-502.4.2** once skinned mesh lands. |
+| `PlayerState.anim` / FEAT-205.1 | Yes | ART-109 character + `stepAnimator` already read `PlayerState.anim` via `character.step` in main. **TEST-502.4.2** [x]. |
 | FEAT-401.4 double jump | Yes when Fun Mode on | FEAT-401.1 master switch → `toPlayerAbilities` includes `doubleJump`. **TEST-502.4.3** [x]. |
 | FEAT-207.2–.4 task lines | Reachable via 502.3 | Mark [Q] when Phase 2 polish pass reviews them; keep open until then. |
 

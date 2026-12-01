@@ -15,6 +15,7 @@ Limits, eligibility, block, mute and report verified.
 
 ## Notes
 
+- FEAT-302.1–.4 (justin-cursor): chat sanitize, nearby/campus panel + touch, WS say/g. [Q].
 None yet.
 
 ## Verification

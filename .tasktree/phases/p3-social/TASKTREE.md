@@ -22,34 +22,34 @@ p3-social/
 │   ├── [Q] SEC-302.3 Sessions, logout and account UI
 │   └── [Q] SEC-302.4 Eligibility flag and bans
 ├── [ ] FEAT-301 Multiplayer presence -> ../../details/p3-social/multiplayer.md
-│   ├── [I] FEAT-301.1 Rooms, capacity, ping and reconnect {owner:justin-cursor}
+│   ├── [Q] FEAT-301.1 Rooms, capacity, ping and reconnect {owner:justin-cursor}
 │   ├── [Q] FEAT-301.2 Quantized binary poses {owner:justin-cursor}
 │   ├── [Q] FEAT-301.3 Movement plausibility checks {owner:justin-cursor}
-│   ├── [I] FEAT-301.4 Interpolation and interest management {owner:justin-cursor}
-│   ├── [I] FEAT-301.5 Avatar pooling and name labels {owner:justin-cursor}
-│   └── [I] FEAT-301.6 Online tab, hide players and title count {owner:justin-cursor}
+│   ├── [Q] FEAT-301.4 Interpolation and interest management {owner:justin-cursor}
+│   ├── [Q] FEAT-301.5 Avatar pooling and name labels {owner:justin-cursor}
+│   └── [Q] FEAT-301.6 Online tab, hide players and title count {owner:justin-cursor}
 ├── [ ] FEAT-302 Chat -> ../../details/p3-social/chat.md
-│   ├── [ ] FEAT-302.1 Nearby bubbles
-│   ├── [ ] FEAT-302.2 Campus chat with limits and dedupe
-│   ├── [ ] FEAT-302.3 Profanity, spam and link controls
-│   └── [ ] FEAT-302.4 Touch chat input
+│   ├── [Q] FEAT-302.1 Nearby bubbles {owner:justin-cursor}
+│   ├── [Q] FEAT-302.2 Campus chat with limits and dedupe {owner:justin-cursor}
+│   ├── [Q] FEAT-302.3 Profanity, spam and link controls {owner:justin-cursor}
+│   └── [Q] FEAT-302.4 Touch chat input {owner:justin-cursor}
 ├── [ ] FEAT-303 Location notes -> ../../details/p3-social/notes.md
-│   ├── [ ] FEAT-303.1 Notes API with coordinates and location ID
-│   ├── [ ] FEAT-303.2 World rendering of nearby notes
-│   ├── [ ] FEAT-303.3 Rate, count and duplicate limits
-│   └── [ ] FEAT-303.4 Report queue and expiry
+│   ├── [Q] FEAT-303.1 Notes API with coordinates and location ID {owner:justin-cursor}
+│   ├── [Q] FEAT-303.2 World rendering of nearby notes {owner:justin-cursor}
+│   ├── [Q] FEAT-303.3 Rate, count and duplicate limits {owner:justin-cursor}
+│   └── [Q] FEAT-303.4 Report queue and expiry {owner:justin-cursor}
 ├── [I] SEC-303 Safety and moderation tools -> ../../details/p3-social/safety-tools.md {owner:brik}
 │   ├── [Q] SEC-303.1 Block, report and mute
 │   ├── [Q] SEC-303.2 Moderation console with reason codes
 │   └── [Q] SEC-303.3 Audit log and retention jobs
 ├── [ ] FEAT-304 Online leaderboard (Regular) -> ../../details/p3-social/leaderboard.md
-│   ├── [ ] FEAT-304.1 Leaderboard API and storage
-│   ├── [ ] FEAT-304.2 Server run validation
-│   └── [ ] FEAT-304.3 Names, ranking and UI
+│   ├── [Q] FEAT-304.1 Leaderboard API and storage {owner:justin-cursor}
+│   ├── [Q] FEAT-304.2 Server run validation {owner:justin-cursor}
+│   └── [Q] FEAT-304.3 Names, ranking and UI {owner:justin-cursor}
 ├── [ ] FEAT-305 Tag (Regular) -> ../../details/p3-social/tag.md
-│   ├── [ ] FEAT-305.1 Invite, range and timeout
-│   ├── [ ] FEAT-305.2 Server state: 8 players, countdown, rounds, immunity
-│   └── [ ] FEAT-305.3 Markers, leave, scoring and results
+│   ├── [Q] FEAT-305.1 Invite, range and timeout {owner:justin-cursor}
+│   ├── [Q] FEAT-305.2 Server state: 8 players, countdown, rounds, immunity {owner:justin-cursor}
+│   └── [Q] FEAT-305.3 Markers, leave, scoring and results {owner:justin-cursor}
 └── [ ] TEST-301 Load, abuse testing and gate -> ../../details/p3-social/gate-p3.md
-    ├── [ ] TEST-301.1 Network fault and load tests
-    └── [ ] TEST-301.2 Abuse and security tests
+    ├── [Q] TEST-301.1 Network fault and load tests {owner:justin-cursor}
+    └── [Q] TEST-301.2 Abuse and security tests {owner:justin-cursor}

@@ -9,7 +9,7 @@ p4-fun/
 │   ├── [Q] FEAT-401.2 Web swing and zip {owner:justin-cursor}
 │   ├── [Q] FEAT-401.3 Wall run and kick-off {owner:justin-cursor}
 │   ├── [Q] FEAT-401.4 Double jump {owner:justin-cursor}
-│   ├── [ ] FEAT-401.5 Glider and avatar model
+│   ├── [Q] FEAT-401.5 Glider and avatar model {owner:justin-cursor}
 │   ├── [Q] FEAT-401.6 Ledge grab {owner:justin-cursor}
 │   ├── [Q] FEAT-401.7 Charge jump {owner:justin-cursor}
 │   ├── [Q] FEAT-401.8 Roll and ability animations {owner:justin-cursor}

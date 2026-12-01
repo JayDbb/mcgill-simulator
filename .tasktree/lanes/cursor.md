@@ -421,3 +421,16 @@ none after this commit
 - 2026-12-01T17:49Z TEST-502.2 + TEST-502.4.1 [x]. main calls look.setTreadSamples(grassTreadUniform); reviewer APPROVE. TEST-502.4.3 [x]. Fun Mode → toPlayerAbilities.doubleJump; FEAT-401.1 [Q]; reviewer APPROVE. TEST-501.2 left [Q] (CI Smoke still running at check time). FEAT-205.2 left [B]; TEST-501.1 left [R].
 
 - 2026-12-01T18:01Z Codex stopped; claiming FEAT-301.1/.4/.5/.6 multiplayer client shell (pose/reconnect/interp/pool/Online tab). Social stays off by default. Leaving SEC-303 to Brik.
+
+## Blocked / needs Brik
+
+- FEAT-302 realtime WS hook: after `server/validate.ts` accepts additive `say`/`g` controls, `server/gateway.ts` must pass authenticated sender identity plus its authoritative last pose to `ChatService`, apply block/mute filtering, and fan out nearby/campus messages. The HTTP chat transport and UI can operate without this, but bubbles are polling-based until that hook exists.
+- FEAT-304 authoritative run hook: gateway/game-session code must record server-observed checkpoint crossings and elapsed time (or mint a one-use completion proof) before `/api/hop` can reject a client that fabricates an otherwise plausible complete run. Current standalone validation rejects malformed, stale, incomplete, too-fast, and inconsistent submissions.
+- FEAT-305 realtime tag hook: gateway must map `tagask`/`tagyes`/`tagno`/`tagquit` controls to `TagState` and supply authoritative last poses for invite/tag range checks, then fan out room snapshots. Implementing that inside the current presence/pose gateway would exceed a small additive wire.
+
+- FEAT-302/305 follow-up: basic chat and tag controls now delegate through the standalone `server/realtimeSocial.ts` module, leaving only a small gateway call. Full tag heartbeat snapshots (`tagit`/`tagover`) and server-observed hop checkpoint proof remain Brik integration work.
+- 2026-12-01T18:03Z Lane request (Brik/render): add a deployable glider mesh under `src/render/` for FEAT-401.5. Player physics now glides without a mesh because this task cannot edit render.
+
+- 2026-12-01T18:03Z Claiming FEAT-302.1–.4, FEAT-303.1–.4, FEAT-304.1–.3, FEAT-305.1–.3, TEST-301.1–.2, FEAT-401.5. TEST-502.4.2 [x]: ART-109 character already driven from PlayerState.anim (no render edit).
+
+- 2026-12-01T18:07Z FEAT-301.1/.4/.5/.6, FEAT-302–305, TEST-301.1–.2, FEAT-401.5 → [Q]. Glider mesh still requested from Brik. Parents left open (REL-001). FEAT-205.2 [B], TEST-501.1 [R], TEST-501.2 [Q] unchanged.

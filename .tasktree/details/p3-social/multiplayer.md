@@ -15,6 +15,7 @@ Smooth under latency and loss; 120 remote avatars tested.
 
 ## Notes
 
+- FEAT-301.1/.4/.5/.6 (justin-cursor): MpClient rooms/reconnect, remote poses, peer pool, Online tab. [Q].
 - FEAT-301.2 (justin-cursor): 16-byte poseCodec encode/decode. Stretch [Q].
 - FEAT-301.3 (justin-cursor): movement plausibility checks. Stretch [Q].
 - **TEST-502.5 (2026-12-01):** `poseCodec.ts` and `plausibility.ts` wait for Phase 3 multiplayer wiring (INF-301 / FEAT-301 shell). Do not import them into the single-player `main.ts` until then.

@@ -15,6 +15,7 @@ Create, delete, report, limits and expiry verified.
 
 ## Notes
 
+- FEAT-303.1–.4 (justin-cursor): NotesService API + DOM nearby markers. [Q].
 None yet.
 
 ## Verification

@@ -15,6 +15,7 @@ Forged or implausible runs are rejected.
 
 ## Notes
 
+- FEAT-304.1–.3 (justin-cursor): HopLeaderboard validate/rank + UI fetch/submit. [Q].
 None yet.
 
 ## Verification

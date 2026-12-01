@@ -15,6 +15,7 @@ Load and abuse results from local runs are recorded; SEC-301 complete.
 
 ## Notes
 
+- TEST-301.1–.2 (justin-cursor): local unit coverage for reconnect, sanitize, notes/hop/tag abuse. [Q].
 None yet.
 
 ## Verification
