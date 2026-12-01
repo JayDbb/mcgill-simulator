@@ -31,7 +31,7 @@ p1-mvp/
 │   ├── [ ] FEAT-102.6 Leacock Building
 │   └── [ ] FEAT-102.7 Lower Field, Y-Intersection and major stairs
 ├── [ ] FEAT-103 Character physics and collision -> ../../details/p1-mvp/locomotion.md
-│   ├── [I] FEAT-103.1 WorldCollision interface and spatial indexes {owner:justin-cursor}
+│   ├── [Q] FEAT-103.1 WorldCollision interface and spatial indexes {owner:justin-cursor}
 │   ├── [ ] FEAT-103.2 Simplified collision meshes, walk overlay and height field
 │   ├── [ ] FEAT-103.3 Fixed step and render interpolation
 │   ├── [Q] FEAT-103.4 Walk, strafe, sprint and jump {owner:justin-cursor}

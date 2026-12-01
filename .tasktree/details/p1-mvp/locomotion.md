@@ -24,3 +24,4 @@ Same behaviour at 30-120 fps; Roddick to upper campus without collision failure.
 - FEAT-103.5: independent reviewer APPROVE. step-up/climb/ledge in stepPlayer; `npm run check` pass (51 tests). Real-pack tops need Brik surfaceHeight. Marked [Q] until REL-001.
 - FEAT-103.6: independent reviewer APPROVE. ceiling clamp in air; sweep/wall tests. Marked [Q] until REL-001.
 - FEAT-103.7: independent reviewer APPROVE. AnimClip on PlayerState.anim. Marked [Q] until REL-001.
+- FEAT-103.1: independent reviewer APPROVE (consumer). Spatial indexes remain world/FEAT-103.2. Marked [Q] until REL-001.
