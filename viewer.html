@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Campus data viewer</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <canvas id="map" aria-label="Top-down view of the world pack"></canvas>
+    <div class="panel" id="viewer-controls">
+      <label><input type="checkbox" id="show-terrain" /> Terrain heights</label>
+      <label><input type="checkbox" id="show-vertices" /> Footprint vertices</label>
+      <div>Drag to pan, wheel to zoom, click to inspect.</div>
+    </div>
+    <pre class="panel" id="info" role="status">Loading…</pre>
+    <footer class="panel" id="credits">Unofficial prototype, not affiliated with McGill University.<br />Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL)</footer>
+    <script type="module" src="/src/viewer.ts"></script>
+  </body>
+</html>

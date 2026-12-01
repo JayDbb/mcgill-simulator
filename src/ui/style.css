@@ -1,0 +1,16 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1e24; color: #f7f1e5; font: 14px/1.4 system-ui, sans-serif; }
+[hidden] { display: none !important; }
+#view { display: block; width: 100vw; height: 100vh; }
+.panel { position: fixed; background: rgb(22 25 32 / 82%); border: 1px solid rgb(255 255 255 / 16%); border-radius: 10px; padding: 8px 12px; }
+#status { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+#minimap { position: fixed; top: 16px; left: 16px; width: 180px; height: 180px; border-radius: 50%; border: 2px solid rgb(255 255 255 / 55%); }
+#debug { top: 16px; right: 16px; margin: 0; font: 12px/1.5 ui-monospace, monospace; pointer-events: none; }
+#help { left: 16px; bottom: 16px; }
+#credits { right: 16px; bottom: 16px; text-align: right; font-size: 12px; }
+#credits a { color: #bcd6ff; }
+#terrain-notice { color: #ffd27a; }
+@media (max-width: 700px) { #help, #debug { display: none; } }
+#map { display: block; width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
+#viewer-controls { top: 16px; left: 16px; display: grid; gap: 4px; }
+#info { top: 16px; right: 16px; margin: 0; max-width: min(420px, 90vw); max-height: 70vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, monospace; }

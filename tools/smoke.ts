@@ -1,0 +1,159 @@
+/**
+ * Browser smoke test in the locally installed Chrome, against the production build.
+ * Run `npm run build` first. Screenshots go to artifacts/ (not committed).
+ */
+import { mkdirSync } from "node:fs";
+import { chromium, type Page } from "playwright-core";
+import { preview } from "vite";
+import type { SimSnapshot } from "../src/main.ts";
+import { toLocal } from "../src/core/coords.ts";
+import { pointInRings } from "../src/core/geometry2d.ts";
+import { loadRealWorld } from "../tests/helpers.ts";
+
+const server = await preview({ preview: { port: 4317, strictPort: true }, logLevel: "warn" });
+const url = server.resolvedUrls!.local[0]!;
+const browser = await chromium.launch({ channel: "chrome", args: ["--ignore-gpu-blocklist", "--use-angle=gl"] });
+const problems: string[] = [];
+const check = (ok: boolean, what: string): void => {
+  console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
+  if (!ok) problems.push(what);
+};
+
+function watch(page: Page): void {
+  page.on("console", (m) => {
+    if (m.type() === "error" || m.type() === "warning") problems.push(`console ${m.type()}: ${m.text()}`);
+  });
+  page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
+}
+
+try {
+  mkdirSync("artifacts", { recursive: true });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  watch(page);
+  const snapshot = (): Promise<SimSnapshot> => page.evaluate(() => window.__sim!.snapshot());
+
+  await page.goto(url);
+  await page.locator("#minimap").waitFor({ state: "visible", timeout: 60_000 });
+  console.log("renderer:", await page.evaluate(() => {
+    const gl = document.createElement("canvas").getContext("webgl2")!;
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  }));
+
+  const start = await snapshot();
+  check(Math.hypot(start.position.x, start.position.z) < 0.01, "spawns at the Lower Field origin");
+  for (const stage of ["fetch", "decode", "terrain", "buildings", "first-frame"]) {
+    check(stage in start.stages, `performance measure "${stage}" = ${start.stages[stage]?.toFixed(0)} ms`);
+  }
+  check(start.drawCalls > 0 && start.drawCalls < 20, `draw calls: ${start.drawCalls}, triangles: ${start.triangles}`);
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: "artifacts/01-spawn.png" });
+  const debug = await page.locator("#debug").innerText();
+  check(/fps \d+/.test(debug) && /draws \d+/.test(debug) && /tris \d+/.test(debug) && /x -?[\d.]+/.test(debug), "debug overlay shows fps, draws, triangles and position");
+
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(150);
+  check((await snapshot()).mode === "air", "Space jumps");
+  await page.waitForTimeout(900);
+
+  const minimapBefore = await page.locator("#minimap").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+  // The spawn camera faces the Arts Building, so holding forward walks there.
+  await page.keyboard.down("ShiftLeft");
+  await page.keyboard.down("KeyW");
+  const arts = toLocal({ lat: 45.505233, lon: -73.577635 });
+  let insideCount = 0;
+  let last = await snapshot();
+  for (let i = 0; i < 100; i++) {
+    await page.waitForTimeout(500);
+    const now = await snapshot();
+    if (now.cameraInsideBuilding) insideCount++;
+    const stopped = Math.hypot(now.position.x - last.position.x, now.position.z - last.position.z) < 0.3;
+    last = now;
+    if (stopped) break;
+  }
+  await page.keyboard.up("KeyW");
+  await page.keyboard.up("ShiftLeft");
+  const walked = Math.hypot(last.position.x, last.position.z);
+  const remaining = Math.hypot(arts.x - last.position.x, arts.z - last.position.z);
+  check(walked > 150 && remaining < 60, `walked ${walked.toFixed(0)} m to ${remaining.toFixed(0)} m from the Arts Building centre`);
+  check(insideCount === 0, "camera was never sampled inside a building");
+  const minimapAfter = await page.locator("#minimap").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+  check(minimapAfter !== minimapBefore, "minimap follows the player");
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "artifacts/02-arts.png" });
+
+  // The minimap must show known buildings and open ground at the right places around the player.
+  const here = (await snapshot()).position;
+  const world = await loadRealWorld();
+  const size = 360;
+  const span = 220;
+  const samples: { px: number; py: number; building: boolean }[] = [];
+  for (let dx = -70; dx <= 70; dx += 7) {
+    for (let dz = -70; dz <= 70; dz += 7) {
+      if (Math.hypot(dx, dz) < 15 || Math.hypot(dx, dz) > 75) continue;
+      // Only points well inside or well outside a footprint, away from antialiased edges.
+      const around = [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].map(([ox, oz]) =>
+        world.buildings.some((b) => b.solid && pointInRings(here.x + dx + ox!, here.z + dz + oz!, b.rings)));
+      if (around.every((v) => v === around[0])) {
+        samples.push({ px: Math.round(size / 2 + (dx / span) * size), py: Math.round(size / 2 + (dz / span) * size), building: around[0]! });
+      }
+    }
+  }
+  const matches = await page.locator("#minimap").evaluate((canvas, { samples, fill }) => {
+    // Read from a copy, so the app's own canvas is not switched to readback mode.
+    const copy = document.createElement("canvas");
+    copy.width = copy.height = (canvas as HTMLCanvasElement).width;
+    const ctx = copy.getContext("2d", { willReadFrequently: true })!;
+    ctx.drawImage(canvas as HTMLCanvasElement, 0, 0);
+    return samples.filter((s) => {
+      const [r, g, b] = ctx.getImageData(s.px, s.py, 1, 1).data;
+      const isFill = Math.abs(r! - fill[0]!) + Math.abs(g! - fill[1]!) + Math.abs(b! - fill[2]!) < 12;
+      return isFill === s.building;
+    }).length;
+  }, { samples, fill: [0xa8, 0x9c, 0x8a] });
+  check(samples.length > 100 && matches / samples.length > 0.97, `minimap matches the footprints at ${matches}/${samples.length} points`);
+
+  // Turn around so the wall is behind the player: the camera has to pull in.
+  await page.mouse.move(10, 360);
+  await page.mouse.down();
+  await page.mouse.move(10 + Math.PI / 0.0025, 360, { steps: 10 });
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  const turned = await snapshot();
+  const reach = Math.hypot(turned.cameraEye.x - turned.position.x, turned.cameraEye.z - turned.position.z);
+  check(reach < 1.5 && !turned.cameraInsideBuilding, `camera pulls in against a wall behind (${reach.toFixed(2)} m)`);
+  await page.screenshot({ path: "artifacts/05-wall-behind.png" });
+
+  await page.keyboard.press("Backquote");
+  check(await page.locator("#debug").isHidden(), "Backquote hides the debug overlay");
+
+  const viewer = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  watch(viewer);
+  await viewer.goto(`${url}viewer.html`);
+  await viewer.locator("#info", { hasText: "buildings" }).waitFor({ timeout: 30_000 });
+  await viewer.screenshot({ path: "artifacts/03-viewer.png" });
+  // The default view is centred on the bounds; convert the Arts centre to screen space.
+  const { campusBounds } = await import("../src/core/coords.ts");
+  const b = campusBounds();
+  const scale = Math.min(1280 / (b.maxX - b.minX), 720 / (b.maxZ - b.minZ));
+  await viewer.mouse.click(640 + (arts.x - (b.minX + b.maxX) / 2) * scale, 360 + (arts.z - (b.minZ + b.maxZ) / 2) * scale);
+  check((await viewer.locator("#info").innerText()).includes("way/21340756"), "viewer identifies the Arts Building on click");
+  await viewer.locator("#show-terrain").check();
+  await viewer.screenshot({ path: "artifacts/04-viewer-terrain.png" });
+
+  // A broken pack must surface a readable error, not a blank screen.
+  const broken = await browser.newPage();
+  await broken.route("**/world.pack.gz", (route) => route.fulfill({ body: "not a pack" }));
+  await broken.goto(url);
+  await broken.locator("#status[role=alert]").waitFor({ timeout: 30_000 });
+  check((await broken.locator("#status").innerText()).includes("Could not start"), "a corrupt pack shows an error");
+} finally {
+  await browser.close();
+  await server.close();
+}
+
+if (problems.length) {
+  console.error(`\n${problems.length} problem(s):\n${problems.join("\n")}`);
+  process.exit(1);
+}
+console.log("\nSmoke test passed.");

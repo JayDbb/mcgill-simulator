@@ -9,7 +9,12 @@
 
 ## Current state
 
-There is no application code yet. The structure, tools and budgets in `SPEC.md` are plans. Do not describe them as built, or assume a command exists without checking.
+There is a walkable gray-box prototype on real OSM footprints with **stand-in terrain**. Read `docs/architecture.md` before changing code. Much of `SPEC.md` is still a plan: do not describe it as built.
+
+- `npm ci`, then `npm run check` (lint, types, tests, pack check, build). It must pass before any push.
+- `npm run smoke` after a build, for changes to anything visible or interactive. Add checks to it as features land.
+- After changing the pipeline, its inputs or the pack layout, run `npm run data:build` and commit the pack.
+- `src/world/types.ts` is the contract between the two lanes. Tell the other lane in the journal when you change it.
 
 ## The spec
 

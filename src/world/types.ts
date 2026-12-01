@@ -1,0 +1,87 @@
+/** Contracts shared by the world lane (data, rendering) and the game lane (player, camera, UI). */
+import type { Bounds, LatLon } from "../core/coords.ts";
+
+export interface Vec3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface TerrainGrid {
+  minX: number;
+  minZ: number;
+  cellSize: number;
+  cols: number;
+  rows: number;
+  /** Row-major, rows along +z. */
+  heights: Float32Array;
+  /** True while the heights are invented stand-in data rather than a survey. */
+  synthetic: boolean;
+}
+
+export type HeightSource = "height-tag" | "levels-tag" | "default";
+
+export interface Building {
+  /** Stable source id such as "way/21340756". */
+  id: string;
+  name?: string;
+  height: number;
+  heightSource: HeightSource;
+  /** Non-solid footprints are drawn on the map but neither rendered as blocks nor collided. */
+  solid: boolean;
+  rings: Float32Array[];
+}
+
+export type WayKind = "road" | "path" | "steps";
+
+export interface Way {
+  id: string;
+  kind: WayKind;
+  /** Flat [x, z, ...] polyline. */
+  points: Float32Array;
+}
+
+export interface Area {
+  id: string;
+  name?: string;
+  kind: "green" | "pitch";
+  rings: Float32Array[];
+}
+
+export interface WorldData {
+  origin: LatLon;
+  bounds: Bounds;
+  terrain: TerrainGrid;
+  buildings: Building[];
+  ways: Way[];
+  areas: Area[];
+}
+
+export interface SweepHit {
+  /** Fraction of the requested motion at which the contact happened. */
+  t: number;
+  /** Nearest non-penetrating feet position at that contact. */
+  position: Vec3;
+  /** Horizontal contact normal, pointing away from the obstacle. */
+  normal: Vec3;
+}
+
+export interface RayHit {
+  distance: number;
+  point: Vec3;
+}
+
+export interface WaterBody {
+  surfaceHeight: number;
+}
+
+/** SPEC.md section 5.1. Positions are feet positions. */
+export interface WorldCollision {
+  terrainHeight(x: number, z: number): number;
+  surfaceHeight(x: number, z: number, fromY?: number): number;
+  ceiling(x: number, z: number, minY: number, maxY: number): number | null;
+  sweepCapsule(from: Vec3, to: Vec3, radius: number, height: number): SweepHit[];
+  /** `direction` must be normalized. */
+  raycast(origin: Vec3, direction: Vec3, maxDistance: number): RayHit | null;
+  waterAt(x: number, z: number): WaterBody | null;
+}

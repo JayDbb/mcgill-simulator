@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>McGill Simulator (prototype)</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <canvas id="view" aria-label="3D gray-box view of the campus"></canvas>
+    <div id="status" class="panel" role="status">Loading campus data…</div>
+    <div id="hud" hidden>
+      <canvas id="minimap" width="360" height="360" aria-label="North-up minimap"></canvas>
+      <pre id="debug" class="panel" aria-hidden="true"></pre>
+      <div id="help" class="panel">Click to look around, Esc to release · WASD move · Shift sprint · Space jump · wheel zoom · ` debug</div>
+    </div>
+    <footer id="credits" class="panel">
+      <div id="terrain-notice" hidden>Terrain is a stand-in, not real elevation.</div>
+      <div>Unofficial prototype, not affiliated with McGill University.</div>
+      <div>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</div>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

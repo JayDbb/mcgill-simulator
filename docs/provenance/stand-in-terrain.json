@@ -1,0 +1,7 @@
+{
+  "sourceName": "Synthetic stand-in terrain (invented, not elevation data)",
+  "sourceUrl": "tools/pipeline/standInTerrain.ts",
+  "license": "Original project code",
+  "retrievedAt": "2026-11-30",
+  "transformations": ["Generated a gentle slope rising north-west on a 4 m grid"]
+}

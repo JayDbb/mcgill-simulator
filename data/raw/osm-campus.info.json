@@ -1,0 +1,5 @@
+{
+  "retrievedAt": "2026-12-01T03:20:18.506Z",
+  "osmTimestamp": "2026-12-01T03:18:58Z",
+  "query": "[out:json][timeout:60][bbox:45.5005,-73.585,45.5095,-73.571];\n(way[\"building\"];relation[\"building\"];way[\"highway\"];\nway[\"leisure\"~\"^(park|pitch|garden)$\"];way[\"landuse\"=\"grass\"];);\nout body geom;"
+}

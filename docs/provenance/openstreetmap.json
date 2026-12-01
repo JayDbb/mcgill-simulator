@@ -1,0 +1,14 @@
+{
+  "sourceName": "OpenStreetMap, via the Overpass API",
+  "sourceUrl": "https://www.openstreetmap.org/copyright",
+  "license": "Open Database License (ODbL) 1.0; attribution: © OpenStreetMap contributors",
+  "retrievedAt": "2026-12-01T03:20:18.506Z",
+  "transformations": [
+    "Filtered to buildings, highways, parks, pitches, gardens and grass in the campus bounding box",
+    "Projected WGS84 to the local metric frame and rounded to 1 cm",
+    "Stitched multipolygon members into rings; removed duplicate points",
+    "Excluded underground and roof-only buildings, and indoor, tunnel and unbuilt ways",
+    "Heights from the height tag, else building:levels x 3.5 m, else 10 m",
+    "Applied data/overrides.json"
+  ]
+}

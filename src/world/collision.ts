@@ -1,0 +1,226 @@
+import { closestOnSegment, pointInRings } from "../core/geometry2d.ts";
+import { sampleTerrain } from "./terrain.ts";
+import type { Building, RayHit, SweepHit, Vec3, WaterBody, WorldCollision, WorldData } from "./types.ts";
+
+interface Solid {
+  rings: Float32Array[];
+  base: number;
+  top: number;
+}
+
+interface Edge {
+  ax: number;
+  az: number;
+  bx: number;
+  bz: number;
+  solid: Solid;
+}
+
+const CELL = 16;
+const SKIN = 1e-3;
+const key = (cx: number, cz: number): number => (cx + 4096) * 8192 + (cz + 4096);
+
+/** Vertical extent used by both collision and rendering, so they cannot disagree. */
+export function buildingExtent(data: WorldData, building: Building): { base: number; top: number } {
+  let low = Infinity;
+  let high = -Infinity;
+  for (const ring of building.rings) {
+    for (let i = 0; i < ring.length; i += 2) {
+      const h = sampleTerrain(data.terrain, ring[i]!, ring[i + 1]!);
+      low = Math.min(low, h);
+      high = Math.max(high, h);
+    }
+  }
+  return { base: low - 0.5, top: high + building.height };
+}
+
+/**
+ * Prism collision over building footprints with a uniform-grid edge index.
+ * Not modelled yet: roofs you can stand on, overhangs, stairs, walls and water.
+ */
+export class FootprintCollision implements WorldCollision {
+  private readonly edges = new Map<number, Edge[]>();
+  private readonly solidCells = new Map<number, Solid[]>();
+  private readonly data: WorldData;
+
+  constructor(data: WorldData) {
+    this.data = data;
+    for (const building of data.buildings) {
+      if (!building.solid) continue;
+      const solid: Solid = { rings: building.rings, ...buildingExtent(data, building) };
+      const box = { minX: Infinity, minZ: Infinity, maxX: -Infinity, maxZ: -Infinity };
+      for (const ring of building.rings) {
+        const n = ring.length / 2;
+        for (let i = 0; i < n; i++) {
+          const j = (i + 1) % n;
+          const edge: Edge = { ax: ring[i * 2]!, az: ring[i * 2 + 1]!, bx: ring[j * 2]!, bz: ring[j * 2 + 1]!, solid };
+          this.insert(this.edges, edge, Math.min(edge.ax, edge.bx), Math.min(edge.az, edge.bz), Math.max(edge.ax, edge.bx), Math.max(edge.az, edge.bz));
+          box.minX = Math.min(box.minX, edge.ax);
+          box.minZ = Math.min(box.minZ, edge.az);
+          box.maxX = Math.max(box.maxX, edge.ax);
+          box.maxZ = Math.max(box.maxZ, edge.az);
+        }
+      }
+      this.insert(this.solidCells, solid, box.minX, box.minZ, box.maxX, box.maxZ);
+    }
+  }
+
+  private insert<T>(map: Map<number, T[]>, item: T, minX: number, minZ: number, maxX: number, maxZ: number): void {
+    for (let cx = Math.floor(minX / CELL); cx <= Math.floor(maxX / CELL); cx++) {
+      for (let cz = Math.floor(minZ / CELL); cz <= Math.floor(maxZ / CELL); cz++) {
+        const k = key(cx, cz);
+        const list = map.get(k);
+        if (list) list.push(item);
+        else map.set(k, [item]);
+      }
+    }
+  }
+
+  private query<T>(map: Map<number, T[]>, x: number, z: number, reach: number): Set<T> {
+    const found = new Set<T>();
+    for (let cx = Math.floor((x - reach) / CELL); cx <= Math.floor((x + reach) / CELL); cx++) {
+      for (let cz = Math.floor((z - reach) / CELL); cz <= Math.floor((z + reach) / CELL); cz++) {
+        for (const item of map.get(key(cx, cz)) ?? []) found.add(item);
+      }
+    }
+    return found;
+  }
+
+  terrainHeight(x: number, z: number): number {
+    return sampleTerrain(this.data.terrain, x, z);
+  }
+
+  surfaceHeight(x: number, z: number): number {
+    return this.terrainHeight(x, z);
+  }
+
+  ceiling(): number | null {
+    return null;
+  }
+
+  waterAt(): WaterBody | null {
+    return null;
+  }
+
+  /** The solid whose footprint contains the point at this height, if any. */
+  solidAt(x: number, y: number, z: number): boolean {
+    for (const solid of this.query(this.solidCells, x, z, 0)) {
+      if (y >= solid.base && y <= solid.top && pointInRings(x, z, solid.rings)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Pushes a circle out of every wall it overlaps. `side` is a position known to be
+   * outside, which decides the push direction if the centre crossed a wall.
+   */
+  private depenetrate(
+    x: number, z: number, feet: number, radius: number, height: number, side: { x: number; z: number },
+  ): { x: number; z: number; nx: number; nz: number; hit: boolean; resolved: boolean } {
+    let hit = false;
+    let nx = 0;
+    let nz = 0;
+    for (let iteration = 0; iteration < 8; iteration++) {
+      let deepest = 0;
+      let push: { x: number; z: number; nx: number; nz: number } | null = null;
+      for (const edge of this.query(this.edges, x, z, radius)) {
+        if (feet >= edge.solid.top || feet + height <= edge.solid.base) continue;
+        const c = closestOnSegment(x, z, edge.ax, edge.az, edge.bx, edge.bz);
+        const dx = x - c.x;
+        const dz = z - c.z;
+        const distance = Math.hypot(dx, dz);
+        const depth = radius - distance;
+        if (depth <= deepest + 1e-6) continue;
+        let ux = dx / distance;
+        let uz = dz / distance;
+        if (distance < 1e-6) {
+          const length = Math.hypot(side.x - c.x, side.z - c.z) || 1;
+          ux = (side.x - c.x) / length;
+          uz = (side.z - c.z) / length;
+        }
+        deepest = depth;
+        push = { x: c.x + ux * (radius + SKIN), z: c.z + uz * (radius + SKIN), nx: ux, nz: uz };
+      }
+      if (!push) return { x, z, nx, nz, hit, resolved: true };
+      ({ x, z, nx, nz } = push);
+      hit = true;
+    }
+    return { x, z, nx, nz, hit, resolved: false };
+  }
+
+  /** Returns the first contact along the motion, or an empty list when the path is clear. */
+  sweepCapsule(from: Vec3, to: Vec3, radius: number, height: number): SweepHit[] {
+    const length = Math.hypot(to.x - from.x, to.z - from.z);
+    // Steps shorter than the radius cannot jump across a wall.
+    const steps = Math.max(1, Math.ceil(length / (radius * 0.5)));
+    let previous = { x: from.x, z: from.z };
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const x = from.x + (to.x - from.x) * t;
+      const z = from.z + (to.z - from.z) * t;
+      const y = from.y + (to.y - from.y) * t;
+      const result = this.depenetrate(x, z, y, radius, height, previous);
+      if (result.hit) {
+        // In a wedge that cannot be resolved, stay at the last free position.
+        const position = result.resolved ? { x: result.x, y, z: result.z } : { x: previous.x, y, z: previous.z };
+        return [{ t, position, normal: { x: result.nx, y: 0, z: result.nz } }];
+      }
+      previous = { x, z };
+    }
+    return [];
+  }
+
+  /** Nearest hit against walls, roofs and terrain. */
+  raycast(origin: Vec3, direction: Vec3, maxDistance: number): RayHit | null {
+    let best = Infinity;
+    const midX = origin.x + (direction.x * maxDistance) / 2;
+    const midZ = origin.z + (direction.z * maxDistance) / 2;
+    const reach = maxDistance / 2 + 1;
+
+    for (const edge of this.query(this.edges, midX, midZ, reach)) {
+      const ex = edge.bx - edge.ax;
+      const ez = edge.bz - edge.az;
+      const denom = direction.x * ez - direction.z * ex;
+      if (Math.abs(denom) < 1e-9) continue;
+      const t = ((edge.ax - origin.x) * ez - (edge.az - origin.z) * ex) / denom;
+      const s = ((edge.ax - origin.x) * direction.z - (edge.az - origin.z) * direction.x) / denom;
+      if (t < 0 || t > maxDistance || s < 0 || s > 1) continue;
+      const y = origin.y + direction.y * t;
+      if (y >= edge.solid.base && y <= edge.solid.top) best = Math.min(best, t);
+    }
+
+    if (direction.y < 0) {
+      for (const solid of this.query(this.solidCells, midX, midZ, reach)) {
+        const t = (solid.top - origin.y) / direction.y;
+        if (t >= 0 && t <= maxDistance && t < best &&
+          pointInRings(origin.x + direction.x * t, origin.z + direction.z * t, solid.rings)) best = t;
+      }
+    }
+
+    // March the height field, then bisect the crossing.
+    const above = (t: number): boolean =>
+      origin.y + direction.y * t >= this.terrainHeight(origin.x + direction.x * t, origin.z + direction.z * t);
+    let previous = 0;
+    for (let t = 0.5; previous < Math.min(maxDistance, best); t += 0.5) {
+      const current = Math.min(t, maxDistance);
+      if (above(previous) && !above(current)) {
+        let low = previous;
+        let high = current;
+        for (let i = 0; i < 12; i++) {
+          const mid = (low + high) / 2;
+          if (above(mid)) low = mid;
+          else high = mid;
+        }
+        best = Math.min(best, low);
+        break;
+      }
+      previous = current;
+    }
+
+    if (best > maxDistance) return null;
+    return {
+      distance: best,
+      point: { x: origin.x + direction.x * best, y: origin.y + direction.y * best, z: origin.z + direction.z * best },
+    };
+  }
+}
