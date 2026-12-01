@@ -3,6 +3,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { closestOnSegment, pointInRings } from "../src/core/geometry2d.ts";
 import { buildFacadeGeometry, KIND } from "../src/render/facades/geometry.ts";
 import { ARTS_AXIS, ARTS_PLAN } from "../src/render/landmarks/arts.ts";
+import { GATE_ARCS } from "../src/render/landmarks/gates.ts";
+import { PLAYER } from "../src/player/controller.ts";
+import { PLAY_SPAWN } from "../src/ui/spawn.ts";
 import { buildLandmarks, type BuiltLandmarks } from "../src/render/landmarks/build.ts";
 import { Kit } from "../src/render/landmarks/kit.ts";
 import { LANDMARKS } from "../src/render/landmarks/registry.ts";
@@ -140,8 +143,10 @@ describe("landmark collision matches what is drawn", () => {
           const solid = own.raycast(from, direction, reach * 2);
           // The ray may stop on the hillside first; only wall hits are compared.
           if (!solid || solid.point.y - own.terrainHeight(solid.point.x, solid.point.z) < 0.05) continue;
-          const drawn = drawnDistance(mesh,
-            new THREE.Vector3(from.x, from.y, from.z), new THREE.Vector3(direction.x, 0, direction.z));
+          // A few parallel rays, so that the gaps between iron railings do not count as open air.
+          const drawn = Math.min(...[-0.13, -0.06, 0, 0.06, 0.13].map((side) => drawnDistance(mesh,
+            new THREE.Vector3(from.x - direction.z * side, from.y, from.z + direction.x * side),
+            new THREE.Vector3(direction.x, 0, direction.z))));
           hits++;
           // Something visible stands at the blocking wall or within one stair tread of it, seen at a slant.
           expect(drawn, `${range.name} bearing ${k * 2} height ${lift}`).toBeLessThanOrEqual(solid.distance + 0.5);
@@ -188,6 +193,48 @@ describe("landmark collision matches what is drawn", () => {
 
   it("has a unique name per landmark", () => {
     expect(new Set(LANDMARKS.map((l) => l.name)).size).toBe(LANDMARKS.length);
+  });
+});
+
+describe("Roddick Gates", () => {
+  const walk = (from: readonly [number, number], to: readonly [number, number]) => {
+    const at = ([x, z]: readonly [number, number]) => ({ x, y: collision.terrainHeight(x, z), z });
+    return collision.sweepCapsule(at(from), at(to), PLAYER.radius, PLAYER.height);
+  };
+
+  it("stays passable along the mapped avenue", () => {
+    // The part of OSM way/1231789784 that runs through the gateway.
+    const avenue = world.ways.find((w) => w.id === "way/1231789784")!.points;
+    for (let i = 0; i + 3 < 8; i += 2) {
+      expect(walk([avenue[i]!, avenue[i + 1]!], [avenue[i + 2]!, avenue[i + 3]!])).toEqual([]);
+    }
+  });
+
+  it("leaves at least four metres clear across the gateway", () => {
+    // Straight through, offset to either side of the middle, along the normal of the opening.
+    const [a, b] = [GATE_ARCS[0]![0]!, GATE_ARCS[1]![0]!];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const across: [number, number] = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+    for (const offset of [-1.7, 0, 1.7]) {
+      const mid: [number, number] = [(a[0] + b[0]) / 2 + across[0] * offset, (a[1] + b[1]) / 2 + across[1] * offset];
+      const step = (k: number): [number, number] => [mid[0] - across[1] * k, mid[1] + across[0] * k];
+      expect(walk(step(-5), step(5)), `offset ${offset}`).toEqual([]);
+    }
+  });
+
+  it("blocks at the pillars and the fences", () => {
+    for (const arc of GATE_ARCS) {
+      for (const [x, z] of [arc[0]!, arc[3]!]) {
+        // Toward the point from the street side.
+        expect(walk([x + 5, z + 3], [x - 5, z - 3]).length, `${x}, ${z}`).toBe(1);
+      }
+    }
+  });
+
+  it("does not trap the spawn point", () => {
+    const y = collision.terrainHeight(PLAY_SPAWN.x, PLAY_SPAWN.z);
+    const here = { x: PLAY_SPAWN.x, y, z: PLAY_SPAWN.z };
+    expect(collision.sweepCapsule(here, here, PLAYER.radius, PLAYER.height)).toEqual([]);
   });
 });
 

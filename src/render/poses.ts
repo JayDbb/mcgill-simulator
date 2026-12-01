@@ -31,4 +31,8 @@ export const REVIEW_POSES: Record<string, Pose> = {
   a: { eye: { x: -123, z: -135, height: 3 }, target: { x: -163, z: -164.5, height: 11 } },
   /** Arts: oblique from the south. */
   b: { eye: { x: -119, z: -106, height: 7 }, target: { x: -163, z: -164, height: 10 } },
+  /** Gates: from the street side. */
+  c: { eye: { x: 67, z: -2, height: 1.8 }, target: { x: 40, z: -19, height: 3 } },
+  /** Gates: the clock tower and the south-west colonnade, obliquely. */
+  d: { eye: { x: 62, z: 6, height: 2.4 }, target: { x: 45, z: -4, height: 3.2 } },
 };
