@@ -1,0 +1,6 @@
+{
+  "retrievedAt": "2026-12-01T05:51:52.593Z",
+  "osmTimestamp": "2026-12-01T05:50:06Z",
+  "query": "[out:json][timeout:60][bbox:45.5005,-73.585,45.5095,-73.571];\n(way[\"barrier\"~\"^(retaining_wall|wall|city_wall|fence|guard_rail)$\"];\nway[\"man_made\"=\"embankment\"];way[\"embankment\"=\"yes\"];way[\"natural\"=\"cliff\"];\nway[\"amenity\"=\"university\"];relation[\"amenity\"=\"university\"];);\nout body geom;",
+  "sha256": "be7df81739bacf522be1396455ed6507d6dca1349afe63b46a682b85ac4e80b9"
+}
