@@ -1,0 +1,23 @@
+# Phase 4: Fun Mode and expansion
+
+Root index: ../../TASKTREE.md
+Estimate: not estimated in spec
+
+p4-fun/
+├── [ ] FEAT-401 Fun Mode abilities -> ../../details/p4-fun/fun-mode.md
+│   ├── [ ] FEAT-401.1 Capability registry, master switch, settings tab and bindings
+│   ├── [ ] FEAT-401.2 Web swing and zip
+│   ├── [ ] FEAT-401.3 Wall run and kick-off
+│   ├── [ ] FEAT-401.4 Double jump
+│   ├── [ ] FEAT-401.5 Glider and avatar model
+│   ├── [ ] FEAT-401.6 Ledge grab
+│   ├── [ ] FEAT-401.7 Charge jump
+│   ├── [ ] FEAT-401.8 Roll and ability animations
+│   └── [ ] FEAT-401.9 Conditional touch buttons
+├── [ ] FEAT-402 Fun variants of activities -> ../../details/p4-fun/fun-activities.md
+│   ├── [ ] FEAT-402.1 Separate Fun Dash boards
+│   └── [ ] FEAT-402.2 Fun tag rules and movement validation
+└── [ ] FEAT-403 Expansion -> ../../details/p4-fun/expansion.md
+    ├── [ ] FEAT-403.1 Additional campus areas #decision
+    ├── [ ] FEAT-403.2 Macdonald Campus, per OPS-001 #decision
+    └── [ ] FEAT-403.3 Live weather or events, only if operationally justified #decision

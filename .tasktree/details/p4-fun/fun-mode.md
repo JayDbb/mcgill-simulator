@@ -1,0 +1,22 @@
+# FEAT-401 Fun Mode abilities
+
+Status: [ ]
+Updated: 2026-11-30
+Tasktree path: phases/p4-fun/TASKTREE.md
+Spec: SPEC.md §5.4
+
+## Goal
+
+Optional abilities isolated behind a capability registry.
+
+## Done When
+
+Each ability toggles alone; normal movement tests still pass.
+
+## Notes
+
+None yet.
+
+## Verification
+
+Not started.

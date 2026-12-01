@@ -1,0 +1,16 @@
+# Journal
+
+## 2026-11-30
+
+- Initialized tasktree 0.1.1 in Companion Repository Mode; split by phase.
+- Source: SPEC.md at 065dbef, plus a review of it. SPEC.md was not edited.
+- Additions beyond the spec: French/English UI, Quebec Law 25 review, deployment, trademark and ODbL checks.
+- Assumptions pending approval: Fun Mode in Phase 4; Phase 3 tag and boards Regular-only; extra camera views in Phase 2; single app before monorepo.
+- Dataset and policy notes come from web search summaries; no files were downloaded.
+- Not committed yet.
+- Moved from the companion repo mcgill-simulator.tasktree to .tasktree/ (Local Mode) at the user's request: the team is small. Removed source-repo.md and the empty sessions/ folder. This replaces the Companion Mode entry above.
+- Added VISION.md and AGENT.md as drafts for review.
+- Added README.md with project overview and tasktree navigation.
+- The user asked for no human bottleneck before an overnight agent swarm: agents or reviewer subagents approve decisions and code. [H] tasks became #decision tasks. Real-world permissions, people, devices and outward actions moved to OPS-900 (non-blocking, IDs preserved). Replaces the earlier pending-approval notes: agents may now settle them. The detailed autonomy and git rules were drafted by the agent and not yet reviewed by the user.
+- An independent subagent reviewed the swarm rules. Fixed: worktree bootstrap, [-] not-planned status, waivable gate checks, safe merges, task state recovery, measurement and landmark review honesty, deploy wording. Kept the OPS-800 pointer ID (reusing OPS-900 fails lint). Not test-run with a swarm.
+- The user decided all work happens on main. Replaced the swarm/* branch flow: agents now pull --rebase, claim tasks by pushing, and push reviewed work to origin/main. OPS-900.3 marked [-]. Supersedes the earlier no-push rule. Not test-run.

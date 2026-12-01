@@ -1,0 +1,54 @@
+# Phase 2: campus polish
+
+Root index: ../../TASKTREE.md
+Estimate: 6-8 weeks (spec §15)
+
+p2-polish/
+├── [ ] FEAT-201 Remaining landmarks -> ../../details/p2-polish/landmarks-all.md
+│   ├── [ ] FEAT-201.1 Burnside Hall
+│   ├── [ ] FEAT-201.2 Schulich Library
+│   ├── [ ] FEAT-201.3 Macdonald Engineering Building
+│   ├── [ ] FEAT-201.4 Strathcona Anatomy and Dentistry Building
+│   ├── [ ] FEAT-201.5 James Administration Building
+│   ├── [ ] FEAT-201.6 Morrice Hall
+│   ├── [ ] FEAT-201.7 McIntyre Medical Sciences Building, pending boundary decision #decision
+│   └── [ ] FEAT-201.8 Molson Stadium, pending boundary decision #decision
+├── [ ] FEAT-202 Bicycle -> ../../details/p2-polish/bicycle.md
+│   ├── [ ] FEAT-202.1 Model and two-contact physics
+│   ├── [ ] FEAT-202.2 Steering, pitch, roll and collision
+│   ├── [ ] FEAT-202.3 Water check
+│   ├── [ ] FEAT-202.4 Mount, call, hop and Ride prompt
+│   └── [ ] FEAT-202.5 Wheel and foot grass tread
+├── [ ] FEAT-203 Extra camera views -> ../../details/p2-polish/camera-views.md
+│   ├── [ ] FEAT-203.1 Cinematic, Poster and Ultrawide presets
+│   └── [ ] FEAT-203.2 Shoulder swap and first person
+├── [ ] FEAT-204 Weather, water and seasons -> ../../details/p2-polish/weather-seasons.md
+│   ├── [ ] FEAT-204.1 Clear, overcast, rain and snow presets
+│   ├── [ ] FEAT-204.2 Water rendering
+│   ├── [ ] FEAT-204.3 Stars and clouds
+│   ├── [ ] FEAT-204.4 Maple, elm, oak and conifer archetypes
+│   ├── [ ] FEAT-204.5 Autumn and winter-bare variants with fixed seeds
+│   └── [ ] FEAT-204.6 Near and far grass, wind and density transitions
+├── [ ] FEAT-205 Character customization -> ../../details/p2-polish/character.md
+│   ├── [ ] FEAT-205.1 Skinned avatar with walk, run, jump, climb and bike animations
+│   ├── [ ] FEAT-205.2 Body, top, hair and clothing options
+│   ├── [ ] FEAT-205.3 Name up to 24 characters
+│   └── [ ] FEAT-205.4 Preview, reset, persistence and compact look code
+├── [ ] FEAT-206 Touch controls -> ../../details/p2-polish/touch.md
+│   ├── [ ] FEAT-206.1 Stick, jump and bike buttons
+│   ├── [ ] FEAT-206.2 Drag look and pinch zoom
+│   ├── [ ] FEAT-206.3 Mobile HUD, safe areas and minimap size
+│   └── [ ] FEAT-206.4 Test mobile viewports and touch in browser emulation
+├── [ ] FEAT-207 Campus Dash -> ../../details/p2-polish/campus-dash.md
+│   ├── [ ] FEAT-207.1 Confirm checkpoints are safe, reachable and not in water #decision
+│   ├── [ ] FEAT-207.2 Start prompt, hold-to-abandon and timer
+│   ├── [ ] FEAT-207.3 Checkpoint HUD, markers and capture effect
+│   └── [ ] FEAT-207.4 Results and local history
+├── [ ] UX-201 Accessibility and QA pass -> ../../details/p2-polish/a11y-qa.md
+│   ├── [ ] UX-201.1 Searchable non-3D campus directory and map
+│   ├── [ ] UX-201.2 High contrast and non-colour cues
+│   ├── [ ] UX-201.3 Review French text
+│   ├── [ ] UX-201.4 Fixed-pose screenshot tests per quality level
+│   └── [ ] UX-201.5 Repeated menu/play memory test on the available machine
+└── [ ] REL-201 Phase 2 gate -> ../../details/p2-polish/gate-p2.md
+    └── [ ] REL-201.1 Run acceptance checks

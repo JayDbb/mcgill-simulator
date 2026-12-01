@@ -1,0 +1,19 @@
+# Human-only queue (non-blocking)
+
+Root index: ../../TASKTREE.md
+Agents add to this queue and keep working. No agent task, parent or gate depends on it.
+
+human-only/
+└── [H] OPS-900 Human-only actions -> ../../details/human-only/queue.md
+    ├── [H] OPS-001.1 Team size, available hours and target date
+    ├── [H] SEC-001.2 Choose public name; keep McGill Simulator as working name only until cleared
+    ├── [H] SEC-001.3 Decide whether to request written approval from McGill
+    ├── [H] TEST-101.5 Release decision; needs SEC-001 and DOC-001 if public
+    ├── [H] REL-201.2 Release decision
+    ├── [H] SEC-301.2 Name who moderates and the response process
+    ├── [H] SEC-302.2 McGill SSO: needs institutional approval
+    ├── [H] TEST-301.3 Beta launch decision
+    ├── [H] OPS-900.1 Test on real iPhone, Android and other hardware in the device matrix
+    ├── [H] OPS-900.2 Provide any access that needs an account, payment or signed agreement
+    ├── [-] OPS-900.3 Push the swarm branch and merge it into main (not needed: all work is on main)
+    └── [H] OPS-900.4 Deploy or publish anything outside the local machine
