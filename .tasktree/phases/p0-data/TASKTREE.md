@@ -6,7 +6,7 @@ Order: see the night-run waves in ../../TASKTREE.md
 p0-data/
 ├── [?] DATA-001 Source data evaluation -> ../../details/p0-data/source-evaluation.md
 │   ├── [x] DATA-001.1 Check Montreal LOD2 3D buildings (2016, 2020) cover the campus
-│   ├── [ ] DATA-001.2 Inspect LOD2 quality, size and textures on 3 landmarks
+│   ├── [I] DATA-001.2 Inspect LOD2 quality, size and textures on 3 landmarks {owner:brik}
 │   ├── [x] DATA-001.3 Download Montreal 2015 LiDAR tiles for campus; check density and classes
 │   ├── [x] DATA-001.4 Compare terrain sources: Quebec 1 m DTM, Montreal DTM, own from LiDAR
 │   ├── [x] DATA-001.5 Check what changed on campus since each capture date
@@ -18,7 +18,7 @@ p0-data/
 │   ├── [x] DATA-002.3 Reprojection script with tests
 │   ├── [x] DATA-002.4 Build one DTM and building-footprint sample
 │   ├── [x] DATA-002.5 Check alignment between terrain, buildings and OSM
-│   └── [ ] DATA-002.6 Assess escarpment, stairs, terraces and retaining walls (§18.3)
+│   └── [I] DATA-002.6 Assess escarpment, stairs, terraces and retaining walls (§18.3) {owner:brik}
 ├── [x] INF-001 Project skeleton -> ../../details/p0-data/project-skeleton.md
 │   ├── [x] INF-001.1 Confirm single app first versus the monorepo in §11.2 #decision
 │   ├── [x] INF-001.2 Vite + TypeScript + Three.js app
