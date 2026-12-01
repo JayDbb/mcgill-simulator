@@ -387,3 +387,5 @@ none after this commit
 - 2026-12-01T16:18Z UX-201.5 [Q]. Main-menu return + menu/play memory browser test (20 cycles); check+smoke; reviewer APPROVE. Claiming ART-110 parent close.
 
 - 2026-12-01T16:18Z Claiming FEAT-401.1 Fun Mode registry/switch/bindings.
+
+- 2026-12-01T16:22Z ART-110 parent [x]. Children [x]; check+smoke; reviewer APPROVE.

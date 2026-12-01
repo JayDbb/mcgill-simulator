@@ -1,6 +1,6 @@
 # ART-110 HUD and menu restyle
 
-Status: [ ]
+Status: [x]
 Updated: 2026-12-01
 Tasktree path: phases/p1v-look/TASKTREE.md
 
@@ -25,4 +25,5 @@ Default play shows no debug panel; HUD is readable in English and French at 720p
 - ART-110.2: check + smoke + reviewer APPROVE → [Q].
 - ART-110.3: check + smoke + reviewer APPROVE → [Q].
 - ART-110.4: check + smoke + reviewer APPROVE → [Q].
+- Parent close (2026-12-01): children .1–.5 all [x]; check+smoke green; independent reviewer APPROVE → [x].
 
