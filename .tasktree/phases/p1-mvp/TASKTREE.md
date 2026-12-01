@@ -67,7 +67,7 @@ p1-mvp/
 │   ├── [Q] FEAT-106.1 Sky, sun, fog and exposure presets for day, dusk and night {owner:justin-cursor}
 │   ├── [Q] FEAT-106.2 Shadows and building lights {owner:justin-cursor}
 │   ├── [Q] FEAT-106.3 Post-processing on Medium and High {owner:justin-cursor}
-│   ├── [ ] FEAT-106.4 Pixel budgets, shadow cadence and Auto selection
+│   ├── [I] FEAT-106.4 Pixel budgets, shadow cadence and Auto selection {owner:justin-cursor}
 │   ├── [ ] FEAT-106.5 Context-loss recovery and Low fallback
 │   └── [ ] FEAT-106.6 Idle and unfocused throttling
 ├── [ ] PERF-101 Instrumentation and budgets -> ../../details/p1-mvp/performance-mvp.md

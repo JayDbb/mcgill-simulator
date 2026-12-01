@@ -229,3 +229,5 @@ none after this commit
 - 2026-12-01T06:22Z Claiming FEAT-106.3 post-processing Medium/High.
 
 - 2026-12-01T06:24Z FEAT-106.3 [Q]. Quality Low/Med/High; EffectComposer on Med/High. Codex cover continuing FEAT-106.4 next.
+
+- 2026-12-01T06:25Z Claiming FEAT-106.4 pixel budgets / Auto quality.
