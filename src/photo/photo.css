@@ -1,0 +1,85 @@
+/* Photo mode: everything but the picture and its dialog is hidden. Uses the HUD's tokens (src/ui/style.css). */
+body.photo-mode > :not(#view):not(#photo) {
+  display: none !important;
+}
+body.photo-mode #view {
+  cursor: grab;
+  touch-action: none;
+}
+.photo-panel {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  bottom: var(--edge-bottom);
+  transform: translateX(-50%);
+  width: min(36rem, calc(100vw - var(--edge-left) - var(--edge-right)));
+  max-height: calc(100vh - var(--edge-top) - var(--edge-bottom));
+  overflow: auto;
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.7rem 0.9rem;
+  background: var(--panel-glass);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  color: var(--ui-text);
+  font: 14px/1.4 var(--hud-font);
+}
+.photo-panel:focus { outline: none; }
+.photo-panel :focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.photo-header { display: grid; gap: 0.15rem; }
+.photo-header h2 { margin: 0; font-size: 1rem; }
+.photo-keys { margin: 0; font-size: 0.8rem; color: var(--ui-link); }
+.photo-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.photo-button {
+  flex: 1 1 8rem;
+  min-height: 44px;
+  padding: 0.45rem 0.8rem;
+  color: inherit;
+  font: 600 0.9rem var(--hud-font);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+}
+.photo-primary { background: var(--ui-accent); border-color: transparent; color: #fff; }
+.photo-more summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; color: var(--ui-link); }
+.photo-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem 0.9rem; padding-top: 0.3rem; }
+.photo-fields label { display: grid; gap: 0.2rem; font-size: 0.85rem; }
+.photo-fields input[type="range"] { width: 100%; min-height: 32px; accent-color: var(--ui-focus); }
+.photo-fields select {
+  min-height: 40px;
+  color: inherit;
+  font: inherit;
+  background: var(--panel-solid);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  padding: 0.25rem 0.5rem;
+}
+.photo-fields .photo-check { display: flex; align-items: center; gap: 0.5rem; grid-column: 1 / -1; min-height: 40px; }
+.photo-fields .photo-check input { width: 1.2rem; height: 1.2rem; accent-color: var(--ui-focus); }
+.photo-status { margin: 0; min-height: 1.2em; font-size: 0.85rem; color: var(--ui-notice); overflow-wrap: anywhere; }
+html.high-contrast .photo-panel { border-width: 2px; background: var(--panel-solid); }
+/* A wide screen: a column at the right edge, so the middle of the picture stays clear. */
+@media (min-width: 700px) and (min-height: 480px) {
+  .photo-panel { left: auto; right: var(--edge-right); transform: none; width: 21rem; }
+  .photo-fields { grid-template-columns: 1fr; }
+}
+/* A phone held upright: one column, the sheet across the foot of the screen, small controls left out of the way. */
+@media (max-width: 520px) {
+  .photo-panel { width: calc(100vw - var(--edge-left) - var(--edge-right)); padding: 0.55rem 0.7rem; }
+  .photo-keys { display: none; }
+  .photo-fields { grid-template-columns: 1fr; }
+}
+/* A phone on its side has little height: the dialog runs along one edge so the picture stays in view. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .photo-panel {
+    left: auto;
+    right: var(--edge-right);
+    transform: none;
+    width: min(20rem, 45vw);
+    bottom: var(--edge-bottom);
+    max-height: calc(100vh - var(--edge-top) - var(--edge-bottom));
+  }
+  .photo-keys { display: none; }
+  .photo-fields { grid-template-columns: 1fr; }
+}
