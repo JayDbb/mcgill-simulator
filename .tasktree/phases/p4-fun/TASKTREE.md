@@ -6,7 +6,7 @@ Order: see the night-run waves in ../../TASKTREE.md
 p4-fun/
 ├── [ ] FEAT-401 Fun Mode abilities -> ../../details/p4-fun/fun-mode.md
 │   ├── [ ] FEAT-401.1 Capability registry, master switch, settings tab and bindings
-│   ├── [ ] FEAT-401.2 Web swing and zip
+│   ├── [I] FEAT-401.2 Web swing and zip {owner:justin-cursor}
 │   ├── [Q] FEAT-401.3 Wall run and kick-off {owner:justin-cursor}
 │   ├── [Q] FEAT-401.4 Double jump {owner:justin-cursor}
 │   ├── [ ] FEAT-401.5 Glider and avatar model

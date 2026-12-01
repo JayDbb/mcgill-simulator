@@ -329,3 +329,5 @@ none after this commit
 - 2026-12-01T13:45Z FEAT-401.3 implementation ready: wallrun mode + kick-off in controller/poseCodec; tests green; check+smoke passed; awaiting independent reviewer.
 
 - 2026-12-01T13:48Z FEAT-401.3 [Q]. Wall run + kick-off physics; ability off by default; check+smoke; reviewer APPROVE.
+
+- 2026-12-01T13:50Z Claiming FEAT-401.2 web swing and zip physics.
