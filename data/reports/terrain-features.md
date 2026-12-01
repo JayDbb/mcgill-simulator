@@ -201,7 +201,7 @@ Ways from the pack, sampled every 0.5 m. **Affected**: |error| >= 0.45 m (the pl
 
 ## Mapped retaining walls, walls, cliffs and embankments on the McGill grounds
 
-Fences and guard rails in the extract are **not** assessed. Terraces were not identified or assessed as features of their own.
+Fences, guard rails and terrace candidates have their own sections below.
 
 Cross sections 6 m long every 2 m. **Drop** is the model height difference between the two ends (it includes any general slope). **Step** is the largest height change over 1 m. A section touching a building is skipped. 73 features, 73 with at least one section; 43 reach a drop of 1 m or more, 17 have a 1 m model step of at least 0.45 m that the grid reduces below it.
 
@@ -280,3 +280,53 @@ Cross sections 6 m long every 2 m. **Drop** is the model height difference betwe
 | way/1218670667 | wall | 2 | 1 | 0.1 | 0.1 | 0.16 | 0.05 | 0.3 |
 | way/1218387390 | wall | 4 | 2 | 0.1 | 0.1 | 0.05 | 0.04 | 0.1 |
 | way/1218670665 | retaining_wall | 4 | 2 | 0.1 | 0.1 | 0.09 | 0.06 | 0.1 |
+
+## Mapped fences and guard rails on the McGill grounds
+
+59 in the whole box (0 guard rails). On or touching the grounds: 36, whole-way length 1186 m; 27 have at least one cross section (as for walls). 13 reach a drop of 1 m or more; 12 have a model change of at least 0.45 m within 1 m somewhere in their sections, and for 4 of those the grid reduces it below that. This is a change in the ground within 3 m of the line, not the fence's height. OSM `height` tags (m) as value: count. On these fences: none: 36. On the walls above: 0.5: 36, none: 35, 2: 1, 0.4: 1.
+
+Only fences with such a change are listed.
+
+| Way | Kind | Length m | Sections | Median drop m | Max drop m | Model step m per 1 m | Grid step m per 1 m | Worst error m |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| way/1218391719 | fence | 47 | 23 | 2.5 | 4.8 | 2.02 | 0.83 | 1.9 |
+| way/1218569894 | fence | 17 | 8 | 4.0 | 4.2 | 1.90 | 1.23 | 1.2 |
+| way/1218391720 | fence | 25 | 12 | 3.3 | 4.1 | 2.26 | 1.25 | 1.9 |
+| way/1218670673 | fence | 37 | 9 | 1.2 | 3.5 | 1.16 | 0.50 | 1.3 |
+| way/1218670638 | fence | 18 | 9 | 2.5 | 3.4 | 1.98 | 0.67 | 1.5 |
+| way/1218670646 | fence | 17 | 1 | 3.0 | 3.0 | 1.54 | 0.84 | 0.8 |
+| way/1218569872 | fence | 89 | 44 | 1.2 | 2.7 | 1.61 | 1.01 | 1.1 |
+| way/1218387363 | fence | 7 | 4 | 0.8 | 1.6 | 1.17 | 0.34 | 0.7 |
+| way/1218569886 | fence | 4 | 2 | 1.5 | 1.5 | 0.69 | 0.25 | 0.6 |
+| way/1218387362 | fence | 107 | 53 | 1.0 | 1.3 | 0.52 | 0.46 | 0.4 |
+| way/34208754 | fence | 20 | 10 | 0.5 | 0.8 | 0.50 | 0.19 | 0.4 |
+| way/1218393587 | fence | 10 | 2 | 0.2 | 0.2 | 0.52 | 0.09 | 0.6 |
+
+## Walkways crossing mapped lines
+
+Plan-view intersections on the McGill grounds, one count per pair of line and walkway. Gates and openings are not in the barrier extract (it holds no nodes), so a crossing may be a gap, a gate, a passage over or under, or a mapping fault.
+
+| Lines | Line and walkway pairs | Distinct lines | Pairs by walkway: path / road / steps |
+|---|---:|---:|---|
+| Fences and guard rails | 1 | 1 | 0 / 1 / 0 |
+| Walls, retaining walls, cliffs | 3 | 3 | 1 / 0 / 2 |
+
+## Terrace candidates on the McGill grounds
+
+No feature in the barrier or campus extract is tagged as a terrace, so these come from the 1 m terrain model alone. **Candidate**: at least 100 m2 of connected open pixels no steeper than 5% over 4 m (at least half inside the grounds), with at least 10 pixel sides where the model 4 m outward is at least 1 m lower. A **bench** also has at least 10 sides rising as much, like a level step in a slope. The test would also pick up sports fields, car parks, roads, landings and processing artefacts: **no candidate is confirmed as a terrace**. It cannot find terraces on roofs or decks, smaller or sloping ones, or parts within 1.5 m of a building.
+
+7 candidates (3372 m2), of which 0 are benches. "Walled" is the share of falling sides within 3 m of a mapped wall, cliff or embankment. "Surface 2 m+" is the share of the patch where the surface model is at least 2 m above the terrain (canopy or a structure). "Worst error" covers the patch and its falling sides.
+
+| Centre (lat, lon) | Area m2 | Elevation m | Falling sides | Rising sides | Walled | Surface 2 m+ | Worst grid error m |
+|---|---:|---|---:|---:|---:|---:|---:|
+| 45.50403, -73.57699 | 1214 | 48.4 to 49.8 | 75 | 0 | 100.0% | 16.1% | 1.6 |
+| 45.50712, -73.57952 | 368 | 66.1 to 66.4 | 37 | 0 | 0.00% | 25.8% | 1.7 |
+| 45.50487, -73.57446 | 631 | 46.0 to 46.3 | 15 | 3 | 86.7% | 4.1% | 1.2 |
+| 45.50497, -73.57489 | 105 | 45.5 to 45.7 | 13 | 0 | 92.3% | 3.8% | 1.5 |
+| 45.50315, -73.57748 | 270 | 47.9 to 48.9 | 13 | 3 | 0.00% | 18.9% | 0.7 |
+| 45.50303, -73.58200 | 568 | 83.6 to 84.4 | 13 | 0 | 0.00% | 11.1% | 2.0 |
+| 45.50560, -73.57761 | 216 | 51.3 to 52.6 | 12 | 0 | 0.00% | 6.0% | 1.3 |
+
+## What stands over the mapped stairs
+
+Of the 80 stair ways with any open sample, 15 have the surface model 2 m or more above the terrain over at least half of those samples: canopy or a structure overhead. There the surface model shows what is on top, not the stair.

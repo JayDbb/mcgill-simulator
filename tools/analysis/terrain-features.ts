@@ -19,6 +19,7 @@ import { readExtract } from "../pipeline/terrain/extract.ts";
 import { terrainFromSource } from "../pipeline/terrain/grid.ts";
 import { toSource } from "../pipeline/terrain/projection.ts";
 import { sampleWindow } from "../pipeline/terrain/raster.ts";
+import { readSurface } from "../pipeline/terrain/surfaceExtract.ts";
 
 /** Fixed before the first run. */
 const RULES = {
@@ -37,6 +38,14 @@ const RULES = {
   /** Wall transects: spacing along the wall and half length across it. */
   transectSpacing: 2,
   transectHalf: 3,
+  /** Terrace candidates (fixed before their first run): connected open pixels no steeper than this over 4 m, at least this large. */
+  flatGradient: 0.05,
+  terraceMinArea: 100,
+  /** A pixel side drops (or rises) if the model this far outward is at least this much lower (or higher). */
+  edgeReach: 4,
+  edgeChange: 1,
+  /** A candidate needs at least this many dropping sides, each about 1 m long. */
+  terraceMinEdge: 10,
 } as const;
 
 const CAMPUS_WAY = 19912449;
@@ -46,6 +55,16 @@ const { world } = buildPack();
 const grid = world.terrain;
 const source = readExtract(PATHS.rawTerrain);
 const bounds = campusBounds();
+
+const surface = readSurface(PATHS.rawSurface).window;
+
+/** Surface model minus terrain model at local coordinates, bilinear. */
+function above(x: number, z: number): number | null {
+  const { e, n } = toSource(toLatLon({ x, z }));
+  const top = sampleWindow(surface, e, n);
+  const bare = sampleWindow(source, e, n);
+  return top === null || bare === null ? null : top - bare;
+}
 
 /** 1 m model height relative to the origin, bilinear, at local coordinates. */
 function model(x: number, z: number): number | null {
@@ -287,7 +306,7 @@ const stairs = walkways
   .sort((a, b) => (b.error || 0) - (a.error || 0));
 
 // 6. Mapped walls, cliffs and embankments.
-const walls = mappedBarriers.map((barrier) => {
+const measureLine = (barrier: (typeof mappedBarriers)[number]) => {
   const drops: number[] = [];
   let worst = 0;
   let modelGradient = 0;
@@ -325,9 +344,122 @@ const walls = mappedBarriers.map((barrier) => {
   drops.sort((a, b) => a - b);
   campus ||= line.some((s) => onCampus(s.x, s.z));
   return { ...barrier, length: line.at(-1)?.d ?? 0, transects: drops.length, median: quantile(drops, 0.5), max: drops.at(-1) ?? NaN, worst, modelGradient, gridGradient, campus };
-});
+};
+const walls = mappedBarriers.map(measureLine);
 const campusWalls = walls.filter((w) => w.campus).sort((a, b) => (b.max || 0) - (a.max || 0));
 const measured = campusWalls.filter((w) => w.transects > 0);
+
+// 7. Fences and guard rails.
+const fenceLines = barriers
+  .filter((e) => e.type === "way" && (e.tags?.barrier === "fence" || e.tags?.barrier === "guard_rail"))
+  .map((e) => ({ id: `way/${e.id}`, kind: e.tags!.barrier!, points: flat(e.geometry!) }));
+const campusFences = fenceLines.map(measureLine).filter((w) => w.campus).sort((a, b) => (b.max || 0) - (a.max || 0));
+const measuredFences = campusFences.filter((w) => w.transects > 0);
+const stepped = (w: (typeof campusFences)[number]): boolean => w.modelGradient >= PLAYER.stepHeight;
+
+/** Walkways (bridge and layer ones excluded) crossing mapped lines in plan, with an intersection on the grounds. */
+function crossings(lines: { id: string; points: Float32Array }[]) {
+  const found: { line: string; way: string; kind: string }[] = [];
+  for (const line of lines) {
+    for (const w of walkways) {
+      const p = w.way.points;
+      let hit = false;
+      for (let i = 0; i + 3 < line.points.length && !hit; i += 2) {
+        const [ax, az, bx, bz] = [line.points[i]!, line.points[i + 1]!, line.points[i + 2]!, line.points[i + 3]!];
+        for (let j = 0; j + 3 < p.length && !hit; j += 2) {
+          const [cx, cz, dx, dz] = [p[j]!, p[j + 1]!, p[j + 2]!, p[j + 3]!];
+          const det = (bx - ax) * (dz - cz) - (bz - az) * (dx - cx);
+          if (!det) continue;
+          const s = ((cx - ax) * (dz - cz) - (cz - az) * (dx - cx)) / det;
+          const u = ((cx - ax) * (bz - az) - (cz - az) * (bx - ax)) / det;
+          hit = s >= 0 && s <= 1 && u >= 0 && u <= 1 && onCampus(ax + (bx - ax) * s, az + (bz - az) * s);
+        }
+      }
+      if (hit) found.push({ line: line.id, way: w.way.id, kind: w.way.kind });
+    }
+  }
+  return found;
+}
+const crossingRow = (label: string, list: ReturnType<typeof crossings>): string =>
+  `| ${label} | ${list.length} | ${new Set(list.map((c) => c.line)).size} | ${(["path", "road", "steps"] as const).map((k) => list.filter((c) => c.kind === k).length).join(" / ")} |`;
+const fenceCrossings = crossings(fenceLines);
+const wallCrossings = crossings(mappedBarriers);
+const heightTags = (list: { id: string }[]): string => {
+  const counts = new Map<string, number>();
+  for (const item of list) {
+    const value = tags.get(item.id)?.height ?? "none";
+    counts.set(value, (counts.get(value) ?? 0) + 1);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1]).map(([value, n]) => `${value}: ${n}`).join(", ");
+};
+
+// 8. Terrace candidates: level patches of open ground with a falling edge.
+const level = new Map<string, { x: number; z: number; m: number }>();
+for (const p of lattice) {
+  const [e, w, n, s] = [model(p.x + 2, p.z), model(p.x - 2, p.z), model(p.x, p.z - 2), model(p.x, p.z + 2)];
+  if (e === null || w === null || n === null || s === null) continue;
+  if (Math.hypot((e - w) / 4, (s - n) / 4) <= RULES.flatGradient) level.set(key(Math.floor(p.x), Math.floor(p.z)), p);
+}
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+const visited = new Set<string>();
+const terraces: { x: number; z: number; area: number; low: number; high: number; drop: number; rise: number; walled: number; error: number; covered: number }[] = [];
+for (const [start] of level) {
+  if (visited.has(start)) continue;
+  const ids = [start];
+  visited.add(start);
+  for (let k = 0; k < ids.length; k++) {
+    const [i, j] = ids[k]!.split(",").map(Number) as [number, number];
+    for (const [di, dj] of SIDES) {
+      const next = key(i + di, j + dj);
+      if (level.has(next) && !visited.has(next)) {
+        visited.add(next);
+        ids.push(next);
+      }
+    }
+  }
+  const members = ids.map((id) => level.get(id)!);
+  if (members.length < RULES.terraceMinArea || members.filter((p) => onCampus(p.x, p.z)).length * 2 < members.length) continue;
+  const inside = new Set(ids);
+  const dropping: { x: number; z: number }[] = [];
+  let rise = 0;
+  let error = 0;
+  members.forEach((p, k) => {
+    const [i, j] = ids[k]!.split(",").map(Number) as [number, number];
+    error = Math.max(error, Math.abs(sampleTerrain(grid, p.x, p.z) - p.m));
+    for (const [di, dj] of SIDES) {
+      if (inside.has(key(i + di, j + dj))) continue;
+      const [x, z] = [p.x + di * RULES.edgeReach, p.z + dj * RULES.edgeReach];
+      const out = nearBuilding(x, z, 0) ? null : model(x, z);
+      if (out === null) continue;
+      if (out - p.m >= RULES.edgeChange) rise++;
+      if (p.m - out < RULES.edgeChange) continue;
+      dropping.push({ x: p.x + di * 2, z: p.z + dj * 2 });
+      // The grid's error across the falling side.
+      for (let o = 1; o <= RULES.edgeReach; o++) {
+        const h = model(p.x + di * o, p.z + dj * o);
+        if (h !== null) error = Math.max(error, Math.abs(sampleTerrain(grid, p.x + di * o, p.z + dj * o) - h));
+      }
+    }
+  });
+  if (dropping.length < RULES.terraceMinEdge) continue;
+  const values = members.map((p) => p.m + grid.originElevation!).sort((a, b) => a - b);
+  const over = members.map((p) => above(p.x, p.z)).filter((v): v is number => v !== null);
+  terraces.push({
+    x: members.reduce((n, p) => n + p.x, 0) / members.length,
+    z: members.reduce((n, p) => n + p.z, 0) / members.length,
+    area: members.length, low: values[0]!, high: values.at(-1)!, drop: dropping.length, rise,
+    walled: dropping.filter((p) => mappedBarriers.some((b) => distanceToLine(p.x, p.z, b.points) <= 3)).length / dropping.length,
+    error, covered: over.filter((v) => v >= 2).length / over.length,
+  });
+}
+terraces.sort((a, b) => b.drop - a.drop);
+const benches = terraces.filter((c) => c.rise >= RULES.terraceMinEdge);
+
+// 9. What stands over the mapped stairs, from the surface model.
+const stairCover = stairs.map((s) => {
+  const values = s.samples.filter((v) => v.m !== null).map((v) => above(v.x, v.z)).filter((v): v is number => v !== null);
+  return values.length ? values.filter((v) => v >= 2).length / values.length : null;
+}).filter((v): v is number => v !== null);
 
 const where = (x: number, z: number): string => {
   const { lat, lon } = toLatLon({ x, z });
@@ -391,13 +523,46 @@ ${stairs.map((s) => `| ${s.way.id} | ${f(s.length, 1)} | ${pct(s.open)} | ${s.t.
 
 ## Mapped retaining walls, walls, cliffs and embankments on the McGill grounds
 
-Fences and guard rails in the extract are **not** assessed. Terraces were not identified or assessed as features of their own.
+Fences, guard rails and terrace candidates have their own sections below.
 
 Cross sections ${RULES.transectHalf * 2} m long every ${RULES.transectSpacing} m. **Drop** is the model height difference between the two ends (it includes any general slope). **Step** is the largest height change over 1 m. A section touching a building is skipped. ${campusWalls.length} features, ${measured.length} with at least one section; ${measured.filter((w) => w.max >= 1).length} reach a drop of 1 m or more, ${measured.filter((w) => w.modelGradient >= PLAYER.stepHeight && w.gridGradient < PLAYER.stepHeight).length} have a 1 m model step of at least ${PLAYER.stepHeight} m that the grid reduces below it.
 
 | Way | Kind | Length m | Sections | Median drop m | Max drop m | Model step m per 1 m | Grid step m per 1 m | Worst error m |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 ${measured.map((w) => `| ${w.id} | ${w.kind} | ${f(w.length, 0)} | ${w.transects} | ${f(w.median, 1)} | ${f(w.max, 1)} | ${f(w.modelGradient)} | ${f(w.gridGradient)} | ${f(w.worst, 1)} |`).join("\n")}
+
+## Mapped fences and guard rails on the McGill grounds
+
+${fenceLines.length} in the whole box (${fenceLines.filter((l) => l.kind === "guard_rail").length} guard rails). On or touching the grounds: ${campusFences.length}, whole-way length ${f(campusFences.reduce((n, w) => n + w.length, 0), 0)} m; ${measuredFences.length} have at least one cross section (as for walls). ${measuredFences.filter((w) => w.max >= 1).length} reach a drop of 1 m or more; ${measuredFences.filter(stepped).length} have a model change of at least ${PLAYER.stepHeight} m within 1 m somewhere in their sections, and for ${measuredFences.filter((w) => stepped(w) && w.gridGradient < PLAYER.stepHeight).length} of those the grid reduces it below that. This is a change in the ground within ${RULES.transectHalf} m of the line, not the fence's height. OSM \`height\` tags (m) as value: count. On these fences: ${heightTags(campusFences)}. On the walls above: ${heightTags(campusWalls)}.
+
+Only fences with such a change are listed.
+
+| Way | Kind | Length m | Sections | Median drop m | Max drop m | Model step m per 1 m | Grid step m per 1 m | Worst error m |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+${measuredFences.filter(stepped).map((w) => `| ${w.id} | ${w.kind} | ${f(w.length, 0)} | ${w.transects} | ${f(w.median, 1)} | ${f(w.max, 1)} | ${f(w.modelGradient)} | ${f(w.gridGradient)} | ${f(w.worst, 1)} |`).join("\n")}
+
+## Walkways crossing mapped lines
+
+Plan-view intersections on the McGill grounds, one count per pair of line and walkway. Gates and openings are not in the barrier extract (it holds no nodes), so a crossing may be a gap, a gate, a passage over or under, or a mapping fault.
+
+| Lines | Line and walkway pairs | Distinct lines | Pairs by walkway: path / road / steps |
+|---|---:|---:|---|
+${crossingRow("Fences and guard rails", fenceCrossings)}
+${crossingRow("Walls, retaining walls, cliffs", wallCrossings)}
+
+## Terrace candidates on the McGill grounds
+
+No feature in the barrier or campus extract is tagged as a terrace, so these come from the 1 m terrain model alone. **Candidate**: at least ${RULES.terraceMinArea} m2 of connected open pixels no steeper than ${RULES.flatGradient * 100}% over 4 m (at least half inside the grounds), with at least ${RULES.terraceMinEdge} pixel sides where the model ${RULES.edgeReach} m outward is at least ${RULES.edgeChange} m lower. A **bench** also has at least ${RULES.terraceMinEdge} sides rising as much, like a level step in a slope. The test would also pick up sports fields, car parks, roads, landings and processing artefacts: **no candidate is confirmed as a terrace**. It cannot find terraces on roofs or decks, smaller or sloping ones, or parts within ${RULES.buildingBuffer} m of a building.
+
+${terraces.length} candidates (${f(terraces.reduce((n, c) => n + c.area, 0), 0)} m2), of which ${benches.length} are benches. "Walled" is the share of falling sides within 3 m of a mapped wall, cliff or embankment. "Surface 2 m+" is the share of the patch where the surface model is at least 2 m above the terrain (canopy or a structure). "Worst error" covers the patch and its falling sides.
+
+| Centre (lat, lon) | Area m2 | Elevation m | Falling sides | Rising sides | Walled | Surface 2 m+ | Worst grid error m |
+|---|---:|---|---:|---:|---:|---:|---:|
+${terraces.map((c) => `| ${where(c.x, c.z)} | ${c.area} | ${f(c.low, 1)} to ${f(c.high, 1)} | ${c.drop} | ${c.rise} | ${pct(c.walled)} | ${pct(c.covered)} | ${f(c.error, 1)} |`).join("\n")}
+
+## What stands over the mapped stairs
+
+Of the ${stairCover.length} stair ways with any open sample, ${stairCover.filter((v) => v >= 0.5).length} have the surface model 2 m or more above the terrain over at least half of those samples: canopy or a structure overhead. There the surface model shows what is on top, not the stair.
 `;
 writeFileSync(file("data/reports/terrain-features.md"), markdown);
 console.log(markdown);
