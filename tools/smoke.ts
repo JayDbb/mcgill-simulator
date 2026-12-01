@@ -167,7 +167,6 @@ try {
   // Strafe out and back, so the walk to the Arts Building still starts near the spawn.
   await page.keyboard.down("KeyD");
   await clipBecomes("holding D", "walk");
-  // The camera at the spawn is pulled in; one step to the side it has room and shows the avatar.
   const swung = await page.waitForFunction(() => Math.abs(window.__sim!.snapshot().avatar.leftLeg) > 0.2, undefined,
     { timeout: 15_000, polling: "raf" }).then(() => true, () => false);
   check(swung, "the legs swing while walking");

@@ -5,12 +5,13 @@ const RODDICK = toLocal({ lat: 45.50337, lon: -73.57468 });
 
 /**
  * New players spawn on Lower Field near Roddick Gates (SPEC §4.2),
- * facing the Arts Building.
+ * facing the Arts Building. A building starts just south-east of here: the spot leaves the
+ * Explore camera its full distance behind the player.
  */
 export const PLAY_SPAWN = {
-  x: RODDICK.x - 22,
-  z: RODDICK.z + 10,
-  facing: Math.atan2(ARTS.x - (RODDICK.x - 22), -(ARTS.z - (RODDICK.z + 10))),
+  x: RODDICK.x - 24,
+  z: RODDICK.z + 6,
+  facing: Math.atan2(ARTS.x - (RODDICK.x - 24), -(ARTS.z - (RODDICK.z + 6))),
 } as const;
 
 /** Short eased cut from the title camera into Explore (SPEC §4.2). */
