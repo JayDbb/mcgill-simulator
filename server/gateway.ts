@@ -23,6 +23,7 @@ import { hashToken, sessionUser } from "./auth.ts";
 import type { Config } from "./config.ts";
 import { RateLimiter, RATES, TokenBucket } from "./rateLimit.ts";
 import type { Storage, User } from "./storage/types.ts";
+import { RealtimeSocial } from "./realtimeSocial.ts";
 import { clientControl, clientPose } from "./validate.ts";
 
 export const AUTH_TIMEOUT_MS = 5000;
@@ -90,6 +91,7 @@ export class Gateway {
   private readonly deps: GatewayDeps;
   private readonly bounds = campusBounds();
   private readonly heartbeat: NodeJS.Timeout;
+  private readonly social = new RealtimeSocial();
   private nextId = 1;
 
   constructor(deps: GatewayDeps) {
@@ -192,8 +194,13 @@ export class Gateway {
     // Nothing but hello is allowed before authentication.
     if (peer.state !== "joined") return this.reject(peer, "unauthorized", WS_CLOSE.unauthorized);
     if (control.t === "ping") return this.send(peer, { t: "pong" });
-    if (!peer.teleport.take(now)) return this.send(peer, { t: "error", code: "teleport-too-soon" });
-    peer.history = [];
+    if (control.t === "teleport") {
+      if (!peer.teleport.take(now)) return this.send(peer, { t: "error", code: "teleport-too-soon" });
+      peer.history = [];
+      return;
+    }
+    this.social.handle(control, peer, this.joined(), now, (to, message) => this.send(to as Peer, message), (from, to) =>
+      this.sees(from as Peer, to as Peer));
   }
 
   private async hello(peer: Peer, token: string, room: string): Promise<void> {

@@ -16,6 +16,10 @@ import type { Gateway } from "./gateway.ts";
 import { RateLimiter, RATES, type Rate } from "./rateLimit.ts";
 import type { Ban, ListKind, NewAudit, User } from "./storage/types.ts";
 import * as v from "./validate.ts";
+import { ChatService } from "./chat.ts";
+import { HopLeaderboard } from "./hop.ts";
+import { NotesService } from "./notes.ts";
+import { FeatureError } from "./socialFeature.ts";
 
 class HttpError extends Error {
   readonly status: number;
@@ -100,6 +104,9 @@ export function createApi(deps: ApiDeps) {
     report: limiter(RATES.reportPerUser),
   };
   const responses = new Map<number, number>();
+  const chat = new ChatService(now);
+  const notes = new NotesService(now);
+  const hop = new HopLeaderboard(now);
 
   const limit = (l: RateLimiter, key: string): void => {
     if (!l.take(key)) throw new HttpError(429, "rate-limited");
@@ -239,6 +246,7 @@ export function createApi(deps: ApiDeps) {
 
     const origin = request.headers.origin;
     if (origin !== undefined && !config.allowedOrigins.includes(origin)) throw new HttpError(403, "bad-origin");
+    if (method === "GET" && path === "/api/notes") return notes.route(request, url, null);
 
     if (method === "POST" && path === "/api/auth/start") {
       limit(limits.startIp, ip);
@@ -259,9 +267,15 @@ export function createApi(deps: ApiDeps) {
       return ok({ token: result.session, user: publicUser(result.user) });
     }
 
+    // Anonymous hop board reads (FEAT-304).
+    if (method === "GET" && path === "/api/hop") return hop.route(request, url, null);
+
     // Everything past this point needs a session, including unknown paths.
     if (path.startsWith("/api/mod/")) return moderation(request, url);
     const { user, tokenHash } = await signedIn(request);
+    if (path.startsWith("/api/notes")) return notes.route(request, url, user);
+    if (path === "/api/hop") return hop.route(request, url, user);
+    if (path === "/api/chat") return chat.route(request, url, user);
 
     if (method === "POST" && path === "/api/auth/logout") {
       await storage.deleteSession(tokenHash);
@@ -362,7 +376,9 @@ export function createApi(deps: ApiDeps) {
           });
         }
       } catch (error) {
-        if (error instanceof HttpError) reply = { status: error.status, body: { error: error.code } };
+        if (error instanceof HttpError || error instanceof FeatureError) {
+          reply = { status: error.status, body: { error: error.code } };
+        }
         else if (error instanceof v.InputError) reply = { status: 400, body: { error: error.code } };
         else {
           // Only the message is logged; requests can hold tokens and email addresses.

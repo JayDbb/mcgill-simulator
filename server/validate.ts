@@ -1,5 +1,6 @@
 /** Input validation and sanitizing (INF-301.5). Everything from a client is `unknown` until it passes here. */
 import type { Bounds } from "../src/core/coords.ts";
+import { sanitizeChat } from "../src/net/chatSanitize.ts";
 import { LIMITS, PUBLIC_ID_PATTERN, ROOM_PATTERN, type ClientControl } from "../src/net/protocol.ts";
 import type { PlayerState } from "../src/player/controller.ts";
 import { decodePose, POSE_BYTES } from "../src/player/poseCodec.ts";
@@ -83,9 +84,24 @@ export function clientControl(text: string): ClientControl {
     return fail("bad-message");
   }
   const kind = (parsed as { t?: unknown } | null)?.t;
-  if (kind === "ping" || kind === "teleport") {
+  if (kind === "ping" || kind === "teleport" || kind === "tagquit") {
     record(parsed, ["t"]);
     return { t: kind };
+  }
+  if (kind === "say" || kind === "g") {
+    const m = record(parsed, ["t", "text"]);
+    const clean = sanitizeChat(m.text);
+    if (!clean.ok) return fail("bad-message");
+    return { t: kind, text: clean.text };
+  }
+  if (kind === "tagask") {
+    const m = record(parsed, ["t", "to", "fun"]);
+    if (m.fun !== false) return fail("bad-message");
+    return { t: "tagask", to: integerIn(m.to, 1, 1_000_000, "bad-message"), fun: false };
+  }
+  if (kind === "tagyes" || kind === "tagno") {
+    const m = record(parsed, ["t", "from"]);
+    return { t: kind, from: integerIn(m.from, 1, 1_000_000, "bad-message") };
   }
   if (kind !== "hello") return fail("bad-message");
   const m = record(parsed, ["t", "v", "token", "room"]);
