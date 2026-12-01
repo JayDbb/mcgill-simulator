@@ -43,4 +43,22 @@ export const REVIEW_POSES: Record<string, Pose> = {
   g: { eye: { x: 26, z: -8, height: 9 }, target: { x: -33, z: 50, height: 13 } },
   /** Redpath Library wing: from the north-west. */
   h: { eye: { x: -66, z: -22, height: 8 }, target: { x: -100, z: 18, height: 6 } },
+  /** Burnside Hall: from the north-east. */
+  i: { eye: { x: 45, z: -55, height: 3 }, target: { x: 35, z: -105, height: 22 } },
+  /** Schulich Library: the porch front. */
+  j: { eye: { x: 46, z: -136, height: 3 }, target: { x: 23, z: -139, height: 9 } },
+  /** Macdonald Engineering: along the front. */
+  k: { eye: { x: -75, z: -140, height: 4 }, target: { x: -95, z: -190, height: 10 } },
+  /** James Administration: the front. */
+  l: { eye: { x: -128, z: -227, height: 8 }, target: { x: -146, z: -255, height: 11 } },
+  /** Morrice Hall: the tower and wing. */
+  m: { eye: { x: -138, z: -18, height: 5 }, target: { x: -165, z: -30, height: 11 } },
+  /** Strathcona Anatomy and Dentistry: the doorway. */
+  n: { eye: { x: -280, z: -370, height: 16 }, target: { x: -335, z: -400, height: 10 } },
+  /** McIntyre Medical: from the south-east. */
+  o: { eye: { x: -494, z: 150, height: 8 }, target: { x: -545, z: 80, height: 28 } },
+  /** The Y-intersection, looking toward the Arts Building. */
+  p: { eye: { x: -55, z: -70, height: 14 }, target: { x: -95, z: -115, height: 0 } },
+  /** The stairs on the Lower Field side of the Arts Building. */
+  q: { eye: { x: -148, z: -108, height: 5 }, target: { x: -170, z: -118, height: 5 } },
 };

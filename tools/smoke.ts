@@ -26,6 +26,15 @@ const LANDMARK_VIEWS = {
   museum: { poses: ["e"], worst: { x: -112.2, z: -123.1, yaw: 4.71 } },
   leacock: { poses: ["f"], worst: { x: -215.8, z: -31.5, yaw: 0 } },
   libraries: { poses: ["g", "h"], worst: { x: -74.4, z: 68.8, yaw: 5.5 } },
+  // The later landmarks: sampled at their review cameras only, with no grid survey.
+  burnside: { poses: ["i"], worst: { x: 45, z: -55, yaw: 0 } },
+  schulich: { poses: ["j"], worst: { x: 46, z: -136, yaw: 4.71 } },
+  macdonald: { poses: ["k"], worst: { x: -75, z: -140, yaw: 5.9 } },
+  james: { poses: ["l"], worst: { x: -128, z: -227, yaw: 5.7 } },
+  morrice: { poses: ["m"], worst: { x: -138, z: -18, yaw: 4.2 } },
+  strathcona: { poses: ["n"], worst: { x: -280, z: -370, yaw: 4.2 } },
+  mcintyre: { poses: ["o"], worst: { x: -494, z: 150, yaw: 5.6 } },
+  grounds: { poses: ["p", "q"], worst: { x: -55, z: -70, yaw: 5.6 } },
 } as const;
 /** Open ground on the Lower Field, well clear of anything that could pull the camera in. */
 const OPEN_SPOT = { x: -87, z: -84 };
