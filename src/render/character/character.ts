@@ -36,6 +36,9 @@ export function createCharacter(collision: WorldCollision, outfit: OutfitName): 
   object.name = "avatar";
   const figure = buildFigure(OUTFITS[outfit]);
   const shadow = createContactShadow(collision);
+  // It darkens in a building's shade like the ground around it. It casts only the contact
+  // shadow: the sun's shadow map is far too coarse for a person.
+  figure.mesh.receiveShadow = true;
   object.add(figure.mesh, shadow.mesh);
   let current = createAnimator();
   let previous = current;
