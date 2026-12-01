@@ -16,7 +16,7 @@ p4-fun/
 │   └── [ ] FEAT-401.9 Conditional touch buttons
 ├── [ ] FEAT-402 Fun variants of activities -> ../../details/p4-fun/fun-activities.md
 │   ├── [ ] FEAT-402.1 Separate Fun Dash boards
-│   └── [ ] FEAT-402.2 Fun tag rules and movement validation
+│   └── [I] FEAT-402.2 Fun tag rules and movement validation {owner:justin-cursor}
 └── [ ] FEAT-403 Expansion -> ../../details/p4-fun/expansion.md
     ├── [ ] FEAT-403.1 Additional campus areas #decision
     ├── [ ] FEAT-403.2 Macdonald Campus, per OPS-001 #decision

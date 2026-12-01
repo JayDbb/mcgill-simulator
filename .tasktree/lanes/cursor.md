@@ -339,3 +339,5 @@ none after this commit
 - 2026-12-01T13:57Z Lane request (Brik/render): dedicated AnimClip poses for `roll`, `wallrun`, and `swing` in `src/render/character/pose.ts`. Physics currently uses stand-ins (`land`/`run`/`jump`) so we do not widen AnimClip without render cases.
 
 - 2026-12-01T14:00Z FEAT-401.8 [Q]. Roll physics + ability anim stand-ins; check+smoke; reviewer APPROVE.
+
+- 2026-12-01T14:01Z Claiming FEAT-402.2 Fun tag movement validation (client; server hook requested).
