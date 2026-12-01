@@ -1,5 +1,6 @@
 import type { Bounds } from "../core/coords.ts";
 import type { Vec3, WorldCollision } from "../world/types.ts";
+import { stepGlider } from "./glider.ts";
 import { findWebAnchor, stepWebSwing, type WebAnchor } from "./webSwing.ts";
 
 export const PLAYER = {
@@ -49,6 +50,7 @@ export interface PlayerAbilities {
   chargeJump?: boolean;
   wallRun?: boolean;
   webSwing?: boolean;
+  glider?: boolean;
   roll?: boolean;
   ledgeGrab?: boolean;
 }
@@ -64,6 +66,8 @@ export interface MoveIntent {
   chargeJump?: boolean;
   /** Fun Mode web swing hold (SPEC §5.4 default R). */
   webSwing?: boolean;
+  /** Fun Mode glider hold (SPEC §5.4 default X). */
+  glider?: boolean;
   /** Fun Mode dodge roll (FEAT-401.8). */
   roll?: boolean;
   /** Fun Mode: release a ledge hang (SPEC §5.4 default C). */
@@ -304,12 +308,19 @@ export function stepPlayer(
   const speed = rolling ? PLAYER.rollSpeed : intent.sprint ? PLAYER.sprintSpeed : PLAYER.walkSpeed;
   const sin = Math.sin(intent.cameraYaw);
   const cos = Math.cos(intent.cameraYaw);
-  const moveX = (forward * sin + right * cos) * scale * speed * dt;
-  const moveZ = (-forward * cos + right * sin) * scale * speed * dt;
+  let moveX = (forward * sin + right * cos) * scale * speed * dt;
+  let moveZ = (-forward * cos + right * sin) * scale * speed * dt;
 
   const from = state.position;
   const previousMode = state.mode;
   let facing = state.facing;
+  // Deployment starts only from ordinary freefall. Other traversal modes own their physics.
+  const gliding = Boolean(abilities.glider && intent.glider && state.mode === "air");
+  if (gliding) {
+    const drift = stepGlider(state.verticalSpeed, facing, PLAYER.gravity, dt);
+    moveX += drift.moveX;
+    moveZ += drift.moveZ;
+  }
 
   // FEAT-401.6: hang holds still; jump mounts the lip; releaseLedge drops.
   if (state.mode === "hang") {
@@ -557,8 +568,12 @@ export function stepPlayer(
   }
 
   if (mode === "air" || mode === "wallrun") {
-    const gravity = mode === "wallrun" ? PLAYER.gravity * PLAYER.wallRunGravity : PLAYER.gravity;
-    verticalSpeed -= gravity * dt;
+    if (mode === "air" && gliding) {
+      verticalSpeed = stepGlider(verticalSpeed, facing, PLAYER.gravity, dt).verticalSpeed;
+    } else {
+      const gravity = mode === "wallrun" ? PLAYER.gravity * PLAYER.wallRunGravity : PLAYER.gravity;
+      verticalSpeed -= gravity * dt;
+    }
     // A jump on the same step as a step-up leaves from the ledge, not from below it.
     const takeoff = steppedRise > 0 ? position.y : from.y;
     let newY = takeoff + verticalSpeed * dt;

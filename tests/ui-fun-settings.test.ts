@@ -47,6 +47,7 @@ describe("FEAT-401.1 fun settings", () => {
       webSwing: true,
       wallRun: false,
       doubleJump: true,
+      glider: false,
       ledgeGrab: true,
       chargeJump: true,
       roll: true,

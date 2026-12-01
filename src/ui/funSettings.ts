@@ -72,7 +72,7 @@ export function saveFunSettings(settings: FunSettings): FunSettings {
   return next;
 }
 
-/** Map registry state to the physics ability bag. Glider waits on FEAT-401.5. */
+/** Map enabled registry state to the physics ability bag. */
 export function toPlayerAbilities(settings: FunSettings): PlayerAbilities {
   if (!settings.enabled) return {};
   const a = settings.abilities;
@@ -80,6 +80,7 @@ export function toPlayerAbilities(settings: FunSettings): PlayerAbilities {
     webSwing: a.webSwing,
     wallRun: a.wallRun,
     doubleJump: a.doubleJump,
+    glider: a.glider,
     ledgeGrab: a.ledgeGrab,
     chargeJump: a.chargeJump,
     roll: a.roll,
