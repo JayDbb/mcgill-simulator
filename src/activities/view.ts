@@ -44,6 +44,8 @@ export interface ActivityFrame {
   winter: boolean;
   /** The walker's feet, as drawn this frame. */
   player: Vec3;
+  /** Where the avatar's mitt holds the snowball, as drawn this frame. Null with nothing to show it by. */
+  held: Vec3 | null;
   facing: number;
   sled: SledState | null;
   snow: SnowballState;
@@ -111,7 +113,7 @@ export function createActivityView(collision: WorldCollision): ActivityView {
 
   return {
     root,
-    sync({ winter, player, facing, sled: riding, snow, reducedMotion, time }) {
+    sync({ winter, player, held, facing, sled: riding, snow, reducedMotion, time }) {
       root.visible = winter;
       if (!winter) return;
 
@@ -150,15 +152,10 @@ export function createActivityView(collision: WorldCollision): ActivityView {
           }
         }
       }
-      if (snow.hand !== "empty") {
-        // In front of the chest, growing while it is packed.
-        const grown = snow.hand === "ready" ? 1 : Math.min(1, snow.packed / SNOWBALL.packSeconds);
-        flake(
-          player.x + Math.cos(facing) * 0.34 + Math.sin(facing) * 0.25,
-          player.y + 1.05,
-          player.z + Math.sin(facing) * 0.34 - Math.cos(facing) * 0.25,
-          0.4 + grown * 0.8,
-        );
+      if (held && snow.hand !== "empty") {
+        // In the mitt (or between both of them), growing while it is packed.
+        const grown = snow.hand === "packing" ? Math.min(1, snow.packed / SNOWBALL.packSeconds) : 1;
+        flake(held.x, held.y + 0.04, held.z, 0.4 + grown * 0.8);
       }
       for (const ball of snow.balls) flake(ball.position.x, ball.position.y, ball.position.z, 1.2);
       for (const puff of snow.puffs) {

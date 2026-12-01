@@ -8,10 +8,10 @@ import { PLAYER, type PlayerState } from "../player/controller.ts";
 import type { Input } from "../player/input.ts";
 import type { Seat } from "../render/character/character.ts";
 import { SLED_FIT } from "../render/character/bikeFit.ts";
-import type { RideMotion } from "../render/character/pose.ts";
+import type { RideMotion, SnowAction } from "../render/character/pose.ts";
 import type { Vec3, WorldCollision } from "../world/types.ts";
 import { createSled, SLED, stepSled, type SledBump, type SledState } from "./sled.ts";
-import { createSnowballs, startPacking, stepSnowballs, throwSnowball, type SnowballState } from "./snowball.ts";
+import { createSnowballs, SNOWBALL, startPacking, startThrow, stepSnowballs, stepThrow, type SnowballState } from "./snowball.ts";
 import { nearestSpot, SLED_SPOTS } from "./spots.ts";
 import type { activityEnglish } from "./strings.ts";
 
@@ -46,6 +46,10 @@ export function keyName(code: string | undefined): string {
 }
 
 const angleTo = (from: number, to: number): number => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+const smooth = (t: number): number => {
+  const u = Math.max(0, Math.min(1, t));
+  return u * u * (3 - 2 * u);
+};
 
 /** A free spot to stand beside the sled. The sled is wider than the walker, so its own spot always fits. */
 export function standingSpot(sled: SledState, collision: WorldCollision): Vec3 {
@@ -119,8 +123,8 @@ export class Activities {
     if (!this.host.canAct() || !this.snowOffered()) return;
     const player = this.host.player();
     if (this.snow.hand === "ready") {
-      const { orbit, collision } = this.host;
-      this.snow = throwSnowball(this.snow, player.position, orbit.yaw, orbit.pitch, collision);
+      // The arm winds up first; the ball leaves the hand when stepSnow gets to the end of it.
+      this.snow = startThrow(this.snow, this.host.orbit.yaw, this.host.orbit.pitch);
     } else if (player.mode === "ground") {
       this.snow = startPacking(this.snow);
     }
@@ -186,9 +190,41 @@ export class Activities {
     }
     // Riding the bike, climbing or gliding takes both hands.
     if (this.snow.hand !== "empty" && (player.mounted || (this.snow.hand === "packing" && player.mode !== "ground"))) {
-      this.snow = { ...this.snow, hand: "empty", packed: 0 };
+      this.snow = { ...this.snow, hand: "empty", packed: 0, swing: null };
     }
+    // Balls already flying move first, so a ball let go this step starts in the hand.
     this.snow = stepSnowballs(this.snow, this.host.collision, this.host.bounds, dt);
+    this.snow = stepThrow(this.snow, player.position, this.host.collision, dt);
+  }
+
+  /** What the avatar's arms do with the snow: packing, holding, or the throw. Undefined when nothing. */
+  snowAction(): SnowAction | undefined {
+    const { hand, packed, swing } = this.snow;
+    if (swing) {
+      return {
+        kind: "throw",
+        wind: Math.min(1, swing.age / SNOWBALL.windupSeconds),
+        follow: Math.max(0, (swing.age - SNOWBALL.windupSeconds) / SNOWBALL.followSeconds),
+      };
+    }
+    if (hand === "packing") return { kind: "pack", time: packed };
+    if (hand === "ready") return { kind: "hold", time: packed - SNOWBALL.packSeconds };
+    return undefined;
+  }
+
+  /** Which mitt holds the ball: the snow is drawn there. */
+  holding(): "both" | "right" | null {
+    const { hand } = this.snow;
+    return hand === "packing" ? "both" : hand === "ready" || hand === "throwing" ? "right" : null;
+  }
+
+  /** The way the avatar is drawn: turned toward the throw while it lasts, then back to its own heading. */
+  drawnFacing(facing: number): number {
+    const { swing } = this.snow;
+    if (!swing) return facing;
+    const { windupSeconds: wind, followSeconds: follow } = SNOWBALL;
+    const toward = smooth(swing.age / (wind * 0.8)) * (1 - smooth((swing.age - wind - follow * 0.5) / (follow * 0.5)));
+    return facing + angleTo(facing, swing.yaw) * toward;
   }
 
   /** For the avatar's seated pose: no throttle, so the legs hold still as when a bike coasts. */

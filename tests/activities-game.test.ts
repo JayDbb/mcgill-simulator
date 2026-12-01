@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Activities } from "../src/activities/activities.ts";
 import { createSled, SLED, stepSled } from "../src/activities/sled.ts";
+import { SNOWBALL } from "../src/activities/snowball.ts";
 import { signPosition, SLED_SPOTS } from "../src/activities/spots.ts";
 import { activityEnglish, activityFrench } from "../src/activities/strings.ts";
 import { OrbitCamera } from "../src/camera/orbit.ts";
@@ -181,6 +182,9 @@ describe("activities in the game", () => {
     g.tick(1);
     expect(g.activities.prompt()).toContain("J · throw");
     g.press("KeyJ");
+    // The arm winds up first: the ball leaves the hand at the end of it, not at the key.
+    expect(g.activities.snowState().balls).toHaveLength(0);
+    g.tick(SNOWBALL.windupSeconds + 0.05);
     expect(g.activities.snowState().balls).toHaveLength(1);
   });
 

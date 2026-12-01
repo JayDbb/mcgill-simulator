@@ -932,7 +932,7 @@ async function start(): Promise<void> {
         ambientAudio.footstep(footSurface(current.mode, current.anim, environmentOf(scene).snowCover));
       }
     }
-    character.step(current, FIXED_DT, riding);
+    character.step(current, FIXED_DT, riding, activities.snowAction());
     // FEAT-301.1/.2: upload quantized poses at ~12 Hz while joined.
     poseUploadAccum += FIXED_DT;
     if (mp.status === "joined" && poseUploadAccum >= 1 / 12) {
@@ -1157,7 +1157,7 @@ async function start(): Promise<void> {
     // A ridden bike and its rider are drawn at the same in-between position and tilt.
     const blended = blendBike(previousBike, bike, alpha);
     const drawnBike = current.mounted ? { ...blended, position: feet } : blended;
-    character.update(feet, current.facing, alpha,
+    character.update(feet, activities.drawnFacing(current.facing), alpha,
       current.mounted ? { pitch: drawnBike.pitch, roll: drawnBike.roll, ...BIKE_SEAT } : activities.seat());
     syncBikeMesh(bikeMesh, drawnBike);
     racks?.sync(takenSlot, camera.position);
@@ -1250,9 +1250,18 @@ async function start(): Promise<void> {
     avatar.visible = !avatarHidden && !orbit.firstPerson &&
       Math.hypot(eyeX - targetX, eyeY - targetY, eyeZ - targetZ) > 0.9;
     // Feet and bike wheels press the grass down (FEAT-204.6).
+    const holding = activities.holding();
+    const mitts = holding === "both" ? [character.hand("L"), character.hand("R")] : holding ? [character.hand("R")] : [];
     activityView.sync({
       winter: environmentOf(scene).season === "winter",
       player: feet,
+      held: mitts.length
+        ? {
+            x: mitts.reduce((sum, m) => sum + m.x, 0) / mitts.length,
+            y: mitts.reduce((sum, m) => sum + m.y, 0) / mitts.length,
+            z: mitts.reduce((sum, m) => sum + m.z, 0) / mitts.length,
+          }
+        : null,
       facing: current.facing,
       sled: activities.sledState(),
       snow: activities.snowState(),

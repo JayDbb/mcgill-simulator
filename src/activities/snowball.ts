@@ -18,6 +18,10 @@ export const SNOWBALL = {
   maxPuffs: 8,
   /** Height of the throwing hand above the feet. */
   handHeight: 1.45,
+  /** The arm winds up this long after the key; the ball leaves the hand at the end of it. */
+  windupSeconds: 0.2,
+  /** The arm carries on after the release for this long. */
+  followSeconds: 0.3,
 } as const;
 
 export interface Ball {
@@ -31,19 +35,47 @@ export interface Puff {
   age: number;
 }
 
+/** The throw in progress: the aim is fixed when the key goes down, the ball leaves at the end of the windup. */
+export interface Swing {
+  /** Seconds since the key. */
+  age: number;
+  yaw: number;
+  pitch: number;
+}
+
 export interface SnowballState {
-  hand: "empty" | "packing" | "ready";
+  hand: "empty" | "packing" | "ready" | "throwing";
+  /** Seconds spent packing, which go on counting while the finished ball is held. */
   packed: number;
+  /** Set from the key until the arm has followed through, even after the ball has left. */
+  swing: Swing | null;
   balls: readonly Ball[];
   puffs: readonly Puff[];
 }
 
 export function createSnowballs(): SnowballState {
-  return { hand: "empty", packed: 0, balls: [], puffs: [] };
+  return { hand: "empty", packed: 0, swing: null, balls: [], puffs: [] };
 }
 
 export function startPacking(state: SnowballState): SnowballState {
-  return state.hand === "empty" ? { ...state, hand: "packing", packed: 0 } : state;
+  return state.hand === "empty" ? { ...state, hand: "packing", packed: 0, swing: null } : state;
+}
+
+/** Starts the throw of the held ball: the arm winds up, and the ball leaves with `stepThrow`. */
+export function startThrow(state: SnowballState, cameraYaw: number, cameraPitch: number): SnowballState {
+  if (state.hand !== "ready" || state.balls.length >= SNOWBALL.maxInFlight) return state;
+  return { ...state, hand: "throwing", swing: { age: 0, yaw: cameraYaw, pitch: cameraPitch } };
+}
+
+/** Moves the throw on; the ball leaves the hand on the step that ends the windup. */
+export function stepThrow(state: SnowballState, feet: Vec3, collision: WorldCollision, dt: number): SnowballState {
+  const { swing } = state;
+  if (!swing) return state;
+  const moved: SnowballState = { ...state, swing: { ...swing, age: swing.age + dt } };
+  const out = moved.swing!.age >= SNOWBALL.windupSeconds && moved.hand === "throwing"
+    ? throwSnowball({ ...moved, hand: "ready" }, feet, swing.yaw, swing.pitch, collision)
+    : moved;
+  return out.swing!.age >= SNOWBALL.windupSeconds + SNOWBALL.followSeconds ? { ...out, swing: null } : out;
 }
 
 /** Elevation of the throw, in radians, for the camera's pitch above the horizon: look down to lob short. */
@@ -106,12 +138,12 @@ export function stepSnowballs(
   dt: number,
 ): SnowballState {
   let { hand, packed } = state;
-  if (hand === "packing") {
-    packed += dt;
-    if (packed >= SNOWBALL.packSeconds) hand = "ready";
+  if (hand === "packing" || hand === "ready") {
+    packed = Math.min(packed + dt, SNOWBALL.packSeconds + 10);
+    if (hand === "packing" && packed >= SNOWBALL.packSeconds) hand = "ready";
   }
   let next: SnowballState = {
-    hand, packed, balls: [],
+    hand, packed, swing: state.swing, balls: [],
     puffs: state.puffs.map((p) => ({ ...p, age: p.age + dt })).filter((p) => p.age < SNOWBALL.puffSeconds),
   };
   const balls: Ball[] = [];

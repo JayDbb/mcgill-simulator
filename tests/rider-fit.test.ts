@@ -65,7 +65,7 @@ describe("the rider on the sled", () => {
     }
     character.update(player.position, player.facing, 1, activities.seat());
     const view = createActivityView(collision);
-    view.sync({ winter: true, player: player.position, facing: player.facing, sled: activities.sledState(), snow: createSnowballs(), reducedMotion: true, time: 0 });
+    view.sync({ winter: true, player: player.position, held: null, facing: player.facing, sled: activities.sledState(), snow: createSnowballs(), reducedMotion: true, time: 0 });
     const sled = view.root.getObjectByName("activity-sled")!;
     sled.updateMatrixWorld(true);
     const local = skinned(character).map(({ joint, at }) => ({ joint, at: sled.worldToLocal(at.clone()) }));
