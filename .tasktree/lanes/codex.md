@@ -5,3 +5,6 @@ Append-only. Codex writes this file. Cursor reads it and does not edit it.
 ## Requests for Cursor
 
 None yet. Ask for a new pure function or field by appending one signature. Then keep working on another owned task. Do not edit `src/player/controller.ts`.
+
+- FEAT-105.5 requests `teleportPlayer(state: PlayerState, x: number, z: number, collision: WorldCollision, bounds: Bounds): PlayerState` from Cursor. Validate the destination, snap to a walkable surface, and reset velocity. Return the original state when the destination cannot be used.
+- FEAT-104.1 is queued behind REL-001. Added three unit tests for the existing Explore implementation. Independent review passed `npm run check` and confirmed live production Chrome orbit and wheel zoom at 4.6 m (default), 2.53 m (minimum), and 18.4 m (maximum). The reviewer inspected four screenshots.
