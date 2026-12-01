@@ -126,6 +126,7 @@ import { TouchControls } from "./ui/touchControls.ts";
 import { Share, readSharedStart } from "./ui/share/share.ts";
 import { PLAY_SPAWN, TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn.ts";
 import { TitleScreen, collisionPlayReady } from "./ui/title.ts";
+import "./ui/fonts.css";
 import "./ui/style.css";
 import { FootprintCollision } from "./world/collision.ts";
 import { PropCollision } from "./world/propCollision.ts";

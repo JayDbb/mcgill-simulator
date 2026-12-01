@@ -3,6 +3,7 @@ import { toLatLon } from "./core/coords.ts";
 import { pointInRings } from "./core/geometry2d.ts";
 import { loadWorld } from "./pack/load.ts";
 import { drawWorld, MAP_STYLE, type MapFrame } from "./ui/mapDraw.ts";
+import "./ui/fonts.css";
 import "./ui/style.css";
 import { sampleTerrain } from "./world/terrain.ts";
 

@@ -29,6 +29,7 @@
     "ci:confirm": "node confirm-ci.mjs",
     "pack:identity": "node pack-identity.mjs",
     "smoke": "node tools/smoke.ts",
+    "probe:requests": "node tools/probe-requests.ts",
     "shots": "node tools/shots.ts",
     "perf": "vite build && node tools/perf-report.ts",
     "perf:pan": "vite build && node tools/perf-pan.ts",
