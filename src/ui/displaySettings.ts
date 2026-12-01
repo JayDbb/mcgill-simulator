@@ -106,3 +106,27 @@ export function shadowCadenceForQuality(quality: QualityLevel): number {
 export function qualityUsesPostProcess(quality: QualityLevel): boolean {
   return quality === "medium" || quality === "high";
 }
+
+const CONTEXT_LOSS_KEY = "mcgill.contextLoss.v1";
+
+/** Remember a WebGL context loss so the next boot forces Low (FEAT-106.5). */
+export function markContextLoss(): void {
+  try {
+    localStorage.setItem(CONTEXT_LOSS_KEY, "1");
+  } catch {
+    // Ignore quota / private-mode failures.
+  }
+}
+
+/** True once if a prior session lost the context; clears the marker. */
+export function consumeContextLossFallback(): boolean {
+  try {
+    if (localStorage.getItem(CONTEXT_LOSS_KEY) === "1") {
+      localStorage.removeItem(CONTEXT_LOSS_KEY);
+      return true;
+    }
+  } catch {
+    // Ignore.
+  }
+  return false;
+}

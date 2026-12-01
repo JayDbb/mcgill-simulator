@@ -1,8 +1,10 @@
 /** UX-101.8: frame cap and Show FPS persistence. */
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  consumeContextLossFallback,
   frameInterval,
   loadDisplaySettings,
+  markContextLoss,
   saveDisplaySettings,
 } from "../src/ui/displaySettings.ts";
 
@@ -50,5 +52,13 @@ describe("UX-101.8 display settings", () => {
       reducedMotion: true,
       quality: "high",
     });
+  });
+
+  it("marks context loss and consumes a one-shot Low fallback (FEAT-106.5)", () => {
+    installStorage();
+    expect(consumeContextLossFallback()).toBe(false);
+    markContextLoss();
+    expect(consumeContextLossFallback()).toBe(true);
+    expect(consumeContextLossFallback()).toBe(false);
   });
 });

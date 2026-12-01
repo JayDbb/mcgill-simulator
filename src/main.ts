@@ -18,8 +18,10 @@ import { Minimap } from "./ui/minimap.ts";
 import { DebugOverlay } from "./ui/overlay.ts";
 import { AreaBanner } from "./ui/areas.ts";
 import {
+  consumeContextLossFallback,
   frameInterval,
   loadDisplaySettings,
+  markContextLoss,
   pixelRatioForQuality,
   resolveQuality,
   saveDisplaySettings,
@@ -147,6 +149,9 @@ async function start(): Promise<void> {
     minimap.setNorthUp(northUpInput.checked);
   });
   let display = loadDisplaySettings();
+  if (consumeContextLossFallback()) {
+    display = saveDisplaySettings({ ...display, quality: "low" });
+  }
   const deviceHints = {
     deviceMemory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
     hardwareConcurrency: navigator.hardwareConcurrency,
@@ -434,10 +439,21 @@ async function start(): Promise<void> {
     }
   });
 
-  canvas.addEventListener("webglcontextlost", () => {
+  canvas.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault();
+    markContextLoss();
     status.hidden = false;
-    title.hide();
     locale.setText(status, "contextLost");
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    display = saveDisplaySettings({ ...display, quality: "low" });
+    qualitySelect.value = "low";
+    applyQuality();
+    status.hidden = false;
+    locale.setText(status, "contextRestored");
+    window.setTimeout(() => {
+      if (status.dataset.text === "contextRestored") status.hidden = true;
+    }, 4000);
   });
 }
 
