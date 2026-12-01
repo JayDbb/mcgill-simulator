@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { EXPLORE, OrbitCamera } from "./camera/orbit.ts";
+import { createRideCamera, rideFovScale, stepRideCamera } from "./camera/rideCamera.ts";
 import {
   effectiveSensitivity,
   loadSensitivityMultiplier,
@@ -295,6 +296,7 @@ async function start(): Promise<void> {
   let steam: SteamState = createSteamState(steamSites, "off");
   const input = new Input(window);
   const orbit = new OrbitCamera(PLAY_SPAWN.facing);
+  let rideCamera = createRideCamera();
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
   const hud = element("hud");
   const gameHud = new GameHud(hud);
@@ -920,6 +922,7 @@ async function start(): Promise<void> {
     dashView.sync(dash, (x, z) => collision.terrainHeight(x, z));
     gameHud.setDash("");
     orbit.reset(PLAY_SPAWN.facing);
+    rideCamera = createRideCamera();
     camera.fov = EXPLORE.fov;
     camera.updateProjectionMatrix();
     character.step(current, FIXED_DT);
@@ -1121,7 +1124,12 @@ async function start(): Promise<void> {
     } else {
       gameHud.setDash("");
     }
-    camera.fov = orbit.fov(camera.aspect);
+    if (!panelOpen()) {
+      rideCamera = stepRideCamera(
+        rideCamera, orbit, current.ride ? { motion: current.ride, yaw: drawnBike.yaw } : null, display.reducedMotion, seconds,
+      );
+    }
+    camera.fov = orbit.fov(camera.aspect) * rideFovScale(rideCamera);
     camera.updateProjectionMatrix();
     const view = orbit.place(feet, collision, camera.aspect);
     let eyeX = view.eye.x;
