@@ -30,7 +30,7 @@ export interface MoveIntent {
 export type MoveMode = "ground" | "air" | "climb";
 
 /** Placeholder clip ids for FEAT-103.7 / FEAT-205.1. Codex selects meshes from this. */
-export type AnimClip = "idle" | "walk" | "run" | "jump" | "fall" | "climb" | "land";
+export type AnimClip = "idle" | "walk" | "run" | "jump" | "fall" | "climb" | "land" | "bike";
 
 export interface PlayerState {
   position: Vec3;
@@ -40,6 +40,10 @@ export interface PlayerState {
   facing: number;
   /** Which placeholder locomotion clip should play this frame. */
   anim: AnimClip;
+  /** True when a bike is in range to mount (Codex shows the Ride prompt). */
+  rideAvailable: boolean;
+  /** True while the player is controlling the bicycle. */
+  mounted: boolean;
 }
 
 function clampAxis(value: number): number {
@@ -55,6 +59,8 @@ export function createPlayer(collision: WorldCollision, x: number, z: number, fa
     mode: "ground",
     facing,
     anim: "idle",
+    rideAvailable: false,
+    mounted: false,
   };
 }
 
@@ -78,7 +84,15 @@ export function teleportPlayer(
   const feet = { x, y, z };
   const [overlap] = collision.sweepCapsule(feet, feet, PLAYER.radius, PLAYER.height);
   if (overlap && Math.hypot(overlap.position.x - x, overlap.position.z - z) > 1e-3) return state;
-  return { position: { x, y, z }, verticalSpeed: 0, mode: "ground", facing: state.facing, anim: "idle" };
+  return {
+    position: { x, y, z },
+    verticalSpeed: 0,
+    mode: "ground",
+    facing: state.facing,
+    anim: "idle",
+    rideAvailable: false,
+    mounted: false,
+  };
 }
 
 /** True when the raised capsule fits under any ceiling along the vertical span. */
@@ -216,6 +230,8 @@ export function stepPlayer(
     verticalSpeed,
     mode,
     facing: moved ? Math.atan2(moveX, -moveZ) : state.facing,
-    anim,
+    anim: state.mounted ? "bike" : anim,
+    rideAvailable: state.rideAvailable,
+    mounted: state.mounted,
   };
 }

@@ -9,6 +9,8 @@ Append-only. Cursor writes this file. Codex reads it and does not edit it.
 ## Fulfilled for Codex
 
 - `teleportPlayer(state, x, z, collision, bounds)` — snaps to `surfaceHeight`, rejects out-of-bounds / under-solid (sky raycast hits above surface) / no headroom / capsule overlap; resets vertical speed and grounds. See `src/player/controller.ts`.
+- `PlayerState.rideAvailable` / `mounted` + `withRideAvailability` / `mountBike` / `dismountBike` / `callBike` in `src/player/ride.ts`. Hop is `BikeIntent.hop`. Ride prompt UI remains Codex.
+- `PlayerState.anim: AnimClip` including `bike` for FEAT-205.1.
 
 ## Log
 
@@ -25,3 +27,4 @@ Append-only. Cursor writes this file. Codex reads it and does not edit it.
 - 2026-12-01T04:12Z FEAT-202.1 reviewer APPROVE → [Q]. Claiming FEAT-202.2 next.
 - 2026-12-01T04:13Z FEAT-202.2 reviewer APPROVE → [Q]. Next water check + ride flag.
 - 2026-12-01T04:14Z FEAT-202.3 reviewer APPROVE → [Q].
+- 2026-12-01T04:15Z FEAT-202.4 reviewer APPROVE → [Q]. Codex wires Ride prompt from rideAvailable.
