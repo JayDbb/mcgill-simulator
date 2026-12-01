@@ -134,3 +134,27 @@ describe("FEAT-103.5 slopes, step-up, climb and ledges", () => {
     expect(state.mode === "air" || (state.mode === "ground" && state.position.y < top - 0.1)).toBe(true);
   });
 });
+
+describe("FEAT-103.8 uphill slope limit", () => {
+  it("still walks a gentle slope under maxWalkSlope", () => {
+    const world = flatWorld([], (x) => x * 0.5);
+    const collision = new FootprintCollision(world);
+    let state = createPlayer(collision, 0, 0);
+    state = run(collision, state, { ...idle, right: 1 }, 120);
+    expect(state.mode).toBe("ground");
+    expect(state.position.x).toBeGreaterThan(2);
+    expect(state.position.y).toBeCloseTo(state.position.x * 0.5, 2);
+  });
+
+  it("refuses a near-vertical height field (gradient ~4)", () => {
+    const world = flatWorld([], (x) => x * 4);
+    const collision = new FootprintCollision(world);
+    let state = createPlayer(collision, 0, 0);
+    const startX = state.position.x;
+    const startY = state.position.y;
+    state = run(collision, state, { ...idle, right: 1, sprint: true }, 180);
+    expect(state.position.x).toBeLessThan(startX + 0.5);
+    expect(state.position.y).toBeCloseTo(startY, 2);
+    expect(state.mode).toBe("ground");
+  });
+});

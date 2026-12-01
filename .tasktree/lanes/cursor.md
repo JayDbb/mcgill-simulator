@@ -215,3 +215,5 @@ none after this commit
 - 2026-12-01T06:16Z TEST-101.6 [Q]. 600s exit route 0 inside / 0 fallthrough / 0 long>100ms. Codex Phase1 test children done except Brik 101.2. Next FEAT-103.8.
 
 - 2026-12-01T06:17Z Claiming FEAT-103.8 uphill slope limit.
+
+- 2026-12-01T06:19Z FEAT-103.8 [Q]. maxWalkSlope=1 blocks gradient~4; gentle slopes + step/climb OK.
