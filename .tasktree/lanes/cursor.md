@@ -341,3 +341,7 @@ none after this commit
 - 2026-12-01T14:00Z FEAT-401.8 [Q]. Roll physics + ability anim stand-ins; check+smoke; reviewer APPROVE.
 
 - 2026-12-01T14:01Z Claiming FEAT-402.2 Fun tag movement validation (client; server hook requested).
+
+- 2026-12-01T14:02Z Lane request (server): call `checkFunMovementPlausibility` from `src/player/plausibility.ts` when a tag session has `fun: true`. This lane cannot edit `server/`.
+
+- 2026-12-01T14:04Z FEAT-402.2 [Q]. Fun movement plausibility helper; check+smoke; reviewer APPROVE; server wiring lane-requested.

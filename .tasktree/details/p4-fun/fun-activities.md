@@ -15,8 +15,8 @@ Separate local and online Fun boards; server validates Fun movement.
 
 ## Notes
 
-None yet.
+- FEAT-402.2 (2026-12-01): client `checkFunMovementPlausibility` for Fun envelopes; server must call it when tag `fun: true` (lane request). Reviewer APPROVE → [Q].
 
 ## Verification
 
-Not started.
+- FEAT-402.2: independent reviewer APPROVE. Marked [Q].
