@@ -207,3 +207,5 @@ none after this commit
 - 2026-12-01T05:24Z TEST-101.4 [Q]. Next UX-101.9 title camera clip (Brik journal). Remaining TEST-101.6.
 
 - 2026-12-01T05:25Z Claimed UX-101.9.
+
+- 2026-12-01T05:28Z UX-101.9 [Q]. Outdoor title shots + roof-lift clearance (0/1470 inside, Arts pull 0). Next TEST-101.6.

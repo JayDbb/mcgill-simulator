@@ -55,7 +55,7 @@ p1-mvp/
 │   ├── [Q] UX-101.6 HUD: time, weather preset, prompts, attribution {owner:justin-cursor}
 │   ├── [Q] UX-101.7 Settings sheet: Controls and Display tabs {owner:justin-cursor}
 │   ├── [Q] UX-101.8 Frame cap, Show FPS and minimap orientation {owner:justin-cursor}
-│   └── [I] UX-101.9 Fix title camera going inside buildings and hiding the avatar at spawn {owner:justin-cursor}
+│   └── [Q] UX-101.9 Fix title camera going inside buildings and hiding the avatar at spawn {owner:justin-cursor}
 ├── [ ] FEAT-105 Minimap, full map and areas -> ../../details/p1-mvp/map-areas.md
 │   ├── [Q] FEAT-105.1 Cached map base raster {owner:justin-cursor}
 │   ├── [Q] FEAT-105.2 Circular minimap with heading-up and north-up {owner:justin-cursor}

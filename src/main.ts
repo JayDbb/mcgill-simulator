@@ -101,6 +101,7 @@ async function start(): Promise<void> {
   scene.add(avatar);
 
   const collision = new FootprintCollision(world);
+  title.setCollision(collision);
   title.setCollisionReady(collisionPlayReady(collision, PLAY_SPAWN.x, PLAY_SPAWN.z));
   const query = new URLSearchParams(location.search);
   const pose = POSES[query.get("pose") ?? ""];

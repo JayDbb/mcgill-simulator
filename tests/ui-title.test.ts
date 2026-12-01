@@ -1,8 +1,14 @@
-/** UX-101.3 / UX-101.4: title shots, blending, collision Play gate. */
+/** UX-101.3 / UX-101.4 / UX-101.9: title shots, blending, collision Play gate, clear eye. */
 import { describe, expect, it } from "vitest";
-import { TITLE_SHOTS, collisionPlayReady, sampleTitleView } from "../src/ui/title.ts";
+import {
+  TITLE_SHOTS,
+  clearTitleEye,
+  collisionPlayReady,
+  pointUnderSolid,
+  sampleTitleView,
+} from "../src/ui/title.ts";
 import { FootprintCollision } from "../src/world/collision.ts";
-import { flatWorld } from "./helpers.ts";
+import { flatWorld, loadRealWorld } from "./helpers.ts";
 import type { WorldCollision } from "../src/world/types.ts";
 
 describe("UX-101.3 title scene", () => {
@@ -31,6 +37,68 @@ describe("UX-101.3 title scene", () => {
     expect(advanced.captionChanged).toBe(true);
     expect(advanced.eye).toEqual(TITLE_SHOTS[1]!.eye);
   });
+});
+
+describe("UX-101.9 title camera clearance", () => {
+  it("lifts an eye that starts under a solid above the roof", () => {
+    const world = flatWorld();
+    world.buildings.push({
+      id: "way/wall",
+      name: "Wall",
+      height: 40,
+      heightSource: "default",
+      solid: true,
+      rings: [new Float32Array([20, 40, 40, 40, 40, 90, 20, 90])],
+    });
+    const collision = new FootprintCollision(world);
+    const target = { x: 0, y: 8, z: 0 };
+    const wanted = { x: 30, y: 5, z: 65 };
+    const cleared = clearTitleEye(collision, target, wanted);
+    expect(pointUnderSolid(collision, cleared.x, cleared.y, cleared.z)).toBe(false);
+    expect(cleared.x).toBeCloseTo(30, 5);
+    expect(cleared.z).toBeCloseTo(65, 5);
+    expect(cleared.y).toBeGreaterThan(40);
+  });
+
+  it("leaves an already-outdoor eye in place", () => {
+    const collision = new FootprintCollision(flatWorld());
+    const eye = { x: 25, y: 22, z: 70 };
+    const cleared = clearTitleEye(collision, { x: 0, y: 8, z: 0 }, eye);
+    expect(cleared).toEqual(eye);
+  });
+
+  it("keeps cleared eyes outside solids across a full title cycle on the real pack", async () => {
+    const world = await loadRealWorld();
+    const collision = new FootprintCollision(world);
+    for (const shot of TITLE_SHOTS) {
+      expect(pointUnderSolid(collision, shot.target.x, shot.target.y, shot.target.z)).toBe(false);
+      expect(pointUnderSolid(collision, shot.eye.x, shot.eye.y, shot.eye.z)).toBe(false);
+    }
+    const dt = 1 / 60;
+    const cycleSeconds = TITLE_SHOTS.reduce((sum, shot) => sum + shot.dwellSeconds, 0);
+    let inside = 0;
+    let frames = 0;
+    let maxPull = 0;
+    let index = 0;
+    let shotElapsed = 0;
+    const total = Math.ceil(cycleSeconds * 60) + 30;
+    for (let i = 0; i < total; i++) {
+      const unc = sampleTitleView(TITLE_SHOTS, index, shotElapsed + dt);
+      const step = sampleTitleView(TITLE_SHOTS, index, shotElapsed + dt, collision);
+      index = step.nextIndex;
+      shotElapsed = step.nextElapsed;
+      if (pointUnderSolid(collision, step.eye.x, step.eye.y, step.eye.z)) inside += 1;
+      maxPull = Math.max(
+        maxPull,
+        Math.hypot(step.eye.x - unc.eye.x, step.eye.y - unc.eye.y, step.eye.z - unc.eye.z),
+      );
+      frames += 1;
+    }
+    expect(frames).toBeGreaterThan(100);
+    expect(inside / frames).toBeLessThan(0.02);
+    // Clearance may lift over roofs during blends, but must not yank shots back to Lower Field.
+    expect(maxPull).toBeLessThan(40);
+  }, 60_000);
 });
 
 describe("UX-101.4 Play collision gate", () => {
