@@ -1,6 +1,6 @@
 /** FEAT-206: coarse-pointer stick, buttons, drag look and pinch zoom (SPEC §6.3). */
 import type { OrbitCamera } from "../camera/orbit.ts";
-import type { Input } from "../player/input.ts";
+import type { Action, Input } from "../player/input.ts";
 import type { Locale } from "./locale.ts";
 
 const STICK_RADIUS = 48;
@@ -13,6 +13,8 @@ export class TouchControls {
   readonly root: HTMLElement;
   private readonly stick: HTMLElement;
   private readonly knob: HTMLElement;
+  private readonly swing: HTMLButtonElement;
+  private readonly glider: HTMLButtonElement;
   private readonly input: Input;
   private readonly host: HTMLElement;
   private active = false;
@@ -22,6 +24,7 @@ export class TouchControls {
   private pinchStart = 0;
   private lookBound = false;
   private cancelBikeHold: () => void;
+  private funButtons = { webSwing: false, glider: false };
 
   constructor(input: Input, locale: Locale, host: HTMLElement = document.body) {
     this.input = input;
@@ -43,7 +46,17 @@ export class TouchControls {
     bike.className = "touch-btn touch-bike";
     locale.setText(bike, "touchBike");
     locale.setLabel(bike, "touchBikeLabel");
-    this.root.append(this.stick, jump, bike);
+    this.swing = document.createElement("button");
+    this.swing.type = "button";
+    this.swing.className = "touch-btn touch-swing";
+    this.swing.hidden = true;
+    locale.setText(this.swing, "touchSwing");
+    this.glider = document.createElement("button");
+    this.glider.type = "button";
+    this.glider.className = "touch-btn touch-glider";
+    this.glider.hidden = true;
+    locale.setText(this.glider, "touchGlider");
+    this.root.append(this.stick, jump, bike, this.swing, this.glider);
     this.host.append(this.root);
 
     this.stick.addEventListener("pointerdown", (event) => {
@@ -82,6 +95,19 @@ export class TouchControls {
       button.addEventListener("pointerleave", up);
     };
     hold("jump", jump);
+    const holdFun = (action: Action, button: HTMLElement): void => {
+      button.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        this.input.setVirtualDown(action, true);
+        this.input.triggerPress(action);
+      });
+      const up = (): void => this.input.setVirtualDown(action, false);
+      button.addEventListener("pointerup", up);
+      button.addEventListener("pointercancel", up);
+      button.addEventListener("pointerleave", up);
+    };
+    holdFun("webSwing", this.swing);
+    holdFun("glider", this.glider);
     let callTimer: number | null = null;
     let called = false;
     this.cancelBikeHold = () => {
@@ -125,11 +151,25 @@ export class TouchControls {
     this.input.setVirtualAxis("left", 0);
     this.input.setVirtualAxis("right", 0);
     this.input.setVirtualDown("jump", false);
+    this.input.setVirtualDown("webSwing", false);
+    this.input.setVirtualDown("glider", false);
     this.stickId = null;
     this.knob.style.transform = "translate(-50%, -50%)";
     this.cancelBikeHold();
     this.lookPointers.clear();
     this.pinchStart = 0;
+  }
+
+  /** FEAT-401.9: show Web Swing / Glider only when Fun Mode enables those abilities. */
+  setFunButtons(flags: { webSwing?: boolean; glider?: boolean }): void {
+    this.funButtons = {
+      webSwing: flags.webSwing === true,
+      glider: flags.glider === true,
+    };
+    this.swing.hidden = !this.funButtons.webSwing;
+    this.glider.hidden = !this.funButtons.glider;
+    if (!this.funButtons.webSwing) this.input.setVirtualDown("webSwing", false);
+    if (!this.funButtons.glider) this.input.setVirtualDown("glider", false);
   }
 
   /** FEAT-206.2: one-finger drag looks; two-finger pinch zooms. */

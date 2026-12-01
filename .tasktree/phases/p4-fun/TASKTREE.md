@@ -13,7 +13,7 @@ p4-fun/
 │   ├── [Q] FEAT-401.6 Ledge grab {owner:justin-cursor}
 │   ├── [Q] FEAT-401.7 Charge jump {owner:justin-cursor}
 │   ├── [Q] FEAT-401.8 Roll and ability animations {owner:justin-cursor}
-│   └── [I] FEAT-401.9 Conditional touch buttons {owner:justin-cursor}
+│   └── [Q] FEAT-401.9 Conditional touch buttons {owner:justin-cursor}
 ├── [ ] FEAT-402 Fun variants of activities -> ../../details/p4-fun/fun-activities.md
 │   ├── [ ] FEAT-402.1 Separate Fun Dash boards
 │   └── [Q] FEAT-402.2 Fun tag rules and movement validation {owner:justin-cursor}

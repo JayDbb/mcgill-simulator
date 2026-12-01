@@ -249,6 +249,13 @@ async function start(): Promise<void> {
     }
     funBindingsRoot.hidden = !fun.enabled;
   };
+  const syncFunTouch = (): void => {
+    const abilities = toPlayerAbilities(fun);
+    touchControls.setFunButtons({
+      webSwing: abilities.webSwing === true,
+      glider: fun.enabled && fun.abilities.glider,
+    });
+  };
   const persistFun = (): void => {
     const abilities = { ...fun.abilities };
     for (const id of FUN_ABILITY_IDS) {
@@ -256,6 +263,7 @@ async function start(): Promise<void> {
     }
     fun = saveFunSettings({ enabled: funMaster.checked, abilities });
     applyFunUi();
+    syncFunTouch();
   };
   const refreshFunBindings = (): void => {
     funBindingList.replaceChildren();
@@ -291,6 +299,7 @@ async function start(): Promise<void> {
   }
   applyFunUi();
   refreshFunBindings();
+  syncFunTouch();
 
   const sensitivityInput = element<HTMLInputElement>("sensitivity");
   let multiplier = loadSensitivityMultiplier();

@@ -611,6 +611,8 @@ html.high-contrast a {
 }
 .touch-jump { bottom: calc(var(--touch-bike-bottom) + 4.3rem); }
 .touch-bike { bottom: var(--touch-bike-bottom); }
+.touch-swing { bottom: calc(var(--touch-bike-bottom) + 8.6rem); }
+.touch-glider { bottom: calc(var(--touch-bike-bottom) + 12.9rem); }
 /* SPEC §6.3: mobile minimap 108–132 px (desktop 160–180). */
 body.touch-hud #minimap {
   width: 132px;
