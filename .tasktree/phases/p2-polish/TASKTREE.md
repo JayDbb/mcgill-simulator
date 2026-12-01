@@ -16,7 +16,7 @@ p2-polish/
 ├── [ ] FEAT-202 Bicycle -> ../../details/p2-polish/bicycle.md
 │   ├── [Q] FEAT-202.1 Model and two-contact physics {owner:justin-cursor}
 │   ├── [Q] FEAT-202.2 Steering, pitch, roll and collision {owner:justin-cursor}
-│   ├── [I] FEAT-202.3 Water check {owner:justin-cursor}
+│   ├── [Q] FEAT-202.3 Water check {owner:justin-cursor}
 │   ├── [ ] FEAT-202.4 Mount, call, hop and Ride prompt
 │   └── [ ] FEAT-202.5 Wheel and foot grass tread
 ├── [ ] FEAT-203 Extra camera views -> ../../details/p2-polish/camera-views.md

@@ -39,6 +39,8 @@ export interface BikeState {
   mode: "ground" | "air";
   frontY: number;
   rearY: number;
+  /** True when either wheel contact is in water (FEAT-202.3). */
+  inWater: boolean;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -69,6 +71,7 @@ export function createBike(collision: WorldCollision, x: number, z: number, yaw 
     mode: "ground",
     frontY,
     rearY,
+    inWater: Boolean(collision.waterAt(wheels.front.x, wheels.front.z) || collision.waterAt(wheels.rear.x, wheels.rear.z)),
   };
 }
 
@@ -116,8 +119,13 @@ export function stepBike(
   const frontY = collision.surfaceHeight(wheels.front.x, wheels.front.z, state.frontY);
   const rearY = collision.surfaceHeight(wheels.rear.x, wheels.rear.z, state.rearY);
   const pitch = Math.atan2(frontY - rearY, BIKE.wheelBase);
+  const inWater = Boolean(
+    collision.waterAt(wheels.front.x, wheels.front.z) || collision.waterAt(wheels.rear.x, wheels.rear.z),
+  );
   // Lean into the turn; fade when nearly stopped.
   const roll = clamp(-steer * Math.min(1, Math.abs(speed) / 6), -BIKE.maxRoll, BIKE.maxRoll);
+  // Water kills drive and bleeds speed (dismount/prompt is higher-level).
+  if (inWater) speed *= Math.max(0, 1 - 3 * dt);
 
   let mode = state.mode;
   let verticalSpeed = state.verticalSpeed;
@@ -154,5 +162,6 @@ export function stepBike(
     mode,
     frontY,
     rearY,
+    inWater,
   };
 }

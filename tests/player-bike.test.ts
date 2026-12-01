@@ -72,4 +72,24 @@ describe("FEAT-202 bicycle physics", () => {
     }
     expect(bike.position.z).toBeGreaterThanOrEqual(-8 + BIKE.radius - 0.05);
   });
+
+  it("flags water contact and bleeds speed (FEAT-202.3)", () => {
+    const world = flatWorld();
+    const dry = new FootprintCollision(world);
+    const wet = {
+      terrainHeight: (x: number, z: number) => dry.terrainHeight(x, z),
+      surfaceHeight: (x: number, z: number) => dry.surfaceHeight(x, z),
+      ceiling: () => null as number | null,
+      sweepCapsule: dry.sweepCapsule.bind(dry),
+      raycast: dry.raycast.bind(dry),
+      waterAt: () => ({ surfaceHeight: 0 }),
+    };
+    let bike = createBike(wet, 0, 0, 0);
+    expect(bike.inWater).toBe(true);
+    for (let i = 0; i < 60; i++) {
+      bike = stepBike(bike, { drive: 1, steer: 0, hop: false }, wet, world.bounds, FIXED_DT);
+    }
+    expect(bike.inWater).toBe(true);
+    expect(bike.speed).toBeLessThan(2);
+  });
 });
