@@ -78,7 +78,7 @@ p1-mvp/
 │   └── [ ] PERF-101.5 Fix budget failures and long tasks over 100 ms
 ├── [ ] UX-102 Baseline accessibility -> ../../details/p1-mvp/a11y-baseline.md
 │   ├── [Q] UX-102.1 hidden/inert panels, focus trap and focus restore {owner:justin-cursor}
-│   ├── [ ] UX-102.2 Keyboard alternative for pointer actions in menus and map
+│   ├── [I] UX-102.2 Keyboard alternative for pointer actions in menus and map {owner:justin-cursor}
 │   ├── [ ] UX-102.3 Live region for areas and prompts; semantic loading errors
 │   └── [ ] UX-102.4 Reduced motion option
 └── [ ] TEST-101 Tests, deployment and MVP gate -> ../../details/p1-mvp/gate-p1.md

@@ -81,3 +81,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - 2026-12-01T05:06Z Claiming UX-102.1 focus trap / inert panels.
 
 - 2026-12-01T05:10Z UX-102.1 [Q]. FocusTrap + inert on settings/full-map. Review APPROVE.
+
+- 2026-12-01T05:11Z Claiming UX-102.2 keyboard map/menu alternatives.
