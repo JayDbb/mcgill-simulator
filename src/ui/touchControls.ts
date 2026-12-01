@@ -15,6 +15,7 @@ export class TouchControls {
   private readonly knob: HTMLElement;
   private readonly swing: HTMLButtonElement;
   private readonly glider: HTMLButtonElement;
+  private readonly bell: HTMLButtonElement;
   private readonly input: Input;
   private readonly host: HTMLElement;
   private active = false;
@@ -56,7 +57,16 @@ export class TouchControls {
     this.glider.className = "touch-btn touch-glider";
     this.glider.hidden = true;
     locale.setText(this.glider, "touchGlider");
-    this.root.append(this.stick, jump, bike, this.swing, this.glider);
+    this.bell = document.createElement("button");
+    this.bell.type = "button";
+    this.bell.className = "touch-btn touch-bell";
+    this.bell.hidden = true;
+    locale.setText(this.bell, "touchBell");
+    this.bell.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      this.input.triggerPress("bell");
+    });
+    this.root.append(this.stick, jump, bike, this.swing, this.glider, this.bell);
     this.host.append(this.root);
 
     this.stick.addEventListener("pointerdown", (event) => {
@@ -158,6 +168,11 @@ export class TouchControls {
     this.cancelBikeHold();
     this.lookPointers.clear();
     this.pinchStart = 0;
+  }
+
+  /** The bell button shows only while on the bike. */
+  setRiding(riding: boolean): void {
+    this.bell.hidden = !riding;
   }
 
   /** FEAT-401.9: show Web Swing / Glider only when Fun Mode enables those abilities. */

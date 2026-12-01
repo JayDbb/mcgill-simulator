@@ -92,6 +92,7 @@ import { createPostProcess } from "./render/postprocess.ts";
 import { effectiveFrameCap, isPageThrottled } from "./ui/focusThrottle.ts";
 import { FullMap } from "./ui/fullMap.ts";
 import { GameHud } from "./ui/hud.ts";
+import { BikeHud } from "./ui/bikeHud.ts";
 import { CreditsPanel } from "./ui/credits.ts";
 import { HelpHint } from "./ui/helpHint.ts";
 import { SettingsSheet } from "./ui/settings.ts";
@@ -308,6 +309,7 @@ async function start(): Promise<void> {
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
   const hud = element("hud");
   const gameHud = new GameHud(hud);
+  const bikeHud = new BikeHud(element("hud-bike"), locale);
   // The HUD presets, snowy winter dusk by default, win over the look layers (FEAT-106.1, FEAT-204).
   applyEnvironment(scene, renderer, gameHud.preferences());
   gameHud.onPreferencesChange((prefs) => {
@@ -1138,6 +1140,8 @@ async function start(): Promise<void> {
     else if (current.rideAvailable) gameHud.setPrompt(locale.t("ridePrompt"));
     else if (dash.phase === "idle") gameHud.setPrompt(locale.t("dashStartPrompt"));
     else gameHud.setPrompt("");
+    bikeHud.update(current.ride?.speed ?? null, document.body.classList.contains("touch-hud"));
+    touchControls.setRiding(current.mounted);
     if (dash.phase === "running") {
       const nearest = nearestOpenCheckpoint(dash, dashPoints, feet.x, feet.z);
       const near = nearest ? ` · ${nearest.point.name} ${nearest.distance.toFixed(0)} m` : "";
