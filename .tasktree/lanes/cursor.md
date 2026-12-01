@@ -101,3 +101,5 @@ Phase 4 Fun Mode physics still startable: FEAT-401.2, .3, .5, .6, .7, .8, FEAT-4
 - 2026-12-01T04:43Z UX-101.7 [Q]. Codex shell claims cleared for UX-101.3–.5/.7 and FEAT-104.5/.6, 105.1/.3. Next: FEAT-105.4 or UX-101.6.
 
 - 2026-12-01T04:44Z Claimed FEAT-105.4.
+
+- 2026-12-01T04:48Z FEAT-105.4 [Q]. Covering Codex: stalled claims cleared. Remaining startable: FEAT-105.2/.5/.6, UX-101.6/.8, UX-102, TEST-101.*.

@@ -1,30 +1,39 @@
+import type { WorldData } from "../world/types.ts";
 import type { MapBaseRaster } from "./mapBase.ts";
 import { MAP_STYLE } from "./mapDraw.ts";
+import { placeNameAt } from "./placeLookup.ts";
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 8;
+const CLICK_SLOP_PX = 6;
 
 export class FullMap {
   private readonly root: HTMLElement;
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
+  private readonly placeLabel: HTMLElement;
   private readonly base: MapBaseRaster;
+  private readonly world: WorldData;
   private open = false;
   private zoom = 1;
   /** World metres at the centre of the view. */
   private centreX: number;
   private centreZ: number;
   private dragging = false;
+  private moved = false;
   private lastPointer = { x: 0, y: 0 };
   private player = { x: 0, z: 0, facing: 0 };
+  private marker: { x: number; z: number } | null = null;
   private onClose: (() => void) | null = null;
 
-  constructor(root: HTMLElement, base: MapBaseRaster) {
+  constructor(root: HTMLElement, base: MapBaseRaster, world: WorldData) {
     this.root = root;
     this.base = base;
+    this.world = world;
     this.canvas = root.querySelector("#full-map-canvas") as HTMLCanvasElement;
+    this.placeLabel = root.querySelector("#full-map-place") as HTMLElement;
     const ctx = this.canvas.getContext("2d");
-    if (!this.canvas || !ctx) throw new Error("Full map canvas is missing");
+    if (!this.canvas || !ctx || !this.placeLabel) throw new Error("Full map controls are missing");
     this.ctx = ctx;
     const { minX, minZ, maxX, maxZ } = this.bounds();
     this.centreX = (minX + maxX) / 2;
@@ -38,6 +47,7 @@ export class FullMap {
     });
     this.canvas.addEventListener("pointerdown", (event) => {
       this.dragging = true;
+      this.moved = false;
       this.lastPointer = { x: event.clientX, y: event.clientY };
       this.canvas.setPointerCapture(event.pointerId);
     });
@@ -45,6 +55,7 @@ export class FullMap {
       if (!this.dragging) return;
       const dx = event.clientX - this.lastPointer.x;
       const dy = event.clientY - this.lastPointer.y;
+      if (Math.hypot(dx, dy) > CLICK_SLOP_PX) this.moved = true;
       this.lastPointer = { x: event.clientX, y: event.clientY };
       const metresPerPixel = this.metresPerPixel();
       this.centreX -= dx * metresPerPixel;
@@ -53,10 +64,12 @@ export class FullMap {
       this.draw();
     });
     const endDrag = (event: PointerEvent): void => {
+      if (!this.dragging) return;
       this.dragging = false;
       if (this.canvas.hasPointerCapture(event.pointerId)) {
         this.canvas.releasePointerCapture(event.pointerId);
       }
+      if (!this.moved) this.placeMarkerAtClient(event.clientX, event.clientY);
     };
     this.canvas.addEventListener("pointerup", endDrag);
     this.canvas.addEventListener("pointercancel", endDrag);
@@ -65,7 +78,6 @@ export class FullMap {
       const before = this.metresPerPixel();
       const factor = Math.exp(-event.deltaY * 0.0015);
       this.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, this.zoom * factor));
-      // Zoom toward the pointer.
       const rect = this.canvas.getBoundingClientRect();
       const px = event.clientX - rect.left - rect.width / 2;
       const pz = event.clientY - rect.top - rect.height / 2;
@@ -75,6 +87,7 @@ export class FullMap {
       this.clampCentre();
       this.draw();
     }, { passive: false });
+    this.setPlaceLabel(null);
   }
 
   onClosed(handler: () => void): void {
@@ -83,6 +96,10 @@ export class FullMap {
 
   isOpen(): boolean {
     return this.open;
+  }
+
+  markerPosition(): { x: number; z: number } | null {
+    return this.marker ? { ...this.marker } : null;
   }
 
   show(playerX: number, playerZ: number, facing: number): void {
@@ -117,6 +134,38 @@ export class FullMap {
   /** Zoom clamped to the SPEC 1×–8× range. */
   static clampZoom(value: number): number {
     return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
+  }
+
+  private placeMarkerAtClient(clientX: number, clientY: number): void {
+    const rect = this.canvas.getBoundingClientRect();
+    const scaleX = this.canvas.width / rect.width;
+    const scaleY = this.canvas.height / rect.height;
+    const canvasX = (clientX - rect.left) * scaleX;
+    const canvasY = (clientY - rect.top) * scaleY;
+    const mpp = this.metresPerPixel();
+    const left = this.centreX - (this.canvas.width * mpp) / 2;
+    const top = this.centreZ - (this.canvas.height * mpp) / 2;
+    const x = left + canvasX * mpp;
+    const z = top + canvasY * mpp;
+    this.marker = { x, z };
+    this.setPlaceLabel(placeNameAt(this.world, x, z));
+    this.draw();
+  }
+
+  private setPlaceLabel(name: string | null): void {
+    if (name) {
+      this.placeLabel.hidden = false;
+      this.placeLabel.textContent = name;
+      delete this.placeLabel.dataset.text;
+    } else if (this.marker) {
+      this.placeLabel.hidden = false;
+      this.placeLabel.dataset.text = "mapMarkerPlaced";
+      this.placeLabel.textContent = "Marker placed";
+    } else {
+      this.placeLabel.hidden = false;
+      this.placeLabel.dataset.text = "mapPlaceHint";
+      this.placeLabel.textContent = "Click the map to place a marker";
+    }
   }
 
   private bounds(): { minX: number; minZ: number; maxX: number; maxZ: number } {
@@ -167,6 +216,18 @@ export class FullMap {
     ctx.fillStyle = MAP_STYLE.background;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(base.source(), sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+    if (this.marker) {
+      const mx = (this.marker.x - left) / mpp;
+      const mz = (this.marker.z - top) / mpp;
+      ctx.beginPath();
+      ctx.arc(mx, mz, 7, 0, Math.PI * 2);
+      ctx.fillStyle = "#ff7e87";
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 2;
+      ctx.fill();
+      ctx.stroke();
+    }
 
     const px = (this.player.x - left) / mpp;
     const pz = (this.player.z - top) / mpp;

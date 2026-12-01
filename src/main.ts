@@ -93,7 +93,7 @@ async function start(): Promise<void> {
   const input = new Input(window);
   const orbit = new OrbitCamera(PLAY_SPAWN.facing);
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
-  const fullMap = new FullMap(element("full-map"), minimap.mapBase());
+  const fullMap = new FullMap(element("full-map"), minimap.mapBase(), world);
   const settings = new SettingsSheet(element("settings"));
   const overlay = new DebugOverlay(element("debug"));
   const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen();

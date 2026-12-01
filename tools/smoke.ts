@@ -153,6 +153,12 @@ try {
   await page.keyboard.press("KeyM");
   await page.locator("#full-map").waitFor({ state: "visible" });
   check(await page.locator("#full-map").isVisible(), "M opens the full campus map");
+  await page.locator("#full-map-canvas").click();
+  const place = await page.locator("#full-map-place").innerText();
+  check(
+    place.length > 0 && !/Click the map|Cliquez sur la carte/i.test(place),
+    `map click places a marker (${place})`,
+  );
   await page.locator("#full-map-close").click();
   await page.locator("#full-map").waitFor({ state: "hidden" });
   check(await page.locator("#full-map").isHidden(), "Close hides the full campus map");
