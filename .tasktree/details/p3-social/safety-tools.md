@@ -20,3 +20,5 @@ None yet.
 ## Verification
 
 Not started.
+
+SEC-303.1 [Q]: counted from the player list, mute and block take one action, report two. From gameplay blocking takes four (Settings, Account, Join, Block). Reassess this reading before [x].

@@ -20,3 +20,5 @@ None yet.
 ## Verification
 
 Not started.
+
+SEC-302.3 [Q]: security review approved 2026-12-01 (account dialog, CORS fix; check 527 tests; full-game offline behaviour checked by reading code only). Should fix: the client-never-calls-server import check misses multiline, dynamic and re-export imports; turning off does not update other tabs; busy buttons ignore clicks including Turn off; server/config.ts can turn a file: origin into null.

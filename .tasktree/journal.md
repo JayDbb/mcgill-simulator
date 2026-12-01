@@ -51,3 +51,5 @@
 
 - (brik) Post-push review: no lost bike, Dash or HUD features; FEAT-101, FEAT-204, FEAT-201.1-.7 [Q]; FEAT-201.8 [-]; FEAT-102.7 open. Full robustness passed on main. (brik to justin) Fixing 4 bugs plus the hidden avatar at spawn (will touch src/ui/spawn.ts and main.ts).
 - (brik) Reviewed: ART-101.1-.4 [x]; ART-113 and FEAT-403 [-].
+
+- (brik) Merged the optional account panel (off by default) after a security review; SEC-302.3 and SEC-303.1 [Q]. Also pushed five bug fixes (footsteps on bare ground, bad props, damaged pack message, blank loading screen, spawn moved so the avatar shows).

@@ -19,7 +19,7 @@ p3-social/
 │   └── [Q] INF-301.6 Deployment config, secret handling, monitoring and backup scripts; no live deploy
 ├── [ ] SEC-302 Accounts and eligibility -> ../../details/p3-social/accounts.md
 │   ├── [Q] SEC-302.1 Choose magic links or passkeys #decision
-│   ├── [I] SEC-302.3 Sessions, logout and account UI {owner:brik}
+│   ├── [Q] SEC-302.3 Sessions, logout and account UI
 │   └── [Q] SEC-302.4 Eligibility flag and bans
 ├── [ ] FEAT-301 Multiplayer presence -> ../../details/p3-social/multiplayer.md
 │   ├── [ ] FEAT-301.1 Rooms, capacity, ping and reconnect
@@ -39,7 +39,7 @@ p3-social/
 │   ├── [ ] FEAT-303.3 Rate, count and duplicate limits
 │   └── [ ] FEAT-303.4 Report queue and expiry
 ├── [I] SEC-303 Safety and moderation tools -> ../../details/p3-social/safety-tools.md {owner:brik}
-│   ├── [I] SEC-303.1 Block, report and mute {owner:brik}
+│   ├── [Q] SEC-303.1 Block, report and mute
 │   ├── [Q] SEC-303.2 Moderation console with reason codes
 │   └── [Q] SEC-303.3 Audit log and retention jobs
 ├── [ ] FEAT-304 Online leaderboard (Regular) -> ../../details/p3-social/leaderboard.md
