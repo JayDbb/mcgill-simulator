@@ -4,7 +4,7 @@ import type { PlayerState } from "../../player/controller.ts";
 import type { Vec3, WorldCollision } from "../../world/types.ts";
 import { OUTFITS, type OutfitName } from "./colorways.ts";
 import { buildFigure } from "./model.ts";
-import { createAnimator, mixPose, stepAnimator, type PoseClip, type RideMotion } from "./pose.ts";
+import { createAnimator, mixPose, stepAnimator, type PoseClip, type RideMotion, type SnowAction } from "./pose.ts";
 import { createContactShadow } from "./shadow.ts";
 
 /** Read-only state for browser tests. */
@@ -27,15 +27,19 @@ export interface Seat {
   roll: number;
   /** Metres the figure is raised, along the bike's own up axis, to rest on the saddle. */
   seat: number;
+  /** Metres the figure is moved back along the bike, to sit where the saddle is. */
+  back?: number;
 }
 
 export interface Character {
   /** Add this to the scene; the caller owns its visibility. */
   object: THREE.Group;
   /** Call after every fixed simulation step, so one-step states are not missed. */
-  step(state: PlayerState, dt: number, ride?: RideMotion): void;
+  step(state: PlayerState, dt: number, ride?: RideMotion, snow?: SnowAction): void;
   /** Shows this state's pose at once, without a cross-fade: for a figure built mid-game. */
-  reset(state: PlayerState): void;
+  reset(state: PlayerState, ride?: RideMotion): void;
+  /** Where a mitt is in the world as last drawn, for what it holds. */
+  hand(side: "L" | "R"): Vec3;
   /** Call every rendered frame. `alpha` is the fraction of the way to the latest step. */
   update(feet: Vec3, facing: number, alpha: number, bike?: Seat): void;
   snapshot(): AvatarSnapshot;
@@ -56,14 +60,19 @@ export function createCharacter(collision: WorldCollision, outfit: OutfitName): 
   figure.apply(current.pose);
   return {
     object,
-    step(state, dt, ride) {
+    step(state, dt, ride, snow) {
       previous = current;
-      current = stepAnimator(current, state, dt, ride);
+      current = stepAnimator(current, state, dt, ride, snow);
     },
-    reset(state) {
+    reset(state, ride) {
       // One long step finishes the cross-fade.
-      current = { ...stepAnimator(createAnimator(), state, 1), time: 0, airTime: 0 };
+      current = { ...stepAnimator(createAnimator(), state, 1, ride), time: 0, airTime: 0 };
       previous = current;
+    },
+    hand(side) {
+      object.updateMatrixWorld(true);
+      const mitt = figure.mesh.getObjectByName(`elbow${side}`)!.localToWorld(new THREE.Vector3(side === "L" ? -0.01 : 0.01, -0.265, -0.005));
+      return { x: mitt.x, y: mitt.y, z: mitt.z };
     },
     update(feet, facing, alpha, bike) {
       object.position.set(feet.x, feet.y, feet.z);
@@ -73,7 +82,7 @@ export function createCharacter(collision: WorldCollision, outfit: OutfitName): 
       figure.apply(pose);
       // The figure alone tilts with the bike; the contact shadow stays on the ground.
       figure.mesh.rotation.set(bike?.pitch ?? 0, 0, bike?.roll ?? 0);
-      figure.mesh.position.set(0, bike?.seat ?? 0, 0).applyEuler(figure.mesh.rotation);
+      figure.mesh.position.set(0, bike?.seat ?? 0, bike?.back ?? 0).applyEuler(figure.mesh.rotation);
       shadow.update(feet, -facing);
     },
     snapshot() {

@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { BIKE, type BikeState } from "../player/bike.ts";
+import { CRANK, GRIP, PEDAL, STEER_TURN, STEER_Z } from "../render/character/bikeFit.ts";
 import { Kit, type Point } from "../render/props/kit.ts";
 import { PALETTE } from "../render/tokens.ts";
 
@@ -16,11 +17,7 @@ const SADDLE = PALETTE.deepShadow;
 
 const AXLE_Y = BIKE.wheelRadius;
 const HUB_Z = BIKE.wheelBase / 2;
-/** The handlebars and front wheel turn about an upright line this far forward of the middle. */
-const STEER_Z = -0.5;
-/** How far the drawn handlebars turn at full steering, in radians. */
-const STEER_TURN = 0.45;
-export const CRANK = { y: 0.34, z: 0.06, length: 0.15 } as const;
+export { CRANK };
 
 function wheel(z: number): Kit {
   const kit = new Kit();
@@ -74,13 +71,20 @@ function frame(): Kit {
 function handlebars(): Kit {
   const kit = new Kit();
   for (const x of [-0.05, 0.05]) kit.limb([x, AXLE_Y, -HUB_Z], [x * 0.6, 0.66, -0.43], 0.02, 0.02, 5, FRAME);
-  kit.limb([0, 0.66, -0.43], [0, 1.0, -0.37], 0.022, 0.022, 5, STEEL);
-  kit.limb([-0.22, 1.01, -0.34], [0.22, 1.01, -0.34], 0.018, 0.018, 5, STEEL);
-  for (const x of [-1, 1]) kit.limb([x * 0.18, 1.01, -0.34], [x * 0.28, 1.01, -0.32], 0.028, 0.028, 5, SADDLE, undefined, true);
-  // A bell on the left grip and a lamp under the bars.
-  kit.post(-0.13, -0.35, 1.025, 1.065, 0.032, 0.012, 7, RIM);
+  kit.limb([0, 0.66, -0.43], [0, GRIP.y, GRIP.z], 0.024, 0.024, 5, STEEL);
+  // A straight bar, wide enough to show on either side of the rider.
+  kit.limb([-GRIP.x + 0.04, GRIP.y, GRIP.z], [GRIP.x - 0.04, GRIP.y, GRIP.z], 0.02, 0.02, 5, STEEL);
+  // A bell on the left of the bar and a lamp under it.
+  kit.post(-0.16, GRIP.z, GRIP.y + 0.015, GRIP.y + 0.055, 0.032, 0.012, 7, RIM);
   kit.box(0, 0.9, -0.43, 0.09, 0.07, 0.07, STEEL);
   kit.box(0, 0.9, -0.47, 0.065, 0.05, 0.015, PALETTE.warmLight);
+  return kit;
+}
+
+/** One rubber grip, turning with the bars: `side` is -1 for the left. */
+function grip(side: number): Kit {
+  const kit = new Kit();
+  kit.limb([side * (GRIP.x - 0.055), GRIP.y, GRIP.z], [side * (GRIP.x + 0.055), GRIP.y, GRIP.z], GRIP.radius, GRIP.radius, 6, SADDLE, undefined, true);
   return kit;
 }
 
@@ -97,12 +101,12 @@ function cranks(): Kit {
 /** One pedal, which stays level while its crank turns. */
 function pedal(side: number): Kit {
   const kit = new Kit();
-  kit.box(side * 0.14, CRANK.y, CRANK.z - side * CRANK.length, 0.1, 0.03, 0.07, SADDLE);
+  kit.box(side * PEDAL.x, CRANK.y, CRANK.z - side * CRANK.length, PEDAL.width, PEDAL.thickness, PEDAL.depth, RIM, PALETTE.snowLight);
   return kit;
 }
 
 const PARTS = {
-  frame, handlebars, frontWheel: () => wheel(-HUB_Z), rearWheel: () => wheel(HUB_Z), cranks,
+  frame, handlebars, leftGrip: () => grip(-1), rightGrip: () => grip(1), frontWheel: () => wheel(-HUB_Z), rearWheel: () => wheel(HUB_Z), cranks,
   leftPedal: () => pedal(-1), rightPedal: () => pedal(1),
 } as const;
 export type BikePart = keyof typeof PARTS;
@@ -189,6 +193,8 @@ function animate(rig: Rig, wheelAngle: number, pedalPhase: number, steer: number
   const front = turn.clone().multiply(spin(-wheelAngle, AXLE_Y, -HUB_Z));
   pose(rig, "frontWheel", front, front);
   pose(rig, "handlebars", turn, turn);
+  pose(rig, "leftGrip", turn, turn);
+  pose(rig, "rightGrip", turn, turn);
   const rear = spin(-wheelAngle, AXLE_Y, HUB_Z);
   pose(rig, "rearWheel", rear, rear);
   const crank = spin(-pedalPhase, CRANK.y, CRANK.z);

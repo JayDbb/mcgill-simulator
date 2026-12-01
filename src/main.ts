@@ -27,6 +27,7 @@ import { releaseAfterUpload, type Released } from "./render/release.ts";
 import { warmUp } from "./render/warmup.ts";
 import { createCharacter, type AvatarSnapshot } from "./render/character/character.ts";
 import type { OutfitName } from "./render/character/colorways.ts";
+import { BIKE_SEAT } from "./render/character/bikeFit.ts";
 import type { RideMotion } from "./render/character/pose.ts";
 import {
   decodeLookCode,
@@ -134,9 +135,6 @@ const nextFrame = (): Promise<void> => new Promise((resolve) => {
     setTimeout(resolve, 0);
   });
 });
-
-/** How far the riding pose is raised so that the hips rest on the saddle of the bike mesh. */
-const RIDER_LIFT = 0.1;
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -292,7 +290,7 @@ async function start(): Promise<void> {
     scene.remove(avatar);
     character = createCharacter(collision, outfit);
     // Settings pause the game, so take the current pose now, not at the next step.
-    character.reset(current);
+    character.reset(current, activities.rideMotion());
     avatar = character.object;
     avatar.visible = visible;
     scene.add(avatar);
@@ -1160,7 +1158,7 @@ async function start(): Promise<void> {
     const blended = blendBike(previousBike, bike, alpha);
     const drawnBike = current.mounted ? { ...blended, position: feet } : blended;
     character.update(feet, current.facing, alpha,
-      current.mounted ? { pitch: drawnBike.pitch, roll: drawnBike.roll, seat: RIDER_LIFT } : activities.seat());
+      current.mounted ? { pitch: drawnBike.pitch, roll: drawnBike.roll, ...BIKE_SEAT } : activities.seat());
     syncBikeMesh(bikeMesh, drawnBike);
     racks?.sync(takenSlot, camera.position);
     const remoteViews = remotes.views(feet, performance.now(), online.hidePlayers);

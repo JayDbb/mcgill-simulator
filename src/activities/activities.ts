@@ -7,6 +7,7 @@ import type { Bounds } from "../core/coords.ts";
 import { PLAYER, type PlayerState } from "../player/controller.ts";
 import type { Input } from "../player/input.ts";
 import type { Seat } from "../render/character/character.ts";
+import { SLED_FIT } from "../render/character/bikeFit.ts";
 import type { RideMotion } from "../render/character/pose.ts";
 import type { Vec3, WorldCollision } from "../world/types.ts";
 import { createSled, SLED, stepSled, type SledBump, type SledState } from "./sled.ts";
@@ -16,8 +17,6 @@ import type { activityEnglish } from "./strings.ts";
 
 export type ActivityMessage = keyof typeof activityEnglish;
 
-/** How far the seated pose is lowered so that the hips rest on the sled. */
-export const SLED_SEAT = -0.42;
 /** How fast the camera swings round behind a moving sled, per second. */
 const CAMERA_FOLLOW = 2.5;
 /** One object, so the maps can tell when the pins change. */
@@ -194,12 +193,12 @@ export class Activities {
 
   /** For the avatar's seated pose: no throttle, so the legs hold still as when a bike coasts. */
   rideMotion(): RideMotion | undefined {
-    return this.sled ? { speed: this.sled.speed, drive: 0 } : undefined;
+    return this.sled ? { speed: this.sled.speed, drive: 0, sled: true } : undefined;
   }
 
-  /** How the rider is drawn: lowered onto the sled and tilted with the slope. */
+  /** How the rider is drawn: tilted with the slope and moved back to sit on the deck (the pose sits low itself). */
   seat(): Seat | undefined {
-    return this.sled ? { pitch: this.sled.pitch, roll: 0, seat: SLED_SEAT } : undefined;
+    return this.sled ? { pitch: this.sled.pitch, roll: 0, seat: 0, back: SLED_FIT.back } : undefined;
   }
 
   /** Drops everything, as after a teleport or a return to the title. */
