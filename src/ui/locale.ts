@@ -1,6 +1,9 @@
+import { socialEnglish, socialFrench } from "./social/strings.ts";
+
 const STORAGE_KEY = "mcgill.language";
 
 const english = {
+  ...socialEnglish,
   title: "McGill Simulator (prototype)",
   productTitle: "McGill Simulator",
   play: "Play",
@@ -137,6 +140,7 @@ const english = {
 export type Message = keyof typeof english;
 
 const french: Record<Message, string> = {
+  ...socialFrench,
   title: "Simulateur McGill (prototype)",
   productTitle: "Simulateur McGill",
   play: "Jouer",

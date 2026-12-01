@@ -1,0 +1,49 @@
+/* SEC-302.3 account and safety dialog. Uses the sheet styles in ../style.css. */
+.social-panel {
+  width: min(34rem, 100%);
+  max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom));
+  overflow-y: auto;
+  align-content: start;
+}
+.social-panel section,
+.social-panel form,
+.social-panel label,
+.social-report {
+  display: grid;
+  gap: 0.45rem;
+}
+.social-panel p,
+.social-panel h3 { margin: 0; }
+.social-panel h3 { font-size: 1rem; margin-top: 0.4rem; }
+.social-panel label.social-check { display: flex; align-items: center; gap: 0.5rem; }
+.social-panel input:not([type="checkbox"]),
+.social-panel textarea {
+  width: 100%;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  background: var(--ui-background);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  padding: 0.35rem 0.5rem;
+}
+.social-panel button {
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  padding: 0.35rem 0.8rem;
+  justify-self: start;
+}
+.social-panel :focus-visible,
+#social-open:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.social-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.social-list { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.social-list li { display: grid; gap: 0.35rem; overflow-wrap: anywhere; }
+.social-warning { color: var(--ui-notice); }
+#social-status.is-error { color: var(--ui-notice); font-weight: 600; }
+#social-status:empty,
+#social-room-status:empty { margin: 0; }
+html.high-contrast #social-status.is-error { text-decoration: underline; }

@@ -90,6 +90,7 @@ import { GameHud } from "./ui/hud.ts";
 import { CreditsPanel } from "./ui/credits.ts";
 import { HelpHint } from "./ui/helpHint.ts";
 import { SettingsSheet } from "./ui/settings.ts";
+import { mountSocial } from "./ui/social/panel.ts";
 import { TouchControls } from "./ui/touchControls.ts";
 import { PLAY_SPAWN, TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn.ts";
 import { TitleScreen, collisionPlayReady } from "./ui/title.ts";
@@ -291,7 +292,8 @@ async function start(): Promise<void> {
   const overlay = new DebugOverlay(element("debug"));
   const helpHint = new HelpHint(element("help"));
   const touchControls = new TouchControls(input, locale);
-  const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen();
+  const social = mountSocial({ trigger: element<HTMLButtonElement>("social-open"), locale, beforeOpen: () => settings.hide() });
+  const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen() || social.isOpen();
   input.onPress("toggleDebug", () => {
     if (title.isPlaying() && !panelOpen()) overlay.toggle();
   });

@@ -21,7 +21,7 @@ Each rule matches a report reason code in `src/net/protocol.ts`.
 
 ## Your tools
 
-Block (you stop seeing each other), mute (will silence chat once chat exists) and report. Each is a single request to the server. Game buttons for them are not built yet.
+Block (you stop seeing each other), mute (will silence chat once chat exists) and report. Each is a single request to the server. For local tests only, the account and safety dialog lists the players in the room with these buttons. There are no avatars to select yet.
 
 ## What moderators do
 

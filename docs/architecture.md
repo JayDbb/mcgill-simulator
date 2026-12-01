@@ -41,7 +41,9 @@ Ground steeper than `MAX_WALKABLE_SLOPE` (45 degrees) cannot be walked, jumped o
 
 ## Server (local only)
 
-`server/` is a separate Node program for the social features in `SPEC.md` §13. Node 24 runs its TypeScript directly; its only runtime dependency is `ws`. Nothing deploys it, and the game client does not call it, so exploring works without it.
+`server/` is a separate Node program for the social features in `SPEC.md` §13. Node 24 runs its TypeScript directly; its only runtime dependency is `ws`. Nothing deploys it, and exploring works without it.
+
+- The only client code that calls it is `src/ui/social/`, the account and safety dialog, opened from Settings. It is off by default, accepts only a loopback server address, hides itself unless the page is also on loopback, and sends nothing until the player turns it on. `SERVER_ALLOWED_ORIGINS` must name the page's exact origin; the server answers CORS preflights only for those. The session token is kept in `sessionStorage` with the address that issued it. `roster.ts` joins a room to list names for mute, block and report; it sends no position and leaves when the dialog closes. Browser check: `npm run build && node tests/ui-social.browser.ts`.
 
 - Start with `npm run server` (listens on `127.0.0.1:8787`). Social features are off unless `SERVER_SOCIAL_ENABLED=true`; see `server/env.example`. Moderator and operator commands: `npm run server:cli`.
 - `src/net/protocol.ts` holds the wire types for both sides. The server reuses `src/player/poseCodec.ts`, `src/player/plausibility.ts` and `src/core/coords.ts`: changing them changes the server.

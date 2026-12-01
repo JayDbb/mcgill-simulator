@@ -6,7 +6,7 @@ Decided 2026-12-01 (project date) by the agent that built the server foundation.
 
 - **Options:** nothing until a policy and moderators exist; safety foundation only; everything in SPEC §15 Phase 3.
 - **Choice:** build the foundation locally, all off by default: accounts and sessions, presence relay in rooms, block, report and mute, moderator actions, audit log and retention. Not here: chat (FEAT-302), notes (FEAT-303), leaderboard (FEAT-304), tag (FEAT-305) and the rest of FEAT-301. Mute is stored but has nothing to silence until chat exists.
-- **How "off" is enforced:** `SERVER_SOCIAL_ENABLED` must be exactly `true`. Even then the server refuses any non-loopback host, because the only mailer prints links to the terminal. The game client has no code that calls the server.
+- **How "off" is enforced:** `SERVER_SOCIAL_ENABLED` must be exactly `true`. Even then the server refuses any non-loopback host, because the only mailer prints links to the terminal. The game client calls the server only from the account and safety dialog, which is off by default and accepts only a loopback address (SEC-302.3, added later).
 - **Reason:** safety tools must exist before anything people can abuse. Free text and persistent content carry the most risk, and other tasks own them.
 - **Reverse:** delete `server/`, `src/net/`, the `tests/server-*` files, the `ws` packages and the `server` scripts. The client does not change.
 

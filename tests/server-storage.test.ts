@@ -226,12 +226,26 @@ describe("offline play does not depend on the server", () => {
   const files = (root: string): string[] =>
     readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts")).map((f) => join(root, f));
 
-  it("has no client code that imports the server or protocol, or calls its endpoints", () => {
-    const client = files("src").filter((f) => !f.startsWith(join("src", "net")));
+  // SEC-302.3 added the one exception: the account dialog, which is off by default
+  // (tests/ui-social.test.ts checks that it then sends nothing).
+  const dialog = join("src", "ui", "social");
+
+  it("has no client code outside the account dialog that imports the server or protocol, or calls its endpoints", () => {
+    const client = files("src").filter((f) => !f.startsWith(join("src", "net")) && !f.startsWith(dialog));
     expect(client.length).toBeGreaterThan(20);
     for (const file of client) {
       expect([file, /from "[./]*(server|net)\/|\/api\/|new WebSocket/.exec(readFileSync(file, "utf8"))?.[0]]).toEqual([file, undefined]);
     }
+  });
+
+  it("lets the game reach the account dialog only to mount it and to read its text", () => {
+    const imports = files("src").filter((f) => !f.startsWith(dialog)).flatMap((file) =>
+      [...readFileSync(file, "utf8").matchAll(/^import .*["'][^"']*social\/[^"']*["'];$/gm)].map((m) => `${file}: ${m[0]}`));
+    expect(imports.sort()).toEqual([
+      `${join("src", "main.ts")}: import { mountSocial } from "./ui/social/panel.ts";`,
+      `${join("src", "ui", "locale.ts")}: import { socialEnglish, socialFrench } from "./social/strings.ts";`,
+    ]);
+    for (const file of files(dialog)) expect(readFileSync(file, "utf8")).not.toMatch(/["'][./]*server\//);
   });
 
   it("keeps the shared protocol free of server and Node imports", () => {
