@@ -35,3 +35,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - 2026-12-01T04:31Z Taking over UX-101.4 (Codex claimed, no implementation).
 
 - 2026-12-01T04:32Z UX-101.4 [Q]. Play requires collisionPlayReady + first title frame. Review APPROVE.
+
+- 2026-12-01T04:33Z Taking over UX-101.5 (Codex claimed, no implementation).
