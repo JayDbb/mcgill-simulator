@@ -9,6 +9,23 @@
   <body>
     <canvas id="view" data-label="view" aria-label="3D campus view"></canvas>
     <div id="status" class="panel" role="status" data-text="loading">Loading campus data…</div>
+    <div id="title" hidden>
+      <h1 id="product-title" data-text="productTitle">McGill Simulator</h1>
+      <button type="button" id="play" data-text="play" disabled>Play</button>
+      <p id="title-caption" data-text="captionLowerField">Lower Field</p>
+      <div
+        id="title-progress"
+        class="panel"
+        role="progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+        data-label="loadingProgress"
+        aria-label="Loading progress"
+      >
+        <div id="title-progress-bar"></div>
+      </div>
+    </div>
     <div id="hud" hidden>
       <canvas id="minimap" width="360" height="360" data-label="minimap" aria-label="North-up minimap"></canvas>
       <pre id="debug" class="panel" aria-hidden="true"></pre>

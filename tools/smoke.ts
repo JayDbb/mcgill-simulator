@@ -33,7 +33,13 @@ try {
   const snapshot = (): Promise<SimSnapshot> => page.evaluate(() => window.__sim!.snapshot());
 
   await page.goto(url);
-  await page.locator("#minimap").waitFor({ state: "visible", timeout: 60_000 });
+  await page.locator("#play").waitFor({ state: "visible", timeout: 60_000 });
+  await page.waitForFunction(() => {
+    const play = document.getElementById("play") as HTMLButtonElement | null;
+    return !!play && !play.disabled;
+  });
+  await page.locator("#play").click();
+  await page.locator("#minimap").waitFor({ state: "visible", timeout: 30_000 });
   console.log("renderer:", await page.evaluate(() => {
     const gl = document.createElement("canvas").getContext("webgl2")!;
     const info = gl.getExtension("WEBGL_debug_renderer_info");
@@ -149,8 +155,14 @@ try {
   check(!!helpBox && !!creditsBox && helpBox.x + helpBox.width < creditsBox.x,
     "French controls leave space for map attribution");
   await page.reload();
-  await page.locator("#minimap").waitFor({ state: "visible" });
+  await page.locator("#play").waitFor({ state: "visible", timeout: 60_000 });
+  await page.waitForFunction(() => {
+    const play = document.getElementById("play") as HTMLButtonElement | null;
+    return !!play && !play.disabled;
+  });
   check(await page.locator("#language").inputValue() === "fr", "language selection survives reload");
+  await page.locator("#play").click();
+  await page.locator("#minimap").waitFor({ state: "visible", timeout: 30_000 });
 
   const viewer = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   watch(viewer);

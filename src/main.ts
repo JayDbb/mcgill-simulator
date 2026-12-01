@@ -13,6 +13,7 @@ import { Input } from "./player/input.ts";
 import { Locale } from "./ui/locale.ts";
 import { Minimap } from "./ui/minimap.ts";
 import { DebugOverlay } from "./ui/overlay.ts";
+import { TitleScreen } from "./ui/title.ts";
 import "./ui/style.css";
 import { FootprintCollision } from "./world/collision.ts";
 import { buildScene } from "./world/scene.ts";
@@ -49,15 +50,22 @@ async function start(): Promise<void> {
   const endFirstFrame = startStage("first-frame");
   const status = element("status");
   const canvas = element<HTMLCanvasElement>("view");
+  const title = new TitleScreen(element("title"), (key) => {
+    locale.setText(element("title-caption"), key);
+  });
+  title.show();
+  title.setProgress(0.08, true);
+  status.hidden = true;
 
   const { world, manifest } = await loadWorld();
-  locale.setText(status, "building");
-  // Let the status text paint before the main thread is busy.
+  title.setProgress(0.55, true);
+  // Let the progress bar paint before the main thread is busy.
   await new Promise((resolve) => setTimeout(resolve, 0));
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   const scene = buildScene(world, renderer.capabilities.getMaxAnisotropy());
+  title.setProgress(0.85, true);
   const camera = new THREE.PerspectiveCamera(EXPLORE.fov, 1, EXPLORE.near, 2000);
   const resize = (): void => {
     renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -77,6 +85,7 @@ async function start(): Promise<void> {
   const nose = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.2), new THREE.MeshLambertMaterial({ color: "#fff" }));
   nose.position.set(0, PLAYER.height - 0.35, -PLAYER.radius);
   avatar.add(body, nose);
+  avatar.visible = false;
   scene.add(avatar);
 
   const collision = new FootprintCollision(world);
@@ -84,7 +93,9 @@ async function start(): Promise<void> {
   const orbit = new OrbitCamera(SPAWN.facing);
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
   const overlay = new DebugOverlay(element("debug"));
-  input.onPress("toggleDebug", () => overlay.toggle());
+  input.onPress("toggleDebug", () => {
+    if (title.isPlaying()) overlay.toggle();
+  });
   element<HTMLButtonElement>("reset-keys").addEventListener("click", () => {
     input.resetBindings();
   });
@@ -101,6 +112,7 @@ async function start(): Promise<void> {
 
   let draggingCanvas = false;
   canvas.addEventListener("mousedown", (event) => {
+    if (!title.isPlaying()) return;
     if (event.button === 0) draggingCanvas = true;
   });
   window.addEventListener("mouseup", (event) => {
@@ -108,6 +120,7 @@ async function start(): Promise<void> {
   });
   window.addEventListener("blur", () => { draggingCanvas = false; });
   canvas.addEventListener("click", async () => {
+    if (!title.isPlaying()) return;
     if (document.pointerLockElement || !canvas.requestPointerLock) return;
     try {
       await canvas.requestPointerLock();
@@ -116,11 +129,13 @@ async function start(): Promise<void> {
     }
   });
   window.addEventListener("mousemove", (event) => {
+    if (!title.isPlaying()) return;
     if (document.pointerLockElement === canvas || (draggingCanvas && (event.buttons & 1))) {
       orbit.rotate(event.movementX, event.movementY, lookSensitivity);
     }
   });
   canvas.addEventListener("wheel", (event) => {
+    if (!title.isPlaying()) return;
     event.preventDefault();
     orbit.scroll(event.deltaY);
   }, { passive: false });
@@ -130,7 +145,9 @@ async function start(): Promise<void> {
   let previous = current;
   let jumpQueued = false;
   // Queued so a tap shorter than one simulation step still jumps.
-  input.onPress("jump", () => { jumpQueued = true; });
+  input.onPress("jump", () => {
+    if (title.isPlaying()) jumpQueued = true;
+  });
   const stepper = new FixedStepper(() => {
     previous = current;
     current = stepPlayer(current, {
@@ -141,6 +158,12 @@ async function start(): Promise<void> {
       cameraYaw: orbit.yaw,
     }, collision, world.bounds, FIXED_DT);
     jumpQueued = false;
+  });
+
+  title.onStart(() => {
+    element("hud").hidden = false;
+    element("terrain-notice").hidden = !manifest.terrainSynthetic;
+    avatar.visible = true;
   });
 
   const eye = { x: 0, y: 0, z: 0 };
@@ -161,6 +184,22 @@ async function start(): Promise<void> {
   renderer.setAnimationLoop((now: number) => {
     const seconds = Math.max(0, (now - last) / 1000);
     last = now;
+
+    if (!title.isPlaying()) {
+      const view = title.advance(seconds);
+      Object.assign(eye, view.eye);
+      camera.position.set(view.eye.x, view.eye.y, view.eye.z);
+      camera.lookAt(view.target.x, view.target.y, view.target.z);
+      avatar.visible = false;
+      renderer.render(scene, camera);
+      if (firstFrame) {
+        firstFrame = false;
+        endFirstFrame();
+        title.setReady(true);
+      }
+      return;
+    }
+
     const alpha = stepper.advance(seconds);
     const lerp = (a: number, b: number): number => a + (b - a) * alpha;
     const feet = {
@@ -185,18 +224,11 @@ async function start(): Promise<void> {
       geometries: renderer.info.memory.geometries,
       textures: renderer.info.memory.textures,
     }, current);
-
-    if (firstFrame) {
-      firstFrame = false;
-      endFirstFrame();
-      status.hidden = true;
-      element("hud").hidden = false;
-      element("terrain-notice").hidden = !manifest.terrainSynthetic;
-    }
   });
 
   canvas.addEventListener("webglcontextlost", () => {
     status.hidden = false;
+    title.hide();
     locale.setText(status, "contextLost");
   });
 }
@@ -204,6 +236,8 @@ async function start(): Promise<void> {
 start().catch((error: unknown) => {
   console.error(error);
   const status = element("status");
+  const title = document.getElementById("title");
+  if (title) title.hidden = true;
   status.hidden = false;
   status.setAttribute("role", "alert");
   locale.setText(status, "startError", error instanceof Error ? error.message : String(error));

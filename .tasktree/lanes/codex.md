@@ -29,3 +29,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - 2026-12-01T04:26Z FEAT-104.6 [Q]. Sensitivity multiplier 0.25–3, persist mcgill.sensitivity.v1, HUD slider. Independent review APPROVE. check+smoke pass.
 
 - 2026-12-01T04:27Z Taking over UX-101.3 (Codex claimed, no implementation). Covering as justin-cursor.
+
+- 2026-12-01T04:30Z UX-101.3 [Q]. Title shots, progress, Play gating, smoke clicks Play. Independent review APPROVE.
