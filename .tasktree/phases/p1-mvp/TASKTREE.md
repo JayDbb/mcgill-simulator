@@ -52,7 +52,7 @@ p1-mvp/
 │   ├── [I] UX-101.4 Enable Play only when collision data is ready {owner:justin-codex}
 │   ├── [I] UX-101.5 Title to gameplay transition and spawn near Roddick Gates {owner:justin-codex}
 │   ├── [ ] UX-101.6 HUD: time, weather preset, prompts, attribution
-│   ├── [ ] UX-101.7 Settings sheet: Controls and Display tabs
+│   ├── [I] UX-101.7 Settings sheet: Controls and Display tabs {owner:justin-codex}
 │   └── [ ] UX-101.8 Frame cap, Show FPS and minimap orientation
 ├── [ ] FEAT-105 Minimap, full map and areas -> ../../details/p1-mvp/map-areas.md
 │   ├── [ ] FEAT-105.1 Cached map base raster
