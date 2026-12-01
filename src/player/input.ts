@@ -87,6 +87,8 @@ function saveBindings(bindings: BindingMap): void {
 export class Input {
   private readonly down = new Set<string>();
   private readonly pressHandlers = new Map<Action, () => void>();
+  private readonly virtualDown = new Set<Action>();
+  private readonly virtualAxis = new Map<Action, number>();
   private bindings: BindingMap;
 
   constructor(target: Window, initial?: BindingMap) {
@@ -121,12 +123,38 @@ export class Input {
     this.pressHandlers.set(action, handler);
   }
 
+  /** Fire a bound press handler (touch HUD). */
+  triggerPress(action: Action): void {
+    this.pressHandlers.get(action)?.();
+  }
+
+  /** Hold an action from the touch HUD (0/1). */
+  setVirtualDown(action: Action, down: boolean): void {
+    if (down) this.virtualDown.add(action);
+    else this.virtualDown.delete(action);
+  }
+
+  /** Analog stick contribution in 0..1 for a move action. */
+  setVirtualAxis(action: Action, value: number): void {
+    if (value <= 0) this.virtualAxis.delete(action);
+    else this.virtualAxis.set(action, Math.min(1, value));
+  }
+
   isDown(action: Action): boolean {
+    if (this.virtualDown.has(action)) return true;
+    return this.bindings[action].some((code) => this.down.has(code));
+  }
+
+  private strength(action: Action): number {
+    return Math.max(this.virtualAxis.get(action) ?? 0, Number(this.isKeyDown(action)), Number(this.virtualDown.has(action)));
+  }
+
+  private isKeyDown(action: Action): boolean {
     return this.bindings[action].some((code) => this.down.has(code));
   }
 
   axis(positive: Action, negative: Action): number {
-    return Number(this.isDown(positive)) - Number(this.isDown(negative));
+    return this.strength(positive) - this.strength(negative);
   }
 
   getBindings(): Readonly<Record<Action, readonly string[]>> {

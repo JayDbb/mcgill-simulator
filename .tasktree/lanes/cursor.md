@@ -297,3 +297,5 @@ none after this commit
 - 2026-12-01T12:15Z ART-110.1 [Q]. Debug hidden by default; smoke opens with Backquote; reviewer APPROVE.
 
 - 2026-12-01T12:15Z Claiming FEAT-206.1 touch stick/jump/bike buttons.
+
+- 2026-12-01T12:20Z FEAT-206.1 [Q]. Coarse stick/jump/bike; check+smoke; reviewer APPROVE.

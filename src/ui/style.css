@@ -412,6 +412,55 @@ html, body {
 #credits a { color: var(--ui-link); }
 #terrain-notice { color: var(--ui-notice); }
 @media (max-width: 700px) { #help, #debug { display: none; } }
+#touch-controls {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+.touch-stick {
+  position: absolute;
+  left: calc(var(--edge-left) + 0.5rem);
+  bottom: calc(var(--edge-bottom) + 4.5rem);
+  width: 6.5rem;
+  height: 6.5rem;
+  border-radius: 50%;
+  border: 2px solid rgb(143 163 200 / 45%);
+  background: rgb(20 24 38 / 45%);
+  pointer-events: auto;
+  touch-action: none;
+}
+.touch-stick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: rgb(223 230 242 / 75%);
+  transform: translate(-50%, -50%);
+}
+.touch-btn {
+  position: absolute;
+  right: calc(var(--edge-right) + 0.75rem);
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 50%;
+  border: 2px solid rgb(143 163 200 / 45%);
+  background: rgb(20 24 38 / 55%);
+  color: #dfe6f2;
+  font: 600 0.7rem/1 var(--hud-font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.touch-jump { bottom: calc(var(--edge-bottom) + 8.5rem); }
+.touch-bike { bottom: calc(var(--edge-bottom) + 4.2rem); }
+body.touch-hud #minimap {
+  width: 132px;
+  height: 132px;
+}
 #map { display: block; width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
 #viewer-controls { top: var(--edge-top); left: var(--edge-left); display: grid; gap: 4px; }
 #info { top: var(--edge-top); right: var(--edge-right); margin: 0; max-width: min(420px, 90vw); max-height: 70vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, monospace; }

@@ -51,6 +51,7 @@ import { GameHud } from "./ui/hud.ts";
 import { CreditsPanel } from "./ui/credits.ts";
 import { HelpHint } from "./ui/helpHint.ts";
 import { SettingsSheet } from "./ui/settings.ts";
+import { TouchControls } from "./ui/touchControls.ts";
 import { PLAY_SPAWN, TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn.ts";
 import { TitleScreen, collisionPlayReady } from "./ui/title.ts";
 import "./ui/style.css";
@@ -164,6 +165,7 @@ async function start(): Promise<void> {
     locale,
   );
   void creditsPanel;
+  const touchControls = new TouchControls(input);
   const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen();
   input.onPress("toggleDebug", () => {
     if (title.isPlaying() && !panelOpen()) overlay.toggle();
@@ -430,6 +432,7 @@ async function start(): Promise<void> {
     bikeMesh.visible = true;
     syncBikeMesh(bikeMesh, bike);
     helpHint.start();
+    touchControls.start();
     if (display.reducedMotion) {
       transitionT = null;
     } else {
