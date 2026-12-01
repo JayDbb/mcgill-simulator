@@ -35,6 +35,15 @@ export function grassTreadSamples(player: PlayerState, bike: BikeState | null): 
   return samples.slice(0, 4);
 }
 
+/**
+ * The two wheel contacts in packed tread samples, or null on foot: only a bike presses two places
+ * at once. A bike standing still presses neither.
+ */
+export function wheelsDown(packed: Float32Array): { x: number; z: number }[] | null {
+  if (!(packed[2]! > 0 && packed[5]! > 0)) return null;
+  return [{ x: packed[0]!, z: packed[1]! }, { x: packed[3]!, z: packed[4]! }];
+}
+
 /** Convenience: pack into a flat Float32Array [x,z,strength, ...] for uniform upload. */
 export function grassTreadUniform(player: PlayerState, bike: BikeState | null): Float32Array {
   const out = new Float32Array(12);

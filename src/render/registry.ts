@@ -1,5 +1,6 @@
 /** One line per visual layer, applied in order. */
 import type { LayerFactory } from "./layer.ts";
+import { bikeTracks } from "./layers/bikeTracks.ts";
 import { duskLight } from "./layers/duskLight.ts";
 import { facades } from "./layers/facades.ts";
 import { footprints } from "./layers/footprints.ts";
@@ -28,6 +29,7 @@ export const LAYERS: readonly LayerFactory[] = [
   snowfall,
   rain,
   footprints,
+  bikeTracks,
   // Takes over drawing, so it comes after everything it has to draw.
   pixel,
 ];
