@@ -26,7 +26,8 @@ describe("FEAT-207.1 Campus Dash checkpoints", () => {
 
   it("marks each checkpoint safe, dry and reachable from Lower Field spawn", async () => {
     const world = await loadRealWorld();
-    const collision = new FootprintCollision(world);
+    // A straight sprint from the origin: mapped fences can lie across it. Routes around them are in barriers-routes.test.ts.
+    const collision = new FootprintCollision(world, undefined, { barriers: false });
     const points = DASH_CHECKPOINTS.map((c) => {
       const { x, z } = toLocal({ lat: c.lat, lon: c.lon });
       return { id: c.id, x, z };

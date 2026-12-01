@@ -40,7 +40,8 @@ describe("gray-box traversal on real data", () => {
 
   it("walks from the spawn to the Arts Building wall without entering any building", async () => {
     const world = await loadRealWorld();
-    const collision = new FootprintCollision(world);
+    // The gray-box view draws no mapped walls, so it collides with none.
+    const collision = new FootprintCollision(world, undefined, { barriers: false });
     const arts = world.buildings.find((b) => b.id === "way/21340756")!;
     const solids = world.buildings.filter((b) => b.solid);
     const target = toLocal({ lat: 45.505233, lon: -73.577635 });

@@ -29,7 +29,8 @@ let collision: FootprintCollision;
 beforeAll(async () => {
   world = await loadRealWorld();
   built = buildLandmarks(world);
-  collision = new FootprintCollision(world, built);
+  // Building proxies only: mapped walls and fences are checked in barriers-collision.test.ts.
+  collision = new FootprintCollision(world, built, { barriers: false });
 });
 
 const building = (id: string): Building => world.buildings.find((b) => b.id === id)!;
@@ -134,7 +135,7 @@ describe("landmark collision matches what is drawn", () => {
       let hits = 0;
       const solids = built.solids.slice(range.solidStart, range.solidStart + range.solidCount);
       // Only this landmark's own solids, so a neighbour cannot hide a fault.
-      const own = new FootprintCollision({ ...world, buildings: [] }, { replaced: new Set(), solids });
+      const own = new FootprintCollision({ ...world, buildings: [] }, { replaced: new Set(), solids }, { barriers: false });
       const points = solids.flatMap((s) => Array.from(s.rings[0]!));
       const xs = points.filter((_, i) => i % 2 === 0);
       const zs = points.filter((_, i) => i % 2 === 1);
