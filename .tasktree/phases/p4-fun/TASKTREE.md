@@ -10,7 +10,7 @@ p4-fun/
 │   ├── [ ] FEAT-401.3 Wall run and kick-off
 │   ├── [Q] FEAT-401.4 Double jump {owner:justin-cursor}
 │   ├── [ ] FEAT-401.5 Glider and avatar model
-│   ├── [I] FEAT-401.6 Ledge grab {owner:justin-cursor}
+│   ├── [ ] FEAT-401.6 Ledge grab
 │   ├── [ ] FEAT-401.7 Charge jump
 │   ├── [ ] FEAT-401.8 Roll and ability animations
 │   └── [ ] FEAT-401.9 Conditional touch buttons
