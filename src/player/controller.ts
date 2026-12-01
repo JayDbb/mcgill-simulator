@@ -33,6 +33,12 @@ export interface PlayerState {
   facing: number;
 }
 
+function clampAxis(value: number): number {
+  if (value > 1) return 1;
+  if (value < -1) return -1;
+  return value;
+}
+
 export function createPlayer(collision: WorldCollision, x: number, z: number, facing = 0): PlayerState {
   return { position: { x, y: collision.surfaceHeight(x, z), z }, verticalSpeed: 0, mode: "ground", facing };
 }
@@ -41,13 +47,15 @@ export function createPlayer(collision: WorldCollision, x: number, z: number, fa
 export function stepPlayer(
   state: PlayerState, intent: MoveIntent, collision: WorldCollision, bounds: Bounds, dt: number,
 ): PlayerState {
-  const length = Math.hypot(intent.forward, intent.right);
+  const forward = clampAxis(intent.forward);
+  const right = clampAxis(intent.right);
+  const length = Math.hypot(forward, right);
   const scale = length > 1 ? 1 / length : 1;
   const speed = intent.sprint ? PLAYER.sprintSpeed : PLAYER.walkSpeed;
   const sin = Math.sin(intent.cameraYaw);
   const cos = Math.cos(intent.cameraYaw);
-  const moveX = (intent.forward * sin + intent.right * cos) * scale * speed * dt;
-  const moveZ = (-intent.forward * cos + intent.right * sin) * scale * speed * dt;
+  const moveX = (forward * sin + right * cos) * scale * speed * dt;
+  const moveZ = (-forward * cos + right * sin) * scale * speed * dt;
 
   const from = state.position;
   let position = { x: from.x + moveX, y: from.y, z: from.z + moveZ };

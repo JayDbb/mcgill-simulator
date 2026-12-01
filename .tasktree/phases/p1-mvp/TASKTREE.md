@@ -34,7 +34,7 @@ p1-mvp/
 │   ├── [ ] FEAT-103.1 WorldCollision interface and spatial indexes
 │   ├── [ ] FEAT-103.2 Simplified collision meshes, walk overlay and height field
 │   ├── [ ] FEAT-103.3 Fixed step and render interpolation
-│   ├── [I] FEAT-103.4 Walk, strafe, sprint and jump {owner:justin-cursor}
+│   ├── [Q] FEAT-103.4 Walk, strafe, sprint and jump {owner:justin-cursor}
 │   ├── [ ] FEAT-103.5 Slopes, step-up, climb and ledge-aware movement
 │   ├── [ ] FEAT-103.6 Ceilings, capsule sweep and wall resolution
 │   └── [ ] FEAT-103.7 Movement states and basic placeholder animations
