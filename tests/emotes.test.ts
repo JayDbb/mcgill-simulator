@@ -41,9 +41,9 @@ describe("keys", () => {
         removeItem: (k: string) => memory.delete(k),
       },
     });
-    memory.set("mcgill.bindings.v1", JSON.stringify({ sprint: ["KeyP"], jump: ["Digit1"] }));
+    memory.set("mcgill.bindings.v1", JSON.stringify({ sprint: ["KeyI"], jump: ["Digit1"] }));
     const input = new Input(new EventTarget() as unknown as Window);
-    expect(input.getBindings().sprint).toEqual(["KeyP"]);
+    expect(input.getBindings().sprint).toEqual(["KeyI"]);
     expect(input.getBindings().photo).toEqual([]);
     expect(input.getBindings().emoteWave).toEqual([]);
     expect(input.getBindings().emoteCheer).toEqual([...DEFAULT_BINDINGS.emoteCheer]);

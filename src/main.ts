@@ -4,6 +4,10 @@ import { addActivityButtons } from "./activities/touch.ts";
 import type { SledState } from "./activities/sled.ts";
 import type { SnowballState } from "./activities/snowball.ts";
 import { createActivityView } from "./activities/view.ts";
+import { Emotes } from "./emotes/emotes.ts";
+import { imprintStoreOf } from "./emotes/imprints.ts";
+import { addEmoteButtons } from "./emotes/touch.ts";
+import { createPhotoMode } from "./photo/photoMode.ts";
 import { EXPLORE, OrbitCamera } from "./camera/orbit.ts";
 import { createRideCamera, rideFovScale, stepRideCamera } from "./camera/rideCamera.ts";
 import {
@@ -177,6 +181,11 @@ export interface SimSnapshot {
   season: string;
   avatar: AvatarSnapshot;
   activity: { sled: SledState | null; snow: SnowballState };
+  /** The emote being played (wave, cheer, sit, angel), and whether photo mode is on. */
+  emote: string | null;
+  photo: boolean;
+  /** Snow angels left in the snow. */
+  imprints: number;
 }
 
 /** What browser tests may change. Both change only what a player could see or do. */
@@ -366,7 +375,7 @@ async function start(): Promise<void> {
     world,
     locale,
     input,
-    canAct: () => title.isPlaying() && transitionT === null && !(fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen()),
+    canAct: () => title.isPlaying() && transitionT === null && !(fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || photo.isOpen()),
     beforeOpen: () => {
       if (fullMap.isOpen()) fullMap.hide();
       if (settings.isOpen()) settings.hide();
@@ -384,7 +393,7 @@ async function start(): Promise<void> {
     world,
     locale,
     input,
-    canAct: () => title.isPlaying() && transitionT === null && !(fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen()),
+    canAct: () => title.isPlaying() && transitionT === null && !(fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen() || photo.isOpen()),
     beforeOpen: () => {
       if (fullMap.isOpen()) fullMap.hide();
       if (settings.isOpen()) settings.hide();
@@ -393,14 +402,14 @@ async function start(): Promise<void> {
     setWaypoint: (place) => wayfinding.set(place),
   });
   // passport: end
-  const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen() || passport.isOpen() || share.isOpen();
+  const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen() || passport.isOpen() || share.isOpen() || photo.isOpen();
   // Where on campus is this? (src/ui/whereis/): a clue picture from the game's own camera, then a guess.
   const whereIs = new WhereIs({
     hud,
     world,
     locale,
     input,
-    canAct: () => title.isPlaying() && transitionT === null && !(fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen() || passport.isOpen() || share.isOpen()),
+    canAct: () => title.isPlaying() && transitionT === null && !(fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen() || passport.isOpen() || share.isOpen() || photo.isOpen()),
     beforeOpen: () => {
       if (fullMap.isOpen()) fullMap.hide();
       if (settings.isOpen()) settings.hide();
@@ -768,7 +777,7 @@ async function start(): Promise<void> {
     locale,
     input,
     view: () => ({ x: current.position.x, z: current.position.z, yaw: orbit.yaw, ...gameHud.preferences() }),
-    canAct: () => title.isPlaying() && transitionT === null && !(fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen() || passport.isOpen()),
+    canAct: () => title.isPlaying() && transitionT === null && !(fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen() || passport.isOpen() || photo.isOpen()),
     beforeOpen: () => {
       if (fullMap.isOpen()) fullMap.hide();
       if (settings.isOpen()) settings.hide();
@@ -835,6 +844,7 @@ async function start(): Promise<void> {
     // A bike teleported away from stays where it was, upright and still.
     if (current.mounted) bike = previousBike = parkBike(bike);
     activities.reset();
+    emotes.reset();
     current = next;
     previous = next;
     mp.sendTeleport();
@@ -861,6 +871,39 @@ async function start(): Promise<void> {
   const activityView = createActivityView(collision);
   scene.add(activityView.root);
   const activityButtons = addActivityButtons(touchControls.root, locale, activities);
+  // Emotes (src/emotes/) and photo mode (src/photo/).
+  const playing = (): boolean => title.isPlaying() && transitionT === null && !panelOpen();
+  const emotes = new Emotes({
+    input,
+    collision,
+    bounds: world.bounds,
+    imprints: imprintStoreOf(scene),
+    t: (message) => locale.t(message),
+    player: () => current,
+    canAct: playing,
+    winter: () => environmentOf(scene).season === "winter",
+    reducedMotion: () => display.reducedMotion,
+    busy: () => activities.riding || activities.snowState().hand !== "empty",
+  });
+  const photo = createPhotoMode({
+    input,
+    locale,
+    canvas,
+    collision,
+    orbit,
+    canOpen: playing,
+    preferences: () => gameHud.preferences(),
+    setPreference: (name, value) => {
+      const select = element<HTMLSelectElement>(name === "time" ? "hud-time" : "hud-weather");
+      select.value = value;
+      select.dispatchEvent(new Event("change"));
+    },
+    setAvatarHidden: (hidden) => {
+      avatarHidden = hidden;
+    },
+  });
+  const emoteButtons = addEmoteButtons(touchControls.root, locale, emotes, photo, playing,
+    () => environmentOf(scene).season === "winter");
   window.addEventListener("keydown", (event) => {
     if (event.code !== "Escape" || event.defaultPrevented || !title.isPlaying()) return;
     if (fullMap.isOpen() || settings.isOpen()) return;
@@ -1025,6 +1068,7 @@ async function start(): Promise<void> {
       current = withRideAvailability(current, bike);
     }
     activities.stepSnow(current, FIXED_DT);
+    emotes.step(current, FIXED_DT);
     const priorPhase = dash.phase;
     dash = stepDash(
       dash,
@@ -1068,7 +1112,7 @@ async function start(): Promise<void> {
         ambientAudio.footstep(footSurface(current.mode, current.anim, environmentOf(scene).snowCover));
       }
     }
-    character.step(current, FIXED_DT, riding, activities.snowAction());
+    character.step(current, FIXED_DT, riding, activities.snowAction(), emotes.action());
     // FEAT-301.1/.2: upload quantized poses at ~12 Hz while joined.
     poseUploadAccum += FIXED_DT;
     if (mp.status === "joined" && poseUploadAccum >= 1 / 12) {
@@ -1103,6 +1147,7 @@ async function start(): Promise<void> {
   let avatarHidden = false;
   element("settings-main-menu").addEventListener("click", () => {
     settings.hide();
+    photo.close();
     hud.hidden = true;
     helpHint.stop();
     touchControls.stop();
@@ -1123,6 +1168,7 @@ async function start(): Promise<void> {
     takenSlot = null;
     dash = createDashState();
     activities.reset();
+    emotes.reset();
     activityView.root.visible = false;
     dashRecorded = false;
     dashView.sync(dash, (x, z) => collision.terrainHeight(x, z));
@@ -1154,6 +1200,7 @@ async function start(): Promise<void> {
     // A bike teleported away from stays where it was, upright and still.
     if (current.mounted) bike = previousBike = parkBike(bike);
       activities.reset();
+    emotes.reset();
       current = next;
       previous = next;
       orbit.yaw = cameraYaw;
@@ -1198,6 +1245,9 @@ async function start(): Promise<void> {
           sled: activities.sledState(),
           snow: activities.snowState(),
         },
+        emote: emotes.kind(),
+        photo: photo.isOpen(),
+        imprints: imprintStoreOf(scene).items.length,
       };
     },
   };
@@ -1319,7 +1369,7 @@ async function start(): Promise<void> {
     dashView.sync(dash, (x, z) => collision.terrainHeight(x, z));
     ambientView.sync(ambient);
     steamView.sync(steam);
-    const activityPrompt = activities.prompt();
+    const activityPrompt = emotes.prompt() ?? activities.prompt();
     if (activityPrompt !== null) gameHud.setPrompt(activityPrompt);
     else if (current.mounted) gameHud.setPrompt(locale.t("dismountPrompt"));
     else if (offeredRackBike()) gameHud.setPrompt(locale.t("rackPrompt"));
@@ -1360,9 +1410,9 @@ async function start(): Promise<void> {
         rideCamera, orbit, current.ride ? { motion: current.ride, yaw: drawnBike.yaw } : null, display.reducedMotion, seconds,
       );
     }
-    camera.fov = orbit.fov(camera.aspect) * rideFovScale(rideCamera);
+    camera.fov = photo.active ? photo.fov(camera.aspect) : orbit.fov(camera.aspect) * rideFovScale(rideCamera);
     camera.updateProjectionMatrix();
-    const view = orbit.place(feet, collision, camera.aspect);
+    const view = photo.view(feet, camera.aspect) ?? orbit.place(feet, collision, camera.aspect);
     let eyeX = view.eye.x;
     let eyeY = view.eye.y;
     let eyeZ = view.eye.z;
@@ -1408,9 +1458,11 @@ async function start(): Promise<void> {
       time: now / 1000,
     });
     activityButtons.sync();
+    emoteButtons.sync();
     look.setTreadSamples(grassTreadUniform(current, current.mounted ? bike : null));
     look.update(drawnSeconds, feet);
     renderFrame();
+    photo.afterRender();
 
     minimap.setPins(activities.pins());
     minimap.update(feet.x, feet.z, current.facing);

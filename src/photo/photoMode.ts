@@ -4,7 +4,7 @@
  * main.ts only asks `isOpen()` (it counts as an open panel), asks `view()` for the camera, and calls
  * `afterRender()` once a frame so that a photo is taken from the frame on screen.
  *
- * Keys: the bound photo key (P) enters and leaves; arrows or A D W S orbit, Q E height, + - distance,
+ * Keys: the bound photo key (I) enters and leaves; arrows or A D W S orbit, Q E height, + - distance,
  * Enter saves, Escape always leaves. Mouse and touch: drag to orbit, wheel or pinch to move closer.
  */
 import { EXPLORE, type OrbitCamera } from "../camera/orbit.ts";
