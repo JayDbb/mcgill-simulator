@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ARTS_POLE } from "../src/render/landmarks/arts.ts";
 import { buildLandmarks } from "../src/render/landmarks/build.ts";
-import { FLAG_TRIANGLES, flagGeometry, makeMcgillFlag } from "../src/render/layers/mcgillFlag.ts";
+import { FLAG_TRIANGLES, HANG, flagGeometry, makeMcgillFlag } from "../src/render/layers/mcgillFlag.ts";
 import { CROWN_AT, EMBLEM, FLAG, MARTLET_AT, SHOW_MCGILL_FLAG, emblemPixels, flagLift } from "../src/render/mcgillFlag.ts";
 import type { WorldData } from "../src/world/types.ts";
 import { box, flatWorld, loadRealWorld } from "./helpers.ts";
@@ -63,6 +63,30 @@ describe("McGill flag cloth", () => {
       expect(uv.getX(i)).toBeGreaterThanOrEqual(0);
       expect(uv.getX(i)).toBeLessThanOrEqual(1);
     }
+  });
+
+  it("puts the red chief on the top edge across the full width, white below, with a flag-like droop", () => {
+    const geometry = flagGeometry();
+    const position = geometry.getAttribute("position");
+    const uv = geometry.getAttribute("uv");
+    const px = emblemPixels();
+    const redAt = (u: number, v: number): boolean => {
+      const x = Math.min(EMBLEM.width - 1, Math.floor(u * EMBLEM.width));
+      const y = Math.min(EMBLEM.height - 1, Math.floor(v * EMBLEM.height));
+      return px[(y * EMBLEM.width + x) * 4 + 1]! < 100;
+    };
+    let top = -Infinity;
+    for (let i = 0; i < position.count; i++) top = Math.max(top, position.getY(i));
+    for (let i = 0; i < position.count; i++) {
+      const u = uv.getX(i);
+      // The cloth runs along +x from the pole and hangs down -y; the top edge samples the top of the picture.
+      expect(position.getX(i)).toBeGreaterThanOrEqual(0);
+      if (position.getY(i) === top && u > 0.5) expect(redAt(Math.min(u, 0.99), uv.getY(i) - 0.02)).toBe(true);
+      if (position.getY(i) === -FLAG.height) expect(redAt(Math.min(u, 0.99), Math.max(uv.getY(i), 0.01))).toBe(false);
+    }
+    // The whole top row of the picture is red, so the chief spans the full width.
+    for (let x = 0; x < EMBLEM.width; x += 8) expect(redAt((x + 0.5) / EMBLEM.width, 0.99)).toBe(true);
+    expect(HANG * (180 / Math.PI)).toBeLessThanOrEqual(15.01);
   });
 
   it("has a red chief over white with red martlets, in original pixels", () => {

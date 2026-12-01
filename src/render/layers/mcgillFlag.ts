@@ -11,8 +11,10 @@ import { ARTS_AXIS, ARTS_POLE } from "../landmarks/arts.ts";
 import { EMBLEM, FLAG, SHOW_MCGILL_FLAG, emblemPixels, flagLift } from "../mcgillFlag.ts";
 import { reducedMotion } from "./snowfall.ts";
 
-/** The hanging pose turns the cloth about its top corner by this much (radians). */
-const HANG = 1.35;
+/** The calm cloth droops about its top corner by this much (radians, 15 degrees): it stays a flag, not a curtain. */
+export const HANG = 0.26;
+/** And sags this far (metres) at the free end under its own weight when there is no wind. */
+const SAG = 0.22;
 /** Triangles in the cloth. */
 export const FLAG_TRIANGLES = FLAG.segmentsX * FLAG.segmentsY * 2;
 
@@ -55,6 +57,7 @@ uniform float uLift;
 uniform float uRipple;
 const float FLAG_W = ${FLAG.width.toFixed(3)};
 const float FLAG_HANG = ${HANG.toFixed(3)};
+const float FLAG_SAG = ${SAG.toFixed(3)};
 // Sideways ripple: pinned at the pole, growing along the cloth, running to the free end.
 float flagZ(float x) {
   float s = x / FLAG_W;
@@ -83,7 +86,8 @@ float slope = (flagZ(position.x + 0.03) - flagZ(position.x - 0.03)) / 0.06;
 vec3 objectNormal = normalize(vec3(-slope, 0.0, 1.0));
 objectNormal = vec3(objectNormal.x * cos(theta), -objectNormal.x * sin(theta), objectNormal.z);`)
       .replace("#include <begin_vertex>", `
-vec3 transformed = vec3(position.x, position.y, flagZ(position.x));
+float sagS = position.x / FLAG_W;
+vec3 transformed = vec3(position.x, position.y - (1.0 - uLift) * FLAG_SAG * sagS * sagS, flagZ(position.x));
 transformed.xy = vec2(transformed.x * cos(theta) + transformed.y * sin(theta), -transformed.x * sin(theta) + transformed.y * cos(theta));
 transformed.z += 0.1;`);
   };
