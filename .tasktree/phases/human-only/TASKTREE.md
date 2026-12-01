@@ -18,4 +18,5 @@ human-only/
     ├── [-] OPS-900.3 Push the swarm branch and merge it into main (not needed: all work is on main)
     ├── [H] OPS-900.4 Deploy or publish anything outside the local machine
     ├── [H] OPS-900.5 Ask Quebec's geodesy service whether CC-BY covers station sheet heights, or provide openly licensed survey checkpoints
-    └── [x] OPS-900.6 Decide on AI-made McGill landmarks and the public repository: McGill's visual identity guide restricts AI representations of its buildings and landmarks
+    ├── [x] OPS-900.6 Decide on AI-made McGill landmarks and the public repository: McGill's visual identity guide restricts AI representations of its buildings and landmarks
+    └── [H] OPS-900.7 Decide whether the NRCan geodetic station reports may be used as the independent height reference: read NRCan's terms and confirm the Open Government Licence - Canada covers the City of Montreal marks (docs/provenance/height-reference-candidates.md)
