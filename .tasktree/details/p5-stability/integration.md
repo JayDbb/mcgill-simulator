@@ -24,11 +24,11 @@ Each feature is reached in the running game, with a smoke check and screenshot.
 
 | Module / [Q] feature | In `main`? | Blocker / follow-up |
 |---|---|---|
-| `src/player/tread.ts` (FEAT-202.5) | No | Needs Brik grass/tread uniform hook. **TEST-502.2** / **TEST-502.4.1**. Snow footprints already use `look.update(focus)` without tread samples. |
+| `src/player/tread.ts` (FEAT-202.5) | Yes | `main` → `look.setTreadSamples(grassTreadUniform(...))` each frame. **TEST-502.2** / **TEST-502.4.1** [x]. |
 | `src/player/poseCodec.ts` (FEAT-301.2) | No | Waits Phase 3 multiplayer. **TEST-502.5**. |
 | `src/player/plausibility.ts` (FEAT-301.3) | No | Waits Phase 3 multiplayer. **TEST-502.5**. |
 | `PlayerState.anim` / FEAT-205.1 | State only | Capsule avatar; ART-109 is Brik. **TEST-502.4.2** once skinned mesh lands. |
-| FEAT-401.4 double jump | Physics ready, off | `abilities.doubleJump` never enabled in the shell. Needs FEAT-401.1 Fun Mode switch. **TEST-502.4.3**. |
+| FEAT-401.4 double jump | Yes when Fun Mode on | FEAT-401.1 master switch → `toPlayerAbilities` includes `doubleJump`. **TEST-502.4.3** [x]. |
 | FEAT-207.2–.4 task lines | Reachable via 502.3 | Mark [Q] when Phase 2 polish pass reviews them; keep open until then. |
 
 ### TEST-502.5 Phase 3 deferral
@@ -42,3 +42,5 @@ Each feature is reached in the running game, with a smoke check and screenshot.
 - TEST-502.4: inventory recorded; follow-up children added.
 - TEST-502.5: Phase 3 wait recorded here and on FEAT-301.2 / .3 notes if needed.
 - TEST-502.6: Roddick approach fix; reviewer APPROVE → [Q].
+- TEST-502.2 / .4.1 (2026-12-01): tread wired via Look.setTreadSamples; reviewer APPROVE → [x].
+- TEST-502.4.3 (2026-12-01): Fun Mode switch reaches double jump; reviewer APPROVE → [x].
