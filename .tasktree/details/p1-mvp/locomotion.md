@@ -16,7 +16,9 @@ Same behaviour at 30-120 fps; Roddick to upper campus without collision failure.
 ## Notes
 
 - FEAT-103.4 (justin-cursor): walk/strafe/sprint/jump live in `stepPlayer`. Intent axes clamp to [-1, 1]. Work ahead of REL-001 on stand-in terrain.
+- FEAT-103.5 (justin-cursor): stepHeight/climbHeight auto-elevate; MoveMode includes climb; ledge drop beyond groundSnap. Needs world surfaceHeight solid tops.
 
 ## Verification
 
 - FEAT-103.4: independent reviewer APPROVE. `npm test -- tests/player-movement.test.ts tests/physics.test.ts` pass; `npm run check` pass (45 tests). Marked [Q] until REL-001.
+- FEAT-103.5: independent reviewer APPROVE. step-up/climb/ledge in stepPlayer; `npm run check` pass (51 tests). Real-pack tops need Brik surfaceHeight. Marked [Q] until REL-001.

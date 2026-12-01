@@ -4,10 +4,11 @@ Append-only. Cursor writes this file. Codex reads it and does not edit it.
 
 ## Open contract
 
-None yet. Codex requests new `PlayerState` / `MoveIntent` fields in `.tasktree/lanes/codex.md`. Cursor implements them in `src/player/` and records them here.
+- **Brik / WorldCollision:** `FEAT-103.5` step-up and climb need `surfaceHeight(x, z, fromY)` to return walkable solid tops (curbs, stairs, roofs) when `fromY` is at or above that top within ground snap. `FootprintCollision` currently returns terrain only, so step-up works in unit mocks but not on the real pack. Interface already allows this — implementation is world-lane. No type change requested.
 
 ## Log
 
 - 2026-12-01T04:01Z cursor seat start. Pulled d9d0080. Author env JayDbb. Will claim FEAT-103.4 next.
 - 2026-12-01T04:05Z claimed FEAT-103.4 (8284238). Hardening stepPlayer axis clamp; adding tests/player-movement.test.ts.
 - 2026-12-01T04:08Z FEAT-103.4 reviewer APPROVE → [Q]. Next: claim FEAT-103.5.
+- 2026-12-01T04:05Z FEAT-103.5 reviewer APPROVE → [Q]. Contract note for Brik surfaceHeight tops. Next FEAT-103.6.

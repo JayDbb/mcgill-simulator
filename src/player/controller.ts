@@ -10,6 +10,10 @@ export const PLAYER = {
   gravity: 18,
   /** Largest drop that keeps the feet on the ground while walking downhill. */
   groundSnap: 0.3,
+  /** Auto step-up height for curbs and stair risers (metres). */
+  stepHeight: 0.45,
+  /** Auto-climb height for taller ledges still treated as walkable vaults (metres). */
+  climbHeight: 1.1,
 } as const;
 
 export interface MoveIntent {
@@ -23,7 +27,7 @@ export interface MoveIntent {
   cameraYaw: number;
 }
 
-export type MoveMode = "ground" | "air";
+export type MoveMode = "ground" | "air" | "climb";
 
 export interface PlayerState {
   position: Vec3;
@@ -43,6 +47,38 @@ export function createPlayer(collision: WorldCollision, x: number, z: number, fa
   return { position: { x, y: collision.surfaceHeight(x, z), z }, verticalSpeed: 0, mode: "ground", facing };
 }
 
+/** True when the raised capsule fits under any ceiling along the vertical span. */
+function hasHeadroom(collision: WorldCollision, x: number, z: number, feet: number, rise: number): boolean {
+  const top = feet + PLAYER.height + rise;
+  const ceiling = collision.ceiling(x, z, feet, top);
+  return ceiling === null || ceiling >= top - 1e-4;
+}
+
+/**
+ * Try to clear a blocking ledge by rising up to `maxRise` and re-sweeping.
+ * Requires `surfaceHeight(..., fromY)` to report the ledge top when the feet are raised.
+ */
+function tryElevate(
+  from: Vec3,
+  desired: Vec3,
+  collision: WorldCollision,
+  maxRise: number,
+): { position: Vec3; rise: number } | null {
+  if (maxRise <= 1e-6) return null;
+  if (!hasHeadroom(collision, from.x, from.z, from.y, maxRise)) return null;
+
+  const raisedFrom = { x: from.x, y: from.y + maxRise, z: from.z };
+  const raisedTo = { x: desired.x, y: from.y + maxRise, z: desired.z };
+  const [blocked] = collision.sweepCapsule(raisedFrom, raisedTo, PLAYER.radius, PLAYER.height);
+  if (blocked) return null;
+
+  const surface = collision.surfaceHeight(raisedTo.x, raisedTo.z, from.y + maxRise);
+  if (surface <= from.y + 1e-3 || surface > from.y + maxRise + 1e-3) return null;
+  if (!hasHeadroom(collision, raisedTo.x, raisedTo.z, surface, 0)) return null;
+
+  return { position: { x: raisedTo.x, y: surface, z: raisedTo.z }, rise: surface - from.y };
+}
+
 /** One fixed simulation step of the kinematic capsule. Deterministic for equal inputs. */
 export function stepPlayer(
   state: PlayerState, intent: MoveIntent, collision: WorldCollision, bounds: Bounds, dt: number,
@@ -59,39 +95,64 @@ export function stepPlayer(
 
   const from = state.position;
   let position = { x: from.x + moveX, y: from.y, z: from.z + moveZ };
+  let mode: MoveMode = state.mode === "climb" ? "ground" : state.mode;
+  let steppedRise = 0;
+
+  const grounded = mode === "ground";
   const [hit] = collision.sweepCapsule(from, position, PLAYER.radius, PLAYER.height);
   if (hit) {
-    // Slide: keep the part of the remaining motion that does not push into the wall.
-    const remainingX = position.x - hit.position.x;
-    const remainingZ = position.z - hit.position.z;
-    const into = Math.min(0, remainingX * hit.normal.x + remainingZ * hit.normal.z);
-    const slid = {
-      x: hit.position.x + remainingX - into * hit.normal.x,
-      y: from.y,
-      z: hit.position.z + remainingZ - into * hit.normal.z,
-    };
-    const [second] = collision.sweepCapsule(hit.position, slid, PLAYER.radius, PLAYER.height);
-    position = second ? second.position : slid;
+    const desired = { x: from.x + moveX, y: from.y, z: from.z + moveZ };
+    const step = grounded ? tryElevate(from, desired, collision, PLAYER.stepHeight) : null;
+    const climb = grounded && !step ? tryElevate(from, desired, collision, PLAYER.climbHeight) : null;
+    const elevated = step ?? climb;
+    if (elevated) {
+      position = elevated.position;
+      steppedRise = elevated.rise;
+      if (!step && climb) mode = "climb";
+    } else {
+      // Slide: keep the part of the remaining motion that does not push into the wall.
+      const remainingX = position.x - hit.position.x;
+      const remainingZ = position.z - hit.position.z;
+      const into = Math.min(0, remainingX * hit.normal.x + remainingZ * hit.normal.z);
+      const slid = {
+        x: hit.position.x + remainingX - into * hit.normal.x,
+        y: from.y,
+        z: hit.position.z + remainingZ - into * hit.normal.z,
+      };
+      const [second] = collision.sweepCapsule(hit.position, slid, PLAYER.radius, PLAYER.height);
+      position = second ? second.position : slid;
+    }
   }
   position.x = Math.max(bounds.minX, Math.min(bounds.maxX, position.x));
   position.z = Math.max(bounds.minZ, Math.min(bounds.maxZ, position.z));
 
-  let mode = state.mode;
   let verticalSpeed = state.verticalSpeed;
   if (mode === "ground" && intent.jump) {
     mode = "air";
     verticalSpeed = PLAYER.jumpSpeed;
   }
-  const ground = collision.surfaceHeight(position.x, position.z, from.y);
-  if (mode === "ground") {
-    if (from.y - ground <= PLAYER.groundSnap) position.y = ground;
-    else mode = "air";
+
+  // Prefer the post-step feet height so roof-aware surfaceHeight can keep the ledge.
+  const probeY = steppedRise > 0 ? position.y : from.y;
+  const ground = collision.surfaceHeight(position.x, position.z, probeY);
+  if (mode === "ground" || mode === "climb") {
+    if (steppedRise > 0) {
+      // Already snapped onto the ledge top by tryElevate.
+      position.y = ground;
+    } else if (from.y - ground <= PLAYER.groundSnap) {
+      position.y = ground;
+      if (mode === "climb") mode = "ground";
+    } else {
+      // Ledge drop beyond snap: fall instead of sticking to the old height.
+      mode = "air";
+    }
   }
   if (mode === "air") {
     verticalSpeed -= PLAYER.gravity * dt;
     position.y = from.y + verticalSpeed * dt;
-    if (position.y <= ground) {
-      position.y = ground;
+    const landing = collision.surfaceHeight(position.x, position.z, position.y);
+    if (position.y <= landing) {
+      position.y = landing;
       verticalSpeed = 0;
       mode = "ground";
     }
