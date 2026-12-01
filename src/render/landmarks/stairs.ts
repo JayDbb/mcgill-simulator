@@ -21,17 +21,35 @@ export const CHEEK = { width: 0.58, gap: 0.12, piece: 1.3 } as const;
 const STONE: Paint = { surface: "greystone", color: "#d9d4c8" };
 const CAP: Paint = { surface: "smooth", color: PALETTE.snowLight, kind: KIND.bare };
 
+type Ribbons = ReturnType<typeof ribbonsOf>;
+type Box = readonly [number, number, number, number];
+
+const boxOf = (rings: readonly ArrayLike<number>[]): Box => {
+  let [minX, minZ, maxX, maxZ] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const ring of rings) {
+    for (let i = 0; i + 1 < ring.length; i += 2) {
+      minX = Math.min(minX, ring[i]!);
+      maxX = Math.max(maxX, ring[i]!);
+      minZ = Math.min(minZ, ring[i + 1]!);
+      maxZ = Math.max(maxZ, ring[i + 1]!);
+    }
+  }
+  return [minX, minZ, maxX, maxZ];
+};
+const meets = (a: Box, b: Box, margin: number): boolean =>
+  a[0] - margin <= b[2] && a[2] + margin >= b[0] && a[1] - margin <= b[3] && a[3] + margin >= b[1];
+
+/** What could block a flight's walls: only things whose boxes reach the flight's own box plus this. */
+const REACH = 4;
+
 /** Whether any point of a piece of wall would stand where someone else needs the ground. */
-function taken(kit: Kit, own: string, points: readonly P2[], ribbons: ReturnType<typeof ribbonsOf>, earlier: number): boolean {
+function taken(blockers: readonly (readonly ArrayLike<number>[])[], near: Ribbons, points: readonly P2[]): boolean {
   // Nothing solid may be so close that the player could be wedged in the gap.
-  const around = points.flatMap(([x, z]): P2[] =>
-    [[x, z], [x + 0.9, z], [x - 0.9, z], [x, z + 0.9], [x, z - 0.9]]);
-  const wedged = around.some(([x, z]) =>
-    kit.world.buildings.some((building) => pointInRingsBounded(x, z, building.rings)) ||
-    kit.solids.slice(0, earlier).some((solid) => pointInRingsBounded(x, z, solid.rings)));
+  const wedged = points.some(([x, z]) =>
+    [[x, z], [x + 0.9, z], [x - 0.9, z], [x, z + 0.9], [x, z - 0.9]].some(([px, pz]) =>
+      blockers.some((rings) => pointInRingsBounded(px!, pz!, rings))));
   return wedged || points.some(([x, z]) =>
-    ribbons.some((ribbon) => {
-      if (ribbon.id === own) return false;
+    near.some((ribbon) => {
       const p = ribbon.points;
       for (let i = 0; i + 3 < p.length; i += 2) {
         const c = closestOnSegment(x, z, p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!);
@@ -48,6 +66,12 @@ function cheeks(kit: Kit, id: string, ribbons: ReturnType<typeof ribbonsOf>): vo
   const half = ribbonOf(way).halfWidth;
   // Pieces give way to what stood before this flight, not to their own neighbours.
   const earlier = kit.solids.length;
+  const flight = boxOf([p]);
+  // Built once for the flight: the few buildings, solids and ways near enough to matter.
+  const blockers = [...kit.world.buildings.map((b) => b.rings), ...kit.solids.slice(0, earlier).map((s) => s.rings)]
+    .filter((rings) => meets(boxOf(rings), flight, half + REACH));
+  const neighbours = ribbons.filter((ribbon) =>
+    ribbon.id !== id && meets(boxOf([ribbon.points]), flight, half + REACH + ribbon.halfWidth + 0.55));
   for (let i = 0; i + 3 < p.length; i += 2) {
     const [ax, az, bx, bz] = [p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!];
     const length = Math.hypot(bx - ax, bz - az);
@@ -63,7 +87,7 @@ function cheeks(kit: Kit, id: string, ribbons: ReturnType<typeof ribbonsOf>): vo
         const piece = ccw([at(t0, near), at(t1, near), at(t1, far), at(t0, far)]);
         const probes = [0, 0.25, 0.5, 0.75, 1].flatMap((f) =>
           [near, (near + far) / 2, far].map((across) => at(t0 + (t1 - t0) * f, across)));
-        if (taken(kit, id, probes, ribbons, earlier)) continue;
+        if (taken(blockers, neighbours, probes)) continue;
         // Level on top and high enough above its uphill end that nobody walks into it.
         const top = kit.highestGround(piece) + MIN_BARRIER;
         kit.prism(piece, "ground", top, STONE, CAP);
