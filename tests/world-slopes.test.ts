@@ -182,6 +182,15 @@ describe("uphill limit on the real pack", () => {
     expect(traps.slice(0, 15), `${traps.length} trap cells`).toEqual([]);
   }, 120_000);
 
+  it("refuses to teleport into pockets and pits that have no way out on foot", () => {
+    const spawn = createPlayer(collision, 0, 0);
+    // A pit bottom, a plateau ringed by faces, and a yard closed in by footprints.
+    for (const [x, z] of [[-38, 14], [-578, -556], [-266.38, 229.2]] as const) {
+      expect(teleportPlayer(spawn, x, z, collision, world.bounds), `${x},${z}`).toBe(spawn);
+    }
+    expect(teleportPlayer(spawn, 5, 5, collision, world.bounds)).not.toBe(spawn);
+  });
+
   it("refuses to teleport onto any too-steep ground, so play never starts on a face", () => {
     const { minX, minZ, cellSize, cols, rows } = world.terrain;
     const spawn = createPlayer(collision, 0, 0);

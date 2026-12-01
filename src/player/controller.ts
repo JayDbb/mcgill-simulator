@@ -79,9 +79,33 @@ export function createPlayer(collision: WorldCollision, x: number, z: number, fa
   };
 }
 
+/** Square metres a teleport destination must connect to on foot, so it is not a closed pocket. */
+const TELEPORT_ROOM = 600;
+
+/** Flood fill on a one-metre grid until there is enough room or nowhere left to go. */
+function hasRoom(collision: WorldCollision, x: number, z: number, bounds: Bounds): boolean {
+  const cells: [number, number][] = [[0, 0]];
+  const seen = new Set(["0,0"]);
+  const feet = (i: number, j: number): Vec3 => ({ x: x + i, y: collision.surfaceHeight(x + i, z + j), z: z + j });
+  for (let head = 0; head < cells.length && cells.length < TELEPORT_ROOM; head++) {
+    const [i, j] = cells[head]!;
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const [a, b] = [i + di, j + dj];
+      if (seen.has(`${a},${b}`)) continue;
+      if (x + a < bounds.minX || x + a > bounds.maxX || z + b < bounds.minZ || z + b > bounds.maxZ) continue;
+      if (collision.steepUphill?.(x + a, z + b)) continue;
+      if (collision.sweepCapsule(feet(i, j), feet(a, b), PLAYER.radius, PLAYER.height).length > 0) continue;
+      seen.add(`${a},${b}`);
+      cells.push([a, b]);
+    }
+  }
+  return cells.length >= TELEPORT_ROOM;
+}
+
 /**
  * Snap to a walkable destination for map teleport (FEAT-105.5).
- * Returns the original state when the point is out of bounds, lacks headroom, or sits under a solid (inside a footprint).
+ * Returns the original state when the point is out of bounds, lacks headroom, sits under a solid (inside a footprint),
+ * is on ground too steep to walk on, or is shut in by walls and such ground.
  */
 export function teleportPlayer(
   state: PlayerState,
@@ -101,6 +125,7 @@ export function teleportPlayer(
   const feet = { x, y, z };
   const [overlap] = collision.sweepCapsule(feet, feet, PLAYER.radius, PLAYER.height);
   if (overlap && Math.hypot(overlap.position.x - x, overlap.position.z - z) > 1e-3) return state;
+  if (!hasRoom(collision, x, z, bounds)) return state;
   return {
     position: { x, y, z },
     verticalSpeed: 0,
