@@ -126,7 +126,7 @@ describe("landmark collision matches what is drawn", () => {
       }
       expect(sampled, range.name).toBeGreaterThan(20);
     }
-  });
+  }, 60_000); // Thousands of rays; slow CI runners exceed the 5 s default.
 
   it("has no invisible or inward-facing walls at walking height", () => {
     for (const range of built.ranges) {
@@ -162,7 +162,7 @@ describe("landmark collision matches what is drawn", () => {
       }
       expect(hits, range.name).toBeGreaterThan(40);
     }
-  });
+  }, 60_000); // Thousands of rays; slow CI runners exceed the 5 s default.
 
   it("keeps the Arts outline close to the OSM footprint it comes from", () => {
     const kit = new Kit(world);
