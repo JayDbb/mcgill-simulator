@@ -11,6 +11,7 @@ import { REVIEW_POSES } from "../src/render/poses.ts";
 import { toLocal } from "../src/core/coords.ts";
 import { pointInRings } from "../src/core/geometry2d.ts";
 import { loadRealWorld, readManifest } from "../tests/helpers.ts";
+import { sectionsOf, type SectionName } from "./smoke-shards.ts";
 import { consoleProblem, expectedFailures, webglRenderer, type ExpectedError } from "./console-filter.ts";
 
 /** The highest draw-call count measured on this route; see the check below. */
@@ -48,14 +49,29 @@ const OPEN_LAWN = { x: -104, z: -50, yaw: 5.6 };
 // cell; about 45), besides 6 building shadow calls, and 10 are snowbank meshes. Snow or rain adds one.
 const SEASON_DRAW_LIMIT = 105;
 /** Open ground on the Lower Field, well clear of anything that could pull the camera in. */
+/** The landmarks before this index are sampled by landmarksA, the rest by landmarksB. */
+const HALF = 6;
 const OPEN_SPOT = { x: -87, z: -84 };
 /** West of the fence across the Lower Field, from where a straight walk reaches the Arts Building (tests/barriers-routes.test.ts). */
 const ARTS_RUN_START = { x: 20, z: 20 };
 /** About a third of what the figure covers at this camera distance (22000 pixels when measured). */
 const AVATAR_PIXELS = 8000;
+// SMOKE_SHARD=2/3 runs the second of three independent parts of the suite (each starts its own server,
+// on a free port unless SMOKE_PORT is set); without it everything runs here. SMOKE_LIST=1 only prints
+// the sections this process would run. SMOKE_HEADLESS=1 runs Chrome without a window, for machines
+// that have no display; CI runs the same checks under xvfb.
+const wanted = sectionsOf(process.env.SMOKE_SHARD);
+if (process.env.SMOKE_LIST === "1") {
+  console.log(wanted.join(" "));
+  process.exit(0);
+}
 const server = await preview({ preview: { port: Number(process.env.SMOKE_PORT ?? 0), strictPort: false }, logLevel: "warn" });
 const url = server.resolvedUrls!.local[0]!;
-const browser = await chromium.launch({ channel: "chrome", args: ["--ignore-gpu-blocklist"] });
+const browser = await chromium.launch({
+  channel: "chrome",
+  headless: process.env.SMOKE_HEADLESS === "1",
+  args: ["--ignore-gpu-blocklist"],
+});
 const problems: string[] = [];
 const check = (ok: boolean, what: string): void => {
   console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
@@ -73,530 +89,11 @@ function watch(page: Page, expected: ExpectedError[] = []): void {
   page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
 }
 
-try {
-  mkdirSync("artifacts", { recursive: true });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  watch(page);
-  const snapshot = (): Promise<SimSnapshot> => page.evaluate(() => window.__sim!.snapshot());
+/** The Arts Building centre: where the route walk ends, and what the viewer click aims at. */
+const arts = toLocal({ lat: 45.505233, lon: -73.577635 });
 
-  // Records everything the title screen says while loading.
-  await page.addInitScript(() => {
-    const seen: { value: number; text: string; playable: boolean }[] = [];
-    (window as unknown as { __loading: typeof seen }).__loading = seen;
-    new MutationObserver(() => {
-      const bar = document.getElementById("title-progress");
-      const play = document.getElementById("play") as HTMLButtonElement | null;
-      if (!bar || !play) return;
-      seen.push({
-        value: Number(bar.getAttribute("aria-valuenow")),
-        text: document.getElementById("title-detail")?.textContent ?? "",
-        playable: !play.disabled,
-      });
-    }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
-  });
-  await page.goto(url);
-  await page.locator("#play").waitFor({ state: "visible", timeout: 60_000 });
-  await page.waitForFunction(() => {
-    const play = document.getElementById("play") as HTMLButtonElement | null;
-    return !!play && !play.disabled;
-  }, undefined, { timeout: 120_000 });
-  // FEAT-101.1: the bar only moves forward, and the byte counts end at the real file sizes.
-  const loading = await page.evaluate(() =>
-    (window as unknown as { __loading: { value: number; text: string; playable: boolean }[] }).__loading);
-  // Vite's preview server sends the .gz pack inflated; other servers may send it as stored.
-  const { pack } = readManifest();
-  const totals = [pack.bytes, pack.decodedBytes].map((size) => Math.round((size + statSync("public/data/props.json").size) / 1000));
-  const counted = [...new Set(loading.map((entry) => entry.text).filter((text) => / kB$/.test(text)))];
-  const ends = counted.at(-1)?.match(/: (\d+) \/ (\d+) kB$/);
-  check(!!ends && ends[1] === ends[2] && totals.includes(Number(ends[2])) &&
-    counted.every((text) => text.endsWith(`/ ${ends[2]} kB`)),
-    `the title screen counts downloaded bytes to the real total ("${counted.at(-1)}", ${counted.length} steps)`);
-  check(loading.every((entry, i) => i === 0 || entry.value >= loading[i - 1]!.value) && loading.at(-1)!.value === 100,
-    `the progress bar only moves forward and ends at 100 (${new Set(loading.map((e) => e.value)).size} values)`);
-  // FEAT-101.7: Play waits for the shaders and the warm-up frame.
-  const readyAt = await page.evaluate(() => window.__sim!.snapshot());
-  check(loading.some((e) => e.text === "Preparing graphics" && !e.playable) && "warm-up" in readyAt.stages,
-    `Play is enabled only after the shaders are warmed up (${readyAt.stages["warm-up"]?.toFixed(0)} ms, ${readyAt.programs} programs)`);
-  await page.locator("#play").click();
-  await page.locator("#minimap").waitFor({ state: "visible", timeout: 30_000 });
-
-  // Wait out the title→Explore camera ease so snapshots reflect gameplay.
-  await page.waitForTimeout(1000);
-  const start = await snapshot();
-  const spawnDistance = Math.hypot(start.position.x - PLAY_SPAWN.x, start.position.z - PLAY_SPAWN.z);
-  check(spawnDistance < 0.5, `spawns near Roddick Gates (${spawnDistance.toFixed(2)} m)`);
-  for (const stage of ["fetch", "decode", "terrain", "buildings", "chunks", "warm-up", "first-frame"]) {
-    check(stage in start.stages, `performance measure "${stage}" = ${start.stages[stage]?.toFixed(0)} ms`);
-  }
-  await page.locator("body[data-props]").waitFor({ state: "attached", timeout: 30_000 });
-  const propCount = Number(await page.locator("body").getAttribute("data-props"));
-  check(propCount > 2000, `trees and street props load (${propCount})`);
-  await page.waitForTimeout(300);
-  // The count depends on where the player is and looks, so every rendered frame is read, from here
-  // through the walk and the turn; the limit is checked on the highest.
-  await page.evaluate(() => {
-    const seen: number[] = [];
-    (window as unknown as { __draws: number[] }).__draws = seen;
-    const read = (): void => {
-      seen.push(window.__sim!.snapshot().drawCalls);
-      requestAnimationFrame(read);
-    };
-    requestAnimationFrame(read);
-  });
-  const dressed = await snapshot();
-  check(await page.locator("#hud-time").inputValue() === "dusk" && dressed.time === "dusk", "the game opens at dusk");
-  console.log(`at spawn: ${dressed.drawCalls} draw calls, ${dressed.triangles} triangles`);
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: "artifacts/01-spawn.png" });
-  // Works whether the panel starts shown or hidden: open it with its key if needed.
-  if (await page.locator("#debug").isHidden()) await page.keyboard.press("Backquote");
-  await page.waitForTimeout(600);
-  const debug = await page.locator("#debug").innerText();
-  check(/fps \d+/.test(debug) && /draws \d+/.test(debug) && /tris \d+/.test(debug) && /x -?[\d.]+/.test(debug), "debug overlay shows fps, draws, triangles and position");
-
-  await page.keyboard.press("Space");
-  await page.waitForTimeout(150);
-  check((await snapshot()).mode === "air", "Space jumps");
-  await page.waitForTimeout(900);
-
-  // ART-109: a person has replaced the capsule, and the clip on screen follows the keys.
-  const { avatar } = await snapshot();
-  check(avatar.capsules === 0 && avatar.meshes.join() === "winter-student,contact-shadow",
-    `the avatar is the winter student and its shadow (${avatar.meshes.join()}; ${avatar.capsules} capsules)`);
-  const clipBecomes = async (what: string, ...clips: string[]): Promise<void> => {
-    const reached = await page.waitForFunction((wanted) => wanted.includes(window.__sim!.snapshot().avatar.clip), clips,
-      { timeout: 15_000, polling: "raf" }).then(() => true, () => false);
-    check(reached, `${what}: avatar clip "${clips.join('" or "')}"`);
-  };
-  await clipBecomes("standing still", "idle");
-  // Strafe out and back, so the walk to the Arts Building still starts near the spawn.
-  await page.keyboard.down("KeyD");
-  await clipBecomes("holding D", "walk");
-  const swung = await page.waitForFunction(() => Math.abs(window.__sim!.snapshot().avatar.leftLeg) > 0.2, undefined,
-    { timeout: 15_000, polling: "raf" }).then(() => true, () => false);
-  check(swung, "the legs swing while walking");
-  await page.keyboard.down("ShiftLeft");
-  await clipBecomes("holding Shift too", "run");
-  await page.keyboard.up("KeyD");
-  await page.keyboard.up("ShiftLeft");
-  await page.keyboard.down("KeyA");
-  await page.waitForTimeout(600);
-  await page.keyboard.up("KeyA");
-  await clipBecomes("releasing the keys", "idle");
-  await page.keyboard.press("Space");
-  // The rise lasts 0.3 s, which a software GPU can pass within one frame; the unit tests
-  // check the order of the two airborne clips.
-  await clipBecomes("pressing Space", "jump", "fall");
-  await clipBecomes("after landing", "idle");
-
-  const canvas = page.locator("#view");
-  check(await canvas.evaluate((view) => !view.dispatchEvent(
-    new MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
-  )), "game canvas suppresses the context menu");
-  check(await page.locator("#credits").evaluate((credits) => credits.dispatchEvent(
-    new MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
-  )), "the context menu remains available outside the game canvas");
-  await canvas.click();
-  await page.waitForFunction(() => document.pointerLockElement === document.getElementById("view"));
-  check(await canvas.evaluate((view) => document.pointerLockElement === view), "left click locks the pointer to the game canvas");
-  await page.evaluate(() => document.exitPointerLock());
-  await page.waitForFunction(() => !document.pointerLockElement);
-
-  const minimapBefore = await page.locator("#minimap").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
-  const arts = toLocal({ lat: 45.505233, lon: -73.577635 });
-  // Holding forward from the spawn runs into the mapped fence across the Lower Field (OSM way 1275026254, no
-  // mapped gap: docs/architecture.md, tests/barriers-routes.test.ts). So the walk starts past its end, facing the
-  // Arts Building, as a map teleport would leave the player; holding forward then walks there.
-  check(await page.evaluate(([x, z, yaw]) => window.__sim!.place(x!, z!, yaw!), [ARTS_RUN_START.x, ARTS_RUN_START.z,
-    Math.atan2(arts.x - ARTS_RUN_START.x, -(arts.z - ARTS_RUN_START.z))]), "the player can be placed past the Lower Field fence");
-  await page.keyboard.down("ShiftLeft");
-  await page.keyboard.down("KeyW");
-  let insideCount = 0;
-  let last = await snapshot();
-  // A software GPU can run below the stepper's 4 fps catch-up limit, where game time lags the
-  // clock and one poll may see no frame. So allow time, and require several still polls in a row.
-  let stillPolls = 0;
-  for (let i = 0; i < 200; i++) {
-    await page.waitForTimeout(500);
-    const now = await snapshot();
-    if (now.cameraInsideBuilding) insideCount++;
-    const stopped = Math.hypot(now.position.x - last.position.x, now.position.z - last.position.z) < 0.3;
-    last = now;
-    stillPolls = stopped ? stillPolls + 1 : 0;
-    if (stillPolls >= 3) break;
-  }
-  await page.keyboard.up("KeyW");
-  await page.keyboard.up("ShiftLeft");
-  const walked = Math.hypot(last.position.x, last.position.z);
-  const remaining = Math.hypot(arts.x - last.position.x, arts.z - last.position.z);
-  check(walked > 150 && remaining < 60, `walked ${walked.toFixed(0)} m to ${remaining.toFixed(0)} m from the Arts Building centre`);
-  check(insideCount === 0, "camera was never sampled inside a building");
-  const minimapAfter = await page.locator("#minimap").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
-  check(minimapAfter !== minimapBefore, "minimap follows the player");
-  await page.waitForTimeout(500);
-  await page.screenshot({ path: "artifacts/02-arts.png" });
-
-  // The minimap must show known buildings and open ground at the right places around the player.
-  const here = (await snapshot()).position;
-  const world = await loadRealWorld();
-  const size = 360;
-  const span = 220;
-  const samples: { px: number; py: number; building: boolean }[] = [];
-  for (let dx = -70; dx <= 70; dx += 7) {
-    for (let dz = -70; dz <= 70; dz += 7) {
-      if (Math.hypot(dx, dz) < 15 || Math.hypot(dx, dz) > 75) continue;
-      // Only points well inside or well outside a footprint, away from antialiased edges.
-      const around = [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].map(([ox, oz]) =>
-        world.buildings.some((b) => b.solid && pointInRings(here.x + dx + ox!, here.z + dz + oz!, b.rings)));
-      if (around.every((v) => v === around[0])) {
-        samples.push({ px: Math.round(size / 2 + (dx / span) * size), py: Math.round(size / 2 + (dz / span) * size), building: around[0]! });
-      }
-    }
-  }
-  const matches = await page.locator("#minimap").evaluate((canvas, { samples, fill }) => {
-    // Read from a copy, so the app's own canvas is not switched to readback mode.
-    const copy = document.createElement("canvas");
-    copy.width = copy.height = (canvas as HTMLCanvasElement).width;
-    const ctx = copy.getContext("2d", { willReadFrequently: true })!;
-    ctx.drawImage(canvas as HTMLCanvasElement, 0, 0);
-    return samples.filter((s) => {
-      const [r, g, b] = ctx.getImageData(s.px, s.py, 1, 1).data;
-      const isFill = Math.abs(r! - fill[0]!) + Math.abs(g! - fill[1]!) + Math.abs(b! - fill[2]!) < 12;
-      return isFill === s.building;
-    }).length;
-  }, { samples, fill: [0xa8, 0x9c, 0x8a] });
-  check(samples.length > 100 && matches / samples.length > 0.97, `minimap matches the footprints at ${matches}/${samples.length} points`);
-
-  // Turn around so the wall is behind the player: the camera has to pull in.
-  await page.mouse.move(10, 360);
-  await page.mouse.down();
-  await page.mouse.move(10 + Math.PI / 0.0025, 360, { steps: 10 });
-  await page.mouse.up();
-  await page.waitForTimeout(400);
-  const turned = await snapshot();
-  const reach = Math.hypot(turned.cameraEye.x - turned.position.x, turned.cameraEye.z - turned.position.z);
-  check(reach < 1.5 && !turned.cameraInsideBuilding, `camera pulls in against a wall behind (${reach.toFixed(2)} m)`);
-  await page.screenshot({ path: "artifacts/05-wall-behind.png" });
-  // The gray-box limit was 19, and 57 before the large meshes were split into cells (FEAT-101.5).
-  // Splitting draws more calls and fewer triangles: the cells outside the view or the shadow box,
-  // or past the fog, are left out. DRAW_LIMIT is the highest frame measured on this route with sky,
-  // facades, ground, winter, props, the pixel pass (one extra call), sun shadows (more on frames
-  // that redraw them), landmarks, weather layers and the avatar, in SwiftShader: 145 of about 330
-  // frames (SPEC.md's Medium target is 450), measured before the spawn last moved. Most calls are
-  // cells: at the new spawn, about 90 of 142 are cells of terrain, buildings, roof snow and the
-  // ground ribbons (7 to 10 each, where a mesh was one call unsplit) and 12 are snowbank meshes.
-  // Falling snow, water and its rims add one each. The cells trade calls for triangles. Counts depend on the quality setting, where the player is and
-  // looks (cells in view, prop sets within draw distance, footprints showing), and frame timing
-  // changes the frames drawn and where the walk ends, so peaks may differ between machines or runs.
-  // It covers this route only, not the whole campus. Remeasure when layers are added.
-  const draws = await page.evaluate(() => (window as unknown as { __draws: number[] }).__draws);
-  const peak = Math.max(...draws);
-  check(Math.min(...draws) > 0 && peak <= DRAW_LIMIT, `draw calls: peak ${peak} of ${draws.length} frames, limit ${DRAW_LIMIT}`);
-  // FEAT-101.5, .7 and .8, after a walk of the campus.
-  const walkedTo = await snapshot();
-  console.log(`after the walk: ${walkedTo.drawCalls} draw calls, ${walkedTo.triangles} triangles`);
-  check(walkedTo.chunks.total > 20 && walkedTo.chunks.near > 0,
-    `the large meshes are split into cells (${walkedTo.chunks.total}, ${walkedTo.chunks.near} within distance)`);
-  check(walkedTo.programs === readyAt.programs,
-    `no shader is compiled after Play on this route (${readyAt.programs} before, ${walkedTo.programs} after)`);
-  check(walkedTo.releasedBytes > 20_000_000,
-    `CPU copies of terrain and buildings are dropped (${(walkedTo.releasedBytes / 1e6).toFixed(1)} MB)`);
-
-  check(await page.locator("#debug").isVisible(), "the debug overlay is open before the toggle check");
-  await page.keyboard.press("Backquote");
-  check(await page.locator("#debug").isHidden(), "Backquote hides the debug overlay");
-
-  await page.keyboard.press("KeyM");
-  await page.locator("#full-map").waitFor({ state: "visible" });
-  check(await page.locator("#full-map").isVisible(), "M opens the full campus map");
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("Equal");
-  check(true, "arrow keys and +/- provide keyboard map pan/zoom");
-  const mapBox = await page.locator("#full-map-canvas").boundingBox();
-  check(!!mapBox, "full map canvas has a layout box");
-  if (mapBox) {
-    await page.locator("#full-map-canvas").click({
-      position: { x: Math.min(120, mapBox.width - 8), y: Math.min(120, mapBox.height - 8) },
-    });
-  }
-  const place = await page.locator("#full-map-place").innerText();
-  check(
-    place.length > 0 && !/Click the map|Cliquez sur la carte/i.test(place),
-    `map click places a marker (${place})`,
-  );
-  check(await page.locator("#full-map-teleport").isEnabled(), "Teleport enables after a marker");
-  const beforeTeleport = await snapshot();
-  await page.locator("#full-map-teleport").click();
-  await page.locator("#full-map").waitFor({ state: "hidden" });
-  const afterTeleport = await snapshot();
-  const teleported = Math.hypot(
-    afterTeleport.position.x - beforeTeleport.position.x,
-    afterTeleport.position.z - beforeTeleport.position.z,
-  );
-  // If the click landed inside a building, teleport rejects and the map stays open — click Close then.
-  if (await page.locator("#full-map").isVisible()) {
-    await page.locator("#full-map-close").click();
-    await page.locator("#full-map").waitFor({ state: "hidden" });
-    check(true, `Teleport rejected unreachable marker; closed map (${teleported.toFixed(1)} m)`);
-  } else {
-    check(teleported > 1, `Teleport moves the player (${teleported.toFixed(1)} m)`);
-    check(afterTeleport.mode === "ground", "Teleport resets to ground");
-  }
-
-  await page.locator("#settings-open").click();
-  await page.locator("#settings").waitFor({ state: "visible" });
-  check(await page.locator("#settings").isVisible(), "Settings button opens the settings sheet");
-  await page.locator("[data-tab=display]").click();
-  check(await page.locator("#settings-display").isVisible(), "Display tab shows camera sensitivity");
-  check(await page.locator("#sensitivity").isVisible(), "Display tab includes the sensitivity slider");
-  check(await page.locator("#north-up").isVisible(), "Display tab includes minimap north-up");
-  check(await page.locator("#show-fps").isVisible(), "Display tab includes Show FPS");
-  check(await page.locator("#reduced-motion").isVisible(), "Display tab includes Reduced motion");
-  check(await page.locator("#frame-cap").isVisible(), "Display tab includes frame cap");
-  check(await page.locator("#quality").isVisible(), "Display tab includes quality");
-  const viewSize = (): Promise<string> =>
-    page.locator("#view").evaluate((view) => `${(view as HTMLCanvasElement).width}x${(view as HTMLCanvasElement).height}`);
-  check(await page.locator("#pixel-look").isVisible() && await page.locator("#pixel-look").isChecked(),
-    "Display tab includes the pixel look, on by default");
-  check(await viewSize() === "640x360", `pixel look renders at ${await viewSize()} in a 1280x720 window`);
-  await page.locator("#pixel-look").uncheck();
-  await page.waitForTimeout(200);
-  check(await viewSize() === "1280x720", `switching the pixel look off renders at ${await viewSize()}`);
-  await page.locator("#show-fps").check();
-  await page.locator("#settings-resume").click();
-  await page.locator("#settings").waitFor({ state: "hidden" });
-  check(await page.locator("#settings").isHidden(), "Resume closes the settings sheet");
-  check(await page.locator("#fps").isVisible(), "Show FPS reveals the FPS readout");
-  check(await page.locator("#hud-time").isVisible(), "HUD shows the time preset");
-  check(await page.locator("#hud-weather").isVisible(), "HUD shows the weather preset");
-  check(await page.locator("#credits").isVisible(), "map attribution remains in the credits");
-
-  await page.locator("#language").selectOption("fr");
-  check(await page.locator("html").getAttribute("lang") === "fr" &&
-    (await page.locator("#credits").innerText()).includes("Données cartographiques"),
-  "French selection updates document language and HUD copy");
-  const helpBox = await page.locator("#help").boundingBox();
-  const creditsBox = await page.locator("#credits").boundingBox();
-  check(!!helpBox && !!creditsBox && helpBox.x + helpBox.width < creditsBox.x,
-    "French controls leave space for map attribution");
-  await page.reload();
-  await page.locator("#play").waitFor({ state: "visible", timeout: 60_000 });
-  await page.waitForFunction(() => {
-    const play = document.getElementById("play") as HTMLButtonElement | null;
-    return !!play && !play.disabled;
-  });
-  check(await page.locator("#language").inputValue() === "fr", "language selection survives reload");
-  check(!await page.locator("#pixel-look").isChecked() && await viewSize() === "1280x720",
-    "pixel look off survives reload");
-  check((await page.locator("#pixel-look-control").textContent())?.trim() === "Style pixel",
-    "pixel look setting is in French");
-  await page.locator("#play").click();
-  await page.locator("#minimap").waitFor({ state: "visible", timeout: 30_000 });
-  await page.locator("body[data-props]").waitFor({ state: "attached", timeout: 30_000 });
-  // Let the title-to-play camera ease finish; the open sheet then holds the player still.
-  await page.waitForTimeout(1500);
-  await page.locator("#settings-open").click();
-  await page.locator("[data-tab=display]").click();
-  await page.waitForTimeout(500);
-  const chosenQuality = await page.locator("#quality").inputValue();
-  // Low has no composer of its own, so on and off differ by the pixel pass alone.
-  await page.locator("#quality").selectOption("low");
-  await page.waitForTimeout(500);
-  // The shadow map is redrawn only on some frames, so read a run of frames and take the least and most.
-  const frameDraws = (): Promise<[number, number]> => page.evaluate(() => new Promise<[number, number]>((done) => {
-    const seen: number[] = [];
-    const read = (): void => {
-      seen.push(window.__sim!.snapshot().drawCalls);
-      if (seen.length < 24) requestAnimationFrame(read);
-      else done([Math.min(...seen), Math.max(...seen)]);
-    };
-    requestAnimationFrame(read);
-  }));
-  const off = await frameDraws();
-  await page.locator("#pixel-look").check();
-  await page.waitForTimeout(500);
-  const on = await frameDraws();
-  // The same view, plus the one upscale pass: both passes are counted.
-  check(await viewSize() === "640x360" && off[0] > 1 && on[0] === off[0] + 1 && on[1] === off[1] + 1,
-    `pixel look switches back on (${await viewSize()}, ${on.join("-")} draw calls over both passes, ${off.join("-")} without)`);
-  // Medium and High have a post stack, which must not replace the pixel pass or let counts pile up.
-  for (const quality of ["medium", "high"]) {
-    await page.locator("#quality").selectOption(quality);
-    await page.waitForTimeout(1500);
-    const counts = await frameDraws();
-    // Only how often shadows are redrawn differs from Low, so every frame stays in the range seen there.
-    check(await viewSize() === "640x360" && counts[0] >= on[0] && counts[1] <= on[1],
-      `${quality} quality keeps the pixel look (${await viewSize()}, ${counts.join("-")} draw calls a frame)`);
-  }
-  await page.locator("#quality").selectOption(chosenQuality);
-  await page.locator("#settings-resume").click();
-
-  // Every art pixel must be a whole square of screen pixels, also on a 125% desktop, and a
-  // still view must not flicker. Measured on real screenshots at a fixed pose. Reduced motion
-  // stops the drifting clouds and falling snow, so any change left is the picture's own instability.
-  for (const [width, height, ratio, scale] of [[1280, 720, 1, 2], [1920, 1080, 1, 3], [1536, 864, 1.25, 3]] as const) {
-    const still = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: ratio, reducedMotion: "reduce" });
-    watch(still);
-    await still.goto(`${url}?pose=gates&pixel=on`);
-    await still.locator("body[data-pose-ready]").waitFor({ timeout: 90_000 });
-    // Props arrive after the first frame.
-    await still.locator("body[data-props]").waitFor({ state: "attached", timeout: 60_000 });
-    await still.addStyleTag({ content: "#hud, #credits, #fps, #title { display: none !important; }" });
-    await still.waitForTimeout(500);
-    const first = await still.screenshot();
-    await still.waitForTimeout(500);
-    check(first.equals(await still.screenshot()), `a still view does not flicker at ${width}x${height} @${ratio}`);
-    const blocks = await still.evaluate(async ({ data, scale }) => {
-      const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
-      const copy = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true })!;
-      copy.drawImage(image, 0, 0);
-      const pixels = new Uint32Array(copy.getImageData(0, 0, image.width, image.height).data.buffer);
-      // The canvas is anchored top left, so any partial art pixel is cropped at the right and bottom.
-      let uneven = 0;
-      for (let y = 0; y + scale <= image.height; y += scale) {
-        for (let x = 0; x + scale <= image.width; x += scale) {
-          const corner = pixels[y * image.width + x];
-          for (let i = 0; i < scale * scale; i++) {
-            if (pixels[(y + Math.floor(i / scale)) * image.width + x + (i % scale)] !== corner) {
-              uneven++;
-              break;
-            }
-          }
-        }
-      }
-      return { uneven, size: `${image.width}x${image.height}` };
-    }, { data: first.toString("base64"), scale });
-    check(blocks.uneven === 0, `${blocks.size} screen: every art pixel is ${scale}x${scale} (${blocks.uneven} uneven)`);
-    await still.close();
-  }
-
-  const gray = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  watch(gray);
-  await gray.goto(`${url}?look=gray&pose=vista`);
-  await gray.locator("body[data-pose-ready]").waitFor({ timeout: 90_000 });
-  check(await gray.locator("#view").evaluate((view) => {
-    const canvas = view as HTMLCanvasElement;
-    return canvas.width === 1280 && canvas.height === 720 && !canvas.style.imageRendering;
-  }) && await gray.locator("#pixel-look-control").evaluate((label) => (label as HTMLElement).hidden === true),
-  "?look=gray stays plain and hides the pixel setting");
-  await gray.close();
-
-  // FEAT-101.8: after the context is lost and restored, the dropped data must be rebuilt and the
-  // same still view drawn again.
-  const restored = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
-  watch(restored);
-  await restored.goto(`${url}?pose=gates&pixel=on`);
-  await restored.locator("body[data-pose-ready]").waitFor({ timeout: 120_000 });
-  await restored.addStyleTag({ content: "#hud, #credits, #fps, #title, #status { display: none !important; }" });
-  await restored.waitForTimeout(1000);
-  const before = await restored.screenshot();
-  const droppedBefore = await restored.evaluate(() => window.__sim!.snapshot().releasedBytes);
-  await restored.evaluate(() => new Promise<void>((done) => {
-    const canvas = document.getElementById("view") as HTMLCanvasElement;
-    const lose = canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!;
-    canvas.addEventListener("webglcontextlost", () => setTimeout(() => lose.restoreContext(), 500), { once: true });
-    canvas.addEventListener("webglcontextrestored", () => done(), { once: true });
-    lose.loseContext();
-  }));
-  await restored.waitForTimeout(3000);
-  const droppedAfter = await restored.evaluate(() => window.__sim!.snapshot().releasedBytes);
-  const differing = await restored.evaluate(async (pictures) => {
-    const [first, second] = await Promise.all(pictures.map(async (data) => {
-      const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
-      const context = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true })!;
-      context.drawImage(image, 0, 0);
-      return context.getImageData(0, 0, image.width, image.height).data;
-    }));
-    let count = 0;
-    for (let i = 0; i < first!.length; i += 4) {
-      if ([0, 1, 2].reduce((sum, k) => sum + Math.abs(first![i + k]! - second![i + k]!), 0) > 40) count++;
-    }
-    return count / (first!.length / 4);
-  }, [before.toString("base64"), (await restored.screenshot({ path: "artifacts/07-restored.png" })).toString("base64")]);
-  check(droppedBefore > 20_000_000 && droppedAfter === droppedBefore && differing < 0.01,
-    `a restored context rebuilds the dropped data and draws the same view (${(differing * 100).toFixed(2)}% of pixels differ)`);
-  await restored.close();
-
-  // Context-loss recovery surfaces a semantic status message (TEST-101.3).
-  const lost = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  watch(lost);
-  await lost.goto(url);
-  await lost.locator("#play").waitFor({ state: "visible", timeout: 60_000 });
-  // A load deadline, not a check: this page shares the software GPU with the one still playing.
-  // On a busy machine even the build before staged loading took 28 s here (FEAT-101).
-  await lost.waitForFunction(() => {
-    const play = document.getElementById("play") as HTMLButtonElement | null;
-    return !!play && !play.disabled;
-  }, undefined, { timeout: 120_000 });
-  await lost.locator("#play").click();
-  await lost.locator("#minimap").waitFor({ state: "visible", timeout: 30_000 });
-  const lostContext = await lost.evaluate(() => {
-    const canvas = document.getElementById("view") as HTMLCanvasElement | null;
-    if (!canvas) return false;
-    const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
-    const ext = gl?.getExtension("WEBGL_lose_context");
-    if (!ext) return false;
-    ext.loseContext();
-    return true;
-  });
-  if (lostContext) {
-    await lost.locator("#status").waitFor({ state: "visible", timeout: 10_000 });
-    check(
-      (await lost.locator("#status").innerText()).toLowerCase().includes("context")
-        || (await lost.locator("#status").innerText()).toLowerCase().includes("contexte"),
-      "WebGL context loss shows a status message",
-    );
-  } else {
-    check(true, "WEBGL_lose_context unavailable; context-loss path not exercised");
-  }
-  await lost.close();
-
-  const viewer = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  watch(viewer);
-  await viewer.goto(`${url}viewer.html`);
-  await viewer.locator("#info", { hasText: "buildings" }).waitFor({ timeout: 30_000 });
-  await viewer.screenshot({ path: "artifacts/03-viewer.png" });
-  // The default view is centred on the bounds; convert the Arts centre to screen space.
-  const { campusBounds } = await import("../src/core/coords.ts");
-  const b = campusBounds();
-  const scale = Math.min(1280 / (b.maxX - b.minX), 720 / (b.maxZ - b.minZ));
-  await viewer.mouse.click(640 + (arts.x - (b.minX + b.maxX) / 2) * scale, 360 + (arts.z - (b.minZ + b.maxZ) / 2) * scale);
-  check((await viewer.locator("#info").innerText()).includes("way/21340756"), "viewer identifies the Arts Building on click");
-  await viewer.locator("#show-terrain").check();
-  await viewer.screenshot({ path: "artifacts/04-viewer-terrain.png" });
-
-  // A broken pack must surface a readable error, not a blank screen.
-  const broken = await browser.newPage();
-  watch(broken, expectedFailures.corruptPack());
-  await broken.route("**/world.pack.gz", (route) => route.fulfill({ body: "not a pack" }));
-  await broken.goto(url);
-  await broken.locator("#status[role=alert]").waitFor({ timeout: 30_000 });
-  check((await broken.locator("#status").innerText()).includes("Could not start"), "a corrupt pack shows an error");
-
-  // A missing pack names the file and the status; missing props are reported and do not block Play.
-  const missing = await browser.newPage();
-  watch(missing, expectedFailures.missingPack(url));
-  await missing.route("**/world.pack.gz", (route) => route.fulfill({ status: 404, body: "" }));
-  await missing.goto(url);
-  await missing.locator("#status[role=alert]").waitFor({ timeout: 30_000 });
-  const missingText = await missing.locator("#status").innerText();
-  check(/world\.pack\.gz \(HTTP 404\)/.test(missingText), `a missing pack shows a readable error ("${missingText}")`);
-  await missing.close();
-  const bare = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  watch(bare, expectedFailures.missingProps(url));
-  await bare.route("**/data/props.json", (route) => route.fulfill({ status: 404, body: "" }));
-  await bare.goto(url);
-  await bare.waitForFunction(() => {
-    const play = document.getElementById("play") as HTMLButtonElement | null;
-    return !!play && !play.disabled;
-  }, undefined, { timeout: 120_000 });
-  const notice = await bare.locator("#title-detail").innerText();
-  check(/props could not load.*props\.json \(HTTP 404\)/.test(notice), `missing props leave Play enabled and say why ("${notice}")`);
-  await bare.close();
-
-  // Two checks that move the player about, on a page of their own so they leave the route alone.
-  // They come last, with every other page closed: pages left drawing in software starve this one.
-  for (const other of browser.contexts().flatMap((context) => context.pages())) await other.close();
+/** A page of its own on the Lower Field: it moves the player about, so it leaves the route alone. */
+async function openField(): Promise<{ field: Page; standAt: (x: number, z: number, yaw: number) => Promise<boolean> }> {
   const field = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   watch(field);
   await field.goto(url);
@@ -608,47 +105,14 @@ try {
   await field.locator("body[data-props]").waitFor({ state: "attached", timeout: 60_000 });
   // Let the title-to-play camera ease finish.
   await field.waitForTimeout(1500);
-
-  // The avatar must be in the picture in open ground: on the Lower Field, looking at the Arts
-  // Building. Pixels say so, not the app: the same still view is compared with the avatar forced
-  // out. SMOKE_HIDE_AVATAR=1 forces it out beforehand too, which must make this check fail.
   const standAt = (x: number, z: number, yaw: number): Promise<boolean> =>
     field.evaluate(([x, z, yaw]) => window.__sim!.place(x!, z!, yaw!), [x, z, yaw]);
-  const hideAvatar = (hidden: boolean): Promise<void> => field.evaluate((hidden) => window.__sim!.hideAvatar(hidden), hidden);
-  check(await standAt(OPEN_SPOT.x, OPEN_SPOT.z, PLAY_SPAWN.facing), "the player can be placed on the Lower Field");
-  await field.evaluate(() => document.documentElement.classList.add("reduced-motion"));
-  const forcedOut = process.env.SMOKE_HIDE_AVATAR === "1";
-  await hideAvatar(forcedOut);
-  await field.waitForTimeout(2500);
-  const shown = await field.screenshot({ path: "artifacts/06-avatar.png" });
-  await field.waitForTimeout(700);
-  const again = await field.screenshot();
-  await hideAvatar(true);
-  await field.waitForTimeout(700);
-  const without = await field.screenshot();
-  await hideAvatar(false);
-  await field.evaluate(() => document.documentElement.classList.remove("reduced-motion"));
-  /** Pixels that clearly differ in the middle of the screen, where the camera keeps the player. */
-  const changed = (a: Buffer, b: Buffer): Promise<number> => field.evaluate(async (pictures) => {
-    const [first, second] = await Promise.all(pictures.map(async (data) => {
-      const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
-      const context = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true })!;
-      context.drawImage(image, 0, 0);
-      return context.getImageData(540, 260, 200, 340).data;
-    }));
-    let count = 0;
-    for (let i = 0; i < first!.length; i += 4) {
-      const difference = [0, 1, 2].reduce((sum, k) => sum + Math.abs(first![i + k]! - second![i + k]!), 0);
-      if (difference > 40) count++;
-    }
-    return count;
-  }, [a.toString("base64"), b.toString("base64")]);
-  const noise = await changed(shown, again);
-  const figure = await changed(shown, without);
-  // Two frames alike in setting still differ, by the figure's idle breathing.
-  check(figure > AVATAR_PIXELS && noise < figure / 3,
-    `the avatar is drawn in open ground (${figure} pixels change when it is taken out, ${noise} between two frames with the same setting)`);
+  return { field, standAt };
+}
 
+/** Half of the landmark views, on a page of its own: the first six landmarks for 0, the rest for 1. */
+async function landmarkViews(half: 0 | 1): Promise<void> {
+  const { field, standAt } = await openField();
   // Draw calls around each landmark, walking, so that footprints show as they do in play. From each
   // spot beside it the camera turns through eight directions, and through five around the spot that
   // a survey made before the meshes were split into cells found worst; that survey was not redone.
@@ -660,7 +124,7 @@ try {
   let placed = 0;
   let views = 0;
   await field.keyboard.down("KeyW");
-  for (const [landmark, { poses, worst }] of Object.entries(LANDMARK_VIEWS)) {
+  for (const [landmark, { poses, worst }] of Object.entries(LANDMARK_VIEWS).filter((_, i) => (i < HALF) === (half === 0))) {
     const spots = poses.flatMap((name) => {
       const { eye, target } = REVIEW_POSES[name]!;
       const facing = Math.atan2(target.x - eye.x, -(target.z - eye.z));
@@ -690,92 +154,676 @@ try {
   const nearPeak = Math.max(...Object.values(nearLandmarks));
   const measured = Object.entries(nearLandmarks).map(([landmark, most]) => `${landmark} ${most}`).join(", ");
   check(nearPeak > 0 && nearPeak <= LANDMARK_DRAW_LIMIT, `draw calls near landmarks: ${measured}; limit ${LANDMARK_DRAW_LIMIT}`);
+}
 
-  // FEAT-204: each weather and season from the HUD, then grass under feet and bike wheels.
-  // Reduced motion holds the clouds, wind and falling snow, so differences come from the choice.
-  // It also hides rain and snowfall, which unit tests cover.
-  check(await standAt(OPEN_LAWN.x, OPEN_LAWN.z, OPEN_LAWN.yaw), "the player can be placed on open lawn");
-  const seasonDraws: number[] = [];
-  const pictures: Buffer[] = [];
-  const choose = async (season: string, weather: string): Promise<void> => {
-    await field.locator("#hud-season").selectOption(season);
-    await field.locator("#hud-weather").selectOption(weather);
-    await field.waitForFunction(([s, w]) => {
-      const now = window.__sim!.snapshot();
-      return now.season === s && now.weather === w && document.body.dataset.treeSeason === s;
-    }, [season, weather] as const, { timeout: 30_000 });
-  };
-  /** The most draw calls over a run of frames, which covers the ones that redraw the sun's shadows. */
-  const frameMost = (): Promise<number> => field.evaluate(() => new Promise<number>((done) => {
-    let frame = 0;
-    let most = 0;
-    const read = (): void => {
-      most = Math.max(most, window.__sim!.snapshot().drawCalls);
-      if (++frame < 12) requestAnimationFrame(read);
-      else done(most);
+/** The sections of the suite; SMOKE_SHARD picks which of them this process runs (see smoke-shards.ts). */
+const sections: Record<SectionName, () => Promise<void>> = {
+  route: async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    watch(page);
+    const snapshot = (): Promise<SimSnapshot> => page.evaluate(() => window.__sim!.snapshot());
+
+    // Records everything the title screen says while loading.
+    await page.addInitScript(() => {
+      const seen: { value: number; text: string; playable: boolean }[] = [];
+      (window as unknown as { __loading: typeof seen }).__loading = seen;
+      new MutationObserver(() => {
+        const bar = document.getElementById("title-progress");
+        const play = document.getElementById("play") as HTMLButtonElement | null;
+        if (!bar || !play) return;
+        seen.push({
+          value: Number(bar.getAttribute("aria-valuenow")),
+          text: document.getElementById("title-detail")?.textContent ?? "",
+          playable: !play.disabled,
+        });
+      }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+    });
+    await page.goto(url);
+    await page.locator("#play").waitFor({ state: "visible", timeout: 60_000 });
+    await page.waitForFunction(() => {
+      const play = document.getElementById("play") as HTMLButtonElement | null;
+      return !!play && !play.disabled;
+    }, undefined, { timeout: 120_000 });
+    // FEAT-101.1: the bar only moves forward, and the byte counts end at the real file sizes.
+    const loading = await page.evaluate(() =>
+      (window as unknown as { __loading: { value: number; text: string; playable: boolean }[] }).__loading);
+    // Vite's preview server sends the .gz pack inflated; other servers may send it as stored.
+    const { pack } = readManifest();
+    const totals = [pack.bytes, pack.decodedBytes].map((size) => Math.round((size + statSync("public/data/props.json").size) / 1000));
+    const counted = [...new Set(loading.map((entry) => entry.text).filter((text) => / kB$/.test(text)))];
+    const ends = counted.at(-1)?.match(/: (\d+) \/ (\d+) kB$/);
+    check(!!ends && ends[1] === ends[2] && totals.includes(Number(ends[2])) &&
+      counted.every((text) => text.endsWith(`/ ${ends[2]} kB`)),
+      `the title screen counts downloaded bytes to the real total ("${counted.at(-1)}", ${counted.length} steps)`);
+    check(loading.every((entry, i) => i === 0 || entry.value >= loading[i - 1]!.value) && loading.at(-1)!.value === 100,
+      `the progress bar only moves forward and ends at 100 (${new Set(loading.map((e) => e.value)).size} values)`);
+    // FEAT-101.7: Play waits for the shaders and the warm-up frame.
+    const readyAt = await page.evaluate(() => window.__sim!.snapshot());
+    check(loading.some((e) => e.text === "Preparing graphics" && !e.playable) && "warm-up" in readyAt.stages,
+      `Play is enabled only after the shaders are warmed up (${readyAt.stages["warm-up"]?.toFixed(0)} ms, ${readyAt.programs} programs)`);
+    await page.locator("#play").click();
+    await page.locator("#minimap").waitFor({ state: "visible", timeout: 30_000 });
+
+    // Wait out the title→Explore camera ease so snapshots reflect gameplay.
+    await page.waitForTimeout(1000);
+    const start = await snapshot();
+    const spawnDistance = Math.hypot(start.position.x - PLAY_SPAWN.x, start.position.z - PLAY_SPAWN.z);
+    check(spawnDistance < 0.5, `spawns near Roddick Gates (${spawnDistance.toFixed(2)} m)`);
+    for (const stage of ["fetch", "decode", "terrain", "buildings", "chunks", "warm-up", "first-frame"]) {
+      check(stage in start.stages, `performance measure "${stage}" = ${start.stages[stage]?.toFixed(0)} ms`);
+    }
+    await page.locator("body[data-props]").waitFor({ state: "attached", timeout: 30_000 });
+    const propCount = Number(await page.locator("body").getAttribute("data-props"));
+    check(propCount > 2000, `trees and street props load (${propCount})`);
+    await page.waitForTimeout(300);
+    // The count depends on where the player is and looks, so every rendered frame is read, from here
+    // through the walk and the turn; the limit is checked on the highest.
+    await page.evaluate(() => {
+      const seen: number[] = [];
+      (window as unknown as { __draws: number[] }).__draws = seen;
+      const read = (): void => {
+        seen.push(window.__sim!.snapshot().drawCalls);
+        requestAnimationFrame(read);
+      };
+      requestAnimationFrame(read);
+    });
+    const dressed = await snapshot();
+    check(await page.locator("#hud-time").inputValue() === "dusk" && dressed.time === "dusk", "the game opens at dusk");
+    console.log(`at spawn: ${dressed.drawCalls} draw calls, ${dressed.triangles} triangles`);
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: "artifacts/01-spawn.png" });
+    // Works whether the panel starts shown or hidden: open it with its key if needed.
+    if (await page.locator("#debug").isHidden()) await page.keyboard.press("Backquote");
+    await page.waitForTimeout(600);
+    const debug = await page.locator("#debug").innerText();
+    check(/fps \d+/.test(debug) && /draws \d+/.test(debug) && /tris \d+/.test(debug) && /x -?[\d.]+/.test(debug), "debug overlay shows fps, draws, triangles and position");
+
+    await page.keyboard.press("Space");
+    await page.waitForTimeout(150);
+    check((await snapshot()).mode === "air", "Space jumps");
+    await page.waitForTimeout(900);
+
+    // ART-109: a person has replaced the capsule, and the clip on screen follows the keys.
+    const { avatar } = await snapshot();
+    check(avatar.capsules === 0 && avatar.meshes.join() === "winter-student,contact-shadow",
+      `the avatar is the winter student and its shadow (${avatar.meshes.join()}; ${avatar.capsules} capsules)`);
+    const clipBecomes = async (what: string, ...clips: string[]): Promise<void> => {
+      const reached = await page.waitForFunction((wanted) => wanted.includes(window.__sim!.snapshot().avatar.clip), clips,
+        { timeout: 15_000, polling: "raf" }).then(() => true, () => false);
+      check(reached, `${what}: avatar clip "${clips.join('" or "')}"`);
     };
-    requestAnimationFrame(read);
-  }));
-  /** Settles on the choice, then records its draw calls and picture. */
-  const view = async (season: string, weather: string): Promise<Buffer> => {
-    await choose(season, weather);
-    await field.waitForTimeout(1500);
-    seasonDraws.push((await frameMost()));
-    return field.screenshot({ path: `artifacts/07-${season}-${weather}.png` });
-  };
-  await field.evaluate(() => document.documentElement.classList.add("reduced-motion"));
-  for (const weather of ["clear", "overcast", "rain", "snow"]) pictures.push(await view("winter", weather));
-  for (const season of ["autumn", "summer"]) pictures.push(await view(season, "clear"));
-  pictures.push(await view("summer", "rain"), await view("autumn", "snow"));
-  const least = await field.evaluate(async (data) => {
-    const frames = await Promise.all(data.map(async (png) => {
-      const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
-      const context = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true })!;
-      context.drawImage(image, 0, 0);
-      // The 3D view between the HUD strip and the bottom panels.
-      return context.getImageData(0, 100, image.width, 480).data;
-    }));
-    let least = Infinity;
-    for (let a = 0; a < frames.length; a++) {
-      for (let b = a + 1; b < frames.length; b++) {
-        let count = 0;
-        for (let i = 0; i < frames[a]!.length; i += 4) {
-          if ([0, 1, 2].some((k) => Math.abs(frames[a]![i + k]! - frames[b]![i + k]!) > 8)) count++;
+    await clipBecomes("standing still", "idle");
+    // Strafe out and back, so the walk to the Arts Building still starts near the spawn.
+    await page.keyboard.down("KeyD");
+    await clipBecomes("holding D", "walk");
+    const swung = await page.waitForFunction(() => Math.abs(window.__sim!.snapshot().avatar.leftLeg) > 0.2, undefined,
+      { timeout: 15_000, polling: "raf" }).then(() => true, () => false);
+    check(swung, "the legs swing while walking");
+    await page.keyboard.down("ShiftLeft");
+    await clipBecomes("holding Shift too", "run");
+    await page.keyboard.up("KeyD");
+    await page.keyboard.up("ShiftLeft");
+    await page.keyboard.down("KeyA");
+    await page.waitForTimeout(600);
+    await page.keyboard.up("KeyA");
+    await clipBecomes("releasing the keys", "idle");
+    await page.keyboard.press("Space");
+    // The rise lasts 0.3 s, which a software GPU can pass within one frame; the unit tests
+    // check the order of the two airborne clips.
+    await clipBecomes("pressing Space", "jump", "fall");
+    await clipBecomes("after landing", "idle");
+
+    const canvas = page.locator("#view");
+    check(await canvas.evaluate((view) => !view.dispatchEvent(
+      new MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
+    )), "game canvas suppresses the context menu");
+    check(await page.locator("#credits").evaluate((credits) => credits.dispatchEvent(
+      new MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
+    )), "the context menu remains available outside the game canvas");
+    await canvas.click();
+    await page.waitForFunction(() => document.pointerLockElement === document.getElementById("view"));
+    check(await canvas.evaluate((view) => document.pointerLockElement === view), "left click locks the pointer to the game canvas");
+    await page.evaluate(() => document.exitPointerLock());
+    await page.waitForFunction(() => !document.pointerLockElement);
+
+    const minimapBefore = await page.locator("#minimap").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+    // Holding forward from the spawn runs into the mapped fence across the Lower Field (OSM way 1275026254, no
+    // mapped gap: docs/architecture.md, tests/barriers-routes.test.ts). So the walk starts past its end, facing the
+    // Arts Building, as a map teleport would leave the player; holding forward then walks there.
+    check(await page.evaluate(([x, z, yaw]) => window.__sim!.place(x!, z!, yaw!), [ARTS_RUN_START.x, ARTS_RUN_START.z,
+      Math.atan2(arts.x - ARTS_RUN_START.x, -(arts.z - ARTS_RUN_START.z))]), "the player can be placed past the Lower Field fence");
+    await page.keyboard.down("ShiftLeft");
+    await page.keyboard.down("KeyW");
+    let insideCount = 0;
+    let last = await snapshot();
+    // A software GPU can run below the stepper's 4 fps catch-up limit, where game time lags the
+    // clock and one poll may see no frame. So allow time, and require several still polls in a row.
+    let stillPolls = 0;
+    for (let i = 0; i < 200; i++) {
+      await page.waitForTimeout(500);
+      const now = await snapshot();
+      if (now.cameraInsideBuilding) insideCount++;
+      const stopped = Math.hypot(now.position.x - last.position.x, now.position.z - last.position.z) < 0.3;
+      last = now;
+      stillPolls = stopped ? stillPolls + 1 : 0;
+      if (stillPolls >= 3) break;
+    }
+    await page.keyboard.up("KeyW");
+    await page.keyboard.up("ShiftLeft");
+    const walked = Math.hypot(last.position.x, last.position.z);
+    const remaining = Math.hypot(arts.x - last.position.x, arts.z - last.position.z);
+    check(walked > 150 && remaining < 60, `walked ${walked.toFixed(0)} m to ${remaining.toFixed(0)} m from the Arts Building centre`);
+    check(insideCount === 0, "camera was never sampled inside a building");
+    const minimapAfter = await page.locator("#minimap").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+    check(minimapAfter !== minimapBefore, "minimap follows the player");
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: "artifacts/02-arts.png" });
+
+    // The minimap must show known buildings and open ground at the right places around the player.
+    const here = (await snapshot()).position;
+    const world = await loadRealWorld();
+    const size = 360;
+    const span = 220;
+    const samples: { px: number; py: number; building: boolean }[] = [];
+    for (let dx = -70; dx <= 70; dx += 7) {
+      for (let dz = -70; dz <= 70; dz += 7) {
+        if (Math.hypot(dx, dz) < 15 || Math.hypot(dx, dz) > 75) continue;
+        // Only points well inside or well outside a footprint, away from antialiased edges.
+        const around = [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].map(([ox, oz]) =>
+          world.buildings.some((b) => b.solid && pointInRings(here.x + dx + ox!, here.z + dz + oz!, b.rings)));
+        if (around.every((v) => v === around[0])) {
+          samples.push({ px: Math.round(size / 2 + (dx / span) * size), py: Math.round(size / 2 + (dz / span) * size), building: around[0]! });
         }
-        least = Math.min(least, count);
       }
     }
-    return least;
-  }, pictures.map((buffer) => buffer.toString("base64")));
-  check(least > 40_000, `the eight weather and season views all differ (at least ${least} pixels between any two)`);
-  await field.evaluate(() => document.documentElement.classList.remove("reduced-motion"));
-  await choose("summer", "clear");
-  await field.waitForFunction(() => document.body.dataset.tread === "0", undefined, { timeout: 60_000, polling: 250 });
-  const grassCounts = (await field.locator("body").getAttribute("data-grass"))?.split(",").map(Number) ?? [];
-  check(grassCounts.length === 2 && grassCounts.every((count) => count > 1000),
-    `near and far grass are drawn on the lawn (${grassCounts.join(" and ")} clumps)`);
-  const trodden = (): Promise<boolean> => field.waitForFunction(() => Number(document.body.dataset.tread) > 1, undefined,
-    { timeout: 30_000, polling: "raf" }).then(() => true, () => false);
-  await field.keyboard.down("KeyA");
-  check(await trodden(), "walking presses the grass");
-  await field.keyboard.up("KeyA");
-  await field.waitForFunction(() => document.body.dataset.tread === "0", undefined, { timeout: 60_000, polling: 250 });
-  check(true, "pressed grass springs back");
-  await field.keyboard.press("KeyB");
-  await field.waitForTimeout(500);
-  await field.keyboard.press("KeyE");
-  const mounted = await field.waitForFunction(() => window.__sim!.snapshot().mounted, undefined, { timeout: 15_000 })
-    .then(() => true, () => false);
-  await field.keyboard.down("KeyW");
-  check(mounted && await trodden(), "bike wheels press the grass");
-  await field.screenshot({ path: "artifacts/08-bike-grass.png" });
-  await field.keyboard.up("KeyW");
-  seasonDraws.push(await frameMost());
-  const seasonPeak = Math.max(...seasonDraws);
-  check(seasonPeak <= SEASON_DRAW_LIMIT, `draw calls over weathers and seasons: ${seasonDraws.join(" ")}; limit ${SEASON_DRAW_LIMIT}`);
+    const matches = await page.locator("#minimap").evaluate((canvas, { samples, fill }) => {
+      // Read from a copy, so the app's own canvas is not switched to readback mode.
+      const copy = document.createElement("canvas");
+      copy.width = copy.height = (canvas as HTMLCanvasElement).width;
+      const ctx = copy.getContext("2d", { willReadFrequently: true })!;
+      ctx.drawImage(canvas as HTMLCanvasElement, 0, 0);
+      return samples.filter((s) => {
+        const [r, g, b] = ctx.getImageData(s.px, s.py, 1, 1).data;
+        const isFill = Math.abs(r! - fill[0]!) + Math.abs(g! - fill[1]!) + Math.abs(b! - fill[2]!) < 12;
+        return isFill === s.building;
+      }).length;
+    }, { samples, fill: [0xa8, 0x9c, 0x8a] });
+    check(samples.length > 100 && matches / samples.length > 0.97, `minimap matches the footprints at ${matches}/${samples.length} points`);
 
-  await field.close();
+    // Turn around so the wall is behind the player: the camera has to pull in.
+    await page.mouse.move(10, 360);
+    await page.mouse.down();
+    await page.mouse.move(10 + Math.PI / 0.0025, 360, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    const turned = await snapshot();
+    const reach = Math.hypot(turned.cameraEye.x - turned.position.x, turned.cameraEye.z - turned.position.z);
+    check(reach < 1.5 && !turned.cameraInsideBuilding, `camera pulls in against a wall behind (${reach.toFixed(2)} m)`);
+    await page.screenshot({ path: "artifacts/05-wall-behind.png" });
+    // The gray-box limit was 19, and 57 before the large meshes were split into cells (FEAT-101.5).
+    // Splitting draws more calls and fewer triangles: the cells outside the view or the shadow box,
+    // or past the fog, are left out. DRAW_LIMIT is the highest frame measured on this route with sky,
+    // facades, ground, winter, props, the pixel pass (one extra call), sun shadows (more on frames
+    // that redraw them), landmarks, weather layers and the avatar, in SwiftShader: 145 of about 330
+    // frames (SPEC.md's Medium target is 450), measured before the spawn last moved. Most calls are
+    // cells: at the new spawn, about 90 of 142 are cells of terrain, buildings, roof snow and the
+    // ground ribbons (7 to 10 each, where a mesh was one call unsplit) and 12 are snowbank meshes.
+    // Falling snow, water and its rims add one each. The cells trade calls for triangles. Counts depend on the quality setting, where the player is and
+    // looks (cells in view, prop sets within draw distance, footprints showing), and frame timing
+    // changes the frames drawn and where the walk ends, so peaks may differ between machines or runs.
+    // It covers this route only, not the whole campus. Remeasure when layers are added.
+    const draws = await page.evaluate(() => (window as unknown as { __draws: number[] }).__draws);
+    const peak = Math.max(...draws);
+    check(Math.min(...draws) > 0 && peak <= DRAW_LIMIT, `draw calls: peak ${peak} of ${draws.length} frames, limit ${DRAW_LIMIT}`);
+    // FEAT-101.5, .7 and .8, after a walk of the campus.
+    const walkedTo = await snapshot();
+    console.log(`after the walk: ${walkedTo.drawCalls} draw calls, ${walkedTo.triangles} triangles`);
+    check(walkedTo.chunks.total > 20 && walkedTo.chunks.near > 0,
+      `the large meshes are split into cells (${walkedTo.chunks.total}, ${walkedTo.chunks.near} within distance)`);
+    check(walkedTo.programs === readyAt.programs,
+      `no shader is compiled after Play on this route (${readyAt.programs} before, ${walkedTo.programs} after)`);
+    check(walkedTo.releasedBytes > 20_000_000,
+      `CPU copies of terrain and buildings are dropped (${(walkedTo.releasedBytes / 1e6).toFixed(1)} MB)`);
 
+    check(await page.locator("#debug").isVisible(), "the debug overlay is open before the toggle check");
+    await page.keyboard.press("Backquote");
+    check(await page.locator("#debug").isHidden(), "Backquote hides the debug overlay");
+
+    await page.keyboard.press("KeyM");
+    await page.locator("#full-map").waitFor({ state: "visible" });
+    check(await page.locator("#full-map").isVisible(), "M opens the full campus map");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Equal");
+    check(true, "arrow keys and +/- provide keyboard map pan/zoom");
+    const mapBox = await page.locator("#full-map-canvas").boundingBox();
+    check(!!mapBox, "full map canvas has a layout box");
+    if (mapBox) {
+      await page.locator("#full-map-canvas").click({
+        position: { x: Math.min(120, mapBox.width - 8), y: Math.min(120, mapBox.height - 8) },
+      });
+    }
+    const place = await page.locator("#full-map-place").innerText();
+    check(
+      place.length > 0 && !/Click the map|Cliquez sur la carte/i.test(place),
+      `map click places a marker (${place})`,
+    );
+    check(await page.locator("#full-map-teleport").isEnabled(), "Teleport enables after a marker");
+    const beforeTeleport = await snapshot();
+    await page.locator("#full-map-teleport").click();
+    await page.locator("#full-map").waitFor({ state: "hidden" });
+    const afterTeleport = await snapshot();
+    const teleported = Math.hypot(
+      afterTeleport.position.x - beforeTeleport.position.x,
+      afterTeleport.position.z - beforeTeleport.position.z,
+    );
+    // If the click landed inside a building, teleport rejects and the map stays open — click Close then.
+    if (await page.locator("#full-map").isVisible()) {
+      await page.locator("#full-map-close").click();
+      await page.locator("#full-map").waitFor({ state: "hidden" });
+      check(true, `Teleport rejected unreachable marker; closed map (${teleported.toFixed(1)} m)`);
+    } else {
+      check(teleported > 1, `Teleport moves the player (${teleported.toFixed(1)} m)`);
+      check(afterTeleport.mode === "ground", "Teleport resets to ground");
+    }
+
+    await page.locator("#settings-open").click();
+    await page.locator("#settings").waitFor({ state: "visible" });
+    check(await page.locator("#settings").isVisible(), "Settings button opens the settings sheet");
+    await page.locator("[data-tab=display]").click();
+    check(await page.locator("#settings-display").isVisible(), "Display tab shows camera sensitivity");
+    check(await page.locator("#sensitivity").isVisible(), "Display tab includes the sensitivity slider");
+    check(await page.locator("#north-up").isVisible(), "Display tab includes minimap north-up");
+    check(await page.locator("#show-fps").isVisible(), "Display tab includes Show FPS");
+    check(await page.locator("#reduced-motion").isVisible(), "Display tab includes Reduced motion");
+    check(await page.locator("#frame-cap").isVisible(), "Display tab includes frame cap");
+    check(await page.locator("#quality").isVisible(), "Display tab includes quality");
+    const viewSize = (): Promise<string> =>
+      page.locator("#view").evaluate((view) => `${(view as HTMLCanvasElement).width}x${(view as HTMLCanvasElement).height}`);
+    check(await page.locator("#pixel-look").isVisible() && await page.locator("#pixel-look").isChecked(),
+      "Display tab includes the pixel look, on by default");
+    check(await viewSize() === "640x360", `pixel look renders at ${await viewSize()} in a 1280x720 window`);
+    await page.locator("#pixel-look").uncheck();
+    await page.waitForTimeout(200);
+    check(await viewSize() === "1280x720", `switching the pixel look off renders at ${await viewSize()}`);
+    await page.locator("#show-fps").check();
+    await page.locator("#settings-resume").click();
+    await page.locator("#settings").waitFor({ state: "hidden" });
+    check(await page.locator("#settings").isHidden(), "Resume closes the settings sheet");
+    check(await page.locator("#fps").isVisible(), "Show FPS reveals the FPS readout");
+    check(await page.locator("#hud-time").isVisible(), "HUD shows the time preset");
+    check(await page.locator("#hud-weather").isVisible(), "HUD shows the weather preset");
+    check(await page.locator("#credits").isVisible(), "map attribution remains in the credits");
+
+    await page.locator("#language").selectOption("fr");
+    check(await page.locator("html").getAttribute("lang") === "fr" &&
+      (await page.locator("#credits").innerText()).includes("Données cartographiques"),
+    "French selection updates document language and HUD copy");
+    const helpBox = await page.locator("#help").boundingBox();
+    const creditsBox = await page.locator("#credits").boundingBox();
+    check(!!helpBox && !!creditsBox && helpBox.x + helpBox.width < creditsBox.x,
+      "French controls leave space for map attribution");
+    await page.reload();
+    await page.locator("#play").waitFor({ state: "visible", timeout: 60_000 });
+    await page.waitForFunction(() => {
+      const play = document.getElementById("play") as HTMLButtonElement | null;
+      return !!play && !play.disabled;
+    });
+    check(await page.locator("#language").inputValue() === "fr", "language selection survives reload");
+    check(!await page.locator("#pixel-look").isChecked() && await viewSize() === "1280x720",
+      "pixel look off survives reload");
+    check((await page.locator("#pixel-look-control").textContent())?.trim() === "Style pixel",
+      "pixel look setting is in French");
+    await page.locator("#play").click();
+    await page.locator("#minimap").waitFor({ state: "visible", timeout: 30_000 });
+    await page.locator("body[data-props]").waitFor({ state: "attached", timeout: 30_000 });
+    // Let the title-to-play camera ease finish; the open sheet then holds the player still.
+    await page.waitForTimeout(1500);
+    await page.locator("#settings-open").click();
+    await page.locator("[data-tab=display]").click();
+    await page.waitForTimeout(500);
+    const chosenQuality = await page.locator("#quality").inputValue();
+    // Low has no composer of its own, so on and off differ by the pixel pass alone.
+    await page.locator("#quality").selectOption("low");
+    await page.waitForTimeout(500);
+    // The shadow map is redrawn only on some frames, so read a run of frames and take the least and most.
+    const frameDraws = (): Promise<[number, number]> => page.evaluate(() => new Promise<[number, number]>((done) => {
+      const seen: number[] = [];
+      const read = (): void => {
+        seen.push(window.__sim!.snapshot().drawCalls);
+        if (seen.length < 24) requestAnimationFrame(read);
+        else done([Math.min(...seen), Math.max(...seen)]);
+      };
+      requestAnimationFrame(read);
+    }));
+    const off = await frameDraws();
+    await page.locator("#pixel-look").check();
+    await page.waitForTimeout(500);
+    const on = await frameDraws();
+    // The same view, plus the one upscale pass: both passes are counted.
+    check(await viewSize() === "640x360" && off[0] > 1 && on[0] === off[0] + 1 && on[1] === off[1] + 1,
+      `pixel look switches back on (${await viewSize()}, ${on.join("-")} draw calls over both passes, ${off.join("-")} without)`);
+    // Medium and High have a post stack, which must not replace the pixel pass or let counts pile up.
+    for (const quality of ["medium", "high"]) {
+      await page.locator("#quality").selectOption(quality);
+      await page.waitForTimeout(1500);
+      const counts = await frameDraws();
+      // Only how often shadows are redrawn differs from Low, so every frame stays in the range seen there.
+      check(await viewSize() === "640x360" && counts[0] >= on[0] && counts[1] <= on[1],
+        `${quality} quality keeps the pixel look (${await viewSize()}, ${counts.join("-")} draw calls a frame)`);
+    }
+    await page.locator("#quality").selectOption(chosenQuality);
+    await page.locator("#settings-resume").click();
+  },
+  pixel: async () => {
+    // Every art pixel must be a whole square of screen pixels, also on a 125% desktop, and a
+    // still view must not flicker. Measured on real screenshots at a fixed pose. Reduced motion
+    // stops the drifting clouds and falling snow, so any change left is the picture's own instability.
+    for (const [width, height, ratio, scale] of [[1280, 720, 1, 2], [1920, 1080, 1, 3], [1536, 864, 1.25, 3]] as const) {
+      const still = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: ratio, reducedMotion: "reduce" });
+      watch(still);
+      await still.goto(`${url}?pose=gates&pixel=on`);
+      await still.locator("body[data-pose-ready]").waitFor({ timeout: 90_000 });
+      // Props arrive after the first frame.
+      await still.locator("body[data-props]").waitFor({ state: "attached", timeout: 60_000 });
+      await still.addStyleTag({ content: "#hud, #credits, #fps, #title { display: none !important; }" });
+      await still.waitForTimeout(500);
+      const first = await still.screenshot();
+      await still.waitForTimeout(500);
+      check(first.equals(await still.screenshot()), `a still view does not flicker at ${width}x${height} @${ratio}`);
+      const blocks = await still.evaluate(async ({ data, scale }) => {
+        const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+        const copy = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true })!;
+        copy.drawImage(image, 0, 0);
+        const pixels = new Uint32Array(copy.getImageData(0, 0, image.width, image.height).data.buffer);
+        // The canvas is anchored top left, so any partial art pixel is cropped at the right and bottom.
+        let uneven = 0;
+        for (let y = 0; y + scale <= image.height; y += scale) {
+          for (let x = 0; x + scale <= image.width; x += scale) {
+            const corner = pixels[y * image.width + x];
+            for (let i = 0; i < scale * scale; i++) {
+              if (pixels[(y + Math.floor(i / scale)) * image.width + x + (i % scale)] !== corner) {
+                uneven++;
+                break;
+              }
+            }
+          }
+        }
+        return { uneven, size: `${image.width}x${image.height}` };
+      }, { data: first.toString("base64"), scale });
+      check(blocks.uneven === 0, `${blocks.size} screen: every art pixel is ${scale}x${scale} (${blocks.uneven} uneven)`);
+      await still.close();
+    }
+
+    const gray = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    watch(gray);
+    await gray.goto(`${url}?look=gray&pose=vista`);
+    await gray.locator("body[data-pose-ready]").waitFor({ timeout: 90_000 });
+    check(await gray.locator("#view").evaluate((view) => {
+      const canvas = view as HTMLCanvasElement;
+      return canvas.width === 1280 && canvas.height === 720 && !canvas.style.imageRendering;
+    }) && await gray.locator("#pixel-look-control").evaluate((label) => (label as HTMLElement).hidden === true),
+    "?look=gray stays plain and hides the pixel setting");
+    await gray.close();
+
+    // FEAT-101.8: after the context is lost and restored, the dropped data must be rebuilt and the
+    // same still view drawn again.
+    const restored = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
+    watch(restored);
+    await restored.goto(`${url}?pose=gates&pixel=on`);
+    await restored.locator("body[data-pose-ready]").waitFor({ timeout: 120_000 });
+    await restored.addStyleTag({ content: "#hud, #credits, #fps, #title, #status { display: none !important; }" });
+    await restored.waitForTimeout(1000);
+    const before = await restored.screenshot();
+    const droppedBefore = await restored.evaluate(() => window.__sim!.snapshot().releasedBytes);
+    await restored.evaluate(() => new Promise<void>((done) => {
+      const canvas = document.getElementById("view") as HTMLCanvasElement;
+      const lose = canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!;
+      canvas.addEventListener("webglcontextlost", () => setTimeout(() => lose.restoreContext(), 500), { once: true });
+      canvas.addEventListener("webglcontextrestored", () => done(), { once: true });
+      lose.loseContext();
+    }));
+    await restored.waitForTimeout(3000);
+    const droppedAfter = await restored.evaluate(() => window.__sim!.snapshot().releasedBytes);
+    const differing = await restored.evaluate(async (pictures) => {
+      const [first, second] = await Promise.all(pictures.map(async (data) => {
+        const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+        const context = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true })!;
+        context.drawImage(image, 0, 0);
+        return context.getImageData(0, 0, image.width, image.height).data;
+      }));
+      let count = 0;
+      for (let i = 0; i < first!.length; i += 4) {
+        if ([0, 1, 2].reduce((sum, k) => sum + Math.abs(first![i + k]! - second![i + k]!), 0) > 40) count++;
+      }
+      return count / (first!.length / 4);
+    }, [before.toString("base64"), (await restored.screenshot({ path: "artifacts/07-restored.png" })).toString("base64")]);
+    check(droppedBefore > 20_000_000 && droppedAfter === droppedBefore && differing < 0.01,
+      `a restored context rebuilds the dropped data and draws the same view (${(differing * 100).toFixed(2)}% of pixels differ)`);
+    await restored.close();
+  },
+  pages: async () => {
+    // Context-loss recovery surfaces a semantic status message (TEST-101.3).
+    const lost = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    watch(lost);
+    await lost.goto(url);
+    await lost.locator("#play").waitFor({ state: "visible", timeout: 60_000 });
+    // A load deadline, not a check: this page shares the software GPU with the one still playing.
+    // On a busy machine even the build before staged loading took 28 s here (FEAT-101).
+    await lost.waitForFunction(() => {
+      const play = document.getElementById("play") as HTMLButtonElement | null;
+      return !!play && !play.disabled;
+    }, undefined, { timeout: 120_000 });
+    await lost.locator("#play").click();
+    await lost.locator("#minimap").waitFor({ state: "visible", timeout: 30_000 });
+    const lostContext = await lost.evaluate(() => {
+      const canvas = document.getElementById("view") as HTMLCanvasElement | null;
+      if (!canvas) return false;
+      const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+      const ext = gl?.getExtension("WEBGL_lose_context");
+      if (!ext) return false;
+      ext.loseContext();
+      return true;
+    });
+    if (lostContext) {
+      await lost.locator("#status").waitFor({ state: "visible", timeout: 10_000 });
+      check(
+        (await lost.locator("#status").innerText()).toLowerCase().includes("context")
+          || (await lost.locator("#status").innerText()).toLowerCase().includes("contexte"),
+        "WebGL context loss shows a status message",
+      );
+    } else {
+      check(true, "WEBGL_lose_context unavailable; context-loss path not exercised");
+    }
+    await lost.close();
+
+    const viewer = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    watch(viewer);
+    await viewer.goto(`${url}viewer.html`);
+    await viewer.locator("#info", { hasText: "buildings" }).waitFor({ timeout: 30_000 });
+    await viewer.screenshot({ path: "artifacts/03-viewer.png" });
+    // The default view is centred on the bounds; convert the Arts centre to screen space.
+    const { campusBounds } = await import("../src/core/coords.ts");
+    const b = campusBounds();
+    const scale = Math.min(1280 / (b.maxX - b.minX), 720 / (b.maxZ - b.minZ));
+    await viewer.mouse.click(640 + (arts.x - (b.minX + b.maxX) / 2) * scale, 360 + (arts.z - (b.minZ + b.maxZ) / 2) * scale);
+    check((await viewer.locator("#info").innerText()).includes("way/21340756"), "viewer identifies the Arts Building on click");
+    await viewer.locator("#show-terrain").check();
+    await viewer.screenshot({ path: "artifacts/04-viewer-terrain.png" });
+
+    // A broken pack must surface a readable error, not a blank screen.
+    const broken = await browser.newPage();
+    watch(broken, expectedFailures.corruptPack());
+    await broken.route("**/world.pack.gz", (route) => route.fulfill({ body: "not a pack" }));
+    await broken.goto(url);
+    await broken.locator("#status[role=alert]").waitFor({ timeout: 30_000 });
+    check((await broken.locator("#status").innerText()).includes("Could not start"), "a corrupt pack shows an error");
+
+    // A missing pack names the file and the status; missing props are reported and do not block Play.
+    const missing = await browser.newPage();
+    watch(missing, expectedFailures.missingPack(url));
+    await missing.route("**/world.pack.gz", (route) => route.fulfill({ status: 404, body: "" }));
+    await missing.goto(url);
+    await missing.locator("#status[role=alert]").waitFor({ timeout: 30_000 });
+    const missingText = await missing.locator("#status").innerText();
+    check(/world\.pack\.gz \(HTTP 404\)/.test(missingText), `a missing pack shows a readable error ("${missingText}")`);
+    await missing.close();
+    const bare = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    watch(bare, expectedFailures.missingProps(url));
+    await bare.route("**/data/props.json", (route) => route.fulfill({ status: 404, body: "" }));
+    await bare.goto(url);
+    await bare.waitForFunction(() => {
+      const play = document.getElementById("play") as HTMLButtonElement | null;
+      return !!play && !play.disabled;
+    }, undefined, { timeout: 120_000 });
+    const notice = await bare.locator("#title-detail").innerText();
+    check(/props could not load.*props\.json \(HTTP 404\)/.test(notice), `missing props leave Play enabled and say why ("${notice}")`);
+    await bare.close();
+  },
+  avatar: async () => {
+    const { field, standAt } = await openField();
+    // The avatar must be in the picture in open ground: on the Lower Field, looking at the Arts
+    // Building. Pixels say so, not the app: the same still view is compared with the avatar forced
+    // out. SMOKE_HIDE_AVATAR=1 forces it out beforehand too, which must make this check fail.
+    const hideAvatar = (hidden: boolean): Promise<void> => field.evaluate((hidden) => window.__sim!.hideAvatar(hidden), hidden);
+    check(await standAt(OPEN_SPOT.x, OPEN_SPOT.z, PLAY_SPAWN.facing), "the player can be placed on the Lower Field");
+    await field.evaluate(() => document.documentElement.classList.add("reduced-motion"));
+    const forcedOut = process.env.SMOKE_HIDE_AVATAR === "1";
+    await hideAvatar(forcedOut);
+    await field.waitForTimeout(2500);
+    const shown = await field.screenshot({ path: "artifacts/06-avatar.png" });
+    await field.waitForTimeout(700);
+    const again = await field.screenshot();
+    await hideAvatar(true);
+    await field.waitForTimeout(700);
+    const without = await field.screenshot();
+    await hideAvatar(false);
+    await field.evaluate(() => document.documentElement.classList.remove("reduced-motion"));
+    /** Pixels that clearly differ in the middle of the screen, where the camera keeps the player. */
+    const changed = (a: Buffer, b: Buffer): Promise<number> => field.evaluate(async (pictures) => {
+      const [first, second] = await Promise.all(pictures.map(async (data) => {
+        const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+        const context = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true })!;
+        context.drawImage(image, 0, 0);
+        return context.getImageData(540, 260, 200, 340).data;
+      }));
+      let count = 0;
+      for (let i = 0; i < first!.length; i += 4) {
+        const difference = [0, 1, 2].reduce((sum, k) => sum + Math.abs(first![i + k]! - second![i + k]!), 0);
+        if (difference > 40) count++;
+      }
+      return count;
+    }, [a.toString("base64"), b.toString("base64")]);
+    const noise = await changed(shown, again);
+    const figure = await changed(shown, without);
+    // Two frames alike in setting still differ, by the figure's idle breathing.
+    check(figure > AVATAR_PIXELS && noise < figure / 3,
+      `the avatar is drawn in open ground (${figure} pixels change when it is taken out, ${noise} between two frames with the same setting)`);
+  },
+  landmarksA: () => landmarkViews(0),
+  landmarksB: () => landmarkViews(1),
+  weather: async () => {
+    const { field, standAt } = await openField();
+    // FEAT-204: each weather and season from the HUD, then grass under feet and bike wheels.
+    // Reduced motion holds the clouds, wind and falling snow, so differences come from the choice.
+    // It also hides rain and snowfall, which unit tests cover.
+    check(await standAt(OPEN_LAWN.x, OPEN_LAWN.z, OPEN_LAWN.yaw), "the player can be placed on open lawn");
+    const seasonDraws: number[] = [];
+    const pictures: Buffer[] = [];
+    const choose = async (season: string, weather: string): Promise<void> => {
+      await field.locator("#hud-season").selectOption(season);
+      await field.locator("#hud-weather").selectOption(weather);
+      await field.waitForFunction(([s, w]) => {
+        const now = window.__sim!.snapshot();
+        return now.season === s && now.weather === w && document.body.dataset.treeSeason === s;
+      }, [season, weather] as const, { timeout: 30_000 });
+    };
+    /** The most draw calls over a run of frames, which covers the ones that redraw the sun's shadows. */
+    const frameMost = (): Promise<number> => field.evaluate(() => new Promise<number>((done) => {
+      let frame = 0;
+      let most = 0;
+      const read = (): void => {
+        most = Math.max(most, window.__sim!.snapshot().drawCalls);
+        if (++frame < 12) requestAnimationFrame(read);
+        else done(most);
+      };
+      requestAnimationFrame(read);
+    }));
+    /** Settles on the choice, then records its draw calls and picture. */
+    const view = async (season: string, weather: string): Promise<Buffer> => {
+      await choose(season, weather);
+      await field.waitForTimeout(1500);
+      seasonDraws.push((await frameMost()));
+      return field.screenshot({ path: `artifacts/07-${season}-${weather}.png` });
+    };
+    await field.evaluate(() => document.documentElement.classList.add("reduced-motion"));
+    for (const weather of ["clear", "overcast", "rain", "snow"]) pictures.push(await view("winter", weather));
+    for (const season of ["autumn", "summer"]) pictures.push(await view(season, "clear"));
+    pictures.push(await view("summer", "rain"), await view("autumn", "snow"));
+    const least = await field.evaluate(async (data) => {
+      const frames = await Promise.all(data.map(async (png) => {
+        const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+        const context = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true })!;
+        context.drawImage(image, 0, 0);
+        // The 3D view between the HUD strip and the bottom panels.
+        return context.getImageData(0, 100, image.width, 480).data;
+      }));
+      let least = Infinity;
+      for (let a = 0; a < frames.length; a++) {
+        for (let b = a + 1; b < frames.length; b++) {
+          let count = 0;
+          for (let i = 0; i < frames[a]!.length; i += 4) {
+            if ([0, 1, 2].some((k) => Math.abs(frames[a]![i + k]! - frames[b]![i + k]!) > 8)) count++;
+          }
+          least = Math.min(least, count);
+        }
+      }
+      return least;
+    }, pictures.map((buffer) => buffer.toString("base64")));
+    check(least > 40_000, `the eight weather and season views all differ (at least ${least} pixels between any two)`);
+    await field.evaluate(() => document.documentElement.classList.remove("reduced-motion"));
+    await choose("summer", "clear");
+    await field.waitForFunction(() => document.body.dataset.tread === "0", undefined, { timeout: 60_000, polling: 250 });
+    const grassCounts = (await field.locator("body").getAttribute("data-grass"))?.split(",").map(Number) ?? [];
+    check(grassCounts.length === 2 && grassCounts.every((count) => count > 1000),
+      `near and far grass are drawn on the lawn (${grassCounts.join(" and ")} clumps)`);
+    const trodden = (): Promise<boolean> => field.waitForFunction(() => Number(document.body.dataset.tread) > 1, undefined,
+      { timeout: 30_000, polling: "raf" }).then(() => true, () => false);
+    await field.keyboard.down("KeyA");
+    check(await trodden(), "walking presses the grass");
+    await field.keyboard.up("KeyA");
+    await field.waitForFunction(() => document.body.dataset.tread === "0", undefined, { timeout: 60_000, polling: 250 });
+    check(true, "pressed grass springs back");
+    await field.keyboard.press("KeyB");
+    await field.waitForTimeout(500);
+    await field.keyboard.press("KeyE");
+    const mounted = await field.waitForFunction(() => window.__sim!.snapshot().mounted, undefined, { timeout: 15_000 })
+      .then(() => true, () => false);
+    await field.keyboard.down("KeyW");
+    check(mounted && await trodden(), "bike wheels press the grass");
+    await field.screenshot({ path: "artifacts/08-bike-grass.png" });
+    await field.keyboard.up("KeyW");
+    seasonDraws.push(await frameMost());
+    const seasonPeak = Math.max(...seasonDraws);
+    check(seasonPeak <= SEASON_DRAW_LIMIT, `draw calls over weathers and seasons: ${seasonDraws.join(" ")}; limit ${SEASON_DRAW_LIMIT}`);
+  },
+};
+
+try {
+  mkdirSync("artifacts", { recursive: true });
+  const started = Date.now();
+  console.log(`sections: ${wanted.join(", ")}${process.env.SMOKE_SHARD ? ` (shard ${process.env.SMOKE_SHARD})` : ""}`);
+  const timings: string[] = [];
+  for (const name of wanted) {
+    const t0 = Date.now();
+    const before = problems.length;
+    await sections[name]();
+    // Pages left open keep drawing in software and starve the next section.
+    for (const other of browser.contexts().flatMap((context) => context.pages())) await other.close();
+    const seconds = Math.round((Date.now() - t0) / 1000);
+    timings.push(`${name} ${seconds}s`);
+    console.log(`section ${name}: ${seconds} s, ${problems.length - before} problem(s) so far`);
+  }
+  console.log(`timings: ${timings.join(", ")}; total ${Math.round((Date.now() - started) / 1000)} s`);
 } finally {
   await browser.close();
   await server.close();
