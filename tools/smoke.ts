@@ -91,6 +91,37 @@ try {
   check((await snapshot()).mode === "air", "Space jumps");
   await page.waitForTimeout(900);
 
+  // ART-109: a person has replaced the capsule, and the clip on screen follows the keys.
+  const { avatar } = await snapshot();
+  check(avatar.capsules === 0 && avatar.meshes.join() === "winter-student,contact-shadow",
+    `the avatar is the winter student and its shadow (${avatar.meshes.join()}; ${avatar.capsules} capsules)`);
+  const clipBecomes = async (what: string, ...clips: string[]): Promise<void> => {
+    const reached = await page.waitForFunction((wanted) => wanted.includes(window.__sim!.snapshot().avatar.clip), clips,
+      { timeout: 15_000, polling: "raf" }).then(() => true, () => false);
+    check(reached, `${what}: avatar clip "${clips.join('" or "')}"`);
+  };
+  await clipBecomes("standing still", "idle");
+  // Strafe out and back, so the walk to the Arts Building still starts near the spawn.
+  await page.keyboard.down("KeyD");
+  await clipBecomes("holding D", "walk");
+  // The camera at the spawn is pulled in; one step to the side it has room and shows the avatar.
+  const swung = await page.waitForFunction(() => Math.abs(window.__sim!.snapshot().avatar.leftLeg) > 0.2, undefined,
+    { timeout: 15_000, polling: "raf" }).then(() => true, () => false);
+  check(swung, "the legs swing while walking");
+  await page.keyboard.down("ShiftLeft");
+  await clipBecomes("holding Shift too", "run");
+  await page.keyboard.up("KeyD");
+  await page.keyboard.up("ShiftLeft");
+  await page.keyboard.down("KeyA");
+  await page.waitForTimeout(600);
+  await page.keyboard.up("KeyA");
+  await clipBecomes("releasing the keys", "idle");
+  await page.keyboard.press("Space");
+  // The rise lasts 0.3 s, which a software GPU can pass within one frame; the unit tests
+  // check the order of the two airborne clips.
+  await clipBecomes("pressing Space", "jump", "fall");
+  await clipBecomes("after landing", "idle");
+
   const canvas = page.locator("#view");
   check(await canvas.evaluate((view) => !view.dispatchEvent(
     new MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
@@ -129,6 +160,7 @@ try {
   const remaining = Math.hypot(arts.x - last.position.x, arts.z - last.position.z);
   check(walked > 150 && remaining < 60, `walked ${walked.toFixed(0)} m to ${remaining.toFixed(0)} m from the Arts Building centre`);
   check(insideCount === 0, "camera was never sampled inside a building");
+  check(last.avatar.visible, "the avatar is visible with the camera in open ground");
   const minimapAfter = await page.locator("#minimap").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
   check(minimapAfter !== minimapBefore, "minimap follows the player");
   await page.waitForTimeout(500);
