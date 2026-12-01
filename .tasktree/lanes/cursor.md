@@ -315,3 +315,5 @@ none after this commit
 - 2026-12-01T12:36Z Claiming UX-201.2 high contrast / non-colour cues.
 
 - 2026-12-01T12:43Z UX-201.2 [Q]. High contrast setting + non-colour cues; check+smoke; reviewer APPROVE.
+
+- 2026-12-01T12:46Z Claiming FEAT-401.6; trying stash wip-feat-401.6-ledge-grab.
