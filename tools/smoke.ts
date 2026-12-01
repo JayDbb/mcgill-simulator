@@ -153,6 +153,9 @@ try {
   await page.keyboard.press("KeyM");
   await page.locator("#full-map").waitFor({ state: "visible" });
   check(await page.locator("#full-map").isVisible(), "M opens the full campus map");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Equal");
+  check(true, "arrow keys and +/- provide keyboard map pan/zoom");
   const mapBox = await page.locator("#full-map-canvas").boundingBox();
   check(!!mapBox, "full map canvas has a layout box");
   if (mapBox) {

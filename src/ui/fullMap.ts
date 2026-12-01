@@ -60,6 +60,40 @@ export class FullMap {
       if (event.code === "Enter") {
         event.preventDefault();
         this.tryTeleport();
+        return;
+      }
+      // Keyboard pan/zoom alternatives to pointer drag and wheel (UX-102.2).
+      const panStep = this.metresPerPixel() * 48;
+      if (event.code === "ArrowLeft") {
+        event.preventDefault();
+        this.centreX -= panStep;
+        this.clampCentre();
+        this.draw();
+      } else if (event.code === "ArrowRight") {
+        event.preventDefault();
+        this.centreX += panStep;
+        this.clampCentre();
+        this.draw();
+      } else if (event.code === "ArrowUp") {
+        event.preventDefault();
+        this.centreZ -= panStep;
+        this.clampCentre();
+        this.draw();
+      } else if (event.code === "ArrowDown") {
+        event.preventDefault();
+        this.centreZ += panStep;
+        this.clampCentre();
+        this.draw();
+      } else if (event.code === "Equal" || event.code === "NumpadAdd") {
+        event.preventDefault();
+        this.zoom = FullMap.clampZoom(this.zoom * 1.15);
+        this.clampCentre();
+        this.draw();
+      } else if (event.code === "Minus" || event.code === "NumpadSubtract") {
+        event.preventDefault();
+        this.zoom = FullMap.clampZoom(this.zoom / 1.15);
+        this.clampCentre();
+        this.draw();
       }
     });
     this.canvas.addEventListener("pointerdown", (event) => {
