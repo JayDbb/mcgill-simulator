@@ -22,12 +22,12 @@ p5-stability/
 │   ├── [ ] TEST-503.2 Phase 2 [Q] tasks
 │   ├── [ ] TEST-503.3 Phase 3 and 4 [Q] tasks
 │   └── [ ] TEST-503.4 Report of reopened tasks
-├── [ ] TEST-504 World robustness -> ../../details/p5-stability/robustness.md
-│   ├── [ ] TEST-504.1 Fuzz walking, jumping and climbing at every solid building
-│   ├── [ ] TEST-504.2 Long scripted route including the hill and stairs
-│   ├── [ ] TEST-504.3 Camera clipping fuzz on slopes
-│   ├── [ ] TEST-504.4 Reduce steep-slope and stuck spots, with FEAT-103.8
-│   └── [ ] TEST-504.5 Zero console errors over a ten-minute session
+├── [x] TEST-504 World robustness -> ../../details/p5-stability/robustness.md
+│   ├── [x] TEST-504.1 Fuzz walking, jumping and climbing at every solid building
+│   ├── [x] TEST-504.2 Long scripted route including the hill and stairs
+│   ├── [x] TEST-504.3 Camera clipping fuzz on slopes
+│   ├── [x] TEST-504.4 Reduce steep-slope and stuck spots, with FEAT-103.8
+│   └── [x] TEST-504.5 Zero console errors over a ten-minute session
 ├── [ ] PERF-501 Performance with the new look -> ../../details/p5-stability/night-perf.md
 │   ├── [ ] PERF-501.1 Automated frame-time and draw-call report on a fixed route
 │   ├── [ ] PERF-501.2 Chunk and cull new geometry and props

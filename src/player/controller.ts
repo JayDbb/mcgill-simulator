@@ -14,11 +14,6 @@ export const PLAYER = {
   stepHeight: 0.45,
   /** Auto-climb height for taller ledges still treated as walkable vaults (metres). */
   climbHeight: 1.1,
-  /**
-   * Max uphill rise/run while walking (FEAT-103.8).
-   * Real pack cells can hit ~4; those are unwalkable without a discrete step/climb.
-   */
-  maxWalkSlope: 1,
   /** Extra air jumps granted when Fun Mode double-jump is enabled (FEAT-401.4). */
   doubleJumpCount: 1,
 } as const;
@@ -291,17 +286,8 @@ export function stepPlayer(
       // Already snapped onto the ledge top by tryElevate.
       position.y = ground;
     } else if (from.y - ground <= PLAYER.groundSnap) {
-      const run = Math.hypot(position.x - from.x, position.z - from.z);
-      const rise = ground - from.y;
-      // Uphill beyond maxWalkSlope: refuse the move (steep DTM cells ~ gradient 4).
-      if (rise > 1e-4 && (run < 1e-6 || rise / run > PLAYER.maxWalkSlope)) {
-        position.x = from.x;
-        position.z = from.z;
-        position.y = from.y;
-      } else {
-        position.y = ground;
-        if (mode === "climb") mode = "ground";
-      }
+      position.y = ground;
+      if (mode === "climb") mode = "ground";
     } else {
       // Ledge drop beyond snap: fall instead of sticking to the old height.
       mode = "air";
