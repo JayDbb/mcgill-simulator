@@ -309,3 +309,5 @@ none after this commit
 - 2026-12-01T12:33Z FEAT-206.3 [Q]. Mobile minimap 108/132 + safe-area touch layout; reviewer APPROVE.
 
 - 2026-12-01T12:34Z Claiming FEAT-206.4 mobile viewport / touch emulation checks.
+
+- 2026-12-01T12:35Z FEAT-206.4 [Q]. Mobile emulation: touch-hud + 108px minimap; screenshot artifacts/feat-206-4-mobile.png.
