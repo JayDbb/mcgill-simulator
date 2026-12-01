@@ -21,3 +21,5 @@ Any-order run completes with results and local history of 20 runs.
 ## Verification
 
 - FEAT-207.1: independent reviewer APPROVE (decision + code). `npm run check` pass (66 tests). Marked [Q].
+
+- FEAT-207.2–.4: reachable via TEST-502.3 (H start, hold abandon, markers, capture flash, results+history). Independent review APPROVE → [Q] 2026-12-01.
