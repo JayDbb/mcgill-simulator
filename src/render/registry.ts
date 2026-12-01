@@ -1,5 +1,6 @@
 /** One line per visual layer, applied in order. */
 import type { LayerFactory } from "./layer.ts";
+import { barriers } from "./layers/barriers.ts";
 import { bikeTracks } from "./layers/bikeTracks.ts";
 import { duskLight } from "./layers/duskLight.ts";
 import { facades } from "./layers/facades.ts";
@@ -23,6 +24,8 @@ export const LAYERS: readonly LayerFactory[] = [
   snowbanks,
   // After the building shapes, so snow caps sit on the final roofs.
   roofSnow,
+  // Mapped walls, fences and railings, with their snow; collision is built from the same pieces.
+  barriers,
   props,
   water,
   grass,

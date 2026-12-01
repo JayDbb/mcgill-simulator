@@ -43,7 +43,7 @@ export function encodeWorld(world: WorldData, shuffle = true): Uint8Array {
     buildings: world.buildings.map(({ rings, ...rest }) => ({ ...rest, ringCount: rings.length })),
     ways: world.ways.map(({ id, kind }) => ({ id, kind })),
     areas: world.areas.map(({ rings, ...rest }) => ({ ...rest, ringCount: rings.length })),
-    ...(world.barriers && { barriers: world.barriers.map(({ points, ...rest }) => rest) }),
+    ...(world.barriers && { barriers: world.barriers.map((barrier) => ({ id: barrier.id, kind: barrier.kind, height: barrier.height, heightSource: barrier.heightSource })) }),
   };
   return encodePack(
     meta,

@@ -43,6 +43,24 @@ const SAMPLE = 0.25;
 /** Runs shorter than this are slivers left between two openings. */
 const MIN_RUN = 0.3;
 
+interface Box {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+function boxOf(flat: ArrayLike<number>): Box {
+  const box = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
+  for (let i = 0; i + 1 < flat.length; i += 2) {
+    box.minX = Math.min(box.minX, flat[i]!);
+    box.maxX = Math.max(box.maxX, flat[i]!);
+    box.minZ = Math.min(box.minZ, flat[i + 1]!);
+    box.maxZ = Math.max(box.maxZ, flat[i + 1]!);
+  }
+  return box;
+}
+
 const mm = (v: number): number => Math.round(v * 1000) / 1000;
 
 export interface BarrierReport {
@@ -193,15 +211,24 @@ export function barriersFrom(
     sources.push({ id: name, kind, height, heightSource: source, line });
   }
 
-  const buildingRings = buildings.filter((b) => b.solid).map((b) => b.rings);
-  const closed = (source: Source, x: number, z: number): boolean => {
-    for (const point of gatePoints) if (Math.hypot(x - point[0], z - point[1]) < GATE_OPENING) return false;
-    for (const gate of gateLines) if (distanceToLine(x, z, gate.flat()) < GATE_OPENING) return false;
-    for (const way of ways) {
-      if (way.id === source.own) continue;
-      if (distanceToLine(x, z, way.points) < OPENING[way.kind]) return false;
-    }
-    return !buildingRings.some((rings) => pointInRings(x, z, rings));
+  const buildingRings = buildings.filter((b) => b.solid).map((b) => ({ rings: b.rings, box: boxOf(b.rings.flatMap((r) => Array.from(r))) }));
+  const wayBoxes = ways.map((way) => ({ way, box: boxOf(way.points) }));
+  const gateBoxes = gateLines.map((line) => ({ line: line.flat(), box: boxOf(line.flat()) }));
+  /** What can open the line, found once per line so that each check looks only at what is near. */
+  const openerFor = (source: Source): ((x: number, z: number) => boolean) => {
+    const box = boxOf(source.line.flat());
+    const near = (other: Box, reach: number): boolean =>
+      other.minX - reach <= box.maxX && other.maxX + reach >= box.minX && other.minZ - reach <= box.maxZ && other.maxZ + reach >= box.minZ;
+    const gatesHere = gatePoints.filter(([x, z]) => near({ minX: x, maxX: x, minZ: z, maxZ: z }, GATE_OPENING));
+    const gateLinesHere = gateBoxes.filter((g) => near(g.box, GATE_OPENING));
+    const waysHere = wayBoxes.filter((w) => w.way.id !== source.own && near(w.box, OPENING[w.way.kind]));
+    const buildingsHere = buildingRings.filter((b) => near(b.box, 0));
+    return (x, z) => {
+      for (const point of gatesHere) if (Math.hypot(x - point[0], z - point[1]) < GATE_OPENING) return true;
+      for (const gate of gateLinesHere) if (distanceToLine(x, z, gate.line) < GATE_OPENING) return true;
+      for (const { way } of waysHere) if (distanceToLine(x, z, way.points) < OPENING[way.kind]) return true;
+      return buildingsHere.some((b) => pointInRings(x, z, b.rings));
+    };
   };
 
   const barriers: Barrier[] = [];
@@ -221,7 +248,8 @@ export function barriersFrom(
       const t = span === 0 ? 0 : (s - cumulative[i - 1]!) / span;
       return [line[i - 1]![0] + (line[i]![0] - line[i - 1]![0]) * t, line[i - 1]![1] + (line[i]![1] - line[i - 1]![1]) * t];
     };
-    const isClosed = (s: number): boolean => closed(source, ...at(s));
+    const opener = openerFor(source);
+    const isClosed = (s: number): boolean => !opener(...at(s));
     // Where, within (s0, s1], the state flips from `state`.
     const edge = (s0: number, s1: number, state: boolean): number => {
       let [low, high] = [s0, s1];

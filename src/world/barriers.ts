@@ -17,7 +17,7 @@ export const BARRIER_THICKNESS: Readonly<Record<BarrierKind, number>> = { wall: 
 /** A retaining wall stands at least this far above the ground on its high side. */
 export const COPING = 0.4;
 /** Footing: how far a piece reaches below its lowest ground. */
-const FOOTING = 0.3;
+export const FOOTING = 0.3;
 /** How far to each side of the line the ground is read for a retaining wall. */
 const SIDE_REACH = 0.8;
 

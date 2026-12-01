@@ -18,7 +18,7 @@ node["barrier"~"^(${GATES})$"];
 way["highway"="steps"]["handrail"];);
 out body geom;`;
 
-let text = "";
+let text: string;
 for (let attempt = 0, wait = 5000; ; attempt++, wait *= 2) {
   const response = await fetch("https://overpass-api.de/api/interpreter", {
     method: "POST",
