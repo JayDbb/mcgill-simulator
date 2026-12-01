@@ -37,7 +37,7 @@ p1-mvp/
 │   ├── [Q] FEAT-103.4 Walk, strafe, sprint and jump {owner:justin-cursor}
 │   ├── [Q] FEAT-103.5 Slopes, step-up, climb and ledge-aware movement {owner:justin-cursor}
 │   ├── [Q] FEAT-103.6 Ceilings, capsule sweep and wall resolution {owner:justin-cursor}
-│   └── [ ] FEAT-103.7 Movement states and basic placeholder animations
+│   └── [I] FEAT-103.7 Movement states and basic placeholder animations {owner:justin-cursor}
 ├── [ ] FEAT-104 Camera, input and controls -> ../../details/p1-mvp/camera-input.md
 │   ├── [Q] FEAT-104.1 Explore preset, orbit and wheel zoom {owner:justin-codex}
 │   ├── [I] FEAT-104.2 Camera collision with raycasts {owner:justin-codex}
