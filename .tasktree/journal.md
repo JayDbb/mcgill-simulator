@@ -59,3 +59,4 @@
 - (brik) Performance: partly done (data/reports/performance.md). PERF-501.3 fails: Low barely helps with the pixel look on; load tasks reach 4 s. Moving-camera, 10-minute and NVIDIA route numbers unmeasured.
 
 - (brik) Pushed: character poses, walkable stair treads, overhead and lid collision, golden tests, bicycle improvements (G is now the bell), sledding (L) and snowballs (J). FEAT-404 added. Long smoke on the latest main is running; review comes after.
+- (brik) Independent review of the development wave: FEAT-404, bike, poses, stair treads, ceiling/lid collision and golden tests approved at [Q]; PERF-101.3, ART-102.2 and ART-102.5 stay [R] (unmeasured gaps; ART-102.2 lacks a saved still-camera control). Golden tests are being tightened.

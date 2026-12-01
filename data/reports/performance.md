@@ -60,9 +60,9 @@ Measured by hand on 2026-12-01. Not reviewed. **Partial:** measuring stopped whe
 
 ## Load (cold cache, localhost, 1080p, three runs per GPU)
 
-- Title first paint 272-936 ms. Play enabled at 7.0-7.8 s.
+- Title first paint 272-936 ms. Play enabled at 7.0-7.9 s (an independent run measured 7.80-7.91 s).
 - Compressed: world pack 0.30 MiB, game JS and CSS 0.27 MiB, props 0.02 MiB.
-- Long tasks after the title paints: several over 100 ms in every run, the longest 3.8-4.0 s, then about 1.3 s, then several of 0.3-0.4 s (one Intel run did not record the longest). After Play was enabled, none over 100 ms in these three-second windows.
+- Long tasks after the title paints: several over 100 ms in every run, the longest 3.8-4.3 s, then about 1.3 s, then several of 0.3-0.4 s (one Intel run did not record the longest). After Play was enabled, none over 100 ms in these three-second windows.
 
 ## Route and memory (one early run, weak evidence)
 
@@ -95,13 +95,13 @@ NVIDIA, 1280x720 screenshots, High, `vista` pose only, 60 consecutive frames per
 | Budget | Target (stretch) | Result |
 |---|---|---|
 | Title render | < 4 s (2.5) | Met on localhost: 0.27-0.94 s. Broadband unverified |
-| Play-ready | < 8 s (5) | Met narrowly on localhost: 7.0-7.8 s. Stretch missed |
+| Play-ready | < 8 s (5) | Close to the limit on localhost: 7.0-7.9 s, 8 s budget. Stretch missed |
 | Core packs | < 8 MiB (5) | Met, with stretch |
 | JS + CSS | < 1.5 MiB (900 KiB) | Met, with stretch |
 | Desktop High | p95 < 20 ms (16.7) | NVIDIA standing still: met with the look on (pooled p95 6.2-12.1 ms) and off (up to 18.2 ms; stretch missed at 1080p). Moving: unverified |
 | Integrated Medium | 45 fps (60) | **Unverified.** Standing still, look on: median interval 12.1 ms (720p) and 18.1 ms (1080p), slowest view p95 24.2 ms. Look off at 1080p: median 18.2, p95 24.3 ms. The only route run was High and under unknown GPU contention |
 | Mobile Low | 30 fps (45) | Unverified: no phone |
-| Long tasks after title | none > 100 ms (50) | **Missed:** up to 4.0 s while loading |
+| Long tasks after title | none > 100 ms (50) | **Missed:** up to 4.3 s while loading |
 | Draw calls, Medium | < 450 (300) | Met with stretch at the sampled views (at most 149) |
 | GPU texture memory, Medium | < 512 MiB (384) | Estimate far below (at most about 100 MiB textures and render buffers, plus 138 MiB vertex buffers). Real GPU memory unverified |
 | Tab working set | < 700 MiB (500) | About 340 MiB (tab plus GPU process) in the one 720p High route run. Other settings and the 10-minute run unverified |
@@ -115,3 +115,7 @@ NVIDIA, 1280x720 screenshots, High, `vista` pose only, 60 consecutive frames per
 ## Not measured
 
 The route on NVIDIA; any route at 1080p, Medium or Low; the 10-minute route and its warnings and memory; moving-camera frame times without contention; headless runs of the final tools; the GPU cost breakdown; any Low improvement; chunk culling on against off; the still-camera control and the other pan poses; the new overlay lines and the frame-cap fix in a browser; the balanced or performance power profiles; phones, other browsers and device scale factors other than 1; `npm run smoke` on this change.
+
+## Independent check, 2026-12-01
+
+An independent reviewer re-ran `perf-report load` headless on the Intel GPU: play-ready 7.80-7.91 s, longest load task 4.25-4.28 s. The developer overlay shows fps, p95, draws, heap, quality, shadow cadence and chunks in a browser. Route, views and pan parts of the tools were not re-run, and ART-102.2 stays blocked because its still-camera control was not saved.
