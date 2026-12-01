@@ -8,7 +8,7 @@ p4-fun/
 │   ├── [ ] FEAT-401.1 Capability registry, master switch, settings tab and bindings
 │   ├── [ ] FEAT-401.2 Web swing and zip
 │   ├── [ ] FEAT-401.3 Wall run and kick-off
-│   ├── [ ] FEAT-401.4 Double jump
+│   ├── [I] FEAT-401.4 Double jump {owner:justin-cursor}
 │   ├── [ ] FEAT-401.5 Glider and avatar model
 │   ├── [ ] FEAT-401.6 Ledge grab
 │   ├── [ ] FEAT-401.7 Charge jump
