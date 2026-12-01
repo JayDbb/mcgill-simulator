@@ -1,5 +1,5 @@
 /** Spatial lookups used to cut curbs, snowbanks and paint where other things are in the way. */
-import { closestOnSegment, pointInRings } from "../../../core/geometry2d.ts";
+import { closestOnSegment, pointInRingsBounded } from "../../../core/geometry2d.ts";
 import type { Building } from "../../../world/types.ts";
 import type { Ribbon } from "./ways.ts";
 
@@ -84,6 +84,6 @@ export class BuildingIndex {
   }
 
   inside(x: number, z: number): boolean {
-    return at(this.cells, x, z).some((b) => pointInRings(x, z, b.rings));
+    return at(this.cells, x, z).some((b) => pointInRingsBounded(x, z, b.rings));
   }
 }

@@ -5,6 +5,7 @@
  * buffers and differ only in their draw range.
  */
 import * as THREE from "three";
+import { finish, type Steps } from "../core/slice.ts";
 
 export const CHUNKING = {
   /** Side of a cell in metres. Smaller cells leave out more triangles and cost more draw calls. */
@@ -45,15 +46,28 @@ export function orderByCell(geometry: THREE.BufferGeometry, cell: number): { geo
   const position = geometry.getAttribute("position");
   const index = geometry.getIndex();
   const vertex = (corner: number): number => (index ? index.getX(corner) : corner);
-  const cells = new Map<string, number[]>();
-  for (let t = 0; t < triangleCount(geometry); t++) {
+  const triangles = triangleCount(geometry);
+  // Plain arrays are read directly: the accessor calls dominate this loop on a large mesh.
+  const direct = !("isInterleavedBufferAttribute" in position) && !(index && "isInterleavedBufferAttribute" in index);
+  const xs = position.array;
+  const stride = position.itemSize;
+  const indices = index?.array;
+  const cells = new Map<number, number[]>();
+  for (let t = 0; t < triangles; t++) {
     let x = 0;
     let z = 0;
     for (let k = 0; k < 3; k++) {
-      x += position.getX(vertex(t * 3 + k)) / 3;
-      z += position.getZ(vertex(t * 3 + k)) / 3;
+      if (direct) {
+        const v = indices ? indices[t * 3 + k]! : t * 3 + k;
+        x += xs[v * stride]! / 3;
+        z += xs[v * stride + 2]! / 3;
+      } else {
+        x += position.getX(vertex(t * 3 + k)) / 3;
+        z += position.getZ(vertex(t * 3 + k)) / 3;
+      }
     }
-    const key = `${Math.floor(x / cell)},${Math.floor(z / cell)}`;
+    // Two cell numbers in one key: cells are kilometres across at most, far inside 16 bits.
+    const key = (Math.floor(x / cell) + 32768) * 65536 + (Math.floor(z / cell) + 32768);
     const found = cells.get(key);
     if (found) found.push(t);
     else cells.set(key, [t]);
@@ -151,6 +165,11 @@ export function chunkMesh(mesh: THREE.Mesh, cell: number = CHUNKING.cell): Chunk
 
 /** Splits every large mesh listed in `CHUNKED_NAMES`. Call once, after the layers. */
 export function chunkScene(scene: THREE.Scene): ChunkedMesh[] {
+  return finish(chunkSteps(scene));
+}
+
+/** The same split in steps, one per mesh, for `sliced`. */
+export function* chunkSteps(scene: THREE.Scene): Steps<ChunkedMesh[]> {
   const meshes: THREE.Mesh[] = [];
   for (const name of CHUNKED_NAMES) {
     const found = scene.getObjectByName(name);
@@ -160,7 +179,12 @@ export function chunkScene(scene: THREE.Scene): ChunkedMesh[] {
         triangleCount(object.geometry) >= CHUNKING.minTriangles) meshes.push(object);
     }
   }
-  return meshes.map((mesh) => chunkMesh(mesh));
+  const split: ChunkedMesh[] = [];
+  for (const mesh of meshes) {
+    split.push(chunkMesh(mesh));
+    yield;
+  }
+  return split;
 }
 
 const forward = new THREE.Vector3();
