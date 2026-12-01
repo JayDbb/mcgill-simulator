@@ -12,11 +12,10 @@ describe("FEAT-301.6 online settings", () => {
     expect(loadOnlineSettings()).toEqual({ hidePlayers: true });
   });
 
-  it("formats title online counts", () => {
-    const t = (key: "onlineCount" | "onlineOffline"): string =>
-      key === "onlineCount" ? "{n} online" : "Online server offline";
-    const live: TitleOnlineSnapshot = { enabled: true, online: 12, reachable: true };
+  it("formats a live title count and hides failed or disabled status", () => {
+    const t = (_key: "onlineCount"): string => "{n} online";
+    const live: TitleOnlineSnapshot = { enabled: true, online: 12 };
     expect(formatOnlineCount(live, t)).toBe("12 online");
-    expect(formatOnlineCount({ enabled: false, online: 0, reachable: false }, t)).toBe("Online server offline");
+    expect(formatOnlineCount(null, t)).toBeNull();
   });
 });

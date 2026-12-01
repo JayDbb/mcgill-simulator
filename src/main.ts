@@ -352,12 +352,14 @@ async function start(): Promise<void> {
 
   const titleOnline = element("title-online");
   void fetchTitleOnline().then((snapshot) => {
-    if (!snapshot) {
+    const text = formatOnlineCount(snapshot, (key) => locale.t(key));
+    if (!text) {
       titleOnline.hidden = true;
+      titleOnline.textContent = "";
       return;
     }
     titleOnline.hidden = false;
-    titleOnline.textContent = formatOnlineCount(snapshot, (key) => locale.t(key));
+    titleOnline.textContent = text;
   });
   input.onPress("toggleDebug", () => {
     if (title.isPlaying() && !panelOpen()) overlay.toggle();

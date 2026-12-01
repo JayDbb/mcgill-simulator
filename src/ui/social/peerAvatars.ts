@@ -3,9 +3,9 @@
  * Simple Three.js proxies so remotes are visible without the local character rig.
  */
 import * as THREE from "three";
-import type { RemoteView } from "../../net/remotePoses.ts";
+import { MAX_VISIBLE_REMOTES, type RemoteView } from "../../net/remotePoses.ts";
 
-const POOL = 32;
+const POOL = MAX_VISIBLE_REMOTES;
 
 interface Slot {
   root: THREE.Group;
