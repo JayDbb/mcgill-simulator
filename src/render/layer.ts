@@ -4,6 +4,7 @@
  * lives in its own file and is registered with one line in registry.ts.
  */
 import type * as THREE from "three";
+import type { QualityProfile } from "../ui/displaySettings.ts";
 import type { Vec3, WorldCollision, WorldData } from "../world/types.ts";
 import type { PropsFile } from "./props/schema.ts";
 
@@ -36,6 +37,8 @@ export interface Layer {
   compile?(): Promise<unknown>;
   /** For the layer with `render`: false while it is switched off, so other post effects may draw. */
   active?(): boolean;
+  /** What the quality level allows: called when it changes, and once for a layer added later. */
+  setQuality?(profile: QualityProfile): void;
   /** `pixelRatio` is what the quality setting asks for; a layer that overrides it restores this. */
   resize?(width: number, height: number, pixelRatio?: number): void;
 }

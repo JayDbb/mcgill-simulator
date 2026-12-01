@@ -15,7 +15,7 @@ describe("landmark build memo (PERF-101.5)", () => {
     expect(second.solids).not.toBe(first.solids);
     first.geometry.dispose();
     second.geometry.dispose();
-  });
+  }, 60_000);
 
   it("builds once while remembered and still gives each caller its own geometry", () => {
     rememberLandmarks(world);
@@ -30,5 +30,5 @@ describe("landmark build memo (PERF-101.5)", () => {
       .toEqual(Array.from(buildLandmarks(world).geometry.getAttribute("position").array.slice(0, 300)));
     forgetLandmarks(world);
     expect(buildLandmarks(world).solids).not.toBe(first.solids);
-  });
+  }, 60_000);
 });

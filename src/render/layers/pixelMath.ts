@@ -18,12 +18,15 @@ export interface PixelSize {
 }
 
 /** A fractional upscale would make some art pixels wider than others, so the scale is always whole. */
-export function pixelSize(viewWidth: number, viewHeight: number, devicePixelRatio: number): PixelSize {
+export function pixelSize(
+  viewWidth: number, viewHeight: number, devicePixelRatio: number, maxLines: number = MAX_LINES,
+): PixelSize {
   const ratio = devicePixelRatio > 0 ? devicePixelRatio : 1;
   const physicalWidth = Math.max(1, Math.round(viewWidth * ratio));
   const physicalHeight = Math.max(1, Math.round(viewHeight * ratio));
-  let scale = Math.ceil(physicalHeight / MAX_LINES);
-  if (scale > 1 && physicalHeight / scale < MIN_LINES) scale -= 1;
+  let scale = Math.ceil(physicalHeight / maxLines);
+  // The floor keeps its proportion to the top of the range when a quality level lowers that.
+  if (scale > 1 && physicalHeight / scale < MIN_LINES * (maxLines / MAX_LINES)) scale -= 1;
   const width = Math.ceil(physicalWidth / scale);
   const height = Math.ceil(physicalHeight / scale);
   return { scale, width, height, cssWidth: (width * scale) / ratio, cssHeight: (height * scale) / ratio };

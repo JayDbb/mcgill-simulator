@@ -1,6 +1,7 @@
 /** Creates the registered layers and drives them each frame. `?look=gray` shows the plain base scene. */
 import { compileShaders } from "./compile.ts";
 import type { AsyncLayerFactory, FrameInfo, Layer, LayerFactory, LookContext } from "./layer.ts";
+import type { QualityProfile } from "../ui/displaySettings.ts";
 import { LAYERS } from "./registry.ts";
 
 export interface Look {
@@ -15,6 +16,8 @@ export interface Look {
    */
   setTreadSamples(samples: Float32Array): void;
   resize(width: number, height: number, pixelRatio?: number): void;
+  /** Tells every layer, now and as they are added, what the quality level allows. */
+  setQuality(profile: QualityProfile): void;
   /**
    * Creates one more layer, so that loading can yield between layers. A factory that builds in
    * slices makes this return a promise to wait for; a plain one is added before it returns.
@@ -28,9 +31,11 @@ export function createLook(context: LookContext, factories: readonly (LayerFacto
   const layers: Layer[] = [];
   const drawers: Layer[] = [];
   let size: [number, number, number | undefined] | null = null;
+  let quality: QualityProfile | null = null;
   const register = (layer: Layer): void => {
     if (layer.render && drawers.push(layer) > 1) throw new Error("Only one layer may take over drawing");
     layers.push(layer);
+    if (quality) layer.setQuality?.(quality);
     if (size) layer.resize?.(...size);
   };
   const add = (factory: LayerFactory | AsyncLayerFactory): void | Promise<void> => {
@@ -68,6 +73,10 @@ export function createLook(context: LookContext, factories: readonly (LayerFacto
     },
     setTreadSamples(samples) {
       for (const layer of layers) layer.setTreadSamples?.(samples);
+    },
+    setQuality(profile) {
+      quality = profile;
+      for (const layer of layers) layer.setQuality?.(profile);
     },
     resize(width, height, pixelRatio) {
       size = [width, height, pixelRatio];

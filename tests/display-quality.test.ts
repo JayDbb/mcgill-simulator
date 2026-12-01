@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   pixelRatioForQuality,
+  qualityProfile,
   qualityUsesPostProcess,
   resolveQuality,
   shadowCadenceForQuality,
@@ -37,5 +38,39 @@ describe("FEAT-106.4 Auto selection and budgets", () => {
     expect(shadowCadenceForQuality("low")).toBe(4);
     expect(shadowCadenceForQuality("medium")).toBe(2);
     expect(shadowCadenceForQuality("high")).toBe(1);
+  });
+});
+
+describe("PERF-501.3 quality profiles", () => {
+  const levels: QualityLevel[] = ["low", "medium", "high"];
+
+  it("keeps High exactly as the game always looked", () => {
+    expect(qualityProfile("high")).toEqual({
+      shadows: true, shadowCadence: 1, maxLines: 480, samples: 4, drawDistance: 1, detailDistance: 420,
+      propReach: 1, snowShare: 1,
+    });
+  });
+
+  it("only ever reduces cost from High to Medium to Low", () => {
+    const [low, medium, high] = levels.map((level) => qualityProfile(level));
+    for (const key of ["maxLines", "samples", "drawDistance", "detailDistance", "propReach", "snowShare"] as const) {
+      expect(low![key]).toBeLessThanOrEqual(medium![key]);
+      expect(medium![key]).toBeLessThanOrEqual(high![key]);
+    }
+    expect(low!.shadowCadence).toBeGreaterThanOrEqual(medium!.shadowCadence);
+    expect(medium!.shadowCadence).toBeGreaterThanOrEqual(high!.shadowCadence);
+  });
+
+  it("makes Low cut the sun shadows, the pixel count, the far view, the props and the snow", () => {
+    const low = qualityProfile("low");
+    expect(low.shadows).toBe(false);
+    expect(low.maxLines).toBeLessThan(qualityProfile("high").maxLines);
+    expect(low.drawDistance).toBeLessThan(1);
+    expect(low.propReach).toBeLessThan(1);
+    expect(low.snowShare).toBeLessThan(1);
+  });
+
+  it("keeps the shadow cadence function and the profile in step", () => {
+    for (const level of levels) expect(qualityProfile(level).shadowCadence).toBe(shadowCadenceForQuality(level));
   });
 });

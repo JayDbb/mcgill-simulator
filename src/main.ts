@@ -90,7 +90,7 @@ import {
   pixelRatioForQuality,
   resolveQuality,
   saveDisplaySettings,
-  shadowCadenceForQuality,
+  qualityProfile,
   type FrameCap,
   type LifeDensityPreset,
   type QualityPreset,
@@ -572,7 +572,8 @@ async function start(): Promise<void> {
     hardwareConcurrency: navigator.hardwareConcurrency,
   };
   let resolvedQuality = resolveQuality(display.quality, deviceHints);
-  let shadowCadence = shadowCadenceForQuality(resolvedQuality);
+  let profile = qualityProfile(resolvedQuality);
+  let shadowCadence = profile.shadowCadence;
   let shadowFrame = 0;
   const showFpsInput = element<HTMLInputElement>("show-fps");
   const frameCapSelect = element<HTMLSelectElement>("frame-cap");
@@ -588,10 +589,28 @@ async function start(): Promise<void> {
     look.resize(width, height, pixelRatioForQuality(resolvedQuality, window.devicePixelRatio || 1));
     post.resize(width, height);
   };
+  /** Without the sun's shadow pass the frame draws the buildings once, not twice. */
+  const setSunShadows = (on: boolean): void => {
+    if (renderer.shadowMap.enabled === on) return;
+    renderer.shadowMap.enabled = on;
+    const sun = scene.getObjectByName("sun") as THREE.DirectionalLight | undefined;
+    if (sun) sun.castShadow = on;
+    // Every shader is made again, with or without its shadow lookups.
+    scene.traverse((object) => {
+      const material = (object as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+      for (const each of Array.isArray(material) ? material : material ? [material] : []) each.needsUpdate = true;
+    });
+  };
   const applyQuality = (): void => {
     resolvedQuality = resolveQuality(display.quality, deviceHints);
-    shadowCadence = shadowCadenceForQuality(resolvedQuality);
+    profile = qualityProfile(resolvedQuality);
+    shadowCadence = profile.shadowCadence;
     shadowFrame = 0;
+    setSunShadows(profile.shadows);
+    // The haze closes in with the draw distance, so what is left out was already fog.
+    scene.userData.drawScale = profile.drawDistance;
+    applyEnvironment(scene, renderer, gameHud.preferences());
+    look.setQuality(profile);
     renderer.setPixelRatio(pixelRatioForQuality(resolvedQuality, window.devicePixelRatio || 1));
     resize();
     post.setQuality(resolvedQuality);
@@ -663,7 +682,7 @@ async function start(): Promise<void> {
   const renderFrame = (): void => {
     if (shadowFrame % shadowCadence === 0) renderer.shadowMap.needsUpdate = true;
     shadowFrame += 1;
-    if (scene.fog instanceof THREE.Fog) cullByDistance(chunks, camera, scene.fog.far);
+    if (scene.fog instanceof THREE.Fog) cullByDistance(chunks, camera, scene.fog.far, profile.detailDistance);
     drawFrame(look, post, renderer.info);
   };
 

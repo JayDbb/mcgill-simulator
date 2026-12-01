@@ -122,9 +122,40 @@ export function pixelRatioForQuality(quality: QualityLevel, deviceRatio: number)
 
 /** Rendered frames between shadow-map updates (1 = every frame). */
 export function shadowCadenceForQuality(quality: QualityLevel): number {
-  if (quality === "low") return 4;
-  if (quality === "medium") return 2;
-  return 1;
+  return PROFILES[quality].shadowCadence;
+}
+
+/**
+ * What each quality level changes beyond the pixel ratio (PERF-501.3). High is the look the game
+ * was made for; Medium and Low only take cost away.
+ */
+export interface QualityProfile {
+  /** Whether the sun draws shadows at all. */
+  shadows: boolean;
+  /** Rendered frames between shadow-map updates. */
+  shadowCadence: number;
+  /** The most internal lines of the pixel look; fewer lines mean larger art pixels. */
+  maxLines: number;
+  /** Multisample count of the pixel look's target. */
+  samples: number;
+  /** Share of the fog's far plane that is drawn: the haze closes in with it, so nothing pops. */
+  drawDistance: number;
+  /** Metres beyond which paint, curbs and roof snow are left out. */
+  detailDistance: number;
+  /** Scale of the distances out to which props are drawn. */
+  propReach: number;
+  /** Share of the falling snow's flakes that are drawn. */
+  snowShare: number;
+}
+
+const PROFILES: Record<QualityLevel, QualityProfile> = {
+  high: { shadows: true, shadowCadence: 1, maxLines: 480, samples: 4, drawDistance: 1, detailDistance: 420, propReach: 1, snowShare: 1 },
+  medium: { shadows: true, shadowCadence: 2, maxLines: 480, samples: 4, drawDistance: 0.85, detailDistance: 320, propReach: 0.8, snowShare: 0.7 },
+  low: { shadows: false, shadowCadence: 4, maxLines: 270, samples: 2, drawDistance: 0.55, detailDistance: 180, propReach: 0.5, snowShare: 0.35 },
+};
+
+export function qualityProfile(quality: QualityLevel): QualityProfile {
+  return PROFILES[quality];
 }
 
 /** Post-processing runs on Medium and High (FEAT-106.3). */

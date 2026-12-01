@@ -34,9 +34,10 @@ export class CulledInstances {
     this.mesh.geometry = geometry;
   }
 
-  cull(x: number, z: number): void {
-    const near = this.near * this.near;
-    const far = this.far * this.far;
+  /** `reach` scales both distances, so that a quality level can draw props nearer than the full range. */
+  cull(x: number, z: number, reach = 1): void {
+    const near = (this.near * reach) ** 2;
+    const far = (this.far * reach) ** 2;
     let count = 0;
     for (const item of this.items) {
       const d = (item.x - x) ** 2 + (item.z - z) ** 2;

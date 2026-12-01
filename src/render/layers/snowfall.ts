@@ -67,6 +67,9 @@ void main() {
   };
   scene.add(points);
   return {
+    setQuality(profile) {
+      geometry.setDrawRange(0, Math.round(SNOWFALL.flakes * profile.snowShare));
+    },
     update({ elapsed }) {
       uniforms.time.value = elapsed;
       points.visible = environmentOf(scene).precipitation === "snow" && !reducedMotion(document.documentElement);

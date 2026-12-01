@@ -195,12 +195,14 @@ const offset = new THREE.Vector3();
  * only be flat haze; fog is measured along the view direction, so this is too. Thin details are
  * also hidden beyond `detailDistance`. The frustum test is three's own.
  */
-export function cullByDistance(chunks: readonly Chunk[], camera: THREE.Camera, fogFar: number): void {
+export function cullByDistance(
+  chunks: readonly Chunk[], camera: THREE.Camera, fogFar: number, detailDistance: number = CHUNKING.detailDistance,
+): void {
   camera.getWorldDirection(forward);
   for (const { mesh, sphere, detail } of chunks) {
     offset.subVectors(sphere.center, camera.position);
     const fogged = offset.dot(forward) - sphere.radius > fogFar;
-    const tiny = detail && offset.length() - sphere.radius > CHUNKING.detailDistance;
+    const tiny = detail && offset.length() - sphere.radius > detailDistance;
     mesh.visible = !fogged && !tiny;
   }
 }

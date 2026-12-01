@@ -19,6 +19,7 @@ export const props: LayerFactory = ({ renderer, scene, camera, collision, props:
   /** The sign frames have their own material, with the same snow to paint out. */
   const signBare = { value: 0 };
   let culledAt: { x: number; z: number } | null = null;
+  let reach = 1;
   const signs = signMeshes(file.signs, collision, renderer.capabilities.getMaxAnisotropy());
   const frames = signs.find((object) => object.name === "props-sign-frames") as THREE.Mesh | undefined;
   if (frames) dryable(frames.material as THREE.MeshLambertMaterial, signBare);
@@ -33,6 +34,11 @@ export const props: LayerFactory = ({ renderer, scene, camera, collision, props:
   document.body.dataset.props = String(Object.values(file.props).reduce((sum, rows) => sum + rows.length, 0));
 
   return {
+    setQuality(profile) {
+      reach = profile.propReach;
+      // The next update draws the props again with the new reach.
+      culledAt = null;
+    },
     update() {
       const environment = environmentOf(scene);
       if (environment !== shown) {
@@ -46,7 +52,7 @@ export const props: LayerFactory = ({ renderer, scene, camera, collision, props:
       const { x, z } = camera.position;
       if (culledAt && Math.hypot(x - culledAt.x, z - culledAt.z) < RECULL_DISTANCE) return;
       culledAt = { x, z };
-      for (const set of dressed.sets) set.cull(x, z);
+      for (const set of dressed.sets) set.cull(x, z, reach);
     },
   };
 };

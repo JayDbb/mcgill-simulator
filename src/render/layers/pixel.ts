@@ -12,7 +12,7 @@
 import * as THREE from "three";
 import { compileShaders } from "../compile.ts";
 import type { LayerFactory } from "../layer.ts";
-import { BAYER, LEVELS, LUT_SIZE, STORAGE_KEY, gradeLut, pixelPreference, pixelSize } from "./pixelMath.ts";
+import { BAYER, LEVELS, LUT_SIZE, MAX_LINES, STORAGE_KEY, gradeLut, pixelPreference, pixelSize } from "./pixelMath.ts";
 
 const VERTEX = /* glsl */ `
 void main() {
@@ -57,6 +57,7 @@ export const pixel: LayerFactory = ({ renderer, scene, camera }) => {
   let enabled = pixelPreference(query.get("pixel"), savedChoice());
   let view = { width: window.innerWidth, height: window.innerHeight };
   let ratio = window.devicePixelRatio;
+  let maxLines = MAX_LINES;
 
   const target = new THREE.WebGLRenderTarget(1, 1, {
     samples: 4,
@@ -91,7 +92,7 @@ export const pixel: LayerFactory = ({ renderer, scene, camera }) => {
   const apply = (): void => {
     ratio = window.devicePixelRatio;
     if (enabled) {
-      const size = pixelSize(view.width, view.height, ratio);
+      const size = pixelSize(view.width, view.height, ratio, maxLines);
       renderer.setPixelRatio(1);
       renderer.setSize(size.width, size.height, false);
       target.setSize(size.width, size.height);
@@ -134,6 +135,16 @@ export const pixel: LayerFactory = ({ renderer, scene, camera }) => {
       const world = compileShaders(renderer, scene, camera);
       renderer.setRenderTarget(null);
       return Promise.all(enabled ? [world, compileShaders(renderer, quad, quadCamera)] : [world]);
+    },
+    setQuality(profile) {
+      if (profile.samples !== target.samples) {
+        // The multisampled buffers are made again, at the size apply() sets.
+        target.samples = profile.samples;
+        target.dispose();
+      }
+      if (profile.maxLines === maxLines) return;
+      maxLines = profile.maxLines;
+      apply();
     },
     resize(width, height, pixelRatio) {
       view = { width, height };

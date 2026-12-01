@@ -59,6 +59,13 @@ describe("pixel size", () => {
     }
   });
 
+  it("uses fewer, larger art pixels when a quality level asks for fewer lines (PERF-501.3)", () => {
+    // 270 lines is Low: a 720p window is drawn at 240 lines and a 1080p window at 270.
+    expect(pixelSize(1280, 720, 1, 270)).toMatchObject({ scale: 3, width: 427, height: 240 });
+    expect(pixelSize(1920, 1080, 1, 270)).toMatchObject({ scale: 4, width: 480, height: 270 });
+    expect(pixelSize(1280, 720, 1, MAX_LINES)).toEqual(pixelSize(1280, 720, 1));
+  });
+
   it("survives an empty window", () => {
     expect(pixelSize(0, 0, 0)).toMatchObject({ scale: 1, width: 1, height: 1 });
   });

@@ -133,12 +133,14 @@ export function applyLighting(
   if (typeof preset === "string") scene.userData.timePreset = preset;
   const sky = new THREE.Color(lighting.sky);
   scene.background = sky;
+  // A quality level may close the haze in; what lies beyond it is then left out as well.
+  const reach = typeof scene.userData.drawScale === "number" ? scene.userData.drawScale : 1;
   if (scene.fog instanceof THREE.Fog) {
     scene.fog.color.copy(sky);
-    scene.fog.near = lighting.fogNear;
-    scene.fog.far = lighting.fogFar;
+    scene.fog.near = lighting.fogNear * reach;
+    scene.fog.far = lighting.fogFar * reach;
   } else {
-    scene.fog = new THREE.Fog(sky, lighting.fogNear, lighting.fogFar);
+    scene.fog = new THREE.Fog(sky, lighting.fogNear * reach, lighting.fogFar * reach);
   }
   const hemisphere = scene.getObjectByName("hemisphere") as THREE.HemisphereLight | undefined;
   if (hemisphere) {
