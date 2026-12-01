@@ -1,4 +1,5 @@
 /** One line per visual layer, applied in order. */
+import { snowAngels } from "../emotes/imprintLayer.ts";
 import type { AsyncLayerFactory, LayerFactory } from "./layer.ts";
 import { barriers } from "./layers/barriers.ts";
 import { bikeTracks } from "./layers/bikeTracks.ts";
@@ -33,6 +34,7 @@ export const LAYERS: readonly (LayerFactory | AsyncLayerFactory)[] = [
   rain,
   footprints,
   bikeTracks,
+  snowAngels,
   // Takes over drawing, so it comes after everything it has to draw.
   pixel,
 ];

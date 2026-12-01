@@ -1,0 +1,25 @@
+/* Touch buttons for photo mode and the emotes: a third column, left of the winter activities'. */
+.touch-photo, .touch-emote { right: calc(max(0.75rem, var(--edge-right)) + 8.6rem); }
+.touch-photo { bottom: var(--touch-bike-bottom); }
+.touch-emote { bottom: calc(var(--touch-bike-bottom) + 4.3rem); }
+.touch-photo[hidden], .touch-emote[hidden] { display: none; }
+.touch-emote-menu {
+  position: absolute;
+  right: calc(max(0.75rem, var(--edge-right)) + 8.6rem);
+  bottom: calc(var(--touch-bike-bottom) + 8.6rem);
+  display: grid;
+  gap: 0.4rem;
+  pointer-events: auto;
+}
+.touch-emote-menu .touch-btn {
+  position: static;
+  width: auto;
+  min-width: 6.5rem;
+  height: 44px;
+  padding: 0 0.8rem;
+  border-radius: 1.4rem;
+  text-transform: none;
+  font-size: 0.8rem;
+}
+.touch-emote-menu .touch-btn:disabled { opacity: 0.45; }
+.touch-emote-menu .touch-btn[hidden] { display: none; }

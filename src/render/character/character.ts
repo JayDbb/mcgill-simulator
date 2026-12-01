@@ -4,6 +4,7 @@ import type { PlayerState } from "../../player/controller.ts";
 import type { Vec3, WorldCollision } from "../../world/types.ts";
 import { OUTFITS, type OutfitName } from "./colorways.ts";
 import { buildFigure } from "./model.ts";
+import { emoteFree, emoteSeat, withEmote, type EmoteAction } from "./emotePose.ts";
 import { createAnimator, mixPose, stepAnimator, type PoseClip, type RideMotion, type SnowAction } from "./pose.ts";
 import { createContactShadow } from "./shadow.ts";
 
@@ -35,7 +36,7 @@ export interface Character {
   /** Add this to the scene; the caller owns its visibility. */
   object: THREE.Group;
   /** Call after every fixed simulation step, so one-step states are not missed. */
-  step(state: PlayerState, dt: number, ride?: RideMotion, snow?: SnowAction): void;
+  step(state: PlayerState, dt: number, ride?: RideMotion, snow?: SnowAction, emote?: EmoteAction): void;
   /** Shows this state's pose at once, without a cross-fade: for a figure built mid-game. */
   reset(state: PlayerState, ride?: RideMotion): void;
   /** Where a mitt is in the world as last drawn, for what it holds. */
@@ -57,24 +58,32 @@ export function createCharacter(collision: WorldCollision, outfit: OutfitName): 
   let current = createAnimator();
   let previous = current;
   let leftLeg = current.pose.joints.legL[0];
+  /** How an emote tips the figure, such as lying down; a bike or sled seat takes precedence. */
+  let lying: Seat | undefined;
   figure.apply(current.pose);
   return {
     object,
-    step(state, dt, ride, snow) {
+    step(state, dt, ride, snow, emote) {
       previous = current;
       current = stepAnimator(current, state, dt, ride, snow);
+      // An emote shows over a clip that leaves the limbs free (emotePose.ts).
+      const shown = emoteFree(current.clip) ? emote : undefined;
+      lying = emoteSeat(shown);
+      if (shown) current = { ...current, pose: withEmote(current.pose, shown) };
     },
     reset(state, ride) {
       // One long step finishes the cross-fade.
       current = { ...stepAnimator(createAnimator(), state, 1, ride), time: 0, airTime: 0 };
       previous = current;
+      lying = undefined;
     },
     hand(side) {
       object.updateMatrixWorld(true);
       const mitt = figure.mesh.getObjectByName(`elbow${side}`)!.localToWorld(new THREE.Vector3(side === "L" ? -0.01 : 0.01, -0.265, -0.005));
       return { x: mitt.x, y: mitt.y, z: mitt.z };
     },
-    update(feet, facing, alpha, bike) {
+    update(feet, facing, alpha, ride) {
+      const bike = ride ?? lying;
       object.position.set(feet.x, feet.y, feet.z);
       object.rotation.y = -facing;
       const pose = mixPose(previous.pose, current.pose, Math.max(0, Math.min(1, alpha)));
