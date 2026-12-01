@@ -1,4 +1,5 @@
-/** FEAT-206.1: coarse-pointer stick, jump and bike buttons (SPEC §6.3 light exploration). */
+/** FEAT-206: coarse-pointer stick, buttons, drag look and pinch zoom (SPEC §6.3). */
+import type { OrbitCamera } from "../camera/orbit.ts";
 import type { Input } from "../player/input.ts";
 
 const STICK_RADIUS = 48;
@@ -16,6 +17,9 @@ export class TouchControls {
   private active = false;
   private stickId: number | null = null;
   private origin = { x: 0, y: 0 };
+  private readonly lookPointers = new Map<number, { x: number; y: number }>();
+  private pinchStart = 0;
+  private lookBound = false;
 
   constructor(input: Input, host: HTMLElement = document.body) {
     this.input = input;
@@ -115,6 +119,53 @@ export class TouchControls {
     this.input.setVirtualAxis("left", 0);
     this.input.setVirtualAxis("right", 0);
     this.input.setVirtualDown("jump", false);
+    this.lookPointers.clear();
+  }
+
+  /** FEAT-206.2: one-finger drag looks; two-finger pinch zooms. */
+  bindLook(
+    canvas: HTMLElement,
+    orbit: OrbitCamera,
+    sensitivity: () => number,
+    canLook: () => boolean,
+  ): void {
+    if (this.lookBound) return;
+    this.lookBound = true;
+    canvas.style.touchAction = "none";
+    canvas.addEventListener("pointerdown", (event) => {
+      if (!this.active || !canLook() || event.pointerType === "mouse") return;
+      if ((event.target as Element | null)?.closest?.("#touch-controls")) return;
+      this.lookPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      canvas.setPointerCapture(event.pointerId);
+      if (this.lookPointers.size === 2) {
+        const pts = [...this.lookPointers.values()];
+        this.pinchStart = Math.hypot(pts[0]!.x - pts[1]!.x, pts[0]!.y - pts[1]!.y);
+      }
+    });
+    canvas.addEventListener("pointermove", (event) => {
+      if (!this.active || !canLook() || !this.lookPointers.has(event.pointerId)) return;
+      const prev = this.lookPointers.get(event.pointerId)!;
+      const next = { x: event.clientX, y: event.clientY };
+      if (this.lookPointers.size === 1) {
+        orbit.rotate(next.x - prev.x, next.y - prev.y, sensitivity());
+      } else if (this.lookPointers.size >= 2) {
+        this.lookPointers.set(event.pointerId, next);
+        const pts = [...this.lookPointers.values()];
+        const dist = Math.hypot(pts[0]!.x - pts[1]!.x, pts[0]!.y - pts[1]!.y);
+        if (this.pinchStart > 0) {
+          const delta = this.pinchStart - dist;
+          orbit.scroll(delta * 2);
+          this.pinchStart = dist;
+        }
+      }
+      this.lookPointers.set(event.pointerId, next);
+    });
+    const endLook = (event: PointerEvent): void => {
+      this.lookPointers.delete(event.pointerId);
+      if (this.lookPointers.size < 2) this.pinchStart = 0;
+    };
+    canvas.addEventListener("pointerup", endLook);
+    canvas.addEventListener("pointercancel", endLook);
   }
 
   private moveStick(clientX: number, clientY: number): void {

@@ -288,6 +288,12 @@ async function start(): Promise<void> {
   let jumpQueued = false;
   let hopQueued = false;
   let transitionT: number | null = null;
+  touchControls.bindLook(
+    canvas,
+    orbit,
+    () => lookSensitivity,
+    () => title.isPlaying() && transitionT === null && !panelOpen(),
+  );
   const eye = { x: 0, y: 0, z: 0 };
   const titleTarget = { x: 0, y: 0, z: 0 };
   const transitionFrom = {
