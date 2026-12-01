@@ -5,10 +5,10 @@ Priority track. Not behind REL-001: its tasks can be [x] with checks, screenshot
 
 p1v-look/
 ├── [I] ART-101 Art direction: Heure bleue -> ../../details/p1v-look/art-direction.md {owner:brik}
-│   ├── [ ] ART-101.1 Turn docs/art-direction.md into shared palette and lighting tokens in code, replacing the old #ed1b2f accent
-│   ├── [ ] ART-101.2 Collect openly licensed Montreal and campus reference photos with provenance records
-│   ├── [ ] ART-101.3 Fix five camera poses and save before screenshots
-│   └── [ ] ART-101.4 Confirm or change the proposed style and default season #decision
+│   ├── [I] ART-101.1 Turn docs/art-direction.md into shared palette and lighting tokens in code, replacing the old #ed1b2f accent {owner:brik}
+│   ├── [I] ART-101.2 Collect openly licensed Montreal and campus reference photos with provenance records {owner:brik}
+│   ├── [I] ART-101.3 Fix five camera poses and save before screenshots {owner:brik}
+│   └── [I] ART-101.4 Confirm or change the proposed style and default season #decision {owner:brik}
 ├── [ ] ART-102 Pixel rendering pipeline -> ../../details/p1v-look/pixel-pipeline.md
 │   ├── [x] ART-102.1 Low internal resolution with nearest-neighbour upscale
 │   ├── [ ] ART-102.2 Stable pixels while the camera moves
@@ -73,12 +73,12 @@ p1v-look/
 │   ├── [x] ART-112.2 Wind and distant city bed {owner:justin-cursor}
 │   ├── [x] ART-112.3 Volume and mute settings, persisted {owner:justin-cursor}
 │   └── [x] ART-112.4 Provenance records for every clip {owner:justin-cursor}
-├── [ ] ART-113 LOD2 geometry for landmarks -> ../../details/p1v-look/lod2-import.md
-│   ├── [ ] ART-113.1 Render three LOD2 landmarks and compare with photos
-│   ├── [ ] ART-113.2 Convert chosen models to the local frame and datum
-│   ├── [ ] ART-113.3 Merge split or shared model objects per building
-│   ├── [ ] ART-113.4 Simplify, apply project materials and build collision
-│   └── [ ] ART-113.5 Attribution and provenance
+├── [I] ART-113 LOD2 geometry for landmarks -> ../../details/p1v-look/lod2-import.md {owner:brik}
+│   ├── [I] ART-113.1 Render three LOD2 landmarks and compare with photos {owner:brik}
+│   ├── [I] ART-113.2 Convert chosen models to the local frame and datum {owner:brik}
+│   ├── [I] ART-113.3 Merge split or shared model objects per building {owner:brik}
+│   ├── [I] ART-113.4 Simplify, apply project materials and build collision {owner:brik}
+│   └── [I] ART-113.5 Attribution and provenance {owner:brik}
 └── [ ] ART-114 Look gate -> ../../details/p1v-look/look-gate.md
     ├── [ ] ART-114.1 After screenshots at the five poses
     ├── [ ] ART-114.2 Blind landmark recognition
