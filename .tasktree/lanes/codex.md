@@ -65,3 +65,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - 2026-12-01T04:54Z FEAT-105.2 [Q]. Circular clip, north-up default, heading-up rotate, Display toggle persists. Review APPROVE.
 
 - 2026-12-01T04:55Z Rebuilt pack after Brik NRCan terrain left data:check stale; check+smoke pass.
+
+- 2026-12-01T04:56Z Claiming UX-101.8 (north-up already in FEAT-105.2; add frame cap + Show FPS).
