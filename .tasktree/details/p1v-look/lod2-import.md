@@ -25,3 +25,5 @@ Not started.
 Landmark-specific modelling is paused until a person decides OPS-900.6. See details/decisions/naming-rights.md. Generic OSM-based buildings and styles continue.
 
 Unblocked 2026-12-01 by the project owner's decision (OPS-900.6).
+
+DATA-001.7 decided to extrude OSM and import no LOD2. ART-113 stays open until a reviewed decision marks it [-] or reverses .7.
