@@ -63,7 +63,7 @@ Vertices exclude each ring's repeated closing point (the first inspection counte
 |---|---|---:|---:|---:|---:|---:|
 | Arts | 2016 / 2020 | 2,527 | 0.67 / 0.67 | 0.33 / 0.33 | 1.09 / 1.10 | 4% |
 | Leacock | 2016 / 2020 | 1,723 | 0.37 / 0.37 | 0.34 / 0.34 | 1.99 / 1.99 | 10% |
-| Redpath Museum | 2016 / 2020 | 869 | 0.30 / 0.30 | 0.11 / 0.12 | 1.77 / 1.77 | 8% |
+| Redpath Museum | 2016 / 2020 | 869 | 0.30 / 0.30 | 0.12 / 0.11 | 1.77 / 1.77 | 8% |
 
 Roof shapes broadly agree with an independent survey for most samples. The tails may be edges, trees over roofs, chimneys or errors; they were not examined. Why Arts has a median about 0.3 m above the other two is unknown. The 2016 and 2020 figures are nearly identical, so the editions may share roof geometry here; **that was not tested** polygon by polygon.
 
