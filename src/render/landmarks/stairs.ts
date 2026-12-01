@@ -12,13 +12,14 @@ import { KIND } from "../facades/geometry.ts";
 import { ribbonOf, ribbonsOf } from "../layers/ground/ways.ts";
 import { ccw, MIN_BARRIER, type Kit, type P2, type Paint } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
+import { PALETTE } from "../tokens.ts";
 
 /** Flights over 12 m beside the Arts Building and Leacock with room for walls. The rest keep treads alone. */
 export const MAJOR_STAIRS = ["way/1218387348", "way/143876303"] as const;
 export const CHEEK = { width: 0.58, gap: 0.12, piece: 1.3 } as const;
 
 const STONE: Paint = { surface: "greystone", color: "#d9d4c8" };
-const CAP: Paint = { surface: "smooth", color: "#dfe6f2", kind: KIND.bare };
+const CAP: Paint = { surface: "smooth", color: PALETTE.snowLight, kind: KIND.bare };
 
 /** Whether any point of a piece of wall would stand where someone else needs the ground. */
 function taken(kit: Kit, own: string, points: readonly P2[], ribbons: ReturnType<typeof ribbonsOf>, earlier: number): boolean {

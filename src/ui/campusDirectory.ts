@@ -1,6 +1,7 @@
 import type { WorldData } from "../world/types.ts";
 import type { Locale } from "./locale.ts";
 import { MapBaseRaster } from "./mapBase.ts";
+import { PALETTE } from "../render/tokens.ts";
 
 interface Place {
   name: string;
@@ -105,10 +106,10 @@ export class CampusDirectory {
       }
       ctx.closePath();
     }
-    ctx.strokeStyle = "#141826";
+    ctx.strokeStyle = PALETTE.deepShadow;
     ctx.lineWidth = 7;
     ctx.stroke();
-    ctx.strokeStyle = "#ffc774";
+    ctx.strokeStyle = PALETTE.warmLight;
     ctx.lineWidth = 3;
     ctx.stroke();
     this.locale.setText(this.selection, place.kind, place.name);

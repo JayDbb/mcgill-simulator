@@ -1,6 +1,7 @@
 import type { WorldData } from "../world/types.ts";
 import { MapBaseRaster } from "./mapBase.ts";
 import { MAP_STYLE } from "./mapDraw.ts";
+import { PALETTE } from "../render/tokens.ts";
 
 /** Metres across the visible circle. */
 const SPAN = 220;
@@ -72,7 +73,7 @@ export class Minimap {
     ctx.lineTo(0, 4);
     ctx.lineTo(-7, 8);
     ctx.closePath();
-    ctx.fillStyle = "#ed1b2f";
+    ctx.fillStyle = PALETTE.accent;
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = 2;
     ctx.fill();

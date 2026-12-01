@@ -4,6 +4,7 @@ import type { Locale } from "./locale.ts";
 import type { MapBaseRaster } from "./mapBase.ts";
 import { MAP_STYLE } from "./mapDraw.ts";
 import { placeNameAt } from "./placeLookup.ts";
+import { PALETTE } from "../render/tokens.ts";
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 8;
@@ -303,7 +304,7 @@ export class FullMap {
     ctx.lineTo(0, 5);
     ctx.lineTo(-8, 10);
     ctx.closePath();
-    ctx.fillStyle = "#ed1b2f";
+    ctx.fillStyle = PALETTE.accent;
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = 2;
     ctx.fill();

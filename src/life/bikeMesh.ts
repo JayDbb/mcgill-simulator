@@ -1,9 +1,8 @@
-/** Simple McGill-red bicycle mesh for TEST-502.1 (not a skinned hero asset). One draw call. */
+/** Simple accent-red bicycle mesh for TEST-502.1 (not a skinned hero asset). One draw call. */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { BikeState } from "../player/bike.ts";
-
-const RED = "#ed1b2f";
+import { PALETTE } from "../render/tokens.ts";
 
 function part(geo: THREE.BufferGeometry, x: number, y: number, z: number, ry = 0): THREE.BufferGeometry {
   const g = geo.clone();
@@ -26,7 +25,7 @@ export function createBikeMesh(): THREE.Group {
   if (!merged) throw new Error("Could not merge bike geometry");
   parts.forEach((p) => p.dispose());
   // No castShadow: a parked bike must not raise the shadow-pass draw budget (smoke DRAW_LIMIT).
-  const mesh = new THREE.Mesh(merged, new THREE.MeshLambertMaterial({ color: RED }));
+  const mesh = new THREE.Mesh(merged, new THREE.MeshLambertMaterial({ color: PALETTE.accent }));
   root.add(mesh);
   return root;
 }

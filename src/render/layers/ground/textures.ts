@@ -1,5 +1,6 @@
 /** Small original pixel textures, generated from seeded noise. Every one tiles. */
 import * as THREE from "three";
+import { PALETTE } from "../../tokens.ts";
 
 export const TEXTURE_SIZE = 64;
 
@@ -109,9 +110,9 @@ export const TEXTURES = {
     const row = Math.floor(y / 16);
     const shifted = (x + row * 11) % TEXTURE_SIZE;
     if (y % 16 === 0 || shifted % 32 === 0) return "#4d4b52";
-    if (y % 16 === 15 && noise(x, y, 8, 91) > 0.55) return "#dfe6f2";
+    if (y % 16 === 15 && noise(x, y, 8, 91) > 0.55) return PALETTE.snowLight;
     const tone = hash(Math.floor(shifted / 32), row, 9);
-    const base = tone < 0.33 ? "#8d8a86" : tone < 0.66 ? "#807d7d" : "#97928c";
+    const base = tone < 0.33 ? PALETTE.limestone : tone < 0.66 ? "#807d7d" : "#97928c";
     return grain < 0.12 ? "#6f6c6d" : base;
   }),
   /** Mown summer lawn: muted, so that paths stay the lighter thing. */
@@ -141,7 +142,7 @@ export const TEXTURES = {
 
 /** The snow caught in each walking surface's texture, and what lies there without it. */
 export const SNOW_SPECKS: Record<string, string> = {
-  "#d5dcea": "#aba29a", "#b4b5c2": "#a69a93", "#c3ccdf": "#8a7d77", "#dfe6f2": "#97928c",
+  "#d5dcea": "#aba29a", "#b4b5c2": "#a69a93", "#c3ccdf": "#8a7d77", [PALETTE.snowLight]: "#97928c",
   "#8b93a8": "#55575f", "#5d6376": "#3a3c47",
 };
 

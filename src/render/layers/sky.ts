@@ -45,8 +45,8 @@ const DOME = {
     uEmber: "#cdd8ea", uSunDisc: "#fff8e8", uCloudShade: "#aebbd4", uCloudBody: "#ced8ea", uCloudLit: "#f4f7fc",
   },
   night: {
-    uLow: "#161f3d", uMid: "#111833", uHigh: "#0c1228", uTop: "#080d1f", uGlow: "#1b2446",
-    uEmber: "#222c52", uSunDisc: "#1b2446", uCloudShade: "#141b36", uCloudBody: "#1d2747", uCloudLit: "#2b375e",
+    uLow: "#161f3d", uMid: "#111833", uHigh: "#0c1228", uTop: "#080d1f", uGlow: PALETTE.skyTop,
+    uEmber: "#222c52", uSunDisc: PALETTE.skyTop, uCloudShade: "#141b36", uCloudBody: "#1d2747", uCloudLit: "#2b375e",
   },
 } as const;
 

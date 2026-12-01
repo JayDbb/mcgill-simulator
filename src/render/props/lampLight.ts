@@ -20,8 +20,8 @@ function lightMaterial(vertexShader: string, strength: number): THREE.ShaderMate
     uniforms: {
       color: { value: new THREE.Color(PALETTE.warmLight) },
       strength: { value: strength },
-      fadeNear: { value: LIGHT.fogNear },
-      fadeFar: { value: LIGHT.fogFar * 0.65 },
+      fadeNear: { value: LIGHT.lampFadeNear },
+      fadeFar: { value: LIGHT.lampFadeFar * 0.65 },
     },
     vertexShader,
     fragmentShader: /* glsl */ `

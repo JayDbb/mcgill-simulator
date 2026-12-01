@@ -6,6 +6,7 @@
 import type { TerrainGrid } from "../../../world/types.ts";
 import type { BuildingIndex } from "./lookup.ts";
 import { rgb, type MeshBuilder, type Point } from "./mesh.ts";
+import { PALETTE } from "../../tokens.ts";
 
 /** Rise over run above which a terrain triangle is faced with stone (about 42 degrees). */
 export const WALL_SLOPE = 0.9;
@@ -75,8 +76,8 @@ function patches(triangles: Triangle[]): Triangle[][] {
   return groups;
 }
 
-const COPING = rgb("#dfe6f2");
-const COPING_FACE = rgb("#8d8a86");
+const COPING = rgb(PALETTE.snowLight);
+const COPING_FACE = rgb(PALETTE.limestone);
 
 export function retainingWalls(
   faces: MeshBuilder, coping: MeshBuilder, grid: TerrainGrid, buildings: BuildingIndex,

@@ -12,13 +12,14 @@ import { KIND } from "../facades/geometry.ts";
 import type { P2, Paint } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening } from "./stonework.ts";
+import { PALETTE } from "../tokens.ts";
 
 export const MCINTYRE_HEIGHT = { base: 9, storey: 3.5, storeys: 12, roof: 56 } as const;
 
 const PANEL: Paint = { surface: "smooth", color: "#d9d6cb" };
 const RIB: Paint = { surface: "concrete", color: "#f3ead4" };
 const SHADE: Paint = { surface: "smooth", color: "#9aa4b2" };
-const SNOW: Paint = { surface: "smooth", color: "#dfe6f2", kind: KIND.bare };
+const SNOW: Paint = { surface: "smooth", color: PALETTE.snowLight, kind: KIND.bare };
 const GLASS: Paint = { surface: "smooth", color: "#2a3140", kind: KIND.bare };
 const LOUVRE: Paint = { surface: "smooth", color: "#4b4038", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };

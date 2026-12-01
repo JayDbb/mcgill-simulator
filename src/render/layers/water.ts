@@ -38,7 +38,7 @@ export function fountainOutlines(features: readonly WaterFeature[] = WATER_FEATU
   }));
 }
 
-const STONE = rgb("#8d8a86");
+const STONE = rgb(PALETTE.limestone);
 const STONE_SIDE = rgb("#6b696c");
 const SNOW = rgb(PALETTE.snowLight);
 
