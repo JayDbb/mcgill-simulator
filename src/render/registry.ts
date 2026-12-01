@@ -1,5 +1,5 @@
 /** One line per visual layer, applied in order. */
-import type { LayerFactory } from "./layer.ts";
+import type { AsyncLayerFactory, LayerFactory } from "./layer.ts";
 import { barriers } from "./layers/barriers.ts";
 import { bikeTracks } from "./layers/bikeTracks.ts";
 import { duskLight } from "./layers/duskLight.ts";
@@ -16,7 +16,7 @@ import { snowbanks } from "./layers/snowbanks.ts";
 import { snowfall } from "./layers/snowfall.ts";
 import { water } from "./layers/water.ts";
 
-export const LAYERS: readonly LayerFactory[] = [
+export const LAYERS: readonly (LayerFactory | AsyncLayerFactory)[] = [
   duskLight,
   sky,
   facades,
@@ -41,4 +41,4 @@ export const LAYERS: readonly LayerFactory[] = [
  * Built before the title scene first draws: the lights and sky, the final shapes of the ground and
  * buildings, and the pass that draws the frame. Every other layer is added afterwards, one at a time.
  */
-export const FIRST_LAYERS: ReadonlySet<LayerFactory> = new Set([duskLight, sky, facades, ground, pixel]);
+export const FIRST_LAYERS: ReadonlySet<LayerFactory | AsyncLayerFactory> = new Set([duskLight, sky, facades, ground, pixel]);

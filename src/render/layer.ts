@@ -41,3 +41,9 @@ export interface Layer {
 }
 
 export type LayerFactory = (context: LookContext) => Layer;
+
+/**
+ * A layer with a lot to build gives the browser turns while it works (core/slice.ts). `Look.add`
+ * waits for it.
+ */
+export type AsyncLayerFactory = (context: LookContext) => Promise<Layer>;

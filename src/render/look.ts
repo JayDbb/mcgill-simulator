@@ -1,6 +1,6 @@
 /** Creates the registered layers and drives them each frame. `?look=gray` shows the plain base scene. */
 import { compileShaders } from "./compile.ts";
-import type { FrameInfo, Layer, LayerFactory, LookContext } from "./layer.ts";
+import type { AsyncLayerFactory, FrameInfo, Layer, LayerFactory, LookContext } from "./layer.ts";
 import { LAYERS } from "./registry.ts";
 
 export interface Look {
@@ -15,23 +15,39 @@ export interface Look {
    */
   setTreadSamples(samples: Float32Array): void;
   resize(width: number, height: number, pixelRatio?: number): void;
-  /** Creates one more layer, so that loading can yield between layers. */
-  add(factory: LayerFactory): void;
+  /**
+   * Creates one more layer, so that loading can yield between layers. A factory that builds in
+   * slices makes this return a promise to wait for; a plain one is added before it returns.
+   */
+  add(factory: LayerFactory | AsyncLayerFactory): void | Promise<void>;
   /** Compiles the scene's shaders ahead of drawing, for whatever target the frame is drawn into. */
   compile(): Promise<unknown>;
 }
 
-export function createLook(context: LookContext, factories: readonly LayerFactory[] = LAYERS): Look {
+export function createLook(context: LookContext, factories: readonly (LayerFactory | AsyncLayerFactory)[] = LAYERS): Look {
   const layers: Layer[] = [];
   const drawers: Layer[] = [];
   let size: [number, number, number | undefined] | null = null;
-  const add = (factory: LayerFactory): void => {
-    const layer = factory(context);
+  const register = (layer: Layer): void => {
     if (layer.render && drawers.push(layer) > 1) throw new Error("Only one layer may take over drawing");
     layers.push(layer);
     if (size) layer.resize?.(...size);
   };
-  factories.forEach(add);
+  const add = (factory: LayerFactory | AsyncLayerFactory): void | Promise<void> => {
+    const name = `layer:${factory.name || "anonymous"}`;
+    performance.mark(`${name}:start`);
+    const done = (layer: Layer): void => {
+      register(layer);
+      performance.mark(`${name}:end`);
+      performance.measure(name, `${name}:start`, `${name}:end`);
+    };
+    const made = factory(context);
+    if (made instanceof Promise) return made.then(done);
+    done(made);
+  };
+  for (const factory of factories) {
+    if (add(factory)) throw new Error("A layer that builds in slices must be added with look.add, after loading starts");
+  }
   let elapsed = 0;
   return {
     add,
