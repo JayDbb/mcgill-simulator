@@ -19,3 +19,5 @@ None yet.
 ## Verification
 
 Not started.
+
+Reviewer approved .1, .2, .4 (2026-12-01). .3 open: bike pose unreachable in play when reviewed; climb only unit-tested. Colours only via ?coat=.

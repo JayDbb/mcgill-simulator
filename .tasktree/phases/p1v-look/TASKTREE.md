@@ -47,16 +47,16 @@ p1v-look/
 │   ├── [x] ART-107.6 Orange construction cones and barriers as Montreal detail
 │   └── [x] ART-107.7 Instancing and distance culling
 ├── [ ] ART-108 Signature vista: Lower Field to Arts -> ../../details/p1v-look/signature-vista.md
-│   ├── [ ] ART-108.1 Arts Building shape with copper roofs, cupola and portico
-│   ├── [ ] ART-108.2 Arts windows, entrance and steps lit at dusk
-│   ├── [ ] ART-108.3 Lower Field lawn, paths and tree lines in this view
-│   ├── [ ] ART-108.4 Roddick Gates as the view's starting landmark
-│   └── [ ] ART-108.5 Before and after screenshots at the fixed pose
-├── [I] ART-109 Winter student character -> ../../details/p1v-look/character-art.md {owner:brik}
-│   ├── [I] ART-109.1 Wire an animated humanoid into the running game {owner:brik}
-│   ├── [I] ART-109.2 Parka, toque, scarf and boots with colour options {owner:brik}
-│   ├── [I] ART-109.3 Idle, walk, sprint, jump, climb and bike poses match movement {owner:brik}
-│   └── [I] ART-109.4 Contact shadow and visibility against snow and dusk {owner:brik}
+│   ├── [x] ART-108.1 Arts Building shape with copper roofs, cupola and portico
+│   ├── [x] ART-108.2 Arts windows, entrance and steps lit at dusk
+│   ├── [x] ART-108.3 Lower Field lawn, paths and tree lines in this view
+│   ├── [x] ART-108.4 Roddick Gates as the view's starting landmark
+│   └── [x] ART-108.5 Before and after screenshots at the fixed pose
+├── [ ] ART-109 Winter student character -> ../../details/p1v-look/character-art.md
+│   ├── [x] ART-109.1 Wire an animated humanoid into the running game
+│   ├── [x] ART-109.2 Parka, toque, scarf and boots with colour options
+│   ├── [ ] ART-109.3 Idle, walk, sprint, jump, climb and bike poses match movement
+│   └── [x] ART-109.4 Contact shadow and visibility against snow and dusk
 ├── [ ] ART-110 HUD and menu restyle -> ../../details/p1v-look/hud-restyle.md
 │   ├── [Q] ART-110.1 Hide the debug panel by default {owner:justin-cursor}
 │   ├── [Q] ART-110.2 Compact controls hint that fades {owner:justin-cursor}

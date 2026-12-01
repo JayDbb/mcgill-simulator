@@ -23,12 +23,12 @@ p1-mvp/
 │   ├── [ ] FEAT-101.7 Shader compile and warm-up
 │   └── [ ] FEAT-101.8 Free CPU geometry after upload where safe
 ├── [ ] FEAT-102 Five hero landmarks -> ../../details/p1-mvp/hero-landmarks-mvp.md
-│   ├── [ ] FEAT-102.1 Confirm the five; proposed: Roddick Gates, Arts, Redpath Museum, Library, Leacock #decision
-│   ├── [ ] FEAT-102.2 Roddick Gates
-│   ├── [ ] FEAT-102.3 Arts Building
-│   ├── [ ] FEAT-102.4 Redpath Museum
-│   ├── [ ] FEAT-102.5 Redpath and McLennan library complex
-│   ├── [ ] FEAT-102.6 Leacock Building
+│   ├── [Q] FEAT-102.1 Confirm the five; proposed: Roddick Gates, Arts, Redpath Museum, Library, Leacock #decision
+│   ├── [Q] FEAT-102.2 Roddick Gates
+│   ├── [Q] FEAT-102.3 Arts Building
+│   ├── [Q] FEAT-102.4 Redpath Museum
+│   ├── [Q] FEAT-102.5 Redpath and McLennan library complex
+│   ├── [Q] FEAT-102.6 Leacock Building
 │   └── [ ] FEAT-102.7 Lower Field, Y-Intersection and major stairs
 ├── [ ] FEAT-103 Character physics and collision -> ../../details/p1-mvp/locomotion.md
 │   ├── [Q] FEAT-103.1 WorldCollision interface and spatial indexes {owner:justin-cursor}

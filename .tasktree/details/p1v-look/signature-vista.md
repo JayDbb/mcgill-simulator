@@ -25,3 +25,5 @@ Not started.
 Landmark-specific modelling is paused until a person decides OPS-900.6. See details/decisions/naming-rights.md. Generic OSM-based buildings and styles continue.
 
 Unblocked 2026-12-01 by the project owner's decision (OPS-900.6).
+
+Reviewer approved .1-.5 (2026-12-01); .3 weakly (paths faint). The blind reviewer identified Arts with high confidence. Parent open: Roddick Gates are not in the vista frame, so the before/after pair does not show every part.

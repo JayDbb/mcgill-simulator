@@ -17,7 +17,7 @@ Each is recognisable from reference photos without labels.
 
 ### FEAT-102.1 Which five (#decision)
 
-**Reviewer: pending.** The decision is not approved until a reviewer approves it, and the task state is unchanged.
+**Reviewer: independent subagent, approved 2026-12-01.** The decision is not approved until a reviewer approves it, and the task state is unchanged.
 
 - **Options:**
   1. The proposed five, which are the first five of the SPEC §3.3 priority list: Roddick Gates, Arts Building, Redpath Museum, the Redpath and McLennan library complex, and the Leacock Building.
@@ -37,3 +37,7 @@ Not started.
 Landmark-specific modelling is paused until a person decides OPS-900.6. See details/decisions/naming-rights.md. Generic OSM-based buildings and styles continue.
 
 Unblocked 2026-12-01 by the project owner's decision (OPS-900.6).
+
+### Blind recognition, 2026-12-01
+
+A reviewer who saw only 8 unnamed renders and 5 unnamed openly licensed photos matched 7 of 8: Arts (2, high), Roddick Gates (2, high), Redpath Museum (high), Leacock (medium), libraries (1 low); the other library view matched nothing. Small pool of 5 candidates, so this is weak evidence. Suggested next: deeper relief and broken roofline for the libraries, narrower window bays for Leacock, basins and rounder columns at the gates. FEAT-102.7 stays open (no Y-Intersection or major-stairs work).
