@@ -37,6 +37,10 @@ export const PLAYER = {
   rollDuration: 0.4,
   /** Horizontal speed while rolling. */
   rollSpeed: 9.5,
+  /** Vertical window above the hands for automatic ledge grab (FEAT-401.6). */
+  ledgeGrabReach: 0.55,
+  /** How far ahead of the capsule to probe for a ledge lip. */
+  ledgeGrabForward: 0.55,
 } as const;
 
 /** Optional Fun Mode ability flags for stepPlayer (defaults all off). */
@@ -46,6 +50,7 @@ export interface PlayerAbilities {
   wallRun?: boolean;
   webSwing?: boolean;
   roll?: boolean;
+  ledgeGrab?: boolean;
 }
 
 export interface MoveIntent {
@@ -61,11 +66,13 @@ export interface MoveIntent {
   webSwing?: boolean;
   /** Fun Mode dodge roll (FEAT-401.8). */
   roll?: boolean;
+  /** Fun Mode: release a ledge hang (SPEC §5.4 default C). */
+  releaseLedge?: boolean;
   /** Radians. 0 faces north (-z); positive turns toward east. */
   cameraYaw: number;
 }
 
-export type MoveMode = "ground" | "air" | "climb" | "wallrun" | "roll";
+export type MoveMode = "ground" | "air" | "climb" | "wallrun" | "roll" | "hang";
 
 /** Placeholder clip ids for FEAT-103.7 / FEAT-205.1. Codex selects meshes from this. */
 export type AnimClip = "idle" | "walk" | "run" | "jump" | "fall" | "climb" | "land" | "bike";
@@ -212,6 +219,29 @@ function tryElevate(
   return { position: { x: raisedTo.x, y: surface, z: raisedTo.z }, rise: surface - from.y };
 }
 
+/** Probe for a hangable lip ahead of the facing direction while falling (FEAT-401.6). */
+function findLedgeGrab(
+  position: Vec3,
+  facing: number,
+  collision: WorldCollision,
+): { x: number; y: number; z: number } | null {
+  const sin = Math.sin(facing);
+  const cos = Math.cos(facing);
+  const probeX = position.x + sin * PLAYER.ledgeGrabForward;
+  const probeZ = position.z - cos * PLAYER.ledgeGrabForward;
+  const lip = collision.surfaceHeight(probeX, probeZ, position.y + PLAYER.height);
+  const handY = position.y + PLAYER.height * 0.85;
+  if (lip < handY || lip > handY + PLAYER.ledgeGrabReach) return null;
+  if (!hasHeadroom(collision, probeX, probeZ, lip, 0)) return null;
+  // Must be a real step up from current feet, not flat ground.
+  if (lip <= position.y + PLAYER.stepHeight) return null;
+  return {
+    x: probeX - sin * PLAYER.radius,
+    y: lip - PLAYER.height * 0.85,
+    z: probeZ + cos * PLAYER.radius,
+  };
+}
+
 /**
  * Keeps a move off ground too steep to walk on, sliding along the edge of the face. It
  * works downward as well as up: walking down a face that cannot be walked up would leave
@@ -279,6 +309,50 @@ export function stepPlayer(
 
   const from = state.position;
   const previousMode = state.mode;
+  let facing = state.facing;
+
+  // FEAT-401.6: hang holds still; jump mounts the lip; releaseLedge drops.
+  if (state.mode === "hang") {
+    if (intent.releaseLedge) {
+      return {
+        ...state,
+        mode: "air",
+        verticalSpeed: Math.min(state.verticalSpeed, 0),
+        anim: "fall",
+        facing,
+        rollTime: 0,
+        swingAnchor: undefined,
+      };
+    }
+    if (intent.jump) {
+      // Hang pose sits just outside the face; remount by probing forward onto the lip.
+      const sinF = Math.sin(facing);
+      const cosF = Math.cos(facing);
+      const probeX = from.x + sinF * PLAYER.ledgeGrabForward;
+      const probeZ = from.z - cosF * PLAYER.ledgeGrabForward;
+      const lip = collision.surfaceHeight(probeX, probeZ, from.y + PLAYER.height);
+      return {
+        ...state,
+        position: { x: probeX, y: lip, z: probeZ },
+        mode: "ground",
+        verticalSpeed: 0,
+        anim: "climb",
+        airJumps: 0,
+        facing,
+        rollTime: 0,
+        swingAnchor: undefined,
+      };
+    }
+    return {
+      ...state,
+      mode: "hang",
+      verticalSpeed: 0,
+      anim: "climb", // stand-in until render adds a hang clip
+      facing,
+      rollTime: 0,
+      swingAnchor: undefined,
+    };
+  }
 
   // FEAT-401.2: web swing / zip replaces normal stepping while attached.
   let swingAnchor = abilities.webSwing && intent.webSwing
@@ -512,6 +586,17 @@ export function stepPlayer(
       } else {
         mode = "ground";
       }
+    } else if (abilities.ledgeGrab && mode === "air" && verticalSpeed <= 0) {
+      const grabFacing = Math.hypot(moveX, moveZ) > 1e-6 ? Math.atan2(moveX, -moveZ) : state.facing;
+      const grab = findLedgeGrab(position, grabFacing, collision);
+      if (grab) {
+        position = grab;
+        mode = "hang";
+        verticalSpeed = 0;
+        facing = grabFacing;
+        wallNormalX = undefined;
+        wallNormalZ = undefined;
+      }
     }
   }
 
@@ -521,9 +606,11 @@ export function stepPlayer(
   }
 
   const moved = Math.hypot(moveX, moveZ) > 1e-6;
-  const landed = mode === "ground" && (previousMode === "air" || previousMode === "climb" || previousMode === "wallrun" || previousMode === "roll");
+  if (moved && mode !== "hang") facing = Math.atan2(moveX, -moveZ);
+  const landed = mode === "ground" && (previousMode === "air" || previousMode === "climb" || previousMode === "wallrun" || previousMode === "roll" || previousMode === "hang");
   let anim: AnimClip;
-  if (mode === "climb") anim = "climb";
+  if (mode === "hang") anim = "climb"; // stand-in until render adds a hang clip
+  else if (mode === "climb") anim = "climb";
   else if (mode === "wallrun") anim = "run"; // stand-in until render adds a wallrun clip
   else if (mode === "roll") anim = "land"; // stand-in crouched roll until render adds a roll clip
   else if (mode === "air") anim = verticalSpeed > 0.4 ? "jump" : "fall";
@@ -535,7 +622,7 @@ export function stepPlayer(
     position,
     verticalSpeed,
     mode,
-    facing: moved ? Math.atan2(moveX, -moveZ) : state.facing,
+    facing,
     anim: state.mounted ? "bike" : anim,
     rideAvailable: state.rideAvailable,
     mounted: state.mounted,

@@ -25,3 +25,4 @@ Each ability toggles alone; normal movement tests still pass.
 - FEAT-401.3 (2026-12-01): wallRun ability + wallrun mode + kick-off; off by default. Reviewer APPROVE → [Q].
 - FEAT-401.2 (2026-12-01): webSwing ability + raycast attach, swing, zip; off by default. Reviewer APPROVE → [Q].
 - FEAT-401.8 (2026-12-01): roll ability + timed dodge/landing roll; anim stand-ins; render clip lane-request. Reviewer APPROVE → [Q].
+- FEAT-401.6 (2026-12-01): ledgeGrab ability + hang mode; fall attach, jump mount, releaseLedge drop; climb anim/wire stand-in. Reviewer APPROVE → [Q].

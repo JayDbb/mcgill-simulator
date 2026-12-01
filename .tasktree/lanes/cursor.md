@@ -375,3 +375,7 @@ none after this commit
 - 2026-12-01T15:05Z Claiming parent closes: TEST-503, ART-111, ART-112 (children already [x]).
 
 - 2026-12-01T15:06Z Claiming FEAT-401.6 ledge grab. Stash wip-feat-401.6 conflicts with current controller; writing fresh physics. Codex.md: teleportPlayer already on main; no new field requests.
+
+- 2026-12-01T15:08Z TEST-503, ART-111, ART-112 parents [x]. Children already [x]; check exit 0; independent reviewer APPROVE.
+
+- 2026-12-01T15:08Z FEAT-401.6 [Q]. ledgeGrab hang/mount/release; poseCodec hang→climb; tests/player-ledge-grab; check exit 0; reviewer APPROVE. Codex.md: no new field requests (teleportPlayer already on main). TEST-502.2 still waiting on FEAT-204.6 [I] brik.
