@@ -125,6 +125,7 @@ import { fetchTitleOnline, formatOnlineCount } from "./ui/titleOnline.ts";
 import { TouchControls } from "./ui/touchControls.ts";
 import { Share, readSharedStart } from "./ui/share/share.ts";
 import { PLAY_SPAWN, TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn.ts";
+import { FUN_BINDING_ROWS, KEY_BINDING_ROWS } from "./ui/bindingRows.ts";
 import { TitleScreen, collisionPlayReady } from "./ui/title.ts";
 import "./ui/fonts.css";
 import "./ui/style.css";
@@ -494,13 +495,6 @@ async function start(): Promise<void> {
   const funMaster = element<HTMLInputElement>("fun-master");
   const funBindingsRoot = element("fun-bindings");
   const funBindingList = element("fun-binding-list");
-  const funBindActions: { action: Action; label: "bindWebSwing" | "bindChargeJump" | "bindReleaseLedge" | "bindGlider" | "bindRoll" }[] = [
-    { action: "webSwing", label: "bindWebSwing" },
-    { action: "chargeJump", label: "bindChargeJump" },
-    { action: "releaseLedge", label: "bindReleaseLedge" },
-    { action: "glider", label: "bindGlider" },
-    { action: "roll", label: "bindRoll" },
-  ];
   let listeningAction: Action | null = null;
   const applyFunUi = (): void => {
     funMaster.checked = fun.enabled;
@@ -528,17 +522,12 @@ async function start(): Promise<void> {
     syncFunTouch();
   };
   const keyBindingList = element("key-binding-list");
-  const keyBindActions: { action: Action; label: "bindCampusPassport" | "bindBell" | "bindSled" | "bindSnowball" }[] = [
-    { action: "bell", label: "bindBell" },
-    { action: "sled", label: "bindSled" },
-    { action: "snowball", label: "bindSnowball" },
-    { action: "campusPassport", label: "bindCampusPassport" },
-  ];
+  const keyBindingStatus = element("key-binding-status");
   const refreshFunBindings = (): void => {
     funBindingList.replaceChildren();
     keyBindingList.replaceChildren();
     const map = input.getBindings();
-    for (const row of [...keyBindActions, ...funBindActions]) {
+    for (const row of [...KEY_BINDING_ROWS, ...FUN_BINDING_ROWS]) {
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.action = row.action;
@@ -552,15 +541,21 @@ async function start(): Promise<void> {
         for (const child of document.querySelectorAll(".fun-binding-list button, .key-binding-list button")) child.classList.remove("is-listening");
         button.classList.add("is-listening");
       });
-      (keyBindActions.some((entry) => entry.action === row.action) ? keyBindingList : funBindingList).append(button);
+      (KEY_BINDING_ROWS.includes(row) ? keyBindingList : funBindingList).append(button);
     }
   };
   window.addEventListener("keydown", (event) => {
     if (!listeningAction || event.defaultPrevented) return;
     event.preventDefault();
     event.stopPropagation();
-    input.setBinding(listeningAction, 0, event.code);
+    const result = input.setBinding(listeningAction, 0, event.code);
     listeningAction = null;
+    if (result.ok) {
+      keyBindingStatus.hidden = true;
+    } else {
+      locale.setText(keyBindingStatus, result.reason === "empty" ? "bindRefusedEmpty" : result.reason === "slot" ? "bindRefusedSlot" : "bindRefusedOther");
+      keyBindingStatus.hidden = false;
+    }
     refreshFunBindings();
   }, true);
   funMaster.addEventListener("change", persistFun);

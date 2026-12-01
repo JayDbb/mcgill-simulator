@@ -25,7 +25,7 @@ describe("photo credit line", () => {
 
 describe("remappable key rows", () => {
   it("bell, sled and snowball have a settings row with EN and FR labels", () => {
-    const main = readFileSync("src/main.ts", "utf8");
+    const main = readFileSync("src/ui/bindingRows.ts", "utf8");
     for (const [action, label] of [["bell", "bindBell"], ["sled", "bindSled"], ["snowball", "bindSnowball"]] as const) {
       expect(main).toContain(`{ action: "${action}", label: "${label}" }`);
       expect(activityEnglish[label]).toBeTruthy();
