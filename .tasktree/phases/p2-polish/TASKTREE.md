@@ -14,7 +14,7 @@ p2-polish/
 │   ├── [ ] FEAT-201.7 McIntyre Medical Sciences Building, pending boundary decision #decision
 │   └── [ ] FEAT-201.8 Molson Stadium, pending boundary decision #decision
 ├── [ ] FEAT-202 Bicycle -> ../../details/p2-polish/bicycle.md
-│   ├── [ ] FEAT-202.1 Model and two-contact physics
+│   ├── [I] FEAT-202.1 Model and two-contact physics {owner:justin-cursor}
 │   ├── [ ] FEAT-202.2 Steering, pitch, roll and collision
 │   ├── [ ] FEAT-202.3 Water check
 │   ├── [ ] FEAT-202.4 Mount, call, hop and Ride prompt
