@@ -35,7 +35,7 @@ interface Reply {
 const ok = (body: unknown = { ok: true }, status = 200): Reply => ({ status, body });
 
 async function readJson(request: IncomingMessage): Promise<unknown> {
-  // Requiring this type makes a cross-site browser request need a preflight, which is never granted.
+  // Requiring this type makes a cross-site browser request need a preflight, granted only to allowed origins.
   if (!/^application\/json\s*(;|$)/i.test(request.headers["content-type"] ?? "")) {
     throw new HttpError(415, "json-required");
   }
@@ -335,14 +335,32 @@ export function createApi(deps: ApiDeps) {
     throw new HttpError(404, "not-found");
   }
 
+  /**
+   * Lets the game, served from an allowed origin, read answers (SEC-302.3). Other origins get no
+   * headers, so their preflight fails. Cookies are never allowed: sessions use a bearer header.
+   */
+  const corsHeaders = (origin: string | undefined): Record<string, string> =>
+    origin !== undefined && config.allowedOrigins.includes(origin)
+      ? { "Access-Control-Allow-Origin": origin, Vary: "Origin" }
+      : {};
+
   return {
     async handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
       let reply: Reply;
+      const cors = corsHeaders(request.headers.origin);
       try {
         const ip = request.socket.remoteAddress ?? "unknown";
         // Forwarding headers are not trusted: any client can set them.
         limit(limits.http, ip);
-        reply = await route(request, ip);
+        const preflight = request.method === "OPTIONS" && cors["Access-Control-Allow-Origin"] !== undefined;
+        reply = preflight ? { status: 204, body: null } : await route(request, ip);
+        if (preflight) {
+          Object.assign(cors, {
+            "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE",
+            "Access-Control-Allow-Headers": "Authorization, Content-Type",
+            "Access-Control-Max-Age": "600",
+          });
+        }
       } catch (error) {
         if (error instanceof HttpError) reply = { status: error.status, body: { error: error.code } };
         else if (error instanceof v.InputError) reply = { status: 400, body: { error: error.code } };
@@ -358,10 +376,11 @@ export function createApi(deps: ApiDeps) {
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "no-referrer",
+        ...cors,
         // An unread body (too large or refused early) must not be read as the next request.
         ...(request.complete ? {} : { Connection: "close" }),
       });
-      response.end(JSON.stringify(reply.body));
+      response.end(reply.status === 204 ? undefined : JSON.stringify(reply.body));
       if (!request.complete) request.resume();
     },
     prune(): void {
