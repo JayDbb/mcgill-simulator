@@ -16,7 +16,7 @@ Choosing the public name and contacting McGill are in OPS-900.
 
 ## Notes
 
-Read on 2026-12-01 (project date). Summaries, **not legal advice**. Nobody was contacted. **Reviewer: pending.** This replaces the earlier note based on search summaries.
+Read on 2026-12-01 (project date). Summaries, **not legal advice**. Nobody was contacted. **Reviewer:** SEC-001.1 approved 2026-12-01 with this corrected text; see reviewer notes for the rest. This replaces the earlier note based on search summaries.
 
 ### SEC-001.1 Name and trademark policy
 
@@ -26,13 +26,13 @@ It is the file linked from the Secretariat's policy repository: https://www.mcgi
 Approved by the Board of Governors; initial approval 2018-01-01; "date of last review: not applicable"; "next review: January 2023" (past; no newer version was linked). PDF modified 2024-12-19. SHA-256 of the copy read: `8a0138247790b6b6f8855f464a34e68f898716a95952966bf03276f578c2d420`. The French version is linked but was not read.
 
 - **Name (§2.1):** includes "McGill", "McGill University" and "Université McGill". **Trademarks (§2.2):** registered and unregistered marks and official marks. **Third party (§2.10):** anyone not employed by McGill or acting as its agent.
-- **Conditions for all use (§3.1):** it must be on officially sanctioned business or officially sponsored activities; involvement of individual students, staff or alumni is not necessarily enough. It must also follow policies, protect reputation, give a fair return for commercial use and follow visual identity standards where symbols are used. Doubts go to Communications and External Relations (CER).
-- **Prohibited (§3.2):** among others, use by a third party not officially sanctioned; use that misleads about McGill's involvement; use for personal gain of an individual or third party; commercial or political endorsement without written authorisation (§3.2.5); modifying a trademark.
-- **Apps (§4.4):** within the section on University units, apps and websites outside the McGill system use McGill trademarks in consultation with CER.
+- **Requirements for all use (§3.1):** it must be on officially sanctioned business or sponsored activities (individual involvement is "not necessarily" enough, §3.1.1); follow applicable policies and codes (§3.1.2); "Comply with and be supportive of" McGill's mission of research, teaching and service, as applicable (§3.1.3); preserve its reputation (§3.1.4); give a fair return for commercial use, where applicable (§3.1.5); follow visual identity standards when visual symbols are used (§3.1.6); for products bearing a McGill trademark, follow the licensing rules then in effect (§3.1.7); and refer doubts to Communications and External Relations (CER) (§3.1.8).
+- **Prohibited (§3.2):** among others, use by a third party not officially sanctioned; use that misleads about McGill's involvement; use for personal gain of an individual or third party; use in an oral, print or electronic medium that implies commercial or political endorsement, without prior written authorisation (§3.2.5); modifying a trademark.
+- **Apps (§4.4, in Section 4, use by University units):** use of McGill trademarks "is also required" for communications tools whose visual identity standards may not exist or may be evolving, including websites outside the McGill system and apps. All such uses are in consultation with CER (§4.4.1). Our reading: this does not authorise third-party use.
 - **Individuals (§5.1):** students, staff and alumni may say that they are such, using the name. §5.2 limits logo use on stationery.
-- **Student groups (§6):** the name is governed by the student association agreement; logo or mark use needs a CER application; groups must say they are not the University.
+- **Student groups (§6):** use of the name "as an element of identity" in the name of an officially accredited student association, or of groups or clubs affiliated with it, is provided for in the association's Memorandum of Agreement with McGill; the Office of the Deputy Provost Student Life and Learning is responsible (§6.1). Groups wishing to use the logo or another trademark with an activity, product or initiative must apply to CER (§6.2). They cannot use the name or logo "without clearly indicating" that they are a student group and not the University (§6.3).
 - **Third parties (§7):** §7.1 no permission needed to **refer** to McGill by name in news or social media, respecting the principles and prohibitions. §7.2 requests to reference McGill in a document, film, TV programme, podcast "or similar programming" go to CER. §7.3 **all other third-party use of the name and trademarks is prohibited** unless an existing agreement or **prior written authorisation from CER**. §7.3.1: goods or services need a licence agreement. §7.4: unauthorised trademark use is illegal and subject to prosecution.
-- **Other:** §8.1 no trademark registration in McGill's name without written permission; §9.1 McGill claims exclusive authority over use; §9.4 questions go to CER.
+- **Other:** §8.1: without McGill's prior written permission, no one may register, or authorise registration of, a trademark in McGill's name, or change an existing registration; §9.1 McGill claims exclusive authority over use; §9.4 questions go to CER.
 
 Related pages:
 

@@ -10,7 +10,7 @@ p1-mvp/
 │   ├── [Q] DATA-101.3 Classify roofs and facade archetypes
 │   ├── [Q] DATA-101.4 Inner and outer terrain grids
 │   ├── [-] DATA-101.5 Rasterize ground masks
-│   ├── [I] DATA-101.6 Sample trees and separate canopy from ground {owner:brik}
+│   ├── [Q] DATA-101.6 Sample trees and separate canopy from ground
 │   ├── [Q] DATA-101.7 Report missing or invalid geometry
 │   └── [Q] DATA-101.8 Fail CI on stale or invalid packs
 ├── [ ] FEAT-101 World loading and rendering -> ../../details/p1-mvp/world-rendering.md

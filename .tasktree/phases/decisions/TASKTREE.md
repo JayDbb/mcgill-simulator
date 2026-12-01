@@ -16,7 +16,7 @@ decisions/
 │   ├── [x] OPS-001.10 Art strategy for hero landmarks: glTF, procedural or hybrid (§18.12) #decision
 │   └── [x] OPS-001.11 Confirm Fun Mode is Phase 4 (§5.4 says 3; §15 and §20 say 4) #decision
 ├── [!] SEC-001 Name, branding and rights -> ../../details/decisions/naming-rights.md
-│   ├── [R] SEC-001.1 Read McGill's full current name and trademark policy
+│   ├── [x] SEC-001.1 Read McGill's full current name and trademark policy
 │   ├── [x] SEC-001.4 Add an independent, unofficial-project disclaimer
 │   └── [x] SEC-001.5 Check reuse limits for building imagery and reference photos
 ├── [x] DOC-001 Data licences and attribution -> ../../details/decisions/data-licences.md

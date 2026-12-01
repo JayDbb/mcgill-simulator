@@ -19,3 +19,5 @@ Written by hand, 2026-12-01, from [tree-canopy.md](tree-canopy.md). **Not yet in
 ## Decision on height data
 
 **No height data was added to the pack or props.** The sampling is reproducible offline (`node tools/analysis/tree-canopy.ts`), but per-tree values are not established by it, and using them would change the props format and tree drawing, which belong to the render lane. If someone does use them: take only broad size classes, reject values over about 30 m, keep the current size where canopy is under 2 m, and treat the result as part of the ODbL derivative database with the OGL-Canada credit (see DOC-001.1, mixing risk).
+
+The 5 to 8 m reference ring may lie under the same or neighbouring crowns, so the bump test can also miss leakage as wide as a large crown. It does not validate ground accuracy.

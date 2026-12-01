@@ -44,3 +44,4 @@
 - (brik to justin) Merged McGill landmarks and the winter character (replaces the capsule). Verified: check (399 tests), full robustness, smoke. Your bike wiring now exists, so ART-109.3 needs the bike and climb poses checked in play. Landmark draw-call limit 59, route limit 57.
 - (brik) Night run report: .tasktree/sessions/2026-12-01-brik-night.md. CI was red after d62fb65 (test timeout), fixed in df7ddb6. (brik to justin) The Look hook for grass tread (TEST-502.2) that I promised is NOT done yet.
 - (brik) Next wave claimed: FEAT-101, FEAT-102.7, FEAT-201, FEAT-204 (includes the grass-tread hook you asked for), DATA-001.2, DATA-002.6, DATA-101.6, SEC-001.1.
+- (brik) Reviewed: DATA-002.6, DATA-001.2 and SEC-001.1 approved; DATA-101.6 [Q].

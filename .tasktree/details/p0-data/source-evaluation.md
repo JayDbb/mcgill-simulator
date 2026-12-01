@@ -34,4 +34,4 @@ Reviewer: independent subagent, 2026-11-30, on commit 46b92ae.
 
 Terrain in use: NRCan HRDEM 1 m DTM (OGL-Canada-2.0). It was not in the original comparison list; DATA-001.4 is still open because the other sources were not downloaded or compared.
 
-Montreal LOD2 2020, tile VM12: partial inspection in data/reports/lod2-check.md. DATA-001.1 stays open (2016 and other tiles unchecked); DATA-001.2 stays open (models not rendered).
+Montreal LOD2 2020, tile VM12: partial inspection in data/reports/lod2-check.md. DATA-001.1 stays open (2016 and other tiles unchecked); DATA-001.2 approved 2026-12-01: three landmarks rendered offline (data/reports/lod2-check.md, docs/screenshots/lod2/).

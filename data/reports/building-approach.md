@@ -22,7 +22,7 @@
 4. **Dates.** LOD2 is from 2016 or 2020; the shipped terrain and heights are from late 2023, and OSM is current to the extract ([campus-changes.md](campus-changes.md)).
 5. **Datum and accuracy.** LOD2 is CGVD28 against CGVD2013 terrain, so import needs a conversion with its own licence record. The GML names no coordinate system. Walls are extrapolated.
 6. **Licences.** The textures are not to be used. Whether CC BY data may be merged into our ODbL-derived database was not settled (DOC-001.1); LOD2 would have to stay in separate files.
-7. **Rights.** Landmark modelling is paused for a person, including McGill's guidance on AI-made representations (`OPS-900.6`).
+7. **Rights.** The project owner has since allowed landmark modelling (`OPS-900.6`). That is not permission from McGill; its guidance on AI-made representations remains a rights question.
 8. **Not evidence against LOD2:** its roof heights on three samples broadly agreed with the surface model. It remains a candidate for better roof shapes. It has not been rendered, and its size and draw cost in the app are unmeasured.
 
 ## Consequences
@@ -36,4 +36,4 @@ Only after a person clears `OPS-900.6`, and for chosen buildings: add LOD2 as a 
 
 ## When to look again
 
-If `OPS-900.6` is cleared, if flat roofs fail a visual or recognition review, or if a newer city model is published.
+If flat roofs fail a visual or recognition review, or if a newer city model is published.
