@@ -11,10 +11,10 @@ p1v-look/
 │   └── [x] ART-101.4 Confirm or change the proposed style and default season #decision
 ├── [ ] ART-102 Pixel rendering pipeline -> ../../details/p1v-look/pixel-pipeline.md
 │   ├── [x] ART-102.1 Low internal resolution with nearest-neighbour upscale
-│   ├── [ ] ART-102.2 Stable pixels while the camera moves
+│   ├── [I] ART-102.2 Stable pixels while the camera moves {owner:brik}
 │   ├── [x] ART-102.3 Colour grading and limited palette with optional ordered dithering
 │   ├── [x] ART-102.4 Display setting to switch the pixel look off
-│   └── [ ] ART-102.5 Measure frame times at 720p and 1080p
+│   └── [I] ART-102.5 Measure frame times at 720p and 1080p {owner:brik}
 ├── [x] ART-103 Sky and atmosphere -> ../../details/p1v-look/sky-atmosphere.md
 │   ├── [x] ART-103.1 Blue-hour sky gradient and sun position
 │   ├── [x] ART-103.2 Original pixel clouds that drift slowly
