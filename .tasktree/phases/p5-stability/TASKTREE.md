@@ -36,7 +36,7 @@ p5-stability/
 │   ├── [ ] PERF-501.2 Chunk and cull new geometry and props
 │   ├── [ ] PERF-501.3 Quality levels for pixel scale, props, snow and life
 │   └── [ ] PERF-501.4 Compare with SPEC.md budgets and record gaps
-└── [I] DOC-501 Keep docs and handoff current {owner:justin-codex} -> ../../details/p5-stability/night-handoff.md
+└── [x] DOC-501 Keep docs and handoff current {owner:justin-codex} -> ../../details/p5-stability/night-handoff.md
     ├── [x] DOC-501.1 Hourly journal summary per lane {owner:justin-cursor}
     ├── [x] DOC-501.2 README screenshots and controls match the game {owner:justin-cursor}
     └── [x] DOC-501.3 Final report in .tasktree/sessions/ with before and after pairs {owner:justin-cursor}

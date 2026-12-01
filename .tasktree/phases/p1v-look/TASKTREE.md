@@ -58,10 +58,10 @@ p1v-look/
 │   ├── [ ] ART-109.3 Idle, walk, sprint, jump, climb and bike poses match movement
 │   └── [x] ART-109.4 Contact shadow and visibility against snow and dusk
 ├── [ ] ART-110 HUD and menu restyle -> ../../details/p1v-look/hud-restyle.md
-│   ├── [Q] ART-110.1 Hide the debug panel by default {owner:justin-cursor}
-│   ├── [Q] ART-110.2 Compact controls hint that fades {owner:justin-cursor}
-│   ├── [Q] ART-110.3 Area banner and time readout in the art-direction style {owner:justin-cursor}
-│   ├── [Q] ART-110.4 Attribution collapsed into an always-reachable credits control {owner:justin-cursor}
+│   ├── [x] ART-110.1 Hide the debug panel by default {owner:justin-cursor}
+│   ├── [x] ART-110.2 Compact controls hint that fades {owner:justin-cursor}
+│   ├── [x] ART-110.3 Area banner and time readout in the art-direction style {owner:justin-cursor}
+│   ├── [x] ART-110.4 Attribution collapsed into an always-reachable credits control {owner:justin-cursor}
 │   └── [ ] ART-110.5 Title screen over the signature vista
 ├── [x] ART-111 Campus life -> ../../details/p1v-look/campus-life.md {owner:justin-cursor}
 │   ├── [x] ART-111.1 Original ambient walking students on mapped paths {owner:justin-cursor}
