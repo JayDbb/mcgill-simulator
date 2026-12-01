@@ -35,4 +35,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   c: { eye: { x: 67, z: -2, height: 1.8 }, target: { x: 40, z: -19, height: 3 } },
   /** Gates: the clock tower and the south-west colonnade, obliquely. */
   d: { eye: { x: 62, z: 6, height: 2.4 }, target: { x: 45, z: -4, height: 3.2 } },
+  /** Redpath Museum: front. */
+  e: { eye: { x: -99, z: -40, height: 3 }, target: { x: -147, z: -75, height: 11 } },
 };
