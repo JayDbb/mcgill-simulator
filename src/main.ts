@@ -75,7 +75,8 @@ async function start(): Promise<void> {
   const input = new Input(window);
   const orbit = new OrbitCamera(SPAWN.facing);
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
-  const overlay = new DebugOverlay(element("debug"), window);
+  const overlay = new DebugOverlay(element("debug"));
+  input.onPress("toggleDebug", () => overlay.toggle());
 
   let draggingCanvas = false;
   canvas.addEventListener("mousedown", (event) => {
@@ -107,10 +108,8 @@ async function start(): Promise<void> {
   let current: PlayerState = createPlayer(collision, SPAWN.x, SPAWN.z, SPAWN.facing);
   let previous = current;
   let jumpQueued = false;
-  window.addEventListener("keydown", (event) => {
-    // Queued so a tap shorter than one simulation step still jumps.
-    if (event.code === "Space" && !event.repeat) jumpQueued = true;
-  });
+  // Queued so a tap shorter than one simulation step still jumps.
+  input.onPress("jump", () => { jumpQueued = true; });
   const stepper = new FixedStepper(() => {
     previous = current;
     current = stepPlayer(current, {

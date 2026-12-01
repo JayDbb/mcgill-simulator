@@ -15,11 +15,12 @@ export class DebugOverlay {
   private elapsed = 0;
   private readonly element: HTMLElement;
 
-  constructor(element: HTMLElement, target: Window) {
+  constructor(element: HTMLElement) {
     this.element = element;
-    target.addEventListener("keydown", (event) => {
-      if (event.code === "Backquote" && !event.repeat) element.hidden = !element.hidden;
-    });
+  }
+
+  toggle(): void {
+    this.element.hidden = !this.element.hidden;
   }
 
   frame(seconds: number, stats: RenderStats, player: PlayerState): void {
