@@ -49,6 +49,6 @@ p2-polish/
 │   ├── [Q] UX-201.2 High contrast and non-colour cues {owner:justin-cursor}
 │   ├── [Q] UX-201.3 Review French text {owner:justin-codex}
 │   ├── [Q] UX-201.4 Fixed-pose screenshot tests per quality level {owner:justin-codex}
-│   └── [ ] UX-201.5 Repeated menu/play memory test on the available machine
+│   └── [I] UX-201.5 Repeated menu/play memory test on the available machine {owner:justin-codex}
 └── [ ] REL-201 Phase 2 gate -> ../../details/p2-polish/gate-p2.md
     └── [ ] REL-201.1 Run acceptance checks
