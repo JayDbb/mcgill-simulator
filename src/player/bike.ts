@@ -176,6 +176,15 @@ export function createBike(collision: WorldCollision, x: number, z: number, yaw 
   };
 }
 
+/** Whether something stands right in front of the bike's nose or the middle of the frame. */
+function blockedAhead(state: BikeState, collision: WorldCollision): boolean {
+  const { x, y, z } = state.position;
+  const nose = endPoint(x, y, z, state.yaw, BIKE.endReach + 0.15);
+  const ahead = endPoint(x, y, z, state.yaw, 0.15);
+  return collision.sweepCapsule({ x, y, z }, nose, BIKE.endRadius, BIKE.height).length > 0 ||
+    collision.sweepCapsule({ x, y, z }, ahead, BIKE.radius, BIKE.height).length > 0;
+}
+
 /** The speed after one step of pedalling, braking, drag and the slope under the wheels. */
 function nextSpeed(state: BikeState, drive: number, sprint: boolean, dt: number): { speed: number; stillTime: number } {
   const speed = state.speed;
@@ -212,13 +221,16 @@ export function stepBike(
   let yaw = state.yaw;
   /** Radians per second the ride is turning, which sets the lean. */
   let turning = 0;
+  // Pedalling against an obstacle goes nowhere, so the bars turn the bike on the spot as if W were let go.
+  const pinned = state.mode === "ground" && drive > 0 && state.speed < 0.5 && blockedAhead(state, collision);
+  if (pinned) speed = 0;
   if (state.mode === "ground") {
     if (Math.abs(speed) > 0.05) {
       const asked = (speed * Math.tan(steer * BIKE.maxSteer)) / BIKE.wheelBase;
       const limit = Math.min(BIKE.maxTurnRate, BIKE.maxLateral / Math.abs(speed));
       turning = clamp(asked, -limit, limit);
       yaw += turning * dt;
-    } else if (drive === 0 && Math.abs(steer) > 0.05) {
+    } else if ((drive === 0 || pinned) && Math.abs(steer) > 0.05) {
       const pivot = yaw + steer * BIKE.pivotRate * dt;
       if (bikeFits(collision, state.position, pivot)) yaw = pivot;
     }
