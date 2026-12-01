@@ -42,7 +42,7 @@ p1-mvp/
 │   ├── [Q] FEAT-104.1 Explore preset, orbit and wheel zoom {owner:justin-codex}
 │   ├── [I] FEAT-104.2 Camera collision with raycasts {owner:justin-codex}
 │   ├── [I] FEAT-104.3 Pointer lock and context-menu handling {owner:justin-codex}
-│   ├── [ ] FEAT-104.4 Action-based input and MVP default bindings
+│   ├── [I] FEAT-104.4 Action-based input and MVP default bindings {owner:justin-codex}
 │   ├── [ ] FEAT-104.5 Remapping, allowed overlaps, Reset Keys, persistence
 │   └── [ ] FEAT-104.6 Camera sensitivity setting
 ├── [ ] UX-101 Title, HUD and settings -> ../../details/p1-mvp/title-hud-settings.md
