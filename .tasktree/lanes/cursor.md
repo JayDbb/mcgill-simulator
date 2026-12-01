@@ -401,3 +401,5 @@ none after this commit
 - 2026-12-01T16:32Z FEAT-402.1 [Q]. Local Fun/Regular Dash boards; online Fun board needs server. check+smoke; reviewer APPROVE. Claiming TEST-501.2–.5 next; FEAT-205.2 body/hair needs Brik render hooks.
 
 - 2026-12-01T16:32Z Claiming TEST-501.2–.5 (leave .1 [R]).
+
+- 2026-12-01T16:34Z Claiming FEAT-205.2–.4. Body/top/hair mesh variants need Brik hooks in src/render/character (cannot edit render). Will ship name + coat clothing + look code/persistence/rebuild preview in ui/main.
