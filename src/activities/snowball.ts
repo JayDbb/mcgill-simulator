@@ -1,6 +1,7 @@
 /**
  * Packing and throwing snowballs. A ball bursts into a soft puff on the ground, walls and props.
- * It is never tested against people, and there is no aim assist or score: nobody can be hit.
+ * It also splats softly on people (remote players and ambient walkers) it meets. That is only a puff:
+ * there is no aim assist, hurt effect or score, and nobody can be hit.
  * Pure: no DOM or Three.js.
  */
 import type { Bounds } from "../core/coords.ts";
@@ -23,6 +24,15 @@ export const SNOWBALL = {
   /** The arm carries on after the release for this long. */
   followSeconds: 0.3,
 } as const;
+
+/** A person a ball can splat on: a vertical cylinder standing on `y`. */
+export interface Body {
+  x: number;
+  y: number;
+  z: number;
+  radius: number;
+  height: number;
+}
 
 export interface Ball {
   position: Vec3;
@@ -101,6 +111,23 @@ function firstHit(from: Vec3, to: Vec3, collision: WorldCollision): Vec3 | null 
   return ray ? ray.point : null;
 }
 
+/** Where the segment first enters a body, or null. Sampled finely: a ball moves a quarter metre a step. */
+function bodyHit(from: Vec3, to: Vec3, bodies: readonly Body[]): Vec3 | null {
+  if (bodies.length === 0) return null;
+  const length = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
+  const samples = Math.max(1, Math.ceil(length / 0.05));
+  for (let i = 1; i <= samples; i++) {
+    const t = i / samples;
+    const p = { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t, z: from.z + (to.z - from.z) * t };
+    for (const body of bodies) {
+      const reach = body.radius + SNOWBALL.radius;
+      if (p.y < body.y - SNOWBALL.radius || p.y > body.y + body.height + SNOWBALL.radius) continue;
+      if (Math.hypot(p.x - body.x, p.z - body.z) <= reach) return p;
+    }
+  }
+  return null;
+}
+
 function addPuff(state: SnowballState, position: Vec3): SnowballState {
   return { ...state, puffs: [...state.puffs, { position, age: 0 }].slice(-SNOWBALL.maxPuffs) };
 }
@@ -136,6 +163,7 @@ export function stepSnowballs(
   collision: WorldCollision,
   bounds: Bounds,
   dt: number,
+  bodies: readonly Body[] = [],
 ): SnowballState {
   let { hand, packed } = state;
   if (hand === "packing" || hand === "ready") {
@@ -154,7 +182,9 @@ export function stepSnowballs(
       y: ball.position.y + velocity.y * dt,
       z: ball.position.z + velocity.z * dt,
     };
-    const hit = firstHit(ball.position, position, collision);
+    const wall = firstHit(ball.position, position, collision);
+    const person = bodyHit(ball.position, wall ?? position, bodies);
+    const hit = person ?? wall;
     const age = ball.age + dt;
     const ground = collision.terrainHeight(position.x, position.z);
     if (hit) next = addPuff(next, hit);

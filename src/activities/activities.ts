@@ -11,7 +11,7 @@ import { SLED_FIT } from "../render/character/bikeFit.ts";
 import type { RideMotion, SnowAction } from "../render/character/pose.ts";
 import type { Vec3, WorldCollision } from "../world/types.ts";
 import { createSled, SLED, stepSled, type SledBump, type SledState } from "./sled.ts";
-import { createSnowballs, SNOWBALL, startPacking, startThrow, stepSnowballs, stepThrow, type SnowballState } from "./snowball.ts";
+import { createSnowballs, type Body, SNOWBALL, startPacking, startThrow, stepSnowballs, stepThrow, type SnowballState } from "./snowball.ts";
 import { nearestSpot, SLED_SPOTS } from "./spots.ts";
 import type { activityEnglish } from "./strings.ts";
 
@@ -37,6 +37,8 @@ export interface ActivityHost {
   reducedMotion(): boolean;
   /** True while something else, such as a Campus Dash run, rules out the sled. */
   sledBlocked(): boolean;
+  /** People a snowball splats on, such as remote players that are shown and ambient walkers. */
+  bodies?(): readonly Body[];
 }
 
 /** "KeyL" reads as "L"; other codes are shortened. */
@@ -193,7 +195,7 @@ export class Activities {
       this.snow = { ...this.snow, hand: "empty", packed: 0, swing: null };
     }
     // Balls already flying move first, so a ball let go this step starts in the hand.
-    this.snow = stepSnowballs(this.snow, this.host.collision, this.host.bounds, dt);
+    this.snow = stepSnowballs(this.snow, this.host.collision, this.host.bounds, dt, this.host.bodies?.() ?? []);
     this.snow = stepThrow(this.snow, player.position, this.host.collision, dt);
   }
 

@@ -53,6 +53,22 @@ describe("snowballs", () => {
     expect(after.puffs).toHaveLength(0);
   });
 
+  it("splats with a puff on a person in its path, and passes where nobody stands", () => {
+    const thrown = throwSnowball(packed(open), feet, EAST, 0.25, open);
+    const person = { x: 5, y: 0, z: 0, radius: 0.35, height: 6 }; // the ball is above head height this early in its arc
+    let state = thrown;
+    for (let i = 0; i < 600 && !state.puffs.length; i++) state = stepSnowballs(state, open, world.bounds, FIXED_DT, [person]);
+    expect(state.puffs).toHaveLength(1);
+    expect(state.balls).toHaveLength(0);
+    expect(state.puffs[0]!.position.x).toBeLessThan(5.1);
+    expect(state.puffs[0]!.position.x).toBeGreaterThan(4.2);
+    const elsewhere = { ...person, z: 4 };
+    expect(burst(thrown, open).x).toBeGreaterThan(8);
+    let miss = thrown;
+    for (let i = 0; i < 600 && !miss.puffs.length; i++) miss = stepSnowballs(miss, open, world.bounds, FIXED_DT, [elsewhere]);
+    expect(miss.puffs[0]!.position.x).toBeGreaterThan(8);
+  });
+
   it("lands nearer when the camera looks down", () => {
     const reach = (pitch: number): number => burst(throwSnowball(packed(open), feet, EAST, pitch, open), open).x;
     expect(reach(0.9)).toBeLessThan(reach(0.25) - 4);

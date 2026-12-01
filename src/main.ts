@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { Activities } from "./activities/activities.ts";
 import { addActivityButtons } from "./activities/touch.ts";
 import type { SledState } from "./activities/sled.ts";
-import type { SnowballState } from "./activities/snowball.ts";
+import type { Body, SnowballState } from "./activities/snowball.ts";
 import { createActivityView } from "./activities/view.ts";
 import { Emotes } from "./emotes/emotes.ts";
 import { imprintStoreOf } from "./emotes/imprints.ts";
@@ -45,7 +45,7 @@ import {
 import { nearestRackBike, rackPosts, takeRackBike } from "./player/bikeRacks.ts";
 import { createBike, bikeMotion, stepBike, type BikeState } from "./player/bike.ts";
 import { grassTreadUniform } from "./player/tread.ts";
-import { createPlayer, stepPlayer, teleportPlayer, type PlayerState } from "./player/controller.ts";
+import { createPlayer, PLAYER, stepPlayer, teleportPlayer, type PlayerState } from "./player/controller.ts";
 import {
   createDashState,
   DASH_ABANDON_HOLD,
@@ -870,6 +870,18 @@ async function start(): Promise<void> {
     winter: () => environmentOf(scene).season === "winter",
     reducedMotion: () => display.reducedMotion,
     sledBlocked: () => dash.phase === "running",
+    bodies: () => {
+      const out: Body[] = [];
+      for (const walker of ambient.walkers) {
+        const squirrel = walker.kind === "squirrel";
+        out.push({ x: walker.x, y: walker.y, z: walker.z, radius: squirrel ? 0.15 : PLAYER.radius, height: squirrel ? 0.3 : PLAYER.height });
+      }
+      // The "hide players" setting empties this list, so hidden players are not solid either.
+      for (const view of remotes.views(current.position, performance.now(), online.hidePlayers)) {
+        out.push({ x: view.state.position.x, y: view.state.position.y, z: view.state.position.z, radius: PLAYER.radius, height: PLAYER.height });
+      }
+      return out;
+    },
   });
   const activityView = createActivityView(collision);
   scene.add(activityView.root);
