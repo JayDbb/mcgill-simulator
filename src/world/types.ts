@@ -24,7 +24,28 @@ export interface TerrainGrid {
 /** In priority order. "surface-model" is the elevation surface model minus the terrain model. */
 export type HeightSource = "override" | "height-tag" | "surface-model" | "levels-tag" | "default";
 
+/** What a footprint's OSM `building` and `amenity` tags say it is. "unclassified" means they say nothing. */
+export const ARCHETYPES = ["academic", "residential", "commercial", "civic", "utility", "unclassified"] as const;
+/** Values of the OSM `roof:shape`, `building:material` or `material`, and `roof:material` tags. */
+export const TAGGED_ROOF_SHAPES = ["flat", "gabled", "hipped", "mansard", "other"] as const;
+export const TAGGED_WALLS = ["brick", "concrete", "stone", "glass", "metal", "wood", "other"] as const;
+export const TAGGED_ROOFS = ["copper", "slate", "metal", "other"] as const;
+
+export type Archetype = (typeof ARCHETYPES)[number];
+
+/** Facade and roof facts from OSM tags only. An absent field means no tag, never a guess. */
+export interface BuildingStyle {
+  archetype: Archetype;
+  roofShape?: (typeof TAGGED_ROOF_SHAPES)[number];
+  wall?: (typeof TAGGED_WALLS)[number];
+  roofMaterial?: (typeof TAGGED_ROOFS)[number];
+  /** Year from `start_date`. */
+  startYear?: number;
+}
+
 export interface Building {
+  /** Always present in a built pack; optional so that hand-made worlds can omit it. */
+  style?: BuildingStyle;
   /** Stable source id such as "way/21340756". */
   id: string;
   name?: string;

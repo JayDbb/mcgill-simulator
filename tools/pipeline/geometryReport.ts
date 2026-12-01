@@ -1,0 +1,178 @@
+/** Builds data/reports/geometry-review.md: what is missing, invalid or worth a person's look. */
+import { groupRings, pointInRings } from "../../src/core/geometry2d.ts";
+import type { Building, TerrainGrid, WorldData } from "../../src/world/types.ts";
+import { ARCHETYPES } from "../../src/world/types.ts";
+import { signedArea, type Issue, type Report } from "./normalize.ts";
+import type { SurfaceEstimate } from "./terrain/surface.ts";
+import { seamDifferences } from "./terrain/outer.ts";
+import { percentile } from "./terrain/surface.ts";
+
+export const REVIEW_LIMITS = {
+  /** Footprints under this, in square metres, are listed. */
+  smallFootprint: 10,
+  /** Two footprints are listed when they share at least this, in square metres. */
+  overlap: 5,
+  /** Spacing of the sample points that estimate shared area, in metres. */
+  sample: 0.5,
+} as const;
+
+/** Net area: outer rings minus holes, which relies on the pipeline's ring winding. */
+export const footprintArea = (building: Building): number =>
+  building.rings.reduce((sum, ring) => sum + signedArea(ring), 0);
+
+function box(building: Building): [number, number, number, number] {
+  const out: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const ring of building.rings) {
+    for (let i = 0; i < ring.length; i += 2) {
+      out[0] = Math.min(out[0], ring[i]!);
+      out[1] = Math.min(out[1], ring[i + 1]!);
+      out[2] = Math.max(out[2], ring[i]!);
+      out[3] = Math.max(out[3], ring[i + 1]!);
+    }
+  }
+  return out;
+}
+
+/** Pairs of footprints sharing ground, with the shared area estimated on a point grid. */
+export function overlaps(buildings: readonly Building[]): { a: Building; b: Building; area: number }[] {
+  const boxes = buildings.map(box);
+  const step = REVIEW_LIMITS.sample;
+  const out: { a: Building; b: Building; area: number }[] = [];
+  for (let i = 0; i < buildings.length; i++) {
+    for (let j = i + 1; j < buildings.length; j++) {
+      const [a, b] = [boxes[i]!, boxes[j]!];
+      const [x0, z0, x1, z1] = [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
+      if ((x1 - x0) * (z1 - z0) < REVIEW_LIMITS.overlap || x1 <= x0) continue;
+      let hits = 0;
+      for (let z = z0 + step / 2; z < z1; z += step) {
+        for (let x = x0 + step / 2; x < x1; x += step) {
+          if (pointInRings(x, z, buildings[i]!.rings) && pointInRings(x, z, buildings[j]!.rings)) hits++;
+        }
+      }
+      const area = hits * step * step;
+      if (area >= REVIEW_LIMITS.overlap) out.push({ a: buildings[i]!, b: buildings[j]!, area });
+    }
+  }
+  return out;
+}
+
+export interface GeometryInputs {
+  world: WorldData;
+  outer: TerrainGrid;
+  report: Report;
+  estimates: ReadonlyMap<string, SurfaceEstimate>;
+  tags: ReadonlyMap<string, Record<string, string>>;
+  required: Record<string, string>;
+}
+
+const label = (item: { id: string; name?: string }): string => (item.name ? `${item.name} (${item.id})` : item.id);
+const list = (items: string[]): string => (items.length ? items.map((i) => `- ${i}`).join("\n") : "- None");
+const range = (values: Float32Array): string => {
+  let [low, high] = [Infinity, -Infinity];
+  for (const v of values) [low, high] = [Math.min(low, v), Math.max(high, v)];
+  return `${low.toFixed(1)} to ${high.toFixed(1)}`;
+};
+
+export function geometryReport({ world, outer, report, estimates, tags, required }: GeometryInputs): string {
+  const { buildings, terrain } = world;
+  const issues = (severity: Issue["severity"]): string =>
+    list(report.issues.filter((i) => i.severity === severity).map((i) => `${label(i)}: ${i.problem}`));
+  const multipart = buildings.filter((b) => b.rings.length > 1);
+  const holes = multipart.reduce((n, b) => n + groupRings(b.rings).reduce((m, g) => m + g.holes.length, 0), 0);
+  const small = buildings.filter((b) => footprintArea(b) < REVIEW_LIMITS.smallFootprint);
+  const flat = buildings.filter((b) => footprintArea(b) <= 0);
+  const [maxX, maxZ] = [terrain.minX + (terrain.cols - 1) * terrain.cellSize, terrain.minZ + (terrain.rows - 1) * terrain.cellSize];
+  const offGrid = buildings.filter((b) => {
+    const [x0, z0, x1, z1] = box(b);
+    return x0 < terrain.minX || z0 < terrain.minZ || x1 > maxX || z1 > maxZ;
+  });
+  const defaulted = buildings.filter((b) => b.heightSource === "default");
+  const missingTag = (keys: string[]): number => buildings.filter((b) => keys.every((k) => !tags.get(b.id)?.[k])).length;
+  const count = (keep: (b: Building) => boolean): number => buildings.filter(keep).length;
+  const seam = seamDifferences(terrain, outer).map(Math.abs).sort((a, b) => a - b);
+  const grid = (name: string, g: TerrainGrid): string =>
+    `| ${name} | ${g.cols} x ${g.rows} | ${g.cellSize} | ${((g.cols - 1) * g.cellSize).toFixed(0)} x ${((g.rows - 1) * g.cellSize).toFixed(0)} | ${range(g.heights)} |`;
+
+  return `# Geometry review report
+
+Generated by \`npm run data:build\`. Do not edit by hand. \`npm run data:check\` fails when it is stale.
+
+These checks look at the data against itself. They do not say that a footprint or a height matches the real campus.
+
+## Missing buildings
+
+Required buildings:
+
+${list(Object.entries(required).map(([id, name]) => `${name} (${id}): ${buildings.some((b) => b.id === id) ? "present" : "MISSING"}`))}
+
+Excluded on purpose:
+
+${list(Object.entries(report.excluded).map(([reason, n]) => `${reason}: ${n}`))}
+
+## Dropped geometry
+
+${issues("dropped")}
+
+## Invalid geometry kept in the pack
+
+${issues("invalid")}
+
+## Repaired on the way in
+
+Ring order and winding are normalized for every footprint and area and are not listed.
+
+${issues("repaired")}
+
+## Footprints
+
+- ${buildings.length} footprints, ${multipart.length} with more than one ring, ${holes} holes
+- With no positive net area: ${flat.length}
+
+Under ${REVIEW_LIMITS.smallFootprint} m2:
+
+${list(small.map((b) => `${label(b)}: ${footprintArea(b).toFixed(1)} m2`))}
+
+Pairs sharing at least ${REVIEW_LIMITS.overlap} m2 of ground, estimated on a ${REVIEW_LIMITS.sample} m point grid. Causes can be building parts mapped separately or mapping errors; both are kept.
+
+${list(overlaps(buildings).map(({ a, b, area }) => `${label(a)} and ${label(b)}: ${area.toFixed(0)} m2`))}
+
+Rings that touch each other within one building: ${report.touchingRings.length}${report.touchingRings.length ? ` (${report.touchingRings.join(", ")})` : ""}.
+
+Reaching past the inner terrain grid, where ground height is clamped to the grid's edge: ${offGrid.length}.
+
+${list(offGrid.map(label))}
+
+## Missing height information
+
+${defaulted.length} footprints have no override, height tag, surface estimate or levels tag and use the default height.
+
+${list(defaulted.map((b) => `${label(b)}: surface estimate rejected as ${estimates.get(b.id)?.rejected ?? "unknown"}`))}
+
+## Missing facade and roof tags
+
+Classification uses OSM tags only (\`tools/pipeline/classify.ts\`). Nothing is guessed.
+
+| Archetype | Footprints |
+|---|---:|
+${ARCHETYPES.map((a) => `| ${a} | ${count((b) => b.style?.archetype === a)} |`).join("\n")}
+
+| Fact | Footprints with it | Without any source tag |
+|---|---:|---:|
+| roof shape | ${count((b) => !!b.style?.roofShape)} | ${missingTag(["roof:shape"])} |
+| wall material | ${count((b) => !!b.style?.wall)} | ${missingTag(["building:material", "material"])} |
+| roof material | ${count((b) => !!b.style?.roofMaterial)} | ${missingTag(["roof:material"])} |
+| start year | ${count((b) => b.style?.startYear !== undefined)} | ${missingTag(["start_date"])} |
+
+Named buildings left unclassified:
+
+${list(buildings.filter((b) => b.name && b.style?.archetype === "unclassified").map(label))}
+
+## Terrain
+
+| Grid | Nodes | Cell (m) | Extent (m) | Heights from the origin (m) |
+|---|---|---:|---|---|
+${[grid("inner", terrain), grid("outer", outer)].join("\n")}
+
+Seam: outer minus inner height at the ${seam.length} nodes on the inner grid's edge, absolute value: median ${percentile(seam, 50).toFixed(2)} m, p95 ${percentile(seam, 95).toFixed(2)} m, maximum ${seam.at(-1)!.toFixed(2)} m. The two come from the same 1 m model; they differ because the outer grid averages 8 m blocks and has 16 m cells. A renderer must close this seam. Neither grid's accuracy is verified.
+`;
+}

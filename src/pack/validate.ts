@@ -1,5 +1,5 @@
 /** Semantic checks shared by the CI validator and the browser loader. */
-import type { WorldData } from "../world/types.ts";
+import { ARCHETYPES, TAGGED_ROOF_SHAPES, TAGGED_ROOFS, TAGGED_WALLS, type WorldData } from "../world/types.ts";
 import { SCHEMA_VERSION, type Manifest } from "./schema.ts";
 
 /** Buildings the pack must contain, by OSM id. */
@@ -71,6 +71,17 @@ export function validateWorld(world: WorldData, manifest: Manifest): string[] {
   for (const building of world.buildings) {
     if (typeof building.solid !== "boolean") errors.push(`${building.id}: solid is not a boolean`);
     if (!["override", "height-tag", "surface-model", "levels-tag", "default"].includes(building.heightSource)) errors.push(`${building.id}: unknown heightSource`);
+  }
+  for (const { id, style } of world.buildings) {
+    if (!style) {
+      errors.push(`${id}: no facade classification`);
+      continue;
+    }
+    const unknown = (values: readonly string[], value: string | undefined): boolean => value !== undefined && !values.includes(value);
+    if (!ARCHETYPES.includes(style.archetype)) errors.push(`${id}: unknown archetype`);
+    if (unknown(TAGGED_ROOF_SHAPES, style.roofShape)) errors.push(`${id}: unknown roof shape`);
+    if (unknown(TAGGED_WALLS, style.wall)) errors.push(`${id}: unknown wall material`);
+    if (unknown(TAGGED_ROOFS, style.roofMaterial)) errors.push(`${id}: unknown roof material`);
   }
   for (const area of world.areas) if (!["green", "pitch"].includes(area.kind)) errors.push(`${area.id}: unknown area kind`);
   for (const way of world.ways) {

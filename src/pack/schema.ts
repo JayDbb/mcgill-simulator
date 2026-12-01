@@ -1,6 +1,6 @@
 import type { Bounds, LatLon } from "../core/coords.ts";
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /** SPEC.md section 10.4. */
 export interface DataProvenance {
@@ -12,9 +12,19 @@ export interface DataProvenance {
   transformations: string[];
 }
 
+export interface PackFile {
+  file: string;
+  bytes: number;
+  sha256: string;
+  decodedBytes: number;
+  decodedSha256: string;
+}
+
 export interface Manifest {
   schema: number;
-  pack: { file: string; bytes: number; sha256: string; decodedBytes: number; decodedSha256: string };
+  pack: PackFile;
+  /** The coarse terrain around the campus (src/pack/outerPack.ts). */
+  outerTerrain: { pack: PackFile; cols: number; rows: number; cellSize: number };
   origin: LatLon;
   bounds: Bounds;
   terrainSynthetic: boolean;

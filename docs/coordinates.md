@@ -16,6 +16,7 @@ The source is NRCan's HRDEM 1 m DTM in EPSG:3979, with CGVD2013 heights. `tools/
 - Each 4 m grid node is a bilinear sample between 1 m pixel centres. Missing data fails the build.
 - Heights and the origin elevation are rounded to 1 mm so that builds match across machines.
 - Heights are relative to the source height at the origin. `terrain.originElevation` + height = CGVD2013 elevation.
+- **Outer grid:** 16 m nodes reaching 1536 m past each campus edge, on the same lattice as the inner grid (every inner minimum plus a whole number of 16 m cells). Its input is the same 1 m DTM averaged over 8 x 8 pixel blocks, and its heights use the inner grid's `originElevation`. It does not equal the inner grid along the seam; the [geometry review report](../data/reports/geometry-review.md) gives the differences. It is context, not walkable ground.
 - Accuracy against survey marks is **unverified**.
 
 Other sources, such as Montreal's MTM zone 8 data, need their own projection. That is not written.

@@ -15,6 +15,7 @@
     "data:fetch": "node tools/pipeline/fetch-osm.ts",
     "data:fetch-terrain": "node tools/pipeline/fetch-terrain.ts",
     "data:fetch-surface": "node tools/pipeline/fetch-surface.ts",
+    "data:fetch-outer": "node tools/pipeline/fetch-outer-terrain.ts",
     "data:check-heights": "node tools/pipeline/check-heights.ts",
     "data:build": "node tools/pipeline/build-pack.ts",
     "data:check": "node tools/pipeline/validate-pack.ts && node tools/pipeline/validate-props.ts",

@@ -1,6 +1,7 @@
 import { toLocal } from "../../src/core/coords.ts";
-import { ringSelfIntersects, ringsTouch } from "../../src/core/geometry2d.ts";
+import { groupRings, ringSelfIntersects, ringsTouch, ringWithin } from "../../src/core/geometry2d.ts";
 import type { Area, Building, HeightSource, Way, WayKind } from "../../src/world/types.ts";
+import { styleOf } from "./classify.ts";
 
 interface OsmPoint {
   lat: number;
@@ -17,12 +18,24 @@ export interface OsmElement {
 
 export type Overrides = Record<string, { solid?: boolean; height?: number; reason: string }>;
 
+/** "dropped": data left out of the pack. "repaired": changed on the way in. "invalid": kept but wrong. */
+export interface Issue {
+  id: string;
+  name?: string;
+  severity: "dropped" | "repaired" | "invalid";
+  problem: string;
+}
+
 export interface Report {
   excluded: Record<string, number>;
   brokenRings: string[];
   selfIntersecting: string[];
   touchingRings: string[];
+  issues: Issue[];
 }
+
+/** Rings enclosing less than this, in square metres, are slivers and not footprints. */
+export const MIN_RING_AREA = 0.5;
 
 export const DEFAULT_HEIGHT = 10;
 export const LEVEL_HEIGHT = 3.5;
@@ -58,31 +71,134 @@ export function stitchRings(segments: OsmPoint[][]): OsmPoint[][] | null {
   return rings;
 }
 
-/** Drops the closing point and consecutive duplicates; null when fewer than 3 points remain. */
-function cleanRing(points: OsmPoint[]): Float32Array | null {
-  const flat = toFlat(points);
-  const out: number[] = [];
-  for (let i = 0; i < flat.length; i += 2) {
-    if (flat[i] !== out.at(-2) || flat[i + 1] !== out.at(-1)) out.push(flat[i]!, flat[i + 1]!);
+/** Shoelace area in square metres. Positive is clockwise on a north-up map, since +z is south. */
+export function signedArea(ring: ArrayLike<number>): number {
+  let twice = 0;
+  const n = ring.length / 2;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    twice += ring[i * 2]! * ring[j * 2 + 1]! - ring[j * 2]! * ring[i * 2 + 1]!;
   }
-  if (out.length >= 4 && out[0] === out.at(-2) && out[1] === out.at(-1)) out.length -= 2;
-  return out.length >= 6 ? Float32Array.from(out) : null;
+  return twice / 2;
 }
 
-function ringsOf(element: OsmElement): Float32Array[] | null {
-  let raw: OsmPoint[][] | null;
+function reversed(ring: Float32Array): Float32Array {
+  const out = new Float32Array(ring.length);
+  for (let i = 0; i < ring.length; i += 2) out.set(ring.subarray(i, i + 2), ring.length - 2 - i);
+  return out;
+}
+
+/**
+ * Drops the closing point, consecutive duplicates and zero-width spikes (A, B, A).
+ * Returns the reason when what is left is not a ring.
+ */
+export function cleanRing(points: OsmPoint[]): { ring: Float32Array; spikes: number } | { reason: string } {
+  const flat = toFlat(points);
+  const kept: [number, number][] = [];
+  const equal = (a: [number, number] | undefined, b: [number, number] | undefined): boolean =>
+    !!a && !!b && a[0] === b[0] && a[1] === b[1];
+  for (let i = 0; i < flat.length; i += 2) {
+    const point: [number, number] = [flat[i]!, flat[i + 1]!];
+    if (!equal(point, kept.at(-1))) kept.push(point);
+  }
+  let spikes = 0;
+  for (let changed = true; changed && kept.length > 1;) {
+    changed = false;
+    if (equal(kept[0], kept.at(-1))) {
+      kept.pop();
+      changed = true;
+      continue;
+    }
+    for (let i = 0; i < kept.length && kept.length > 2; i++) {
+      if (equal(kept[(i + kept.length - 1) % kept.length], kept[(i + 1) % kept.length])) {
+        // Remove the tip and one of the two equal neighbours.
+        for (const index of [i, (i + 1) % kept.length].sort((a, b) => b - a)) kept.splice(index, 1);
+        spikes++;
+        changed = true;
+        break;
+      }
+    }
+  }
+  if (kept.length < 3) return { reason: "has fewer than 3 distinct points" };
+  const ring = Float32Array.from(kept.flat());
+  // A ring that crosses itself can enclose no net area; it is kept and reported as invalid instead.
+  if (Math.abs(signedArea(ring)) < MIN_RING_AREA && !ringSelfIntersects(ring)) {
+    return { reason: `encloses under ${MIN_RING_AREA} m2` };
+  }
+  return { ring, spikes };
+}
+
+type Note = (severity: Issue["severity"], problem: string) => void;
+
+/**
+ * The element's rings in canonical form: each outer ring followed by its holes,
+ * outer rings with positive signed area and holes negative. Null when no outer ring
+ * is usable. A bad hole is dropped without losing the building.
+ */
+function ringsOf(element: OsmElement, note: Note): Float32Array[] | null {
+  const raw: { points: OsmPoint[]; inner: boolean }[] = [];
   if (element.type === "way") {
     const g = element.geometry ?? [];
-    raw = g.length > 3 && same(g[0]!, g.at(-1)!) ? [g] : null;
+    if (g.length > 3 && same(g[0]!, g.at(-1)!)) raw.push({ points: g, inner: false });
+    else note("dropped", g.length ? "way is not a closed ring of 3 or more points" : "no geometry");
   } else {
     const members = (element.members ?? []).filter((m) => m.type === "way");
-    const outer = stitchRings(members.filter((m) => m.role !== "inner").map((m) => m.geometry ?? []));
-    const inner = stitchRings(members.filter((m) => m.role === "inner").map((m) => m.geometry ?? []));
-    raw = outer?.length && inner ? [...outer, ...inner] : null;
+    const missing = members.filter((m) => !m.geometry?.length).length;
+    if (missing) note("invalid", `${missing} member way(s) without geometry`);
+    for (const inner of [false, true]) {
+      const segments = members.filter((m) => (m.role === "inner") === inner).map((m) => m.geometry ?? []);
+      const stitched = stitchRings(segments);
+      if (!stitched) note("dropped", `${inner ? "inner" : "outer"} members do not close into rings`);
+      else for (const points of stitched) raw.push({ points, inner });
+    }
+    if (!members.some((m) => m.role !== "inner")) note("dropped", "relation has no outer way");
   }
-  if (!raw) return null;
-  const rings = raw.map(cleanRing);
-  return rings.every((r) => r !== null) ? (rings as Float32Array[]) : null;
+
+  const rings: { ring: Float32Array; inner: boolean }[] = [];
+  for (const { points, inner } of raw) {
+    const cleaned = cleanRing(points);
+    const role = inner ? "inner" : "outer";
+    if ("reason" in cleaned) note("dropped", `${role} ring ${cleaned.reason}`);
+    else {
+      if (cleaned.spikes) note("repaired", `removed ${cleaned.spikes} zero-width spike(s) from an ${role} ring`);
+      rings.push({ ring: cleaned.ring, inner });
+    }
+  }
+  const outers = rings.filter((r) => !r.inner);
+  if (!outers.length) return null;
+  const usable = rings.filter(({ ring, inner }) => {
+    if (!inner || outers.some((o) => ringWithin(ring, o.ring))) return true;
+    note("dropped", "inner ring lies outside every outer ring");
+    return false;
+  });
+
+  // Nesting is read from the geometry, which is also how the renderer and collision read it.
+  const out: Float32Array[] = [];
+  const placed = new Set<Float32Array>();
+  const place = (ring: Float32Array, hole: boolean): void => {
+    placed.add(ring);
+    if (usable.find((r) => r.ring === ring)!.inner !== hole) {
+      note("invalid", `a ring tagged ${hole ? "outer" : "inner"} nests as ${hole ? "a hole" : "an outer ring"}`);
+    }
+    out.push((signedArea(ring) > 0) === hole ? reversed(ring) : ring);
+  };
+  for (const { outer, holes } of groupRings(usable.map((r) => r.ring))) {
+    place(outer, false);
+    for (const hole of holes) place(hole, true);
+  }
+  if (out.length !== usable.length || placed.size !== usable.length) {
+    note("invalid", "ring nesting is ambiguous; rings kept in source order");
+    return usable.map((r) => r.ring);
+  }
+  return out;
+}
+
+/** Drops consecutive repeated points of a polyline. */
+function dedupeLine(flat: Float32Array): Float32Array {
+  return flat.filter((_, i) => {
+    const start = i - (i % 2);
+    return start === 0 || flat[start] !== flat[start - 2] || flat[start + 1] !== flat[start - 1];
+  });
 }
 
 /** The `height` tag in metres, or null when missing or in a form that is not read. */
@@ -128,7 +244,7 @@ export function normalize(
   const buildings: Building[] = [];
   const ways: Way[] = [];
   const areas: Area[] = [];
-  const report: Report = { excluded: {}, brokenRings: [], selfIntersecting: [], touchingRings: [] };
+  const report: Report = { excluded: {}, brokenRings: [], selfIntersecting: [], touchingRings: [], issues: [] };
   const exclude = (reason: string): void => {
     report.excluded[reason] = (report.excluded[reason] ?? 0) + 1;
   };
@@ -137,6 +253,8 @@ export function normalize(
   for (const element of [...elements].sort((a, b) => a.type.localeCompare(b.type) || a.id - b.id)) {
     const tags = element.tags ?? {};
     const id = `${element.type}/${element.id}`;
+    const note: Note = (severity, problem) =>
+      void report.issues.push({ id, ...(tags.name ? { name: tags.name } : {}), severity, problem });
     if (tags.building) {
       if (tags.location === "underground" || Number(tags.layer) < 0) {
         exclude("underground building");
@@ -146,12 +264,15 @@ export function normalize(
         exclude("roof-only building");
         continue;
       }
-      const rings = ringsOf(element);
+      const rings = ringsOf(element, note);
       if (!rings) {
         report.brokenRings.push(id);
         continue;
       }
-      if (rings.some(ringSelfIntersects)) report.selfIntersecting.push(id);
+      if (rings.some(ringSelfIntersects)) {
+        report.selfIntersecting.push(id);
+        note("invalid", "a ring crosses itself");
+      }
       if (rings.some((a, i) => rings.slice(i + 1).some((b) => ringsTouch(a, b)))) {
         report.touchingRings.push(`${id}${tags.name ? ` (${tags.name})` : ""}`);
       }
@@ -163,18 +284,24 @@ export function normalize(
         height,
         heightSource: source,
         solid: override?.solid ?? true,
+        style: styleOf(tags),
         rings,
       });
     } else if (tags.highway && element.type === "way") {
       const kind = wayKind(tags);
       if (!kind) exclude("indoor, underground or unbuilt way");
-      else if ((element.geometry?.length ?? 0) > 1) ways.push({ id, kind, points: toFlat(element.geometry!) });
+      else {
+        const points = dedupeLine(toFlat(element.geometry ?? []));
+        if (points.length >= 4) ways.push({ id, kind, points });
+        else note("dropped", "way has fewer than 2 distinct points");
+      }
     } else if (tags.leisure || tags.landuse === "grass") {
-      const rings = ringsOf(element);
+      const rings = ringsOf(element, note);
       if (!rings) {
         report.brokenRings.push(id);
         continue;
       }
+      if (rings.some(ringSelfIntersects)) note("invalid", "a ring crosses itself");
       areas.push({ id, ...(tags.name ? { name: tags.name } : {}), kind: tags.leisure === "pitch" ? "pitch" : "green", rings });
     }
   }

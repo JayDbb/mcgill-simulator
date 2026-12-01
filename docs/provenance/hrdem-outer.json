@@ -1,0 +1,12 @@
+{
+  "sourceName": "NRCan High Resolution Digital Elevation Model (HRDEM) Mosaic, 1 m DTM, item 9_2-mosaic-1m: wider window for the outer terrain",
+  "sourceUrl": "https://open.canada.ca/data/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b",
+  "license": "Open Government Licence - Canada 2.0; https://open.canada.ca/en/open-government-licence-canada; attribution: Contains information licensed under the Open Government Licence - Canada.",
+  "retrievedAt": "2026-12-01T07:13:26.682Z",
+  "transformations": [
+    "Read with HTTP range requests a window of the 1 m DTM (EPSG:3979, CGVD2013) reaching 1536 m past the campus bounds",
+    "Averaged blocks of 8 x 8 pixels, rounded to whole centimetres and stored as uint16",
+    "Bilinear sampling onto the 16 m outer grid; positions projected from latitude and longitude with no datum shift",
+    "Heights made relative to the source height at the project origin, as for the inner grid, stored as float32"
+  ]
+}

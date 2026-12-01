@@ -1,11 +1,23 @@
 {
-  "schema": 1,
+  "schema": 2,
   "pack": {
     "file": "world.pack.gz",
-    "bytes": 318341,
-    "sha256": "f1ad56eae5d54b848fc5667a3a0e7a2b88a8c84e594eedba9b49cfe1316427f5",
-    "decodedBytes": 587744,
-    "decodedSha256": "3123903538ffb537fc921f41e33cf31d1feada336f5cf43b5f9f037b33e76971"
+    "bytes": 318946,
+    "sha256": "7cb42f184687d8751f059f0eaed5fb6d6da65c44e36a0a366e6ff6a51206c94e",
+    "decodedBytes": 615496,
+    "decodedSha256": "2ad4ce0b860ac012c65745af026013453826abe0be07dbdea51a9cc28f7bd96b"
+  },
+  "outerTerrain": {
+    "pack": {
+      "file": "terrain-outer.pack.gz",
+      "bytes": 189137,
+      "sha256": "1cbb7daa4470ff05d728304035b842b5deb8c0d06e5a7f5a876b7c4a80e3487c",
+      "decodedBytes": 268544,
+      "decodedSha256": "1b53d0183f721bbb8b59416f6bc9117b2c1579eb7eb830667309caad6ed684b6"
+    },
+    "cols": 262,
+    "rows": 256,
+    "cellSize": 16
   },
   "origin": {
     "lat": 45.50376,
@@ -62,6 +74,19 @@
         "Per building footprint: percentile 75 of DSM minus DTM over roof pixels away from walls, rounded to 0.1 m (tools/pipeline/terrain/surface.ts)"
       ],
       "sourceRevision": "ETag \"166bd0c9e98d53f060f6c0ac09cb87ab-1209\", modified Tue, 26 May 2026 16:35:26 GMT; window sha256 (uint16 cm) 9c5284e0a342115425e0e89814bd3b6d5c3393429b7ae7bc23a96c27faf7e1b0"
+    },
+    {
+      "sourceName": "NRCan High Resolution Digital Elevation Model (HRDEM) Mosaic, 1 m DTM, item 9_2-mosaic-1m: wider window for the outer terrain",
+      "sourceUrl": "https://open.canada.ca/data/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b",
+      "license": "Open Government Licence - Canada 2.0; https://open.canada.ca/en/open-government-licence-canada; attribution: Contains information licensed under the Open Government Licence - Canada.",
+      "retrievedAt": "2026-12-01T07:13:26.682Z",
+      "transformations": [
+        "Read with HTTP range requests a window of the 1 m DTM (EPSG:3979, CGVD2013) reaching 1536 m past the campus bounds",
+        "Averaged blocks of 8 x 8 pixels, rounded to whole centimetres and stored as uint16",
+        "Bilinear sampling onto the 16 m outer grid; positions projected from latitude and longitude with no datum shift",
+        "Heights made relative to the source height at the project origin, as for the inner grid, stored as float32"
+      ],
+      "sourceRevision": "ETag \"3cfb3d4f157a43c2ec0d3c2b8be9579b-1153\", modified Tue, 26 May 2026 16:35:26 GMT; 8 m block means sha256 (uint16 cm) a142b9cf9724944355cdca6cb6ee48e2c42414d199516b46723b02ed2fe6dbbd"
     }
   ]
 }
