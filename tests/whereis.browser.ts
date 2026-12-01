@@ -64,20 +64,20 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: "en-CA" });
   await play(page);
 
-  // K opens the intro dialog with focus inside it; Escape closes it.
-  await page.keyboard.press("KeyK");
+  // I opens the intro dialog with focus inside it; Escape closes it.
+  await page.keyboard.press("KeyI");
   await page.locator("#whereis-dialog").waitFor({ state: "visible" });
   assert.equal(await page.locator("#whereis-dialog").getAttribute("role"), "dialog");
   assert.equal(await page.evaluate(() => document.activeElement?.id), "whereis-start");
-  assert.match(await page.locator("#whereis-dialog").innerText(), /press K/);
+  assert.match(await page.locator("#whereis-dialog").innerText(), /press I/);
   await shot(page, "1-intro");
   await page.keyboard.press("Escape");
   await page.locator("#whereis-dialog").waitFor({ state: "hidden" });
   assert.equal(await page.evaluate(() => document.getElementById("settings")!.hidden), true, "Escape only closes the game");
-  step("K opens an accessible dialog, Escape closes it");
+  step("I opens an accessible dialog, Escape closes it");
 
   // Start with the keyboard alone: Tab to Start is the first focus, Enter begins.
-  await page.keyboard.press("KeyK");
+  await page.keyboard.press("KeyI");
   await page.locator("#whereis-dialog").waitFor({ state: "visible" });
   await page.keyboard.press("Enter");
   await page.locator("#whereis-round").waitFor({ state: "visible" });
@@ -98,7 +98,7 @@ try {
   step(`text hint: "${hint}"`);
 
   // Guess from the spawn with K: far away, hint used.
-  await page.keyboard.press("KeyK");
+  await page.keyboard.press("KeyI");
   await page.locator("#whereis-next").waitFor({ state: "visible" });
   assert.equal(await answerName(page), `It was ${rounds[0]!.name}`);
   const first = await page.locator("#whereis-result").innerText();
@@ -116,7 +116,7 @@ try {
   await page.locator("#wayfind-guide").waitFor({ state: "hidden" });
   await goTo(page, rounds[1]!);
   await page.waitForTimeout(300);
-  await page.keyboard.press("KeyK");
+  await page.keyboard.press("KeyI");
   await page.locator("#whereis-next").waitFor({ state: "visible" });
   assert.equal(await answerName(page), `It was ${rounds[1]!.name}`);
   assert.match(await page.locator("#whereis-result").innerText(), /right there\. 1000 points in \d+ s\./);
@@ -147,7 +147,7 @@ try {
 
   // Reopen: best score shown, French strings, text-only mode.
   await page.selectOption("#language", "fr");
-  await page.keyboard.press("KeyK");
+  await page.keyboard.press("KeyI");
   assert.match(await page.locator("#whereis-dialog").innerText(), new RegExp(`Meilleur score : ${best} sur 10000`));
   await page.locator("#whereis-text-only").check();
   await shot(page, "7-french-intro");
@@ -173,12 +173,12 @@ try {
   });
   const still = await calm.newPage();
   await play(still);
-  await still.keyboard.press("KeyK");
+  await still.keyboard.press("KeyI");
   await still.locator("#whereis-dialog").waitFor({ state: "visible" });
   assert.equal(await still.locator("#whereis-dialog").evaluate((el) => getComputedStyle(el).animationName), "none");
   await still.keyboard.press("Enter");
   await still.locator("#whereis-round").waitFor({ state: "visible" });
-  await still.keyboard.press("KeyK");
+  await still.keyboard.press("KeyI");
   await still.locator("#whereis-next").waitFor({ state: "visible" });
   step("reduced motion: no animation; storage blocked: the game still plays");
   await calm.close();
