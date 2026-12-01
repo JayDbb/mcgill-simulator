@@ -2,6 +2,8 @@
 
 Task status lives in [.tasktree/](.tasktree/TASKTREE.md), not here. Shared rules are in [AGENT.md](AGENT.md). The other lane is [Brik's](BRIK.md).
 
+> **In progress, do not start:** Brik's lane is building the project skeleton now: `INF-001`, `FEAT-001`, `DATA-002`, `DATA-003` and `DATA-001.6`. Run `git pull` and wait for this note to be replaced.
+
 ## Your tasks
 
 Each ID includes its subtasks. Work in phase order.
