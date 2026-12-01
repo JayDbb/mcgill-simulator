@@ -6,10 +6,12 @@ export type Action =
   | "sprint"
   | "jump"
   | "toggleDebug"
-  | "toggleMap";
+  | "toggleMap"
+  | "interact"
+  | "callBike";
 
 export const ACTIONS: readonly Action[] = [
-  "forward", "back", "left", "right", "sprint", "jump", "toggleDebug", "toggleMap",
+  "forward", "back", "left", "right", "sprint", "jump", "toggleDebug", "toggleMap", "interact", "callBike",
 ] as const;
 
 /** Defaults from SPEC.md section 6.1. */
@@ -22,6 +24,8 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   jump: ["Space"],
   toggleDebug: ["Backquote"],
   toggleMap: ["KeyM"],
+  interact: ["KeyE"],
+  callBike: ["KeyB"],
 };
 
 /**

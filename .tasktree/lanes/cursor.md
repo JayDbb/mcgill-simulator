@@ -257,3 +257,5 @@ none after this commit
 - 2026-12-01T11:43Z TEST-502.6 [Q]. Roddick approach ~24 m from gates (was ~170 m). Next TEST-502.1 bike wiring.
 
 - 2026-12-01T11:44Z Claiming TEST-502.1 bicycle mount/call/ride wiring.
+
+- 2026-12-01T11:50Z TEST-502.1 [Q]. E/B mount-call-ride wired; one-draw bike mesh; smoke passed; reviewer APPROVE.

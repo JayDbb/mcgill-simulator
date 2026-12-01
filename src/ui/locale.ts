@@ -20,7 +20,7 @@ const english = {
   weatherClear: "Clear",
   weatherOvercast: "Overcast",
   weatherSnow: "Snow",
-  help: "Click to look around, Esc settings · WASD move · Shift sprint · Space jump · wheel zoom · M map · Backquote debug",
+  help: "Click to look around, Esc settings · WASD move · Shift sprint · Space jump · E ride · B call bike · wheel zoom · M map · Backquote debug",
   resetKeys: "Reset Keys",
   sensitivity: "Camera sensitivity",
   northUp: "Minimap north-up",
@@ -41,7 +41,9 @@ const english = {
   resume: "Resume",
   tabControls: "Controls",
   tabDisplay: "Display",
-  controlsNote: "Desktop defaults: WASD move, Shift sprint, Space jump, M map, Backquote debug.",
+  controlsNote: "Desktop defaults: WASD move, Shift sprint, Space jump, E ride, B call bike, M map, Backquote debug.",
+  ridePrompt: "E Ride",
+  dismountPrompt: "E Dismount",
   fullMapTitle: "Campus map",
   fullMapCanvas: "Campus map",
   mapPlaceHint: "Click or press arrows to move, +/- to zoom, Enter to teleport",
@@ -60,7 +62,7 @@ const english = {
   language: "Language",
 };
 
-type Message = keyof typeof english;
+export type Message = keyof typeof english;
 
 const french: Record<Message, string> = {
   title: "Simulateur McGill (prototype)",
@@ -82,7 +84,7 @@ const french: Record<Message, string> = {
   weatherClear: "Dégagé",
   weatherOvercast: "Couvert",
   weatherSnow: "Neige",
-  help: "Cliquez pour orienter la caméra, Échap pour les réglages · WASD pour se déplacer · Maj pour courir · Espace pour sauter · molette pour zoomer · M pour la carte · accent grave pour le débogage",
+  help: "Cliquez pour orienter la caméra, Échap pour les réglages · WASD pour se déplacer · Maj pour courir · Espace pour sauter · E pour le vélo · B pour l’appeler · molette pour zoomer · M pour la carte · accent grave pour le débogage",
   resetKeys: "Réinitialiser les touches",
   sensitivity: "Sensibilité de la caméra",
   northUp: "Minicarte orientée vers le nord",
@@ -103,7 +105,9 @@ const french: Record<Message, string> = {
   resume: "Reprendre",
   tabControls: "Commandes",
   tabDisplay: "Affichage",
-  controlsNote: "Touches par défaut : WASD pour se déplacer, Maj pour courir, Espace pour sauter, M pour la carte, accent grave pour le débogage.",
+  controlsNote: "Touches par défaut : WASD pour se déplacer, Maj pour courir, Espace pour sauter, E pour le vélo, B pour l’appeler, M pour la carte, accent grave pour le débogage.",
+  ridePrompt: "E Monter",
+  dismountPrompt: "E Descendre",
   fullMapTitle: "Carte du campus",
   fullMapCanvas: "Carte du campus",
   mapPlaceHint: "Cliquez ou utilisez les flèches, +/- pour zoomer, Entrée pour téléporter",
@@ -160,6 +164,11 @@ export class Locale {
     element.dataset.text = message;
     element.dataset.detail = detail;
     this.updateText(element, message);
+  }
+
+  /** Resolve a message key for prompts and live copy. */
+  t(message: Message): string {
+    return this.text(message);
   }
 
   private updateText(element: HTMLElement, message: Message): void {

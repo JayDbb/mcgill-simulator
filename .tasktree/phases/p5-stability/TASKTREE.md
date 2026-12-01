@@ -11,7 +11,7 @@ p5-stability/
 │   ├── [ ] TEST-501.4 After each push, confirm CI and fix or revert before pushing more
 │   └── [ ] TEST-501.5 Confirm the pack builds identically on both people's machines
 ├── [ ] TEST-502 Wire built modules into the game -> ../../details/p5-stability/integration.md
-│   ├── [I] TEST-502.1 Bicycle: ride.ts mount, call and ride {owner:justin-cursor}
+│   ├── [Q] TEST-502.1 Bicycle: ride.ts mount, call and ride {owner:justin-cursor}
 │   ├── [ ] TEST-502.2 Wire tread.ts once grass or snow rendering exists
 │   ├── [ ] TEST-502.3 Campus Dash: dash.ts start, checkpoints and results
 │   ├── [ ] TEST-502.4 List every other unreachable [Q] feature and add tasks

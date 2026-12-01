@@ -12,8 +12,11 @@ import { drawFrame } from "./render/frame.ts";
 import { applyLighting, configureShadows } from "./render/lighting.ts";
 import { createLook } from "./render/look.ts";
 import { POSES } from "./render/poses.ts";
+import { createBike, stepBike, type BikeState } from "./player/bike.ts";
 import { createPlayer, PLAYER, stepPlayer, teleportPlayer, type PlayerState } from "./player/controller.ts";
 import { Input } from "./player/input.ts";
+import { callBike, dismountBike, mountBike, withRideAvailability } from "./player/ride.ts";
+import { createBikeMesh, syncBikeMesh } from "./life/bikeMesh.ts";
 import { Locale } from "./ui/locale.ts";
 import { Minimap } from "./ui/minimap.ts";
 import { DebugOverlay } from "./ui/overlay.ts";
@@ -56,6 +59,9 @@ export interface SimSnapshot {
   cameraEye: { x: number; y: number; z: number };
   cameraInsideBuilding: boolean;
   mode: string;
+  mounted: boolean;
+  rideAvailable: boolean;
+  bike: { x: number; y: number; z: number };
   drawCalls: number;
   triangles: number;
   stages: Record<string, number>;
@@ -111,6 +117,9 @@ async function start(): Promise<void> {
   avatar.add(body, nose);
   avatar.visible = false;
   scene.add(avatar);
+  const bikeMesh = createBikeMesh();
+  bikeMesh.visible = false;
+  scene.add(bikeMesh);
 
   const collision = new PropCollision(new FootprintCollision(world));
   title.setCollision(collision);
@@ -245,7 +254,9 @@ async function start(): Promise<void> {
 
   let current: PlayerState = createPlayer(collision, PLAY_SPAWN.x, PLAY_SPAWN.z, PLAY_SPAWN.facing);
   let previous = current;
+  let bike: BikeState = createBike(collision, PLAY_SPAWN.x + 2.5, PLAY_SPAWN.z + 1.5, PLAY_SPAWN.facing);
   let jumpQueued = false;
+  let hopQueued = false;
   let transitionT: number | null = null;
   const eye = { x: 0, y: 0, z: 0 };
   const titleTarget = { x: 0, y: 0, z: 0 };
@@ -284,25 +295,73 @@ async function start(): Promise<void> {
   });
   // Queued so a tap shorter than one simulation step still jumps.
   input.onPress("jump", () => {
-    if (title.isPlaying() && transitionT === null && !panelOpen()) jumpQueued = true;
+    if (title.isPlaying() && transitionT === null && !panelOpen()) {
+      if (current.mounted) hopQueued = true;
+      else jumpQueued = true;
+    }
+  });
+  input.onPress("interact", () => {
+    if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
+    if (current.mounted) {
+      const result = dismountBike(current, bike, collision);
+      if (result) {
+        current = result.player;
+        previous = result.player;
+        bike = result.bike;
+      }
+      return;
+    }
+    const result = mountBike(current, bike);
+    if (result) {
+      current = result.player;
+      previous = result.player;
+      bike = result.bike;
+      orbit.yaw = bike.yaw;
+    }
+  });
+  input.onPress("callBike", () => {
+    if (!title.isPlaying() || transitionT !== null || panelOpen() || current.mounted) return;
+    bike = callBike(current, bike, collision);
   });
   const stepper = new FixedStepper(() => {
     if (transitionT !== null || panelOpen()) return;
     previous = current;
-    current = stepPlayer(current, {
-      forward: input.axis("forward", "back"),
-      right: input.axis("right", "left"),
-      sprint: input.isDown("sprint"),
-      jump: jumpQueued || input.isDown("jump"),
-      cameraYaw: orbit.yaw,
-    }, collision, world.bounds, FIXED_DT);
-    jumpQueued = false;
+    if (current.mounted) {
+      bike = stepBike(bike, {
+        drive: input.axis("forward", "back"),
+        steer: input.axis("right", "left"),
+        hop: hopQueued || input.isDown("jump"),
+      }, collision, world.bounds, FIXED_DT);
+      current = {
+        ...current,
+        position: { ...bike.position },
+        facing: bike.yaw,
+        verticalSpeed: bike.verticalSpeed,
+        mode: bike.mode === "air" ? "air" : "ground",
+        anim: "bike",
+        mounted: true,
+        rideAvailable: false,
+      };
+      hopQueued = false;
+    } else {
+      current = stepPlayer(current, {
+        forward: input.axis("forward", "back"),
+        right: input.axis("right", "left"),
+        sprint: input.isDown("sprint"),
+        jump: jumpQueued || input.isDown("jump"),
+        cameraYaw: orbit.yaw,
+      }, collision, world.bounds, FIXED_DT);
+      jumpQueued = false;
+      current = withRideAvailability(current, bike);
+    }
   });
 
   title.onStart(() => {
     element("hud").hidden = false;
     element("terrain-notice").hidden = !manifest.terrainSynthetic;
     avatar.visible = true;
+    bikeMesh.visible = true;
+    syncBikeMesh(bikeMesh, bike);
     if (display.reducedMotion) {
       transitionT = null;
     } else {
@@ -320,6 +379,9 @@ async function start(): Promise<void> {
         cameraEye: { ...eye },
         cameraInsideBuilding: collision.solidAt(eye.x, eye.y, eye.z),
         mode: current.mode,
+        mounted: current.mounted,
+        rideAvailable: current.rideAvailable,
+        bike: { x: bike.position.x, y: bike.position.y, z: bike.position.z },
         drawCalls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
         stages: stageDurations(),
@@ -397,6 +459,14 @@ async function start(): Promise<void> {
     };
     avatar.position.set(feet.x, feet.y, feet.z);
     avatar.rotation.y = -current.facing;
+    if (current.mounted) {
+      // Rider sits on the frame; capsule stays as a stand-in until ART-109.
+      avatar.position.y = feet.y + 0.35;
+    }
+    syncBikeMesh(bikeMesh, bike);
+    if (current.mounted) gameHud.setPrompt(locale.t("dismountPrompt"));
+    else if (current.rideAvailable) gameHud.setPrompt(locale.t("ridePrompt"));
+    else gameHud.setPrompt("");
     const view = orbit.place(feet, collision, camera.aspect);
     let eyeX = view.eye.x;
     let eyeY = view.eye.y;
