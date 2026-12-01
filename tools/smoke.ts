@@ -58,7 +58,9 @@ try {
   for (const stage of ["fetch", "decode", "terrain", "buildings", "first-frame"]) {
     check(stage in start.stages, `performance measure "${stage}" = ${start.stages[stage]?.toFixed(0)} ms`);
   }
-  check(start.drawCalls > 0 && start.drawCalls < 20, `draw calls: ${start.drawCalls}, triangles: ${start.triangles}`);
+  // Measured at spawn: 28 with the ground and winter layers (2 for the gray base scene; the rest are
+  // ground materials, paint, curbs, stairs, steep faces, snowbank chunks, roof snow and snowfall).
+  check(start.drawCalls > 0 && start.drawCalls <= 28, `draw calls: ${start.drawCalls}, triangles: ${start.triangles}`);
   await page.waitForTimeout(600);
   await page.screenshot({ path: "artifacts/01-spawn.png" });
   const debug = await page.locator("#debug").innerText();

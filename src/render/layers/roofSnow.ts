@@ -1,0 +1,78 @@
+/**
+ * ART-104.1: snow lying on roofs, as a separate cap over whatever the mesh named "buildings" (and
+ * its children) draws, so it does not depend on how that geometry is made. Cosmetic only. Register
+ * it after any layer that reshapes the buildings.
+ */
+import * as THREE from "three";
+import type { LayerFactory, LookContext } from "../layer.ts";
+import { MeshBuilder, planarUv, rgb, type Point } from "./ground/mesh.ts";
+import { SNOW_GLOW } from "./ground/terrainMaterial.ts";
+
+export const ROOF_SNOW = { depth: 0.12, minUp: 0.55, minHeight: 2.2 } as const;
+
+const TOP = rgb("#d8e1f2");
+const SIDE = rgb("#a9b8d6");
+
+/** Caps every upward face well above the ground, with a thin edge where each patch ends. */
+export function roofSnowGeometry(
+  source: THREE.Object3D, terrainHeight: LookContext["collision"]["terrainHeight"],
+): MeshBuilder {
+  const cap = new MeshBuilder();
+  const uv = planarUv(6);
+  const edges = new Map<string, { a: Point; b: Point; inner: Point; uses: number }>();
+  const name = (p: Point): string => p.map((v) => Math.round(v * 20)).join(",");
+  source.updateMatrixWorld(true);
+  source.traverse((object) => {
+    if (!(object instanceof THREE.Mesh) || object instanceof THREE.InstancedMesh) return;
+    const geometry = object.geometry as THREE.BufferGeometry;
+    const position = geometry.getAttribute("position");
+    const index = geometry.getIndex();
+    const count = index ? index.count : position.count;
+    const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] as const;
+    const normal = new THREE.Vector3();
+    for (let i = 0; i < count; i += 3) {
+      for (let k = 0; k < 3; k++) {
+        v[k]!.fromBufferAttribute(position, index ? index.getX(i + k) : i + k).applyMatrix4(object.matrixWorld);
+      }
+      THREE.Triangle.getNormal(v[0], v[1], v[2], normal);
+      if (normal.y < ROOF_SNOW.minUp) continue;
+      const x = (v[0].x + v[1].x + v[2].x) / 3;
+      const z = (v[0].z + v[1].z + v[2].z) / 3;
+      if ((v[0].y + v[1].y + v[2].y) / 3 - terrainHeight(x, z) < ROOF_SNOW.minHeight) continue;
+      const p = v.map((q): Point => [q.x, q.y + ROOF_SNOW.depth, q.z]) as [Point, Point, Point];
+      cap.face(p[0], p[1], p[2], [0, 1, 0], uv, TOP);
+      for (let k = 0; k < 3; k++) {
+        const a = p[k]!, b = p[(k + 1) % 3]!;
+        const key = [name(a), name(b)].sort().join("|");
+        const edge = edges.get(key);
+        if (edge) edge.uses++;
+        else edges.set(key, { a, b, inner: p[(k + 2) % 3]!, uses: 1 });
+      }
+    }
+  });
+  for (const { a, b, inner, uses } of edges.values()) {
+    if (uses !== 1) continue;
+    const down = (p: Point): Point => [p[0], p[1] - ROOF_SNOW.depth - 0.02, p[2]];
+    // Outward: square to the edge, away from the triangle it belongs to.
+    let nx = b[2] - a[2];
+    let nz = a[0] - b[0];
+    if (nx * (a[0] - inner[0]) + nz * (a[2] - inner[2]) < 0) {
+      nx = -nx;
+      nz = -nz;
+    }
+    cap.quad(a, b, down(b), down(a), [nx, 0, nz], uv, SIDE);
+  }
+  return cap;
+}
+
+export const roofSnow: LayerFactory = ({ scene, collision }) => {
+  const buildings = scene.getObjectByName("buildings");
+  if (!buildings) return {};
+  const cap = roofSnowGeometry(buildings, (x, z) => collision.terrainHeight(x, z));
+  if (cap.triangles) {
+    const mesh = new THREE.Mesh(cap.geometry(), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: SNOW_GLOW }));
+    mesh.name = "roof-snow";
+    scene.add(mesh);
+  }
+  return {};
+};
