@@ -72,6 +72,25 @@ export interface Area {
   rings: Float32Array[];
 }
 
+/** What a mapped barrier is. Walls and retaining walls are masonry; fences and railings are open and thin. */
+export type BarrierKind = "wall" | "retaining" | "fence" | "railing";
+
+/**
+ * A run of a mapped wall, fence or railing that blocks walking. Openings where a mapped way or a
+ * gate crosses it are already cut out by the build, so each run is solid along its whole length.
+ */
+export interface Barrier {
+  /** Source id and run, such as "way/143856746#0". */
+  id: string;
+  kind: BarrierKind;
+  /** Metres above the ground (a retaining wall: above the ground on its high side). */
+  height: number;
+  /** "tag": from the OSM `height` tag. "default": a value of ours for the kind. */
+  heightSource: "tag" | "default";
+  /** Flat [x, z, ...] polyline of at least two points. */
+  points: Float32Array;
+}
+
 export interface WorldData {
   origin: LatLon;
   bounds: Bounds;
@@ -79,6 +98,8 @@ export interface WorldData {
   buildings: Building[];
   ways: Way[];
   areas: Area[];
+  /** Mapped walls, fences and railings. Optional: packs and hand-made worlds without them have none. */
+  barriers?: Barrier[];
 }
 
 export interface SweepHit {

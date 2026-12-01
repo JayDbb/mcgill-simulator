@@ -5,6 +5,8 @@ const root = (path: string): string => fileURLToPath(new URL(`../../${path}`, im
 export const PATHS = {
   rawOsm: root("data/raw/osm-campus.json.gz"),
   rawOsmInfo: root("data/raw/osm-campus.info.json"),
+  rawWalls: root("data/raw/walls/osm-walls.json.gz"),
+  rawWallsInfo: root("data/raw/walls/osm-walls.info.json"),
   overrides: root("data/overrides.json"),
   rawTerrain: root("data/raw/hrdem-campus.tpk.gz"),
   rawTerrainInfo: root("data/raw/hrdem-campus.info.json"),
