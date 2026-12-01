@@ -405,3 +405,5 @@ none after this commit
 - 2026-12-01T16:34Z Claiming FEAT-205.2–.4. Body/top/hair mesh variants need Brik hooks in src/render/character (cannot edit render). Will ship name + coat clothing + look code/persistence/rebuild preview in ui/main.
 
 - 2026-12-01T16:34Z Re-claiming FEAT-205.2–.4 (prior claim commit missed status lines). Body/top/hair mesh variants need Brik src/render hooks.
+
+- 2026-12-01T16:35Z TEST-501.2 [Q], .3–.5 [x]. CI smoke/Chrome+xvfb; verify; ci:confirm; pack:identity. Reviewer APPROVE. .1 left [R].

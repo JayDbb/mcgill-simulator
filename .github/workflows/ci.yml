@@ -16,3 +16,17 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      # TEST-501.2: browser smoke needs Google Chrome (playwright channel:"chrome").
+      - uses: browser-actions/setup-chrome@v2
+        id: setup-chrome
+        with:
+          install-dependencies: true
+      - name: Smoke
+        run: |
+          sudo mkdir -p /opt/google/chrome /usr/bin
+          sudo ln -sfn "${{ steps.setup-chrome.outputs.chrome-path }}" /usr/bin/google-chrome
+          sudo ln -sfn "${{ steps.setup-chrome.outputs.chrome-path }}" /usr/bin/google-chrome-stable
+          sudo ln -sfn "${{ steps.setup-chrome.outputs.chrome-path }}" /opt/google/chrome/chrome
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+          xvfb-run -a npm run smoke
