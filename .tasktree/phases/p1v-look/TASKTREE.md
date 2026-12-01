@@ -66,7 +66,7 @@ p1v-look/
 ├── [ ] ART-111 Campus life -> ../../details/p1v-look/campus-life.md
 │   ├── [x] ART-111.1 Original ambient walking students on mapped paths {owner:justin-cursor}
 │   ├── [x] ART-111.2 Squirrels that move away from the player {owner:justin-cursor}
-│   ├── [ ] ART-111.3 Chimney or vent steam in winter
+│   ├── [I] ART-111.3 Chimney or vent steam in winter {owner:justin-cursor}
 │   └── [x] ART-111.4 Density setting tied to quality {owner:justin-cursor}
 ├── [ ] ART-112 Ambient sound -> ../../details/p1v-look/audio.md
 │   ├── [ ] ART-112.1 Footsteps on snow, pavement and stairs

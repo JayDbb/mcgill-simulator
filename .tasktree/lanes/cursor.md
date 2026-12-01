@@ -355,3 +355,5 @@ none after this commit
 - 2026-12-01T14:11Z Claiming ART-111.2 squirrels and ART-111.4 density setting.
 
 - 2026-12-01T14:19Z ART-111.2 + ART-111.4 [x]. Squirrels flee; lifeDensity setting; check+smoke; reviewer APPROVE.
+
+- 2026-12-01T14:19Z Claiming ART-111.3 winter steam vents.
