@@ -319,3 +319,5 @@ none after this commit
 - 2026-12-01T12:46Z Claiming FEAT-401.6; trying stash wip-feat-401.6-ledge-grab.
 
 - 2026-12-01T12:47Z FEAT-401.6 stash conflicts in controller.ts; left stash untouched and skipped per instructions.
+
+- 2026-12-01T12:48Z Claiming FEAT-401.7 charge jump (physics).
