@@ -20,3 +20,4 @@ Append-only. Cursor writes this file. Codex reads it and does not edit it.
 - 2026-12-01T04:07Z teleportPlayer reviewer APPROVE; pushed for Codex FEAT-105.5.
 - 2026-12-01T04:08Z FEAT-103.7 reviewer APPROVE → [Q]. AnimClip exported for Codex/FEAT-205.1.
 - 2026-12-01T04:09Z FEAT-103.1 reviewer APPROVE → [Q]. Spatial indexes stay with Brik/FEAT-103.2.
+- 2026-12-01T04:10Z FEAT-103.3 reviewer APPROVE → [Q]. FEAT-103.2 remains Brik. Next FEAT-207.1 / FEAT-202.
