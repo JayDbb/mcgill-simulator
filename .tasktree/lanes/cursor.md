@@ -169,3 +169,5 @@ FEAT-104.5, 104.6, UX-101.3–.8, FEAT-105.1–.5, pack rebuild after NRCan terr
 - 2026-12-01T05:05Z FEAT-105.6 [Q]. Codex Phase1 FEAT-105 complete [Q]. Remaining: UX-102, TEST-101.*.
 
 - 2026-12-01T05:06Z Claimed UX-102.1.
+
+- 2026-12-01T05:10Z UX-102.1 [Q]. Cover pause: remaining UX-102.2–.4 and TEST-101.*. Tree clean after push.

@@ -1,15 +1,20 @@
+import { FocusTrap } from "./focusTrap.ts";
+
 export type SettingsTab = "controls" | "display";
 
 export class SettingsSheet {
   private readonly root: HTMLElement;
   private readonly tabs: HTMLElement;
   private readonly panels: Record<SettingsTab, HTMLElement>;
+  private readonly trap: FocusTrap;
   private open = false;
   private tab: SettingsTab = "controls";
   private onClose: (() => void) | null = null;
 
   constructor(root: HTMLElement) {
     this.root = root;
+    this.root.setAttribute("inert", "");
+    this.trap = new FocusTrap(root);
     this.tabs = root.querySelector("#settings-tabs") as HTMLElement;
     const controls = root.querySelector("#settings-controls") as HTMLElement;
     const display = root.querySelector("#settings-display") as HTMLElement;
@@ -44,12 +49,14 @@ export class SettingsSheet {
     this.open = true;
     this.root.hidden = false;
     this.setTab(tab);
+    this.trap.activate();
   }
 
   hide(): void {
     if (!this.open) return;
     this.open = false;
     this.root.hidden = true;
+    this.trap.deactivate();
     this.onClose?.();
   }
 

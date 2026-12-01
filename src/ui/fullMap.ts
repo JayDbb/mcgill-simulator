@@ -1,4 +1,5 @@
 import type { WorldData } from "../world/types.ts";
+import { FocusTrap } from "./focusTrap.ts";
 import type { MapBaseRaster } from "./mapBase.ts";
 import { MAP_STYLE } from "./mapDraw.ts";
 import { placeNameAt } from "./placeLookup.ts";
@@ -27,9 +28,12 @@ export class FullMap {
   private marker: { x: number; z: number } | null = null;
   private onClose: (() => void) | null = null;
   private onTeleport: ((x: number, z: number) => boolean) | null = null;
+  private readonly trap: FocusTrap;
 
   constructor(root: HTMLElement, base: MapBaseRaster, world: WorldData) {
     this.root = root;
+    this.root.setAttribute("inert", "");
+    this.trap = new FocusTrap(root);
     this.base = base;
     this.world = world;
     this.canvas = root.querySelector("#full-map-canvas") as HTMLCanvasElement;
@@ -131,6 +135,7 @@ export class FullMap {
     this.root.hidden = false;
     this.resize();
     this.draw();
+    this.trap.activate();
   }
 
   hide(): void {
@@ -138,6 +143,7 @@ export class FullMap {
     this.open = false;
     this.root.hidden = true;
     this.dragging = false;
+    this.trap.deactivate();
     this.onClose?.();
   }
 
