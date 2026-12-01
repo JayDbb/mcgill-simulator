@@ -3,9 +3,9 @@
   "pack": {
     "file": "world.pack.gz",
     "bytes": 328461,
-    "sha256": "a0fe193b9f661b395f0e3ba37d7e4ba8be663f9f8f34ab219b7ade1698708c61",
+    "sha256": "edc478f86a066d1b72fab3c2e1015a83e7743539acb41cf0ebaf8d932ad7407d",
     "decodedBytes": 582712,
-    "decodedSha256": "1a81140399ff99826da755b5a5d94ee680b098616f779789f889d67d13c79e5a"
+    "decodedSha256": "fb9ad5533f3061638f464fa66e6a15b4e69f41decb7428d1abfd39db0b677cde"
   },
   "origin": {
     "lat": 45.50376,

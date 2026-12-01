@@ -140,3 +140,5 @@ Phase 4 Fun Mode physics still startable: FEAT-401.2, .3, .5, .6, .7, .8, FEAT-4
 
 ### Unpushed
 - none after this commit
+
+- 2026-12-01T04:55Z Fixed broken main: npm run data:build after terrain land (pack hash).
