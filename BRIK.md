@@ -17,11 +17,13 @@ Each ID includes its subtasks. Work in phase order.
 
 ## Start with
 
-Already done: `DATA-003` (sample pack), `DATA-001.6`, `DATA-002.1`, `DOC-001.3` and `.4`.
+Done: `DATA-003`, `DATA-001.6`, `DATA-002.1`, `.3`, `.4` (real terrain), `DOC-001.3`, `.4`.
 
-1. `DATA-001.1`: check that the 3D building data covers McGill.
-2. `DATA-001.3` and `.4`, then `DATA-002`: **replace the stand-in terrain** with real elevation. This unblocks `FEAT-001` and `REL-001`. See `docs/coordinates.md` for the missing conversion (`DATA-002.3`).
-3. Tell Justin in the journal before changing `src/world/types.ts`.
+1. **Unblock the gate (`DATA-002.2`)** by finding openly licensed survey heights, or have a person follow `OPS-900.5`.
+2. `DATA-001.4` (compare terrain sources), then `DATA-002.5` (alignment) and `.6` (escarpment, stairs, retaining walls).
+3. `DATA-001.1` and `.2`: finish the 3D building check started in `data/reports/lod2-check.md`, then decide `DATA-001.7`.
+4. Phase 1 work ahead: `DATA-101` map pipeline, starting with building heights.
+5. Tell Justin in the journal before changing `src/world/types.ts`.
 
 ## Your folders
 

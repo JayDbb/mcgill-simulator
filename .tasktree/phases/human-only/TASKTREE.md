@@ -16,4 +16,5 @@ human-only/
     ├── [H] OPS-900.1 Test on real iPhone, Android and other hardware in the device matrix
     ├── [H] OPS-900.2 Provide any access that needs an account, payment or signed agreement
     ├── [-] OPS-900.3 Push the swarm branch and merge it into main (not needed: all work is on main)
-    └── [H] OPS-900.4 Deploy or publish anything outside the local machine
+    ├── [H] OPS-900.4 Deploy or publish anything outside the local machine
+    └── [H] OPS-900.5 Ask Quebec's geodesy service whether CC-BY covers station sheet heights, or provide openly licensed survey checkpoints

@@ -12,7 +12,9 @@ This lane is two seats. Each agent reads only its own file. `JUSTIN-CURSOR.md` a
 > **The skeleton is done and reviewed. Do not rebuild it.** Run `git pull`, `npm ci`, `npm run dev`, and read [docs/architecture.md](docs/architecture.md).
 >
 > - **Done `[x]`:** `INF-001`, `DATA-003`, `FEAT-001.3` to `.7` (capsule controller, Explore camera, debug minimap, debug overlay, performance marks, data viewer). Build on these.
-> - **Waiting `[Q]`:** `FEAT-001.1` and `.2`. The gray-box works, but the **terrain is stand-in data** until Brik's `DATA-002` has real elevation.
+> - **New:** the terrain is now real (a 1 m federal elevation model on a 4 m grid), though its **height accuracy is unverified**. `FEAT-001.1` and `.2` are done.
+> - **Yours, found in review:** `FEAT-103.8` (uphill slope limit) and `UX-101.9` (title camera inside buildings). Check the journal for shared-file changes.
+> - **`REL-001` is blocked** by `DATA-002.2`, so later-phase work stays `[Q]` for now.
 > - The contract between lanes is `src/world/types.ts`. The contract between these two seats is `MoveIntent`, `PlayerState` and `stepPlayer` in `src/player/controller.ts`.
 
 ## Why this split does not deadlock

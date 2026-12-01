@@ -43,9 +43,9 @@ Owners and takeover rules: ../BRIK.md, ../JUSTIN.md and ../AGENT.md. Work ahead 
 
 ## Next Recommended Task
 
-- DATA-001.1 Check Montreal LOD2 3D buildings cover the campus
+- DATA-001.4 Compare terrain sources, then DATA-002.5 alignment and DATA-002.6 escarpment
 
 ## Open Blockers
 
-- None for agent work. Public launch items wait in OPS-900.
+- DATA-002.2: no openly licensed survey checkpoints (OPS-900.5). It blocks DATA-002, REL-001.1 and the Phase 0 gate.
 - Open risk: SEC-001 name and trademark use.

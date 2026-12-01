@@ -37,7 +37,8 @@ p1-mvp/
 │   ├── [Q] FEAT-103.4 Walk, strafe, sprint and jump {owner:justin-cursor}
 │   ├── [Q] FEAT-103.5 Slopes, step-up, climb and ledge-aware movement {owner:justin-cursor}
 │   ├── [Q] FEAT-103.6 Ceilings, capsule sweep and wall resolution {owner:justin-cursor}
-│   └── [Q] FEAT-103.7 Movement states and basic placeholder animations {owner:justin-cursor}
+│   ├── [Q] FEAT-103.7 Movement states and basic placeholder animations {owner:justin-cursor}
+│   └── [ ] FEAT-103.8 Uphill slope limit on real terrain (cell gradients reach about 4)
 ├── [ ] FEAT-104 Camera, input and controls -> ../../details/p1-mvp/camera-input.md
 │   ├── [Q] FEAT-104.1 Explore preset, orbit and wheel zoom {owner:justin-codex}
 │   ├── [Q] FEAT-104.2 Camera collision with raycasts {owner:justin-codex}
@@ -53,7 +54,8 @@ p1-mvp/
 │   ├── [Q] UX-101.5 Title to gameplay transition and spawn near Roddick Gates {owner:justin-cursor}
 │   ├── [ ] UX-101.6 HUD: time, weather preset, prompts, attribution
 │   ├── [Q] UX-101.7 Settings sheet: Controls and Display tabs {owner:justin-cursor}
-│   └── [ ] UX-101.8 Frame cap, Show FPS and minimap orientation
+│   ├── [ ] UX-101.8 Frame cap, Show FPS and minimap orientation
+│   └── [ ] UX-101.9 Fix title camera going inside buildings and hiding the avatar at spawn
 ├── [ ] FEAT-105 Minimap, full map and areas -> ../../details/p1-mvp/map-areas.md
 │   ├── [Q] FEAT-105.1 Cached map base raster {owner:justin-cursor}
 │   ├── [I] FEAT-105.2 Circular minimap with heading-up and north-up {owner:justin-cursor}

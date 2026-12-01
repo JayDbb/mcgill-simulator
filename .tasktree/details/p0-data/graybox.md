@@ -24,3 +24,7 @@ The avatar walks 231 m from Lower Field to the Arts Building wall; the minimap m
 
 `npm run check` (36 tests, pack check, build) and `npm run smoke` passed; fresh clone from GitHub passed; remote CI run for 46b92ae succeeded.
 Reviewer: independent subagent, 2026-11-30, on commit 46b92ae.
+
+### Update after real terrain
+
+Approved [x]: FEAT-001.1 and .2 on real terrain, after fixing two defects the reviewer found: ground sampling now follows the mesh triangles, and wall bases follow the terrain along whole edges. The parent stays [Q] until DATA-002 closes. Independent reviewer, 2026-11-30.

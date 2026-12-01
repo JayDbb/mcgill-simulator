@@ -29,3 +29,9 @@ Approved DATA-001.6 only: versioned OSM extract and data/reports/osm-quality.md.
 
 `npm run check` (36 tests, pack check, build) and `npm run smoke` passed; fresh clone from GitHub passed; remote CI run for 46b92ae succeeded.
 Reviewer: independent subagent, 2026-11-30, on commit 46b92ae.
+
+### Update after real terrain
+
+Terrain in use: NRCan HRDEM 1 m DTM (OGL-Canada-2.0). It was not in the original comparison list; DATA-001.4 is still open because the other sources were not downloaded or compared.
+
+Montreal LOD2 2020, tile VM12: partial inspection in data/reports/lod2-check.md. DATA-001.1 stays open (2016 and other tiles unchecked); DATA-001.2 stays open (models not rendered).
