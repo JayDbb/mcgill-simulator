@@ -55,7 +55,7 @@ p1v-look/
 ├── [ ] ART-109 Winter student character -> ../../details/p1v-look/character-art.md
 │   ├── [x] ART-109.1 Wire an animated humanoid into the running game
 │   ├── [x] ART-109.2 Parka, toque, scarf and boots with colour options
-│   ├── [I] ART-109.3 Idle, walk, sprint, jump, climb and bike poses match movement {owner:brik}
+│   ├── [Q] ART-109.3 Idle, walk, sprint, jump, climb and bike poses match movement
 │   └── [x] ART-109.4 Contact shadow and visibility against snow and dusk
 ├── [x] ART-110 HUD and menu restyle -> ../../details/p1v-look/hud-restyle.md {owner:justin-cursor}
 │   ├── [x] ART-110.1 Hide the debug panel by default {owner:justin-cursor}

@@ -17,6 +17,9 @@ p4-fun/
 ├── [ ] FEAT-402 Fun variants of activities -> ../../details/p4-fun/fun-activities.md
 │   ├── [Q] FEAT-402.1 Separate Fun Dash boards {owner:justin-cursor}
 │   └── [Q] FEAT-402.2 Fun tag rules and movement validation {owner:justin-cursor}
+├── [I] FEAT-404 Winter activities -> ../../details/p4-fun/winter-activities.md {owner:brik}
+│   ├── [Q] FEAT-404.1 Sledding on snowy slopes {owner:brik}
+│   └── [Q] FEAT-404.2 Pack and throw snowballs {owner:brik}
 └── [-] FEAT-403 Expansion -> ../../details/p4-fun/expansion.md
     ├── [-] FEAT-403.1 Additional campus areas #decision
     ├── [-] FEAT-403.2 Macdonald Campus, per OPS-001 #decision

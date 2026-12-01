@@ -29,10 +29,10 @@ p1-mvp/
 │   ├── [Q] FEAT-102.4 Redpath Museum
 │   ├── [Q] FEAT-102.5 Redpath and McLennan library complex
 │   ├── [Q] FEAT-102.6 Leacock Building
-│   └── [I] FEAT-102.7 Lower Field, Y-Intersection and major stairs {owner:brik}
+│   └── [Q] FEAT-102.7 Lower Field, Y-Intersection and major stairs
 ├── [ ] FEAT-103 Character physics and collision -> ../../details/p1-mvp/locomotion.md
 │   ├── [Q] FEAT-103.1 WorldCollision interface and spatial indexes {owner:justin-cursor}
-│   ├── [I] FEAT-103.2 Simplified collision meshes, walk overlay and height field {owner:brik}
+│   ├── [Q] FEAT-103.2 Simplified collision meshes, walk overlay and height field
 │   ├── [Q] FEAT-103.3 Fixed step and render interpolation {owner:justin-cursor}
 │   ├── [Q] FEAT-103.4 Walk, strafe, sprint and jump {owner:justin-cursor}
 │   ├── [Q] FEAT-103.5 Slopes, step-up, climb and ledge-aware movement {owner:justin-cursor}
@@ -83,7 +83,7 @@ p1-mvp/
 │   └── [Q] UX-102.4 Reduced motion option {owner:justin-cursor}
 └── [ ] TEST-101 Tests, deployment and MVP gate -> ../../details/p1-mvp/gate-p1.md
     ├── [Q] TEST-101.1 Unit tests: terrain edges, coordinates, bindings, movement states {owner:justin-cursor}
-    ├── [I] TEST-101.2 Golden tests: pack hashes, rings, heights, map raster, collision proxies {owner:brik}
+    ├── [Q] TEST-101.2 Golden tests: pack hashes, rings, heights, map raster, collision proxies
     ├── [Q] TEST-101.3 Browser tests: menu flow, pointer lock, keyboard, quality, context loss {owner:justin-cursor}
     ├── [Q] TEST-101.4 Static hosting and CDN config, verified with a local production build {owner:justin-cursor}
     └── [Q] TEST-101.6 Run exit route and record evidence {owner:justin-cursor}

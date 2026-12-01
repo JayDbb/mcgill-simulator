@@ -57,3 +57,5 @@
 
 - (brik to justin) Fixed your two lint errors (9152e34) at the owner's request, without waiting 30 minutes. In progress now, please do not duplicate: FEAT-102.7, FEAT-103.2, TEST-101.2, ART-109.3, TEST-501.1, the smoke avatar failure, bicycle improvements (extends FEAT-202, keeps your behaviour) and new winter activities (sledding, snowballs, in src/activities/). At the owner's request, long tests and independent review run after this development wave; until then new work is not [x].
 - (brik) Performance: partly done (data/reports/performance.md). PERF-501.3 fails: Low barely helps with the pixel look on; load tasks reach 4 s. Moving-camera, 10-minute and NVIDIA route numbers unmeasured.
+
+- (brik) Pushed: character poses, walkable stair treads, overhead and lid collision, golden tests, bicycle improvements (G is now the bell), sledding (L) and snowballs (J). FEAT-404 added. Long smoke on the latest main is running; review comes after.
