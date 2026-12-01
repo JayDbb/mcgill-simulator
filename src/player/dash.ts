@@ -1,4 +1,5 @@
 import type { Bounds } from "../core/coords.ts";
+import { toLatLon, toLocal } from "../core/coords.ts";
 import { FIXED_DT } from "../core/fixedStep.ts";
 import type { WorldCollision } from "../world/types.ts";
 import { createPlayer, stepPlayer, teleportPlayer, type PlayerState } from "./controller.ts";
@@ -12,12 +13,17 @@ export interface DashCheckpoint {
   lon: number;
 }
 
+/** Building centroid (solid); dash uses the walkable approach beside PLAY_SPAWN. */
+const RODDICK_GATE = toLocal({ lat: 45.50337, lon: -73.57468 });
+const RODDICK_APPROACH = toLatLon({ x: RODDICK_GATE.x - 22, z: RODDICK_GATE.z + 10 });
+
 /**
  * #decision FEAT-207.1: use the SPEC-recommended Campus Dash set.
  * Reversible by editing this list; Codex HUD may read the same ids.
  */
 export const DASH_CHECKPOINTS: readonly DashCheckpoint[] = [
-  { id: "roddick", name: "Roddick Gates", lat: 45.50415, lon: -73.57655 },
+  // Was ~170 m NW of the gates and not standable at the building centre.
+  { id: "roddick", name: "Roddick Gates", lat: RODDICK_APPROACH.lat, lon: RODDICK_APPROACH.lon },
   { id: "arts-steps", name: "Arts steps", lat: 45.50495, lon: -73.57735 },
   { id: "redpath-museum", name: "Redpath Museum", lat: 45.50435, lon: -73.57755 },
   { id: "y-intersection", name: "Y-Intersection", lat: 45.50455, lon: -73.57685 },

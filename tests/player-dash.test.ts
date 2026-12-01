@@ -17,6 +17,13 @@ describe("FEAT-207.1 Campus Dash checkpoints", () => {
     ]);
   });
 
+  it("places Roddick within 40 m of the gate footprint (TEST-502.6)", () => {
+    const gate = toLocal({ lat: 45.50337, lon: -73.57468 });
+    const roddick = DASH_CHECKPOINTS.find((c) => c.id === "roddick")!;
+    const point = toLocal({ lat: roddick.lat, lon: roddick.lon });
+    expect(Math.hypot(point.x - gate.x, point.z - gate.z)).toBeLessThan(40);
+  });
+
   it("marks each checkpoint safe, dry and reachable from Lower Field spawn", async () => {
     const world = await loadRealWorld();
     const collision = new FootprintCollision(world);

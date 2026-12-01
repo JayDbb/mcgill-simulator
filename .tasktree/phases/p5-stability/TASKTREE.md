@@ -16,7 +16,7 @@ p5-stability/
 │   ├── [ ] TEST-502.3 Campus Dash: dash.ts start, checkpoints and results
 │   ├── [ ] TEST-502.4 List every other unreachable [Q] feature and add tasks
 │   ├── [ ] TEST-502.5 Multiplayer helpers poseCodec.ts and plausibility.ts: record that they wait for Phase 3
-│   └── [I] TEST-502.6 Fix the Roddick Gates position in dash.ts, which review found about 135 m off {owner:justin-cursor}
+│   └── [Q] TEST-502.6 Fix the Roddick Gates position in dash.ts, which review found about 135 m off {owner:justin-cursor}
 ├── [ ] TEST-503 Verify the [Q] backlog -> ../../details/p5-stability/q-sweep.md
 │   ├── [ ] TEST-503.1 Phase 1 [Q] tasks
 │   ├── [ ] TEST-503.2 Phase 2 [Q] tasks
