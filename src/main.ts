@@ -31,6 +31,14 @@ import { Input } from "./player/input.ts";
 import { callBike, dismountBike, mountBike, withRideAvailability } from "./player/ride.ts";
 import { createBikeMesh, syncBikeMesh } from "./life/bikeMesh.ts";
 import { createDashView } from "./life/dashView.ts";
+import {
+  collectAmbientPaths,
+  createAmbientState,
+  densityForQuality,
+  stepAmbient,
+  type AmbientState,
+} from "./life/ambientWalkers.ts";
+import { createAmbientView } from "./life/ambientView.ts";
 import { Locale } from "./ui/locale.ts";
 import { Minimap } from "./ui/minimap.ts";
 import { DebugOverlay } from "./ui/overlay.ts";
@@ -143,6 +151,9 @@ async function start(): Promise<void> {
   const dashPoints = dashPointsFromCheckpoints();
   const dashView = createDashView(dashPoints);
   scene.add(dashView.root);
+  const ambientPaths = collectAmbientPaths(world);
+  const ambientView = createAmbientView();
+  scene.add(ambientView.root);
 
   const query = new URLSearchParams(location.search);
   const gray = query.get("look") === "gray";
@@ -157,6 +168,11 @@ async function start(): Promise<void> {
   avatar.visible = false;
   scene.add(avatar);
   const look = createLook({ renderer, scene, camera, world, collision }, gray ? [] : undefined);
+  let ambient: AmbientState = createAmbientState(
+    ambientPaths,
+    "off",
+    (x, z) => collision.terrainHeight(x, z),
+  );
   const input = new Input(window);
   const orbit = new OrbitCamera(PLAY_SPAWN.facing);
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
@@ -241,6 +257,17 @@ async function start(): Promise<void> {
   fpsHud.hidden = !display.showFps;
   document.documentElement.classList.toggle("reduced-motion", display.reducedMotion);
   document.documentElement.classList.toggle("high-contrast", display.highContrast);
+  // Ambient walkers add one draw. Until tools/smoke DRAW_LIMIT is raised, require ?life=1
+  // (or non-gray look with life query) so the default smoke route stays within budget.
+  const lifeEnabled = query.get("life") === "1" || query.get("life") === "on";
+  const rebuildAmbient = (): void => {
+    const density = gray || !lifeEnabled
+      ? "off"
+      : densityForQuality(resolvedQuality, display.reducedMotion);
+    ambient = createAmbientState(ambientPaths, density, (x, z) => collision.terrainHeight(x, z));
+    ambientView.sync(ambient);
+  };
+  rebuildAmbient();
   const persistDisplay = (): void => {
     display = saveDisplaySettings({
       frameCap: Number(frameCapSelect.value) as FrameCap,
@@ -253,6 +280,7 @@ async function start(): Promise<void> {
     document.documentElement.classList.toggle("reduced-motion", display.reducedMotion);
     document.documentElement.classList.toggle("high-contrast", display.highContrast);
     applyQuality();
+    rebuildAmbient();
   };
   showFpsInput.addEventListener("change", persistDisplay);
   reducedMotionInput.addEventListener("change", persistDisplay);
@@ -445,6 +473,7 @@ async function start(): Promise<void> {
       });
       dashRecorded = true;
     }
+    ambient = stepAmbient(ambient, ambientPaths, FIXED_DT, (x, z) => collision.terrainHeight(x, z));
     character.step(current, FIXED_DT);
   });
 
@@ -454,6 +483,7 @@ async function start(): Promise<void> {
     avatar.visible = true;
     bikeMesh.visible = true;
     syncBikeMesh(bikeMesh, bike);
+    ambientView.sync(ambient);
     helpHint.start();
     touchControls.start();
     if (display.reducedMotion) {
@@ -577,6 +607,7 @@ async function start(): Promise<void> {
     character.update({ x: feet.x, y: feet.y + seat, z: feet.z }, current.facing, alpha);
     syncBikeMesh(bikeMesh, bike);
     dashView.sync(dash, (x, z) => collision.terrainHeight(x, z));
+    ambientView.sync(ambient);
     if (current.mounted) gameHud.setPrompt(locale.t("dismountPrompt"));
     else if (current.rideAvailable) gameHud.setPrompt(locale.t("ridePrompt"));
     else if (dash.phase === "idle") gameHud.setPrompt(locale.t("dashStartPrompt"));
