@@ -6,6 +6,7 @@ import { mkdirSync } from "node:fs";
 import { chromium, type Page } from "playwright-core";
 import { preview } from "vite";
 import type { SimSnapshot } from "../src/main.ts";
+import { PLAY_SPAWN } from "../src/ui/spawn.ts";
 import { toLocal } from "../src/core/coords.ts";
 import { pointInRings } from "../src/core/geometry2d.ts";
 import { loadRealWorld } from "../tests/helpers.ts";
@@ -46,8 +47,11 @@ try {
     return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
   }));
 
+  // Wait out the title→Explore camera ease so snapshots reflect gameplay.
+  await page.waitForTimeout(1000);
   const start = await snapshot();
-  check(Math.hypot(start.position.x, start.position.z) < 0.01, "spawns at the Lower Field origin");
+  const spawnDistance = Math.hypot(start.position.x - PLAY_SPAWN.x, start.position.z - PLAY_SPAWN.z);
+  check(spawnDistance < 0.5, `spawns near Roddick Gates (${spawnDistance.toFixed(2)} m)`);
   for (const stage of ["fetch", "decode", "terrain", "buildings", "first-frame"]) {
     check(stage in start.stages, `performance measure "${stage}" = ${start.stages[stage]?.toFixed(0)} ms`);
   }

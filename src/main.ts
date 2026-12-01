@@ -13,13 +13,11 @@ import { Input } from "./player/input.ts";
 import { Locale } from "./ui/locale.ts";
 import { Minimap } from "./ui/minimap.ts";
 import { DebugOverlay } from "./ui/overlay.ts";
+import { PLAY_SPAWN, TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn.ts";
 import { TitleScreen, collisionPlayReady } from "./ui/title.ts";
 import "./ui/style.css";
 import { FootprintCollision } from "./world/collision.ts";
 import { buildScene } from "./world/scene.ts";
-
-/** Lower Field, facing the Arts Building. */
-const SPAWN = { x: 0, z: 0, facing: Math.atan2(-166, 163) };
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -89,9 +87,9 @@ async function start(): Promise<void> {
   scene.add(avatar);
 
   const collision = new FootprintCollision(world);
-  title.setCollisionReady(collisionPlayReady(collision, SPAWN.x, SPAWN.z));
+  title.setCollisionReady(collisionPlayReady(collision, PLAY_SPAWN.x, PLAY_SPAWN.z));
   const input = new Input(window);
-  const orbit = new OrbitCamera(SPAWN.facing);
+  const orbit = new OrbitCamera(PLAY_SPAWN.facing);
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
   const overlay = new DebugOverlay(element("debug"));
   input.onPress("toggleDebug", () => {
@@ -142,14 +140,22 @@ async function start(): Promise<void> {
   }, { passive: false });
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
-  let current: PlayerState = createPlayer(collision, SPAWN.x, SPAWN.z, SPAWN.facing);
+  let current: PlayerState = createPlayer(collision, PLAY_SPAWN.x, PLAY_SPAWN.z, PLAY_SPAWN.facing);
   let previous = current;
   let jumpQueued = false;
+  let transitionT: number | null = null;
+  const eye = { x: 0, y: 0, z: 0 };
+  const titleTarget = { x: 0, y: 0, z: 0 };
+  const transitionFrom = {
+    eye: { x: 0, y: 0, z: 0 },
+    target: { x: 0, y: 0, z: 0 },
+  };
   // Queued so a tap shorter than one simulation step still jumps.
   input.onPress("jump", () => {
-    if (title.isPlaying()) jumpQueued = true;
+    if (title.isPlaying() && transitionT === null) jumpQueued = true;
   });
   const stepper = new FixedStepper(() => {
+    if (transitionT !== null) return;
     previous = current;
     current = stepPlayer(current, {
       forward: input.axis("forward", "back"),
@@ -165,9 +171,11 @@ async function start(): Promise<void> {
     element("hud").hidden = false;
     element("terrain-notice").hidden = !manifest.terrainSynthetic;
     avatar.visible = true;
+    transitionFrom.eye = { ...eye };
+    transitionFrom.target = { ...titleTarget };
+    transitionT = 0;
   });
 
-  const eye = { x: 0, y: 0, z: 0 };
   window.__sim = {
     snapshot: () => ({
       position: { ...current.position },
@@ -189,6 +197,7 @@ async function start(): Promise<void> {
     if (!title.isPlaying()) {
       const view = title.advance(seconds);
       Object.assign(eye, view.eye);
+      Object.assign(titleTarget, view.target);
       camera.position.set(view.eye.x, view.eye.y, view.eye.z);
       camera.lookAt(view.target.x, view.target.y, view.target.z);
       avatar.visible = false;
@@ -202,20 +211,39 @@ async function start(): Promise<void> {
     }
 
     const alpha = stepper.advance(seconds);
-    const lerp = (a: number, b: number): number => a + (b - a) * alpha;
+    const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
     const feet = {
-      x: lerp(previous.position.x, current.position.x),
-      y: lerp(previous.position.y, current.position.y),
-      z: lerp(previous.position.z, current.position.z),
+      x: mix(previous.position.x, current.position.x, alpha),
+      y: mix(previous.position.y, current.position.y, alpha),
+      z: mix(previous.position.z, current.position.z, alpha),
     };
     avatar.position.set(feet.x, feet.y, feet.z);
     avatar.rotation.y = -current.facing;
     const view = orbit.place(feet, collision, camera.aspect);
-    Object.assign(eye, view.eye);
-    camera.position.set(view.eye.x, view.eye.y, view.eye.z);
-    camera.lookAt(view.target.x, view.target.y, view.target.z);
+    let eyeX = view.eye.x;
+    let eyeY = view.eye.y;
+    let eyeZ = view.eye.z;
+    let targetX = view.target.x;
+    let targetY = view.target.y;
+    let targetZ = view.target.z;
+    if (transitionT !== null) {
+      transitionT = Math.min(TITLE_TRANSITION_SECONDS, transitionT + seconds);
+      const t = easeInOutCubic(transitionT / TITLE_TRANSITION_SECONDS);
+      eyeX = mix(transitionFrom.eye.x, view.eye.x, t);
+      eyeY = mix(transitionFrom.eye.y, view.eye.y, t);
+      eyeZ = mix(transitionFrom.eye.z, view.eye.z, t);
+      targetX = mix(transitionFrom.target.x, view.target.x, t);
+      targetY = mix(transitionFrom.target.y, view.target.y, t);
+      targetZ = mix(transitionFrom.target.z, view.target.z, t);
+      if (transitionT >= TITLE_TRANSITION_SECONDS) transitionT = null;
+    }
+    eye.x = eyeX;
+    eye.y = eyeY;
+    eye.z = eyeZ;
+    camera.position.set(eyeX, eyeY, eyeZ);
+    camera.lookAt(targetX, targetY, targetZ);
     // The avatar would fill the screen when the camera is pulled right up to it.
-    avatar.visible = Math.hypot(view.eye.x - view.target.x, view.eye.y - view.target.y, view.eye.z - view.target.z) > 0.9;
+    avatar.visible = Math.hypot(eyeX - targetX, eyeY - targetY, eyeZ - targetZ) > 0.9;
     renderer.render(scene, camera);
 
     minimap.update(feet.x, feet.z, current.facing);
