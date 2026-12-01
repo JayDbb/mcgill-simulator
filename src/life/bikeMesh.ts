@@ -32,6 +32,7 @@ export function createBikeMesh(): THREE.Group {
 
 export function syncBikeMesh(mesh: THREE.Group, bike: BikeState): void {
   mesh.position.set(bike.position.x, bike.position.y, bike.position.z);
-  mesh.rotation.set(bike.pitch, -bike.yaw, bike.roll);
+  // Heading first, so pitch and lean stay in the bike's own frame whichever way it faces.
+  mesh.rotation.set(bike.pitch, -bike.yaw, bike.roll, "YXZ");
   mesh.visible = true;
 }

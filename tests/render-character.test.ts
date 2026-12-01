@@ -9,7 +9,7 @@ import { createCharacter } from "../src/render/character/character.ts";
 import { DEFAULT_OUTFIT, loadOutfit, OUTFIT_KEY, OUTFITS } from "../src/render/character/colorways.ts";
 import { characterGeometry } from "../src/render/character/model.ts";
 import {
-  clipPose, createAnimator, HOLD, soleHeight, stepAnimator, type Animator,
+  clipPose, createAnimator, HOLD, soleHeight, stepAnimator, type Animator, type PoseClip,
 } from "../src/render/character/pose.ts";
 import { createContactShadow, SHADOW, shadowStrength } from "../src/render/character/shadow.ts";
 import { FootprintCollision } from "../src/world/collision.ts";
@@ -52,7 +52,7 @@ const repeat = (intent: Partial<MoveIntent>, count: number): MoveIntent[] =>
   Array.from({ length: count }, () => ({ ...idle, ...intent }));
 
 /** The clips shown, with repeats removed. */
-const sequence = (frames: ReturnType<typeof play>): AnimClip[] =>
+const sequence = (frames: ReturnType<typeof play>): PoseClip[] =>
   frames.map((f) => f.animator.clip).filter((clip, i, all) => clip !== all[i - 1]);
 
 const route = (): MoveIntent[] => [

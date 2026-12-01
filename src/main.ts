@@ -20,6 +20,7 @@ import { releaseAfterUpload, type Released } from "./render/release.ts";
 import { warmUp } from "./render/warmup.ts";
 import { createCharacter, type AvatarSnapshot } from "./render/character/character.ts";
 import type { OutfitName } from "./render/character/colorways.ts";
+import type { RideMotion } from "./render/character/pose.ts";
 import {
   decodeLookCode,
   encodeLookCode,
@@ -271,6 +272,8 @@ async function start(): Promise<void> {
   const rebuildAvatar = (outfit: OutfitName, visible: boolean): void => {
     scene.remove(avatar);
     character = createCharacter(collision, outfit);
+    // Settings pause the game, so take the current pose now, not at the next step.
+    character.reset(current);
     avatar = character.object;
     avatar.visible = visible;
     scene.add(avatar);
@@ -774,9 +777,11 @@ async function start(): Promise<void> {
   const stepper = new FixedStepper(() => {
     if (transitionT !== null || panelOpen()) return;
     previous = current;
+    let riding: RideMotion | undefined;
     if (current.mounted) {
+      const drive = input.axis("forward", "back");
       bike = stepBike(bike, {
-        drive: input.axis("forward", "back"),
+        drive,
         steer: input.axis("right", "left"),
         hop: hopQueued || input.isDown("jump"),
       }, collision, world.bounds, FIXED_DT);
@@ -790,6 +795,7 @@ async function start(): Promise<void> {
         mounted: true,
         rideAvailable: false,
       };
+      riding = { speed: bike.speed, drive };
       hopQueued = false;
     } else {
       current = stepPlayer(current, {
@@ -850,7 +856,7 @@ async function start(): Promise<void> {
         ambientAudio.footstep(footSurface(current.mode, current.anim, environmentOf(scene).snowCover));
       }
     }
-    character.step(current, FIXED_DT);
+    character.step(current, FIXED_DT, riding);
     // FEAT-301.1/.2: upload quantized poses at ~12 Hz while joined.
     poseUploadAccum += FIXED_DT;
     if (mp.status === "joined" && poseUploadAccum >= 1 / 12) {
@@ -1051,10 +1057,10 @@ async function start(): Promise<void> {
       y: mix(previous.position.y, current.position.y, alpha),
       z: mix(previous.position.z, current.position.z, alpha),
     };
-    // The riding pose is lifted onto the saddle; the contact shadow stays on the ground.
-    const seat = current.mounted ? RIDER_LIFT : 0;
-    character.update({ x: feet.x, y: feet.y + seat, z: feet.z }, current.facing, alpha);
-    syncBikeMesh(bikeMesh, bike);
+    // A ridden bike and its rider are drawn at the same in-between position and tilt.
+    character.update(feet, current.facing, alpha,
+      current.mounted ? { pitch: bike.pitch, roll: bike.roll, seat: RIDER_LIFT } : undefined);
+    syncBikeMesh(bikeMesh, current.mounted ? { ...bike, position: feet } : bike);
     const remoteViews = remotes.views(feet, performance.now(), online.hidePlayers);
     peerAvatars.sync(remoteViews, !online.hidePlayers);
     while (mp.inbox.length) {

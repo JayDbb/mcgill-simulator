@@ -1,6 +1,6 @@
 /**
  * ART-109.3: the character's animation, as plain numbers with no rendering.
- * It reads the clip the simulation reports (`PlayerState.anim`) and advances once per fixed
+ * It reads the simulation's `PlayerState` (and the bicycle's motion) and advances once per fixed
  * simulation step, so equal inputs always give equal poses.
  *
  * The model faces -z. A positive x rotation swings a hanging limb forward and tips the torso
@@ -19,6 +19,17 @@ export const JOINTS = [
 ] as const;
 export type Joint = (typeof JOINTS)[number];
 type Angles = [x: number, y: number, z: number];
+
+/** The simulation's clips, plus the ledge hang and the bicycle hop, which show in `mode`. */
+export type PoseClip = AnimClip | "hang" | "hop";
+
+/** What the bicycle is doing, which `PlayerState` does not carry. */
+export interface RideMotion {
+  /** Signed metres per second; negative is rolling backwards. */
+  speed: number;
+  /** The throttle, -1..1. */
+  drive: number;
+}
 
 export interface Pose {
   /** Hip offset from standing height, in metres. */
@@ -40,7 +51,7 @@ const TELEPORT = 1;
 
 export interface Animator {
   /** The clip on screen. */
-  clip: AnimClip;
+  clip: PoseClip;
   /** Seconds since this clip started. */
   time: number;
   /** Gait or pedal angle in radians, advanced by distance travelled. */
@@ -99,7 +110,7 @@ function arm(pose: Pose, side: "L" | "R", swing: number, elbow: number, splay: n
  * The pose a clip asks for, before cross-fading.
  * `stride` is 0..1: how fast the player really moves compared with the gait's full speed.
  */
-export function clipPose(clip: AnimClip, time: number, phase: number, stride = 1): Pose {
+export function clipPose(clip: PoseClip, time: number, phase: number, stride = 1): Pose {
   const pose = blank();
   const j = pose.joints;
   const sin = Math.sin(phase);
@@ -194,6 +205,28 @@ export function clipPose(clip: AnimClip, time: number, phase: number, stride = 1
       pose.lift = -0.14 + 0.1 * t;
       break;
     }
+    case "hang": {
+      // Arms up and forward so the mitts rest on the lip, 1.49 m above the feet; legs dangle.
+      arm(pose, "L", 1.34, 1.43, 0.06);
+      arm(pose, "R", 1.34, 1.43, 0.06);
+      leg(pose, "L", 0.22, -0.5, 0.4);
+      leg(pose, "R", 0.06, -0.25, 0.4);
+      j.head[0] = 0.25;
+      j.scarf[0] = -0.08;
+      break;
+    }
+    case "hop": {
+      // Up off the saddle: legs straighter, pedals held where they were.
+      leg(pose, "L", 0.65 + 0.25 * sin, -0.75 - 0.3 * cos, 0.7);
+      leg(pose, "R", 0.65 - 0.25 * sin, -0.75 + 0.3 * cos, 0.7);
+      arm(pose, "L", 1.2, 0.25, 0.16);
+      arm(pose, "R", 1.2, 0.25, 0.16);
+      j.spine[0] = -0.5;
+      j.head[0] = 0.4;
+      j.scarf[0] = -0.7 - 0.5 * stride;
+      pose.lift = 0.05;
+      break;
+    }
     case "bike": {
       // Seated and leaning to the handlebars; the pedals turn with the distance ridden.
       leg(pose, "L", 1.2 + 0.35 * sin, -1.45 - 0.45 * cos, 0.7);
@@ -215,10 +248,20 @@ export function createAnimator(): Animator {
   return { clip: "idle", time: 0, phase: 0, airTime: 0, blend: 1, from: pose, pose, last: null };
 }
 
-/** The clip to show, given what the simulation reports this step. */
-function nextClip(animator: Animator, wanted: AnimClip, airTime: number): AnimClip {
+/** What the player is doing. A hanging player is reported as `climb`, so `mode` decides. */
+function wantedClip(state: PlayerState, shown: PoseClip, airTime: number): PoseClip {
+  if (state.mode === "hang") return "hang";
+  if (state.anim !== "bike" || state.mode !== "air") return state.anim;
+  // A hop shows at once; rolling off a curb only if the drop lasts.
+  return shown === "hop" || state.verticalSpeed > 0.4 || airTime >= FALL_DELAY ? "hop" : "bike";
+}
+
+/** The clip to show, given what is wanted this step. */
+function nextClip(animator: Animator, wanted: PoseClip, airTime: number): PoseClip {
   const shown = animator.clip;
-  if (wanted === "bike" || wanted === "jump" || wanted === "climb") return wanted;
+  if (wanted === "bike" || wanted === "hop" || wanted === "hang" || wanted === "jump" || wanted === "climb") return wanted;
+  // Letting go of a ledge is a real fall, however short.
+  if (shown === "hang" && wanted === "fall") return wanted;
   if (shown === "climb" && animator.time < HOLD.climb) return shown;
   if (wanted === "fall") return shown === "jump" || shown === "fall" || airTime >= FALL_DELAY ? wanted : shown;
   if (shown === "land" && animator.time < HOLD.land) return shown;
@@ -231,21 +274,23 @@ function nextClip(animator: Animator, wanted: AnimClip, airTime: number): AnimCl
 }
 
 /** One fixed simulation step. Pure: it returns a new animator and changes nothing. */
-export function stepAnimator(animator: Animator, state: PlayerState, dt: number): Animator {
+export function stepAnimator(animator: Animator, state: PlayerState, dt: number, ride?: RideMotion): Animator {
   const { x, z } = state.position;
   const moved = animator.last ? Math.hypot(x - animator.last.x, z - animator.last.z) : 0;
   const distance = moved > TELEPORT ? 0 : moved;
   const airTime = state.mode === "air" ? animator.airTime + dt : 0;
-  const clip = nextClip(animator, state.anim, airTime);
+  const clip = nextClip(animator, wantedClip(state, animator.clip, airTime), airTime);
   const changed = clip !== animator.clip;
   const time = changed ? 0 : animator.time + dt;
-  const gait = clip === "walk" || clip === "run" || clip === "bike" ? clip : null;
+  const gait = clip === "walk" || clip === "run" ? clip : clip === "bike" || clip === "hop" ? "bike" : null;
   let phase = animator.phase;
   let stride = 0;
   if (gait) {
     // Pushing against a wall still reports walking: keep a small step instead of freezing.
     stride = Math.max(gait === "bike" ? 0 : 0.3, Math.min(1, distance / dt / FULL_SPEED[gait]));
-    phase = (phase + (distance / STRIDE[gait]) * Math.PI * 2) % (Math.PI * 2);
+    // The pedals turn only when driving forward: coasting, braking, reversing and hops hold them.
+    const held = clip === "hop" || (clip === "bike" && ride !== undefined && !(ride.drive > 0 && ride.speed > 0));
+    if (!held) phase = (phase + (distance / STRIDE[gait]) * Math.PI * 2) % (Math.PI * 2);
   } else if (clip === "idle") {
     phase = 0;
   }
