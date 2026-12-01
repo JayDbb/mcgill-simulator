@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { AUDIO_PROVENANCE } from "../src/audio/provenance.ts";
 import { loadAudioSettings, saveAudioSettings } from "../src/audio/settings.ts";
-import { createAmbientAudio } from "../src/audio/ambient.ts";
+import { createAmbientAudio, footSurface } from "../src/audio/ambient.ts";
+import { environmentFor } from "../src/render/environment.ts";
 
 describe("ART-112 ambient audio", () => {
   it("lists provenance for every procedural clip", () => {
@@ -26,6 +27,19 @@ describe("ART-112 ambient audio", () => {
     });
     expect(saveAudioSettings({ muted: true, volume: 0.2 })).toEqual({ muted: true, volume: 0.2 });
     expect(loadAudioSettings()).toEqual({ muted: true, volume: 0.2 });
+  });
+
+  it("sounds snowy underfoot only while snow covers the ground", () => {
+    const walking = (season: "winter" | "summer" | "autumn", weather: "clear" | "rain" | "snow") =>
+      footSurface("ground", "walk", environmentFor({ time: "day", weather, season }).snowCover);
+    for (const season of ["summer", "autumn"] as const) {
+      expect(walking(season, "clear")).toBe("pavement");
+      expect(walking(season, "rain")).toBe("pavement");
+      expect(walking(season, "snow")).toBe("snow");
+    }
+    expect(walking("winter", "clear")).toBe("snow");
+    expect(footSurface("ground", "run", 1)).toBe("pavement");
+    expect(footSurface("climb", "walk", 0)).toBe("stairs");
   });
 
   it("exposes unlock/setSettings without throwing when AudioContext is missing", () => {

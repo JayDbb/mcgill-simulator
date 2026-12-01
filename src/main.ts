@@ -63,7 +63,8 @@ import {
 import { createAmbientView } from "./life/ambientView.ts";
 import { collectSteamSites, createSteamState, stepSteam, type SteamState } from "./life/steamVents.ts";
 import { createSteamView } from "./life/steamView.ts";
-import { createAmbientAudio, type FootSurface } from "./audio/ambient.ts";
+import { createAmbientAudio, footSurface } from "./audio/ambient.ts";
+import { environmentOf } from "./render/environment.ts";
 import { Locale, type Message } from "./ui/locale.ts";
 import { Minimap } from "./ui/minimap.ts";
 import { DebugOverlay } from "./ui/overlay.ts";
@@ -716,8 +717,7 @@ async function start(): Promise<void> {
         current.position.z - previous.position.z,
       );
       if (movedFeet > 0.02) {
-        const surface: FootSurface = current.mode === "climb" ? "stairs" : current.anim === "run" ? "pavement" : "snow";
-        ambientAudio.footstep(surface);
+        ambientAudio.footstep(footSurface(current.mode, current.anim, environmentOf(scene).snowCover));
       }
     }
     character.step(current, FIXED_DT);

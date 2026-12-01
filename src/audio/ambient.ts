@@ -4,6 +4,12 @@ import { loadAudioSettings, saveAudioSettings, type AudioSettings } from "./sett
 
 export type FootSurface = "snow" | "pavement" | "stairs";
 
+/** Walking sounds snowy only while snow covers the ground: winter, or a dusting. */
+export function footSurface(mode: string, anim: string, snowCover: number): FootSurface {
+  if (mode === "climb") return "stairs";
+  return anim === "run" || snowCover === 0 ? "pavement" : "snow";
+}
+
 export interface AmbientAudio {
   unlock(): void;
   setSettings(settings: AudioSettings): void;
