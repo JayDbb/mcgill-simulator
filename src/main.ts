@@ -98,6 +98,7 @@ import { createPostProcess } from "./render/postprocess.ts";
 import { effectiveFrameCap, isPageThrottled } from "./ui/focusThrottle.ts";
 import { FullMap } from "./ui/fullMap.ts";
 import { Wayfinding } from "./ui/wayfinding/wayfinding.ts";
+import { Passport } from "./ui/passport/passport.ts"; // passport: import
 import { GameHud } from "./ui/hud.ts";
 import { BikeHud } from "./ui/bikeHud.ts";
 import { CreditsPanel } from "./ui/credits.ts";
@@ -363,7 +364,22 @@ async function start(): Promise<void> {
     minimap.setWaypoint(pin);
     fullMap.setWaypoint(pin);
   });
-  const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen();
+  // passport: begin (src/ui/passport/)
+  const passport = new Passport({
+    hud,
+    world,
+    locale,
+    input,
+    canAct: () => title.isPlaying() && transitionT === null && !(fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen()),
+    beforeOpen: () => {
+      if (fullMap.isOpen()) fullMap.hide();
+      if (settings.isOpen()) settings.hide();
+      if (wayfinding.isOpen()) wayfinding.close();
+    },
+    setWaypoint: (place) => wayfinding.set(place),
+  });
+  // passport: end
+  const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen() || passport.isOpen();
   const syncPresence = (): void => {
     const token = social.sessionToken();
     const want = title.isPlaying() && social.presenceOptIn() && Boolean(token) && Boolean(social.serverUrl());
@@ -1302,6 +1318,7 @@ async function start(): Promise<void> {
     minimap.update(feet.x, feet.z, current.facing);
     camera.getWorldDirection(wayfindDirection);
     wayfinding.update(feet.x, feet.z, Math.atan2(wayfindDirection.x, -wayfindDirection.z), now);
+    if (title.isPlaying()) passport.update(feet.x, feet.z, now); // passport: frame
     areaBanner.update(feet.x, feet.z, now);
     overlay.frame(drawnSeconds, {
       drawCalls: renderer.info.render.calls,
