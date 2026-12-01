@@ -31,6 +31,23 @@ export function skyDirection(bearing: number, elevation: number): THREE.Vector3 
 /** Turns of the sky per second: one full turn takes half an hour. */
 const DRIFT = 1 / 1800;
 
+/** Dome colours per time of day. The horizon is not listed: it is always the fog colour. */
+const DOME = {
+  dusk: {
+    uLow: "#6673ab", uMid: "#47548c", uHigh: "#2c3866", uTop: PALETTE.skyTop, uGlow: "#f0a07e",
+    uEmber: "#a87ea6", uSunDisc: "#ffdca8", uCloudShade: "#39436f", uCloudBody: "#5b689d", uCloudLit: "#919fcd",
+  },
+  day: {
+    uLow: "#a9c0e4", uMid: "#8caade", uHigh: "#7396d2", uTop: "#5c82c2", uGlow: "#fff1d6",
+    uEmber: "#cdd8ea", uSunDisc: "#fff8e8", uCloudShade: "#aebbd4", uCloudBody: "#ced8ea", uCloudLit: "#f4f7fc",
+  },
+  night: {
+    uLow: "#161f3d", uMid: "#111833", uHigh: "#0c1228", uTop: "#080d1f", uGlow: "#1b2446",
+    uEmber: "#222c52", uSunDisc: "#1b2446", uCloudShade: "#141b36", uCloudBody: "#1d2747", uCloudLit: "#2b375e",
+  },
+} as const;
+type DomeTime = keyof typeof DOME;
+
 const vertexShader = /* glsl */ `
 varying vec3 vDirection;
 void main() {
@@ -97,7 +114,7 @@ void main() {
 }
 `;
 
-function skyDome(): { mesh: THREE.Mesh; drift: THREE.IUniform<number> } {
+function skyDome(): { mesh: THREE.Mesh; material: THREE.ShaderMaterial; drift: THREE.IUniform<number> } {
   const clouds = new THREE.DataTexture(cloudMap(), CLOUD_MAP.width, CLOUD_MAP.height, THREE.RGBAFormat);
   clouds.wrapS = THREE.RepeatWrapping;
   clouds.magFilter = THREE.NearestFilter;
@@ -110,16 +127,7 @@ function skyDome(): { mesh: THREE.Mesh; drift: THREE.IUniform<number> } {
     fragmentShader,
     uniforms: {
       uHaze: color(HAZE.color),
-      uLow: color("#6673ab"),
-      uMid: color("#47548c"),
-      uHigh: color("#2c3866"),
-      uTop: color(PALETTE.skyTop),
-      uGlow: color("#f0a07e"),
-      uEmber: color("#a87ea6"),
-      uSunDisc: color("#ffdca8"),
-      uCloudShade: color("#39436f"),
-      uCloudBody: color("#5b689d"),
-      uCloudLit: color("#919fcd"),
+      ...Object.fromEntries(Object.entries(DOME.dusk).map(([name, hex]) => [name, color(hex)])),
       uSun: { value: skyDirection(SUN.bearing, SUN.glowElevation) },
       uClouds: { value: clouds },
       uMaxElevation: { value: CLOUD_MAP.maxElevation },
@@ -135,7 +143,7 @@ function skyDome(): { mesh: THREE.Mesh; drift: THREE.IUniform<number> } {
   // Drawn before everything else, so the scene paints over it.
   mesh.renderOrder = -1000;
   mesh.frustumCulled = false;
-  return { mesh, drift };
+  return { mesh, material, drift };
 }
 
 export const sky: LayerFactory = ({ scene, world }) => {
@@ -164,12 +172,29 @@ export const sky: LayerFactory = ({ scene, world }) => {
   scenery.name = "backdrop";
   scene.add(scenery);
 
+  /** Repaints the dome for the time of day, with its horizon on whatever the fog now is. */
+  let painted: DomeTime = "dusk";
+  const follow = (): void => {
+    const time = (scene.userData.timePreset as DomeTime | undefined) ?? "dusk";
+    if (time === painted || !(scene.fog instanceof THREE.Fog)) return;
+    painted = time;
+    const { uniforms } = dome.material;
+    for (const [name, hex] of Object.entries(DOME[time])) (uniforms[name]!.value as THREE.Color).set(hex);
+    (uniforms.uHaze!.value as THREE.Color).copy(scene.fog.color);
+    // The backdrop's colours are baked toward the dusk haze. Scaling by the new haze over that
+    // one keeps its far parts on the horizon colour.
+    const dusk = new THREE.Color(HAZE.color);
+    const now = scene.fog.color;
+    (scenery.material as THREE.MeshBasicMaterial).color.setRGB(now.r / dusk.r, now.g / dusk.g, now.b / dusk.b);
+  };
+
   // Clouds hold still when the player asked for reduced motion.
   const still = (): boolean =>
     typeof document !== "undefined" && document.documentElement.classList.contains("reduced-motion");
   let drift = 0;
   return {
     update({ dt }) {
+      follow();
       if (still()) return;
       drift = (drift + dt * DRIFT) % 1;
       dome.drift.value = drift;

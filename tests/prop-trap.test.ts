@@ -1,4 +1,7 @@
-/** ART-107: on the real pack, no spot the player can reach may hold them. */
+/**
+ * ART-107: on the real pack, no spot the player can reach may hold them. A teleport costs a few
+ * milliseconds (it also checks for room), so checks take every Nth spot; ROBUSTNESS=full takes all.
+ */
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { closestOnSegment } from "../src/core/geometry2d.ts";
@@ -17,6 +20,8 @@ import { loadRealWorld } from "./helpers.ts";
 const file = JSON.parse(readFileSync(PROPS_PATHS.output, "utf8")) as PropsFile;
 /** A spot is escapable when walking straight for a while in some direction gets this far. */
 const ESCAPE = 0.5;
+const full = process.env.ROBUSTNESS === "full";
+const every = <T>(items: T[], n: number): T[] => full ? items : items.filter((_, i) => i % n === 0);
 
 let world: WorldData;
 let collision: PropCollision<FootprintCollision>;
@@ -80,10 +85,10 @@ function wallWithin(x: number, z: number, reach: number): boolean {
 
 describe("no-trap guarantee on the real pack", () => {
   it("never accepts a teleport next to a prop that the player cannot walk out of", () => {
-    const { accepted, trapped } = trappedAt(posts.flatMap(around));
-    expect(accepted.length).toBeGreaterThan(20_000);
+    const { accepted, trapped } = trappedAt(every(posts.flatMap(around), 11));
+    expect(accepted.length).toBeGreaterThan(full ? 20_000 : 2_000);
     expect(trapped).toEqual([]);
-  }, 600_000);
+  }, 1_800_000);
 
   it("never accepts a teleport along a wall that the player cannot walk out of", () => {
     const spots: [number, number][] = [];
@@ -101,10 +106,10 @@ describe("no-trap guarantee on the real pack", () => {
         }
       }
     }
-    const { accepted, trapped } = trappedAt(spots);
-    expect(accepted.length).toBeGreaterThan(5_000);
+    const { accepted, trapped } = trappedAt(every(spots, 7));
+    expect(accepted.length).toBeGreaterThan(full ? 5_000 : 700);
     expect(trapped).toEqual([]);
-  }, 600_000);
+  }, 1_800_000);
 
   it("never traps a player who walks, sprints and jumps among props, above all beside walls", () => {
     const random = seeded(7);
@@ -135,5 +140,5 @@ describe("no-trap guarantee on the real pack", () => {
     }
     expect(walks).toBeGreaterThan(200);
     expect(trapped).toEqual([]);
-  }, 600_000);
+  }, 1_800_000);
 });

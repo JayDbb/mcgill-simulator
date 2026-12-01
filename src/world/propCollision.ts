@@ -164,6 +164,10 @@ export class PropCollision<Base extends WorldCollision = WorldCollision> impleme
     return this.base.surfaceHeight(x, z, fromY);
   }
 
+  steepUphill(x: number, z: number): { x: number; z: number } | null {
+    return this.base.steepUphill?.(x, z) ?? null;
+  }
+
   ceiling(x: number, z: number, minY: number, maxY: number): number | null {
     return this.base.ceiling(x, z, minY, maxY);
   }

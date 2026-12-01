@@ -41,6 +41,8 @@ export const ground: LayerFactory = ({ renderer, scene, world }) => {
     }
     const object = new THREE.Mesh(mesh.geometry(), material);
     object.name = name;
+    // They lie over the terrain, so without this its shadows would stop at every street and path.
+    object.receiveShadow = true;
     group.add(object);
   };
 

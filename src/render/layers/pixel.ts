@@ -51,7 +51,8 @@ function savedChoice(): string | null {
 export const pixel: LayerFactory = ({ renderer, scene, camera }) => {
   const query = new URLSearchParams(location.search);
   const canvas = renderer.domElement;
-  const nativeRatio = renderer.getPixelRatio();
+  // The ratio to restore while the look is off: the quality setting's, once it has said.
+  let nativeRatio = renderer.getPixelRatio();
   let enabled = pixelPreference(query.get("pixel"), savedChoice());
   let view = { width: window.innerWidth, height: window.innerHeight };
   let ratio = window.devicePixelRatio;
@@ -124,8 +125,10 @@ export const pixel: LayerFactory = ({ renderer, scene, camera }) => {
   }
 
   return {
-    resize(width, height) {
+    active: () => enabled,
+    resize(width, height, pixelRatio) {
       view = { width, height };
+      nativeRatio = pixelRatio ?? nativeRatio;
       apply();
     },
     render() {

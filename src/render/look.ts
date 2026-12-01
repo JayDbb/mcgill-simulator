@@ -5,7 +5,9 @@ import { LAYERS } from "./registry.ts";
 export interface Look {
   update(dt: number, focus: FrameInfo["focus"]): void;
   render(): void;
-  resize(width: number, height: number): void;
+  /** True while a layer draws the frame itself, so no other post stack may replace `render`. */
+  ownsFrame(): boolean;
+  resize(width: number, height: number, pixelRatio?: number): void;
 }
 
 export function createLook(context: LookContext, factories: readonly LayerFactory[] = LAYERS): Look {
@@ -23,8 +25,11 @@ export function createLook(context: LookContext, factories: readonly LayerFactor
       if (drawer) drawer.render!();
       else context.renderer.render(context.scene, context.camera);
     },
-    resize(width, height) {
-      for (const layer of layers) layer.resize?.(width, height);
+    ownsFrame() {
+      return drawers[0]?.active?.() ?? drawers.length > 0;
+    },
+    resize(width, height, pixelRatio) {
+      for (const layer of layers) layer.resize?.(width, height, pixelRatio);
     },
   };
 }

@@ -77,6 +77,8 @@ export const roofSnow: LayerFactory = ({ scene, collision }) => {
   if (cap.triangles) {
     const mesh = new THREE.Mesh(cap.geometry(), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: SNOW_GLOW }));
     mesh.name = "roof-snow";
+    // Like the roofs under it.
+    mesh.receiveShadow = true;
     scene.add(mesh);
   }
   return {};

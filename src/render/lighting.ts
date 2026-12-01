@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { toLocal } from "../core/coords.ts";
 import type { TimePreset } from "../ui/hud.ts";
+import { HAZE, skyDirection, SUN } from "./layers/sky.ts";
 import { LIGHT, PALETTE } from "./tokens.ts";
 
 export interface LightingPreset {
@@ -15,6 +16,7 @@ export interface LightingPreset {
   sunIntensity: number;
   sunDirection: readonly [number, number, number];
   exposure: number;
+  toneMapping: THREE.ToneMapping;
   /** Warm facade PointLights (0 = off for daytime). */
   buildingLightIntensity: number;
 }
@@ -38,19 +40,23 @@ export const LIGHTING: Record<TimePreset, LightingPreset> = {
     sunIntensity: 1.8,
     sunDirection: [-0.6, 1, 0.5],
     exposure: 1,
+    toneMapping: THREE.ACESFilmicToneMapping,
     buildingLightIntensity: 0,
   },
+  // The art direction's blue hour, with the sky layer's haze and sun. Its colours were authored
+  // without tone mapping, which the pixel pass (a render target) never applies anyway.
   dusk: {
-    sky: PALETTE.skyHorizon,
-    fogNear: LIGHT.fogNear,
-    fogFar: LIGHT.fogFar,
+    sky: HAZE.color,
+    fogNear: HAZE.near,
+    fogFar: HAZE.far,
     hemisphereSky: LIGHT.hemisphereSky,
     hemisphereGround: LIGHT.hemisphereGround,
     hemisphereIntensity: LIGHT.hemisphereIntensity,
     sunColor: LIGHT.sunColor,
     sunIntensity: LIGHT.sunIntensity,
-    sunDirection: LIGHT.sunDirection,
+    sunDirection: skyDirection(SUN.bearing, SUN.lightElevation).toArray(),
     exposure: 1.05,
+    toneMapping: THREE.NoToneMapping,
     buildingLightIntensity: 0.7,
   },
   night: {
@@ -64,6 +70,7 @@ export const LIGHTING: Record<TimePreset, LightingPreset> = {
     sunIntensity: 0.25,
     sunDirection: [0.35, 0.25, -0.7],
     exposure: 1.15,
+    toneMapping: THREE.ACESFilmicToneMapping,
     buildingLightIntensity: 1.5,
   },
 };
@@ -122,6 +129,8 @@ export function applyLighting(
   preset: TimePreset | LightingPreset,
 ): void {
   const lighting = typeof preset === "string" ? LIGHTING[preset] : preset;
+  // The sky layer repaints its dome to match.
+  if (typeof preset === "string") scene.userData.timePreset = preset;
   const sky = new THREE.Color(lighting.sky);
   scene.background = sky;
   if (scene.fog instanceof THREE.Fog) {
@@ -147,6 +156,6 @@ export function applyLighting(
   for (const child of lights.children) {
     if (child instanceof THREE.PointLight) child.intensity = lighting.buildingLightIntensity;
   }
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = lighting.toneMapping;
   renderer.toneMappingExposure = lighting.exposure;
 }

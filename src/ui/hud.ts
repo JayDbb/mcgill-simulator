@@ -8,7 +8,7 @@ export interface HudPreferences {
   weather: WeatherPreset;
 }
 
-const DEFAULTS: HudPreferences = { time: "day", weather: "clear" };
+const DEFAULTS: HudPreferences = { time: "dusk", weather: "clear" };
 
 function isTime(value: unknown): value is TimePreset {
   return value === "day" || value === "dusk" || value === "night";

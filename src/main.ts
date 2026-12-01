@@ -8,6 +8,7 @@ import {
 import { FIXED_DT, FixedStepper } from "./core/fixedStep.ts";
 import { stageDurations, startStage } from "./core/perf.ts";
 import { loadWorld } from "./pack/load.ts";
+import { drawFrame } from "./render/frame.ts";
 import { applyLighting, configureShadows } from "./render/lighting.ts";
 import { createLook } from "./render/look.ts";
 import { POSES } from "./render/poses.ts";
@@ -121,7 +122,7 @@ async function start(): Promise<void> {
   const orbit = new OrbitCamera(PLAY_SPAWN.facing);
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
   const gameHud = new GameHud(element("hud"));
-  // HUD time wins over the dusk art-stack default (FEAT-106.1).
+  // The HUD time preset, dusk by default, wins over the look layers (FEAT-106.1).
   applyLighting(scene, renderer, gameHud.preferences().time);
   gameHud.onPreferencesChange((prefs) => applyLighting(scene, renderer, prefs.time));
   const areaBanner = new AreaBanner(element("area-banner"), world);
@@ -170,7 +171,7 @@ async function start(): Promise<void> {
   const resizeLook = (): void => {
     const width = window.innerWidth;
     const height = window.innerHeight;
-    look.resize(width, height);
+    look.resize(width, height, pixelRatioForQuality(resolvedQuality, window.devicePixelRatio || 1));
     post.resize(width, height);
   };
   const applyQuality = (): void => {
@@ -205,11 +206,10 @@ async function start(): Promise<void> {
   reducedMotionInput.addEventListener("change", persistDisplay);
   frameCapSelect.addEventListener("change", persistDisplay);
   qualitySelect.addEventListener("change", persistDisplay);
-  const drawFrame = (): void => {
+  const renderFrame = (): void => {
     if (shadowFrame % shadowCadence === 0) renderer.shadowMap.needsUpdate = true;
     shadowFrame += 1;
-    if (post.enabled()) post.render();
-    else look.render();
+    drawFrame(look, post, renderer.info);
   };
 
   let draggingCanvas = false;
@@ -355,7 +355,7 @@ async function start(): Promise<void> {
       camera.lookAt(...place(pose.target));
       const [x, y, z] = place(pose.target);
       look.update(seconds, { x, y, z });
-      drawFrame();
+      renderFrame();
       if (firstFrame) {
         firstFrame = false;
         endFirstFrame();
@@ -373,7 +373,7 @@ async function start(): Promise<void> {
         camera.lookAt(view.target.x, view.target.y, view.target.z);
         avatar.visible = false;
         look.update(seconds, view.target);
-        drawFrame();
+        renderFrame();
       }
       if (firstFrame) {
         firstFrame = false;
@@ -421,7 +421,7 @@ async function start(): Promise<void> {
     // The avatar would fill the screen when the camera is pulled right up to it.
     avatar.visible = Math.hypot(eyeX - targetX, eyeY - targetY, eyeZ - targetZ) > 0.9;
     look.update(seconds, feet);
-    drawFrame();
+    renderFrame();
 
     minimap.update(feet.x, feet.z, current.facing);
     areaBanner.update(feet.x, feet.z, now);

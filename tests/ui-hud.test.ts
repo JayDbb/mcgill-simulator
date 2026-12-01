@@ -21,9 +21,9 @@ describe("UX-101.6 HUD preferences", () => {
     memory.clear();
   });
 
-  it("defaults to day and clear weather", () => {
+  it("defaults to the blue-hour dusk and clear weather", () => {
     installStorage();
-    expect(loadHudPreferences()).toEqual({ time: "day", weather: "clear" });
+    expect(loadHudPreferences()).toEqual({ time: "dusk", weather: "clear" });
   });
 
   it("persists time and weather presets", () => {
