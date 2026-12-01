@@ -233,3 +233,5 @@ none after this commit
 - 2026-12-01T06:25Z Claiming FEAT-106.4 pixel budgets / Auto quality.
 
 - 2026-12-01T06:26Z FEAT-106.4 [Q]. Auto quality + DPR caps + shadow cadence. Next FEAT-106.5.
+
+- 2026-12-01T06:27Z Claiming FEAT-106.5 context-loss Low fallback.
