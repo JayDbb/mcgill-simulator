@@ -258,6 +258,11 @@ export class SqliteStorage implements Storage {
     });
   }
 
+  async report(id: number): Promise<Report | null> {
+    const row = this.get("SELECT * FROM reports WHERE id = ?", id);
+    return row ? camel<Report>(row) : null;
+  }
+
   async reports(status: Report["status"], limit: number, afterId: number): Promise<Report[]> {
     return this.all("SELECT * FROM reports WHERE status = ? AND id > ? ORDER BY id LIMIT ?", status, afterId, limit)
       .map((row) => camel<Report>(row));
@@ -309,9 +314,11 @@ export class SqliteStorage implements Storage {
       return {
         loginTokens: this.run("DELETE FROM login_tokens WHERE expires_at <= ?", now),
         sessions: this.run("DELETE FROM sessions WHERE expires_at <= ? OR last_used_at <= ?", now, now - p.sessionIdleMs),
+        // A report cited by a recent decision stays as long as a closed report would (P-39.1 s. 11).
         reports: this.run(
-          "DELETE FROM reports WHERE (closed_at IS NOT NULL AND closed_at <= ?) OR (closed_at IS NULL AND created_at <= ?)",
-          now - p.closedReportMs, now - p.openReportMs,
+          `DELETE FROM reports WHERE ((closed_at IS NOT NULL AND closed_at <= ?) OR (closed_at IS NULL AND created_at <= ?))
+           AND id NOT IN (SELECT report_id FROM audit_events WHERE report_id IS NOT NULL AND at > ?)`,
+          now - p.closedReportMs, now - p.openReportMs, now - p.closedReportMs,
         ),
         auditEvents: this.run("DELETE FROM audit_events WHERE at <= ?", now - p.auditMs),
         // A ban ends when it expires or is lifted. Active bans stay.

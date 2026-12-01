@@ -55,7 +55,13 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
   }
 }
 
-const publicUser = (u: User): Me => ({
+/** Resolving "//..." against a base would read it as a host name and can throw, so it is appended. */
+function requestUrl(target: string): URL {
+  if (!target.startsWith("/")) throw new HttpError(400, "bad-request");
+  return new URL(`http://server.invalid${target}`);
+}
+
+const publicUser =(u: User): Me => ({
   publicId: u.publicId,
   displayName: u.displayName,
   role: u.role,
@@ -175,6 +181,9 @@ export function createApi(deps: ApiDeps) {
       // null means no end date. The field is required so that is never an accident.
       const hours = body.durationHours === null ? null : v.integerIn(body.durationHours, 1, 24 * 365, "invalid-duration");
       const reportId = body.reportId === undefined ? null : v.integerIn(body.reportId, 1, Number.MAX_SAFE_INTEGER, "invalid-id");
+      if (reportId !== null && (await storage.report(reportId))?.targetPublicId !== user.publicId) {
+        throw new HttpError(400, "invalid-report");
+      }
       const event = audit("ban", user.publicId, body, reportId);
       await storage.ban(
         {
@@ -207,7 +216,7 @@ export function createApi(deps: ApiDeps) {
   }
 
   async function route(request: IncomingMessage, ip: string): Promise<Reply> {
-    const url = new URL(request.url ?? "/", "http://server.invalid");
+    const url = requestUrl(request.url ?? "/");
     const path = url.pathname;
     const method = request.method;
 

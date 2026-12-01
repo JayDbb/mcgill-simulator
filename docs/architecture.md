@@ -45,6 +45,7 @@ Ground steeper than `MAX_WALKABLE_SLOPE` (45 degrees) cannot be walked, jumped o
 - Presence and rate limits are held in memory, so it is one process. Redis is not needed at this scale.
 - It speaks plain HTTP on loopback. A real deployment would need TLS, a proxy-aware client address, a real mailer and the work listed in `docs/policy/`, which holds **drafts** only.
 - Tests: `tests/server-*.test.ts`, part of `npm test`.
+- Known limit to fix before any launch: a reported person can delete the account before a moderator acts. The ban then fails (404), and signing up again gives a new id, which also removes other people's blocks of them. Fixing it means keeping something about deleted accounts, which needs a privacy decision. Sign-in links are not tied to the requesting browser, and a new email address evades a ban.
 
 ## Not built yet
 

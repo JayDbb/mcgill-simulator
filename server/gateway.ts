@@ -108,7 +108,11 @@ export class Gateway {
   upgrade(request: IncomingMessage, socket: Duplex, head: Buffer): void {
     const ip = request.socket.remoteAddress ?? "unknown";
     const refuse = (status: string): void => {
-      socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+      // end() alone only half-closes: a client that never closes its side would keep the socket,
+      // filling the server's connection limit and stalling shutdown. Destroy once flushed.
+      socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`, () => socket.destroy());
+      // For a peer that never lets the response flush.
+      setTimeout(() => socket.destroy(), 1000).unref();
     };
     socket.on("error", () => socket.destroy());
     const origin = request.headers.origin;

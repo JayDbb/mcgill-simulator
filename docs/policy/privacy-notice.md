@@ -31,7 +31,7 @@ Moderators see reports (including who filed them), account ids, names, restricti
 
 ## How long
 
-See the [retention schedule](retention-schedule.md). Backups keep deleted information for up to 30 days after they are made.
+See the [retention schedule](retention-schedule.md). Backups can keep deleted information. They are removed 30 days after they are made only while the server is running or its backup command is run, so they may last longer.
 
 ## Your choices
 

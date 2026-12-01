@@ -95,6 +95,21 @@ describe("moderation", () => {
     expect((await s.request("GET", "/api/me", { token: user.token })).status).toBe(200);
   });
 
+  it("only links a ban to a report about the same account", async () => {
+    const s = await start();
+    const mod = await s.moderator();
+    const [reporter, target, other] = [await s.signIn(), await s.signIn(), await s.signIn()];
+    const report = await s.request("POST", "/api/reports", {
+      token: reporter.token, body: { targetPublicId: other.user.publicId, reasonCode: "spam" },
+    });
+    for (const reportId of [9999, report.body.id]) {
+      const body = { reasonCode: "spam", durationHours: 1, reportId };
+      const result = await s.request("POST", `/api/mod/users/${target.user.publicId}/ban`, { token: mod.token, body });
+      expect([reportId, result.status, result.body.error]).toEqual([reportId, 400, "invalid-report"]);
+    }
+    expect((await s.request("GET", "/api/me", { token: target.token })).status).toBe(200);
+  });
+
   it("keeps a ban after account deletion until a moderator lifts it", async () => {
     const s = await start();
     const mod = await s.moderator();

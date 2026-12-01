@@ -120,6 +120,7 @@ export interface Storage {
 
   /** Returns the open report with the same reporter, target and reason instead of adding another. */
   addReport(report: Omit<Report, "id" | "status" | "closedAt">): Promise<{ id: number; created: boolean }>;
+  report(id: number): Promise<Report | null>;
   /** Oldest first. */
   reports(status: Report["status"], limit: number, afterId: number): Promise<Report[]>;
   reportsBy(reporterPublicId: string): Promise<Report[]>;

@@ -90,6 +90,29 @@ describe("retention", () => {
     await storage.close();
   });
 
+  it("keeps what a decision used for at least a year after it (P-39.1 s. 11)", async () => {
+    const year = 365 * DAY_MS;
+    expect(RETENTION.closedReportMs).toBeGreaterThanOrEqual(year);
+    const storage = new SqliteStorage(":memory:");
+    const filed = NOW - RETENTION.openReportMs - DAY_MS;
+    const report = async (detail: string) =>
+      storage.addReport({
+        reporterPublicId: "reporter", targetPublicId: detail, targetName: "n", reasonCode: "spam", detail, createdAt: filed,
+      });
+    const cited = await report("cited");
+    await report("uncited");
+    // A ban cites a report that nobody resolved.
+    await storage.ban(
+      { emailHash: "e", userPublicId: "cited", reasonCode: "spam", createdAt: NOW - DAY_MS, expiresAt: null },
+      { ...audit(NOW - DAY_MS), reportId: cited.id },
+    );
+    await storage.runRetention(NOW, RETENTION);
+    expect((await storage.reports("open", 10, 0)).map((r) => r.detail)).toEqual(["cited"]);
+    await storage.runRetention(NOW - DAY_MS + year, RETENTION);
+    expect(await storage.reports("open", 10, 0)).toEqual([]);
+    await storage.close();
+  });
+
   it("matches the published schedule", () => {
     const schedule = readFileSync("docs/policy/retention-schedule.md", "utf8");
     const rows: [string, number][] = [
@@ -119,6 +142,18 @@ describe("retention", () => {
     const after = new SqliteStorage(path);
     expect(await after.userByEmailHash("hash-1")).toBeNull();
     await after.close();
+  }, 20_000);
+
+  it("shuts down cleanly on a signal sent the moment it reports listening", async () => {
+    // Sends SIGTERM from inside the log call, so there is no timing luck.
+    const preload = `const log = console.log; console.log = (...a) => { log(...a);
+      if (String(a[0]).startsWith("server listening")) process.kill(process.pid, "SIGTERM"); };`;
+    const child = spawn(
+      process.execPath,
+      ["--import", `data:text/javascript,${encodeURIComponent(preload)}`, "server/main.ts"],
+      { env: { PATH: process.env.PATH, SERVER_PORT: "0", SERVER_DB_PATH: join(dir, "s.db"), SERVER_BACKUP_DIR: join(dir, "b") } },
+    );
+    expect(await once(child, "exit")).toEqual([0, null]);
   }, 20_000);
 });
 

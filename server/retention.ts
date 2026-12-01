@@ -5,7 +5,8 @@ export const DAY_MS = 24 * 60 * 60_000;
 
 export const RETENTION: RetentionPolicy = {
   sessionIdleMs: 14 * DAY_MS,
-  closedReportMs: 180 * DAY_MS,
+  // At least a year: what a moderation decision used (docs/policy/law25-review.md, s. 11).
+  closedReportMs: 365 * DAY_MS,
   openReportMs: 365 * DAY_MS,
   auditMs: 730 * DAY_MS,
   endedBanMs: 365 * DAY_MS,

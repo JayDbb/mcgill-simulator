@@ -1,6 +1,7 @@
 /** Security tests: oversized and invalid input, rate limits, authentication bypass and injection. */
 import { once } from "node:events";
 import { request as httpRequest } from "node:http";
+import { connect, type Socket } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { WebSocket } from "ws";
 import { moderationRequest } from "../server/cli.ts";
@@ -74,7 +75,57 @@ describe("social features are off by default", () => {
   });
 });
 
+describe("refused upgrades", () => {
+  /** A client that never closes its side, as a hostile one would not. */
+  const hold = (port: number): Promise<Socket> =>
+    new Promise((resolve, reject) => {
+      const socket = connect({ port, host: "127.0.0.1", allowHalfOpen: true }, () => {
+        socket.write(
+          `GET ${WS_PATH} HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n` +
+            "Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n",
+        );
+      });
+      socket.once("data", () => resolve(socket));
+      socket.on("error", reject);
+    });
+  const connections = (s: TestServer): Promise<number> =>
+    new Promise((resolve) => s.app.server.getConnections((_error, count) => resolve(count)));
+
+  it("are destroyed, so half-open clients cannot fill the server or stall shutdown", async () => {
+    const s = await start({ SERVER_SOCIAL_ENABLED: "", SERVER_MAX_CONNECTIONS: "20" });
+    const held: Socket[] = [];
+    try {
+      for (let i = 0; i < 120; i++) held.push(await hold(s.port));
+      await expect.poll(() => connections(s), { timeout: 1000 }).toBe(0);
+      expect((await s.request("GET", "/api/health")).status).toBe(200);
+      held.push(await hold(s.port));
+      const closed = await Promise.race([
+        s.close().then(() => true),
+        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 1000)),
+      ]);
+      expect(closed).toBe(true);
+      server = undefined;
+    } finally {
+      for (const socket of held) socket.destroy();
+    }
+  });
+});
+
 describe("oversized and invalid HTTP input", () => {
+  it("answers odd request targets without a server error", async () => {
+    const s = await start();
+    const status = (path: string) =>
+      new Promise<number>((resolve, reject) => {
+        const req = httpRequest({ host: "127.0.0.1", port: s.port, path }, (res) => {
+          res.resume();
+          resolve(res.statusCode!);
+        });
+        req.on("error", reject);
+        req.end();
+      });
+    expect([await status("//"), await status("//["), await status("*")]).toEqual([401, 401, 400]);
+  });
+
   it("refuses large bodies, including chunked ones with no length", async () => {
     const s = await start();
     const big = await s.request("POST", "/api/auth/start", { raw: JSON.stringify({ email: "a".repeat(10_000) }) });
