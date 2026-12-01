@@ -59,3 +59,11 @@ To check copies instead: `node tools/pipeline/validate-pack.ts <packDir> <report
 ## Why this format
 
 The current measurements are in the [quality report](../data/reports/osm-quality.md). When chosen, byte-shuffled TPK1 was 126,355 bytes gzipped, against 131,123 for rounded JSON and 135,195 for TPK1 without shuffling. The size gain over JSON is small (about 4%). The stronger reasons are typed arrays that need no per-number parsing in the browser, which matters more as terrain grows. Parse time was not benchmarked. To reverse: only `format.ts` and `worldPack.ts` know the layout.
+
+## Golden tests
+
+`tests/golden.test.ts` compares the committed packs, and what the game builds from them, with `tests/golden/`: decoded hashes and array lengths, ring counts, winding and self-crossing rings, terrain and building height checkpoints, a 1024 px campus map, and collision proxies (landmark prisms and boxes, the walk surface on a 100 m grid, prop posts). They catch unintended change. They are not checks of accuracy against the real campus.
+
+- Hashes cover only committed bytes after decompression. Computed metres are compared with a tolerance (2 mm for heights, 1 cm for proxies), never hashed.
+- The map is drawn by `drawWorld` through `MapBaseRaster` into `tests/softwareCanvas.ts`, which has no antialiasing, so it does not depend on a browser or GPU. At most 0.01% of pixels may differ. It does not test the browser's own canvas output.
+- After an intended change, run `UPDATE_GOLDEN=1 npx vitest run tests/golden.test.ts` and review the diff.
