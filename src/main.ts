@@ -93,9 +93,17 @@ export interface SimSnapshot {
   avatar: AvatarSnapshot;
 }
 
+/** What browser tests may change. Both change only what a player could see or do. */
+export interface SimTestControls {
+  /** Keeps the avatar out of the picture, so a test can tell whether it was in it. */
+  hideAvatar(hidden: boolean): void;
+  /** Teleports as the map would, then turns the camera; false where teleport refuses. */
+  place(x: number, z: number, cameraYaw: number): boolean;
+}
+
 declare global {
   interface Window {
-    __sim?: { snapshot(): SimSnapshot };
+    __sim?: SimTestControls & { snapshot(): SimSnapshot };
   }
 }
 
@@ -457,7 +465,19 @@ async function start(): Promise<void> {
     }
   });
 
+  let avatarHidden = false;
   window.__sim = {
+    hideAvatar: (hidden) => {
+      avatarHidden = hidden;
+    },
+    place: (x, z, cameraYaw) => {
+      const next = teleportPlayer(current, x, z, collision, world.bounds);
+      if (next === current) return false;
+      current = next;
+      previous = next;
+      orbit.yaw = cameraYaw;
+      return true;
+    },
     snapshot: () => {
       const prefs = gameHud.preferences();
       return {
@@ -603,7 +623,8 @@ async function start(): Promise<void> {
     camera.position.set(eyeX, eyeY, eyeZ);
     camera.lookAt(targetX, targetY, targetZ);
     // The avatar would fill the screen when the camera is pulled right up to it.
-    avatar.visible = !orbit.firstPerson && Math.hypot(eyeX - targetX, eyeY - targetY, eyeZ - targetZ) > 0.9;
+    avatar.visible = !avatarHidden && !orbit.firstPerson &&
+      Math.hypot(eyeX - targetX, eyeY - targetY, eyeZ - targetZ) > 0.9;
     look.update(seconds, feet);
     renderFrame();
 

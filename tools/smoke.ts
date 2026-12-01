@@ -7,12 +7,30 @@ import { chromium, type Page } from "playwright-core";
 import { preview } from "vite";
 import type { SimSnapshot } from "../src/main.ts";
 import { PLAY_SPAWN } from "../src/ui/spawn.ts";
+import { REVIEW_POSES } from "../src/render/poses.ts";
 import { toLocal } from "../src/core/coords.ts";
 import { pointInRings } from "../src/core/geometry2d.ts";
 import { loadRealWorld } from "../tests/helpers.ts";
 
 /** The highest draw-call count measured on this route; see the check below. */
 const DRAW_LIMIT = 57;
+/** The same, for the views beside the five landmarks; see the check below. */
+const LANDMARK_DRAW_LIMIT = 59;
+/**
+ * Where each landmark is viewed from: the ground under its review cameras, and the spot where a
+ * one-off survey of a grid around it (9 to 15 m apart, eight directions) counted the most calls.
+ */
+const LANDMARK_VIEWS = {
+  arts: { poses: ["a", "b"], worst: { x: -110.8, z: -151.5, yaw: 4.71 } },
+  gates: { poses: ["c", "d"], worst: { x: 63.5, z: -48.4, yaw: 4.71 } },
+  museum: { poses: ["e"], worst: { x: -112.2, z: -123.1, yaw: 4.71 } },
+  leacock: { poses: ["f"], worst: { x: -215.8, z: -31.5, yaw: 0 } },
+  libraries: { poses: ["g", "h"], worst: { x: -74.4, z: 68.8, yaw: 5.5 } },
+} as const;
+/** Open ground on the Lower Field, well clear of anything that could pull the camera in. */
+const OPEN_SPOT = { x: -87, z: -84 };
+/** About a third of what the figure covers at this camera distance (22000 pixels when measured). */
+const AVATAR_PIXELS = 8000;
 const server = await preview({ preview: { port: Number(process.env.SMOKE_PORT ?? 0), strictPort: false }, logLevel: "warn" });
 const url = server.resolvedUrls!.local[0]!;
 const browser = await chromium.launch({ channel: "chrome", args: ["--ignore-gpu-blocklist"] });
@@ -141,9 +159,6 @@ try {
   await page.keyboard.down("KeyW");
   const arts = toLocal({ lat: 45.505233, lon: -73.577635 });
   let insideCount = 0;
-  // Samples in which the camera has room behind the player, and those of them that hid the avatar.
-  let openViews = 0;
-  let hiddenInOpen = 0;
   let last = await snapshot();
   // A software GPU can run below the stepper's 4 fps catch-up limit, where game time lags the
   // clock and one poll may see no frame. So allow time, and require several still polls in a row.
@@ -152,10 +167,6 @@ try {
     await page.waitForTimeout(500);
     const now = await snapshot();
     if (now.cameraInsideBuilding) insideCount++;
-    if (Math.hypot(now.cameraEye.x - now.position.x, now.cameraEye.z - now.position.z) > 2) {
-      openViews++;
-      if (!now.avatar.visible) hiddenInOpen++;
-    }
     const stopped = Math.hypot(now.position.x - last.position.x, now.position.z - last.position.z) < 0.3;
     last = now;
     stillPolls = stopped ? stillPolls + 1 : 0;
@@ -167,9 +178,6 @@ try {
   const remaining = Math.hypot(arts.x - last.position.x, arts.z - last.position.z);
   check(walked > 150 && remaining < 60, `walked ${walked.toFixed(0)} m to ${remaining.toFixed(0)} m from the Arts Building centre`);
   check(insideCount === 0, "camera was never sampled inside a building");
-  // The walk ends on the Arts portico, where a column behind the player may pull the camera in.
-  check(openViews >= 5 && hiddenInOpen === 0,
-    `the avatar is visible with the camera in open ground (${openViews - hiddenInOpen} of ${openViews} samples)`);
   const minimapAfter = await page.locator("#minimap").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
   check(minimapAfter !== minimapBefore, "minimap follows the player");
   await page.waitForTimeout(500);
@@ -394,6 +402,101 @@ try {
     check(blocks.uneven === 0, `${blocks.size} screen: every art pixel is ${scale}x${scale} (${blocks.uneven} uneven)`);
     await still.close();
   }
+
+  // Two checks that move the player about, on a page of their own so they leave the route alone.
+  const field = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  watch(field);
+  await field.goto(url);
+  await field.waitForFunction(() => {
+    const play = document.getElementById("play") as HTMLButtonElement | null;
+    return !!play && !play.disabled;
+  }, undefined, { timeout: 60_000 });
+  await field.locator("#play").click();
+  await field.locator("body[data-props]").waitFor({ state: "attached", timeout: 60_000 });
+  // Let the title-to-play camera ease finish.
+  await field.waitForTimeout(1500);
+
+  // The avatar must be in the picture in open ground: on the Lower Field, looking at the Arts
+  // Building. Pixels say so, not the app: the same still view is compared with the avatar forced
+  // out. SMOKE_HIDE_AVATAR=1 forces it out beforehand too, which must make this check fail.
+  const standAt = (x: number, z: number, yaw: number): Promise<boolean> =>
+    field.evaluate(([x, z, yaw]) => window.__sim!.place(x!, z!, yaw!), [x, z, yaw]);
+  const hideAvatar = (hidden: boolean): Promise<void> => field.evaluate((hidden) => window.__sim!.hideAvatar(hidden), hidden);
+  check(await standAt(OPEN_SPOT.x, OPEN_SPOT.z, PLAY_SPAWN.facing), "the player can be placed on the Lower Field");
+  await field.evaluate(() => document.documentElement.classList.add("reduced-motion"));
+  const forcedOut = process.env.SMOKE_HIDE_AVATAR === "1";
+  await hideAvatar(forcedOut);
+  await field.waitForTimeout(2500);
+  const shown = await field.screenshot({ path: "artifacts/06-avatar.png" });
+  await field.waitForTimeout(700);
+  const again = await field.screenshot();
+  await hideAvatar(true);
+  await field.waitForTimeout(700);
+  const without = await field.screenshot();
+  await hideAvatar(false);
+  await field.evaluate(() => document.documentElement.classList.remove("reduced-motion"));
+  /** Pixels that clearly differ in the middle of the screen, where the camera keeps the player. */
+  const changed = (a: Buffer, b: Buffer): Promise<number> => field.evaluate(async (pictures) => {
+    const [first, second] = await Promise.all(pictures.map(async (data) => {
+      const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+      const context = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true })!;
+      context.drawImage(image, 0, 0);
+      return context.getImageData(540, 260, 200, 340).data;
+    }));
+    let count = 0;
+    for (let i = 0; i < first!.length; i += 4) {
+      const difference = [0, 1, 2].reduce((sum, k) => sum + Math.abs(first![i + k]! - second![i + k]!), 0);
+      if (difference > 40) count++;
+    }
+    return count;
+  }, [a.toString("base64"), b.toString("base64")]);
+  const noise = await changed(shown, again);
+  const figure = await changed(shown, without);
+  // Two frames alike in setting still differ, by the figure's idle breathing.
+  check(figure > AVATAR_PIXELS && noise < figure / 3,
+    `the avatar is drawn in open ground (${figure} pixels change when it is taken out, ${noise} between two frames with the same setting)`);
+
+  // Draw calls around each landmark, walking, so that footprints show as they do in play. From each
+  // spot beside it the camera turns through eight directions, and through five around the worst
+  // surveyed one. Walking, the survey (a hardware GPU) counted up to 59 near the Arts Building
+  // and the gates, two more than on the smoke route: arts 59, gates 59, libraries 58, museum 57,
+  // leacock 55. LANDMARK_DRAW_LIMIT is that peak. These are samples, not the whole campus.
+  const nearLandmarks: Record<string, number> = {};
+  let placed = 0;
+  let views = 0;
+  await field.keyboard.down("KeyW");
+  for (const [landmark, { poses, worst }] of Object.entries(LANDMARK_VIEWS)) {
+    const spots = poses.flatMap((name) => {
+      const { eye, target } = REVIEW_POSES[name]!;
+      const facing = Math.atan2(target.x - eye.x, -(target.z - eye.z));
+      return Array.from({ length: 8 }, (_, turn) => ({ x: eye.x, z: eye.z, yaw: facing + (turn * Math.PI) / 4 }));
+    });
+    for (const view of [...spots, ...[-0.4, -0.2, 0, 0.2, 0.4].map((turn) => ({ ...worst, yaw: worst.yaw + turn }))]) {
+      views++;
+      if (!await standAt(view.x, view.z, view.yaw)) continue;
+      placed++;
+      // Ten frames cover the ones that redraw the sun's shadows.
+      const most = await field.evaluate(() => new Promise<number>((done) => {
+        let frame = 0;
+        let most = 0;
+        const read = (): void => {
+          // The first two frames may still show the last view.
+          if (++frame > 2) most = Math.max(most, window.__sim!.snapshot().drawCalls);
+          if (frame < 12) requestAnimationFrame(read);
+          else done(most);
+        };
+        requestAnimationFrame(read);
+      }));
+      nearLandmarks[landmark] = Math.max(nearLandmarks[landmark] ?? 0, most);
+    }
+  }
+  await field.keyboard.up("KeyW");
+  check(placed === views, `every view beside a landmark can be stood at (${placed}/${views})`);
+  const nearPeak = Math.max(...Object.values(nearLandmarks));
+  const measured = Object.entries(nearLandmarks).map(([landmark, most]) => `${landmark} ${most}`).join(", ");
+  check(nearPeak > 0 && nearPeak <= LANDMARK_DRAW_LIMIT, `draw calls near landmarks: ${measured}; limit ${LANDMARK_DRAW_LIMIT}`);
+
+  await field.close();
 
   const gray = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   watch(gray);
