@@ -261,3 +261,5 @@ none after this commit
 - 2026-12-01T11:50Z TEST-502.1 [Q]. E/B mount-call-ride wired; one-draw bike mesh; smoke passed; reviewer APPROVE.
 
 - 2026-12-01T11:51Z TEST-502.2 blocked: snow footprints already run via look.update(focus); grassTreadUniform needs a Brik hook on ground/grass (FEAT-204.6) or footprints accepting tread samples. Request: expose `Look.setTreadSamples(Float32Array)` or ground material uniform upload. Skipping until that lands. Claiming TEST-502.3.
+
+- 2026-12-01T11:54Z TEST-502.3 [Q]. H start / hold-abandon / any-order capture / HUD + markers + history; smoke passed; reviewer APPROVE.

@@ -14,9 +14,20 @@ import { createLook } from "./render/look.ts";
 import { POSES } from "./render/poses.ts";
 import { createBike, stepBike, type BikeState } from "./player/bike.ts";
 import { createPlayer, PLAYER, stepPlayer, teleportPlayer, type PlayerState } from "./player/controller.ts";
+import {
+  createDashState,
+  dashPointsFromCheckpoints,
+  loadDashHistory,
+  nearestOpenCheckpoint,
+  recordDashResult,
+  startDash,
+  stepDash,
+  type DashState,
+} from "./player/dash.ts";
 import { Input } from "./player/input.ts";
 import { callBike, dismountBike, mountBike, withRideAvailability } from "./player/ride.ts";
 import { createBikeMesh, syncBikeMesh } from "./life/bikeMesh.ts";
+import { createDashView } from "./life/dashView.ts";
 import { Locale } from "./ui/locale.ts";
 import { Minimap } from "./ui/minimap.ts";
 import { DebugOverlay } from "./ui/overlay.ts";
@@ -62,6 +73,7 @@ export interface SimSnapshot {
   mounted: boolean;
   rideAvailable: boolean;
   bike: { x: number; y: number; z: number };
+  dash: { phase: string; elapsed: number; captured: number; total: number };
   drawCalls: number;
   triangles: number;
   stages: Record<string, number>;
@@ -120,6 +132,9 @@ async function start(): Promise<void> {
   const bikeMesh = createBikeMesh();
   bikeMesh.visible = false;
   scene.add(bikeMesh);
+  const dashPoints = dashPointsFromCheckpoints();
+  const dashView = createDashView(dashPoints);
+  scene.add(dashView.root);
 
   const collision = new PropCollision(new FootprintCollision(world));
   title.setCollision(collision);
@@ -255,6 +270,8 @@ async function start(): Promise<void> {
   let current: PlayerState = createPlayer(collision, PLAY_SPAWN.x, PLAY_SPAWN.z, PLAY_SPAWN.facing);
   let previous = current;
   let bike: BikeState = createBike(collision, PLAY_SPAWN.x + 2.5, PLAY_SPAWN.z + 1.5, PLAY_SPAWN.facing);
+  let dash: DashState = createDashState();
+  let dashRecorded = false;
   let jumpQueued = false;
   let hopQueued = false;
   let transitionT: number | null = null;
@@ -323,6 +340,12 @@ async function start(): Promise<void> {
     if (!title.isPlaying() || transitionT !== null || panelOpen() || current.mounted) return;
     bike = callBike(current, bike, collision);
   });
+  input.onPress("dash", () => {
+    if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
+    if (dash.phase === "running") return;
+    dash = startDash(dash, "regular");
+    dashRecorded = false;
+  });
   const stepper = new FixedStepper(() => {
     if (transitionT !== null || panelOpen()) return;
     previous = current;
@@ -354,6 +377,24 @@ async function start(): Promise<void> {
       jumpQueued = false;
       current = withRideAvailability(current, bike);
     }
+    const priorPhase = dash.phase;
+    dash = stepDash(
+      dash,
+      dashPoints,
+      current.position.x,
+      current.position.z,
+      dash.phase === "running" && input.isDown("dash"),
+      FIXED_DT,
+    );
+    if (dash.phase === "finished" && priorPhase === "running" && !dashRecorded) {
+      recordDashResult({
+        mode: dash.mode,
+        timeSeconds: dash.resultTime ?? dash.elapsed,
+        completedAt: Date.now(),
+        order: dash.order,
+      });
+      dashRecorded = true;
+    }
   });
 
   title.onStart(() => {
@@ -382,6 +423,12 @@ async function start(): Promise<void> {
         mounted: current.mounted,
         rideAvailable: current.rideAvailable,
         bike: { x: bike.position.x, y: bike.position.y, z: bike.position.z },
+        dash: {
+          phase: dash.phase,
+          elapsed: dash.elapsed,
+          captured: dash.captured.length,
+          total: dashPoints.length,
+        },
         drawCalls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
         stages: stageDurations(),
@@ -464,9 +511,29 @@ async function start(): Promise<void> {
       avatar.position.y = feet.y + 0.35;
     }
     syncBikeMesh(bikeMesh, bike);
+    dashView.sync(dash, (x, z) => collision.terrainHeight(x, z));
     if (current.mounted) gameHud.setPrompt(locale.t("dismountPrompt"));
     else if (current.rideAvailable) gameHud.setPrompt(locale.t("ridePrompt"));
+    else if (dash.phase === "idle") gameHud.setPrompt(locale.t("dashStartPrompt"));
     else gameHud.setPrompt("");
+    if (dash.phase === "running") {
+      const nearest = nearestOpenCheckpoint(dash, dashPoints, feet.x, feet.z);
+      const near = nearest ? ` · ${nearest.point.name} ${nearest.distance.toFixed(0)} m` : "";
+      const abandon = dash.abandonHold > 0
+        ? ` · abandon ${dash.abandonHold.toFixed(1)}/1.1`
+        : " · hold H abandon";
+      gameHud.setDash(`Campus Dash ${dash.elapsed.toFixed(1)}s · ${dash.captured.length}/${dashPoints.length}${near}${abandon}`);
+    } else if (dash.phase === "finished") {
+      const history = loadDashHistory().filter((e) => e.mode === dash.mode);
+      const best = history.reduce((min, e) => Math.min(min, e.timeSeconds), Number.POSITIVE_INFINITY);
+      const time = (dash.resultTime ?? dash.elapsed).toFixed(1);
+      const bestText = Number.isFinite(best) ? ` · best ${best.toFixed(1)}s (${history.length})` : "";
+      gameHud.setDash(`Campus Dash done · ${time}s${bestText} · H again`);
+    } else if (dash.phase === "abandoned") {
+      gameHud.setDash("Campus Dash abandoned · H to retry");
+    } else {
+      gameHud.setDash("");
+    }
     const view = orbit.place(feet, collision, camera.aspect);
     let eyeX = view.eye.x;
     let eyeY = view.eye.y;

@@ -234,6 +234,15 @@ html, body {
   text-align: center;
   pointer-events: none;
 }
+#hud-dash {
+  left: 50%;
+  top: var(--edge-top);
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+  max-width: min(36rem, 90vw);
+  font: 600 0.95rem/1.35 system-ui, sans-serif;
+}
 #debug { top: var(--edge-top); right: var(--edge-right); margin: 0; font: 12px/1.5 ui-monospace, monospace; pointer-events: none; }
 #help {
   left: var(--edge-left);

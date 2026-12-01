@@ -98,3 +98,193 @@ export function evaluateDashCheckpoints(
     return { id: point.id, safe, reachable, reasons };
   });
 }
+
+/** SPEC §5.5 capture radius and abandon hold. */
+export const DASH_CAPTURE_RADIUS = 3;
+export const DASH_ABANDON_HOLD = 1.1;
+export const DASH_HISTORY_LIMIT = 20;
+export const DASH_HISTORY_KEY = "mcgill.dash.history.v1";
+
+export type DashMode = "regular" | "fun";
+export type DashPhase = "idle" | "running" | "finished" | "abandoned";
+
+export interface DashPoint {
+  id: string;
+  name: string;
+  x: number;
+  z: number;
+}
+
+export interface DashState {
+  phase: DashPhase;
+  mode: DashMode;
+  elapsed: number;
+  abandonHold: number;
+  captured: readonly string[];
+  order: readonly string[];
+  lastCaptureId: string | null;
+  /** Seconds remaining to show the last capture flash (UI). */
+  captureFlash: number;
+  resultTime: number | null;
+}
+
+export interface DashHistoryEntry {
+  mode: DashMode;
+  timeSeconds: number;
+  completedAt: number;
+  order: readonly string[];
+}
+
+export function dashPointsFromCheckpoints(
+  checkpoints: readonly DashCheckpoint[] = DASH_CHECKPOINTS,
+): DashPoint[] {
+  return checkpoints.map((c) => {
+    const { x, z } = toLocal({ lat: c.lat, lon: c.lon });
+    return { id: c.id, name: c.name, x, z };
+  });
+}
+
+export function createDashState(mode: DashMode = "regular"): DashState {
+  return {
+    phase: "idle",
+    mode,
+    elapsed: 0,
+    abandonHold: 0,
+    captured: [],
+    order: [],
+    lastCaptureId: null,
+    captureFlash: 0,
+    resultTime: null,
+  };
+}
+
+/** H starts a Regular run when idle or after a finished/abandoned banner. */
+export function startDash(state: DashState, mode: DashMode = "regular"): DashState {
+  if (state.phase === "running") return state;
+  return {
+    phase: "running",
+    mode,
+    elapsed: 0,
+    abandonHold: 0,
+    captured: [],
+    order: [],
+    lastCaptureId: null,
+    captureFlash: 0,
+    resultTime: null,
+  };
+}
+
+export function nearestOpenCheckpoint(
+  state: DashState,
+  points: readonly DashPoint[],
+  x: number,
+  z: number,
+): { point: DashPoint; distance: number } | null {
+  let best: { point: DashPoint; distance: number } | null = null;
+  for (const point of points) {
+    if (state.captured.includes(point.id)) continue;
+    const distance = Math.hypot(point.x - x, point.z - z);
+    if (!best || distance < best.distance) best = { point, distance };
+  }
+  return best;
+}
+
+/**
+ * Advance a running dash: timer, optional abandon hold, and any-order captures.
+ * `holdingAbandon` is true while H is held (SPEC §5.5).
+ */
+export function stepDash(
+  state: DashState,
+  points: readonly DashPoint[],
+  playerX: number,
+  playerZ: number,
+  holdingAbandon: boolean,
+  dt: number,
+): DashState {
+  if (state.phase !== "running") {
+    const flash = Math.max(0, state.captureFlash - dt);
+    return flash === state.captureFlash ? state : { ...state, captureFlash: flash, lastCaptureId: flash > 0 ? state.lastCaptureId : null };
+  }
+
+  let next: DashState = {
+    ...state,
+    elapsed: state.elapsed + dt,
+    abandonHold: holdingAbandon ? state.abandonHold + dt : 0,
+    captureFlash: Math.max(0, state.captureFlash - dt),
+  };
+  if (next.abandonHold >= DASH_ABANDON_HOLD) {
+    return { ...next, phase: "abandoned", abandonHold: 0, lastCaptureId: null, captureFlash: 0, resultTime: null };
+  }
+
+  const captured = [...next.captured];
+  const order = [...next.order];
+  let lastCaptureId = next.captureFlash > 0 ? next.lastCaptureId : null;
+  let captureFlash = next.captureFlash;
+  for (const point of points) {
+    if (captured.includes(point.id)) continue;
+    if (Math.hypot(point.x - playerX, point.z - playerZ) > DASH_CAPTURE_RADIUS) continue;
+    captured.push(point.id);
+    order.push(point.id);
+    lastCaptureId = point.id;
+    captureFlash = 0.85;
+  }
+
+  next = { ...next, captured, order, lastCaptureId, captureFlash };
+  if (captured.length >= points.length) {
+    return { ...next, phase: "finished", resultTime: next.elapsed, abandonHold: 0 };
+  }
+  return next;
+}
+
+function isHistoryEntry(entry: unknown): entry is DashHistoryEntry {
+  if (!entry || typeof entry !== "object") return false;
+  const value = entry as DashHistoryEntry;
+  return (
+    (value.mode === "regular" || value.mode === "fun") &&
+    typeof value.timeSeconds === "number" &&
+    typeof value.completedAt === "number" &&
+    Array.isArray(value.order)
+  );
+}
+
+/** Fallback when localStorage is missing (tests / private mode). */
+let memoryHistory: DashHistoryEntry[] = [];
+
+export function clearDashHistoryForTests(): void {
+  memoryHistory = [];
+  try {
+    localStorage.removeItem(DASH_HISTORY_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function loadDashHistory(): DashHistoryEntry[] {
+  try {
+    const raw = localStorage.getItem(DASH_HISTORY_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as unknown;
+      if (Array.isArray(parsed)) {
+        memoryHistory = parsed.filter(isHistoryEntry).slice(0, DASH_HISTORY_LIMIT * 2);
+        return [...memoryHistory];
+      }
+    }
+  } catch {
+    // Fall through to memory.
+  }
+  return [...memoryHistory];
+}
+
+/** Persist a finished result; newest first, up to 20 runs per mode (SPEC §5.5). */
+export function recordDashResult(entry: DashHistoryEntry, existing = loadDashHistory()): DashHistoryEntry[] {
+  const same = [entry, ...existing.filter((e) => e.mode === entry.mode)].slice(0, DASH_HISTORY_LIMIT);
+  const other = existing.filter((e) => e.mode !== entry.mode).slice(0, DASH_HISTORY_LIMIT);
+  const merged = [...same, ...other];
+  memoryHistory = merged;
+  try {
+    localStorage.setItem(DASH_HISTORY_KEY, JSON.stringify(merged));
+  } catch {
+    // Session still keeps memoryHistory.
+  }
+  return merged;
+}

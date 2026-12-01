@@ -50,6 +50,7 @@ export class GameHud {
   private readonly timeSelect: HTMLSelectElement;
   private readonly weatherSelect: HTMLSelectElement;
   private readonly prompts: HTMLElement;
+  private readonly dash: HTMLElement | null;
   private prefs: HudPreferences;
   private onChange: ((prefs: HudPreferences) => void) | null = null;
 
@@ -57,6 +58,7 @@ export class GameHud {
     this.timeSelect = root.querySelector("#hud-time") as HTMLSelectElement;
     this.weatherSelect = root.querySelector("#hud-weather") as HTMLSelectElement;
     this.prompts = root.querySelector("#hud-prompts") as HTMLElement;
+    this.dash = root.querySelector("#hud-dash");
     if (!this.timeSelect || !this.weatherSelect || !this.prompts) {
       throw new Error("HUD controls are missing");
     }
@@ -66,6 +68,7 @@ export class GameHud {
     this.timeSelect.addEventListener("change", () => this.persist());
     this.weatherSelect.addEventListener("change", () => this.persist());
     this.setPrompt("");
+    this.setDash("");
   }
 
   preferences(): HudPreferences {
@@ -80,6 +83,13 @@ export class GameHud {
   setPrompt(text: string): void {
     this.prompts.hidden = text.length === 0;
     this.prompts.textContent = text;
+  }
+
+  /** Campus Dash timer / results line (TEST-502.3). */
+  setDash(text: string): void {
+    if (!this.dash) return;
+    this.dash.hidden = text.length === 0;
+    this.dash.textContent = text;
   }
 
   private persist(): void {

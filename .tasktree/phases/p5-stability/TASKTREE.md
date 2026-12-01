@@ -13,7 +13,7 @@ p5-stability/
 ├── [ ] TEST-502 Wire built modules into the game -> ../../details/p5-stability/integration.md
 │   ├── [Q] TEST-502.1 Bicycle: ride.ts mount, call and ride {owner:justin-cursor}
 │   ├── [ ] TEST-502.2 Wire tread.ts once grass or snow rendering exists
-│   ├── [I] TEST-502.3 Campus Dash: dash.ts start, checkpoints and results {owner:justin-cursor}
+│   ├── [Q] TEST-502.3 Campus Dash: dash.ts start, checkpoints and results {owner:justin-cursor}
 │   ├── [ ] TEST-502.4 List every other unreachable [Q] feature and add tasks
 │   ├── [ ] TEST-502.5 Multiplayer helpers poseCodec.ts and plausibility.ts: record that they wait for Phase 3
 │   └── [Q] TEST-502.6 Fix the Roddick Gates position in dash.ts, which review found about 135 m off {owner:justin-cursor}
