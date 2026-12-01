@@ -27,7 +27,7 @@ Approved by the Board of Governors; initial approval 2018-01-01; "date of last r
 
 - **Name (§2.1):** includes "McGill", "McGill University" and "Université McGill". **Trademarks (§2.2):** registered and unregistered marks and official marks. **Third party (§2.10):** anyone not employed by McGill or acting as its agent.
 - **Conditions for all use (§3.1):** it must be on officially sanctioned business or officially sponsored activities; involvement of individual students, staff or alumni is not necessarily enough. It must also follow policies, protect reputation, give a fair return for commercial use and follow visual identity standards where symbols are used. Doubts go to Communications and External Relations (CER).
-- **Prohibited (§3.2):** among others, use by a third party not officially sanctioned; use that misleads about McGill's involvement; use for personal gain of an individual or third party; implied endorsement without written authorisation; modifying a trademark.
+- **Prohibited (§3.2):** among others, use by a third party not officially sanctioned; use that misleads about McGill's involvement; use for personal gain of an individual or third party; commercial or political endorsement without written authorisation (§3.2.5); modifying a trademark.
 - **Apps (§4.4):** within the section on University units, apps and websites outside the McGill system use McGill trademarks in consultation with CER.
 - **Individuals (§5.1):** students, staff and alumni may say that they are such, using the name. §5.2 limits logo use on stationery.
 - **Student groups (§6):** the name is governed by the student association agreement; logo or mark use needs a CER application; groups must say they are not the University.
@@ -85,3 +85,9 @@ Earlier: Approved SEC-001.4 only: disclaimer in the app, viewer and README.
 
 `npm run check` (36 tests, pack check, build) and `npm run smoke` passed; fresh clone from GitHub passed; remote CI run for 46b92ae succeeded.
 Reviewer: independent subagent, 2026-11-30, on commit 46b92ae.
+
+### Reviewer notes (independent, 2026-12-01)
+
+- Keeping the name for private development is **our choice, not an exception in the policy**; the reviewer found none. Employment alone would not clear the name (§§3.1.1, 4.4.1).
+- The visual identity guide's introduction says its standards are "to assist McGill faculty and staff". Under "General guidelines for using AI-generated images", "Campus representation": "Do not use AI tools to create representations of McGill's campus, buildings, facilities, or landmarks unless such use is explicitly authorized by the University." https://www.mcgill.ca/visual-identity/visual-identity-guide . It names no audience in that section and does not mention 3D models or code. Whether it applies here is unclear either way. Not legal advice. See OPS-900.6.
+- The repository appears to be public, so the "private" audience decision does not by itself keep work or screenshots private.

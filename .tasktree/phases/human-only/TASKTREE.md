@@ -17,4 +17,5 @@ human-only/
     ├── [H] OPS-900.2 Provide any access that needs an account, payment or signed agreement
     ├── [-] OPS-900.3 Push the swarm branch and merge it into main (not needed: all work is on main)
     ├── [H] OPS-900.4 Deploy or publish anything outside the local machine
-    └── [H] OPS-900.5 Ask Quebec's geodesy service whether CC-BY covers station sheet heights, or provide openly licensed survey checkpoints
+    ├── [H] OPS-900.5 Ask Quebec's geodesy service whether CC-BY covers station sheet heights, or provide openly licensed survey checkpoints
+    └── [H] OPS-900.6 Decide on AI-made McGill landmarks and the public repository: McGill's visual identity guide restricts AI representations of its buildings and landmarks

@@ -22,7 +22,7 @@ p1-mvp/
 │   ├── [ ] FEAT-101.6 Baseline instanced trees and ground cover
 │   ├── [ ] FEAT-101.7 Shader compile and warm-up
 │   └── [ ] FEAT-101.8 Free CPU geometry after upload where safe
-├── [ ] FEAT-102 Five hero landmarks -> ../../details/p1-mvp/hero-landmarks-mvp.md
+├── [B] FEAT-102 Five hero landmarks -> ../../details/p1-mvp/hero-landmarks-mvp.md
 │   ├── [ ] FEAT-102.1 Confirm the five; proposed: Roddick Gates, Arts, Redpath Museum, Library, Leacock #decision
 │   ├── [ ] FEAT-102.2 Roddick Gates
 │   ├── [ ] FEAT-102.3 Arts Building
