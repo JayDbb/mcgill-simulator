@@ -106,6 +106,20 @@
       "page": "https://commons.wikimedia.org/wiki/File:McGill_University_downtown_campus_12.JPG",
       "author": "Jeangagnon",
       "license": "CC BY-SA 3.0"
+    },
+    {
+      "landmark": "burnside",
+      "title": "File:Burnside Hall 01.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Burnside_Hall_01.jpg",
+      "author": "Jeangagnon",
+      "license": "CC BY-SA 3.0"
+    },
+    {
+      "landmark": "burnside",
+      "title": "File:Burnside.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Burnside.jpg",
+      "author": "RedAndr",
+      "license": "CC BY-SA 3.0"
     }
   ]
 }
