@@ -279,3 +279,5 @@ none after this commit
 - 2026-12-01T12:02Z Claiming ART-110.3 area banner / time readout style.
 
 - 2026-12-01T12:04Z ART-110.3 [Q]. Heure bleue HUD tokens + area/time restyle; check+smoke; reviewer APPROVE.
+
+- 2026-12-01T12:05Z Claiming ART-110.4 collapsed credits control.
