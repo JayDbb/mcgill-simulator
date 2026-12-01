@@ -64,7 +64,15 @@ float flagZ(float x) {
 `;
 
 function clothMaterial(uniforms: Uniforms, texture: THREE.Texture): THREE.MeshLambertMaterial {
-  const material = new THREE.MeshLambertMaterial({ map: texture, side: THREE.DoubleSide, emissive: "#363638" });
+  const material = new THREE.MeshLambertMaterial({
+    map: texture,
+    side: THREE.DoubleSide,
+    // The cloth glows a little in its own colours (not a grey wash), so the white stays white at dusk
+    // while the red stays red; the scene light still shades the folds.
+    emissive: "#ffffff",
+    emissiveMap: texture,
+    emissiveIntensity: 0.7,
+  });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -97,7 +105,11 @@ export const makeMcgillFlag = (enabled: boolean): LayerFactory => ({ scene, worl
 
   const uniforms: Uniforms = { uTime: { value: 0 }, uLift: { value: 0.5 }, uRipple: { value: 0 } };
   const texture = new THREE.DataTexture(emblemPixels(), EMBLEM.width, EMBLEM.height);
-  texture.magFilter = texture.minFilter = THREE.NearestFilter;
+  // Crisp texels up close, mipmapped so the emblem does not shimmer from afar.
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = 4;
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.needsUpdate = true;
 

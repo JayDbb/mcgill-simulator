@@ -70,16 +70,24 @@ describe("McGill flag cloth", () => {
     expect(px.length).toBe(EMBLEM.width * EMBLEM.height * 4);
     const red = (x: number, yFromTop: number): boolean => px[((EMBLEM.height - 1 - yFromTop) * EMBLEM.width + x) * 4 + 1]! < 100;
     expect(red(1, 0)).toBe(true);
-    expect(red(1, 25)).toBe(false);
+    expect(red(1, 60)).toBe(false);
     // The zigzag: the chief reaches deeper at a tooth tip than in a notch.
     const depth = (x: number): number => { let y = 0; while (red(x, y)) y++; return y; };
-    expect(depth(9)).toBeGreaterThan(depth(12));
+    expect(depth(48)).toBeGreaterThan(depth(64) + 8);
+    expect(depth(48)).toBeGreaterThan(depth(32));
+    // The chief is about a third of the cloth at its middle depth.
+    const mean = Array.from({ length: EMBLEM.width - 32 }, (_, i) => depth(i + 32)).reduce((a, b) => a + b) / (EMBLEM.width - 32);
+    expect(mean / EMBLEM.height).toBeGreaterThan(0.28);
+    expect(mean / EMBLEM.height).toBeLessThan(0.38);
     // Three martlets, two over one, each red at its body.
-    for (const [x, y] of MARTLET_AT) expect(red(x + 4, y + 1)).toBe(true);
-    expect(MARTLET_AT.map(([, y]) => y)).toEqual([13, 13, 22]);
-    expect(red(24, 14)).toBe(false);
-    // The crown is a tiny off-white mark on the red.
-    expect(red(CROWN_AT[0] + 2, CROWN_AT[1] + 1)).toBe(false);
+    for (const [x, y] of MARTLET_AT) expect(red(x + 10, y + 6)).toBe(true);
+    expect(MARTLET_AT.map(([, y]) => y)).toEqual([40, 40, 60]);
+    expect(red(64, 46)).toBe(false);
+    // The crown is a five-point off-white mark on the red: five spike tips, each red between.
+    for (const dx of [2, 7, 12, 17, 22]) expect(red(CROWN_AT[0] + dx, CROWN_AT[1])).toBe(false);
+    for (const dx of [4, 9, 14, 19]) expect(red(CROWN_AT[0] + dx + 1, CROWN_AT[1])).toBe(true);
+    expect(red(CROWN_AT[0] + 12, CROWN_AT[1] + 5)).toBe(true);
+    expect(red(CROWN_AT[0] + 10, CROWN_AT[1] + 5)).toBe(false);
     expect(red(CROWN_AT[0] - 1, CROWN_AT[1] + 1)).toBe(true);
     expect(FLAG.width / FLAG.height).toBeCloseTo(1.6, 2);
     expect(EMBLEM.width / EMBLEM.height).toBeCloseTo(1.6, 2);

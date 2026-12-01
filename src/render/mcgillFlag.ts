@@ -18,19 +18,47 @@ export const SHOW_MCGILL_FLAG = true;
 export const FLAG = { width: 2.8, height: 1.75, segmentsX: 20, segmentsY: 4 } as const;
 
 /** Red close to McGill's printed red (PMS 485), and an off-white field. */
-export const FLAG_COLORS = { red: [218, 41, 28], white: [240, 236, 226] } as const;
+export const FLAG_COLORS = { red: [218, 41, 28], white: [252, 250, 244] } as const;
 
-/** The emblem texture: 48 by 30 texels, the same 1.6:1 as the cloth, about 6 cm a texel. */
-export const EMBLEM = { width: 48, height: 30 } as const;
+/** The emblem texture: 128 by 80 texels, the same 1.6:1 as the cloth, about 2 cm a texel. */
+export const EMBLEM = { width: 128, height: 80 } as const;
 
-const MARTLET = ["##..#..##", ".#######.", "..#####..", "...###...", "...#.#...", "..#...#.."];
-const CROWN = ["#.#.#", "#####", "#####"];
+/** A martlet in profile facing the hoist: head and beak left, wings swept up, forked tail down right. */
+const MARTLET = [
+  "..........##.......#",
+  ".........####.....##",
+  "........######...###",
+  "...##...#######.####",
+  "..####..###########.",
+  "#######.###########.",
+  ".##################.",
+  "..#################.",
+  "...###############..",
+  ".....#############..",
+  "......###########...",
+  ".......#####..###...",
+  "........###....###..",
+  "........#.#.....##..",
+  ".......##.#......##.",
+];
+/** A five-point crown: five pointed spikes over a band with three jewels left as red gaps. */
+const CROWN = [
+  "..#....#....#....#....#..",
+  ".###..###..###..###..###.",
+  ".###..###..###..###..###.",
+  "#########################",
+  "#########################",
+  "####.#######.#######.####",
+  "#########################",
+  "#########################",
+  ".#######################.",
+];
 /** Top-left texel (from the top) of each martlet: two over one. */
-export const MARTLET_AT: readonly (readonly [number, number])[] = [[11, 13], [28, 13], [19, 22]];
+export const MARTLET_AT: readonly (readonly [number, number])[] = [[20, 40], [88, 40], [54, 60]];
 /** Top-left texel of the crown, on the chief near the hoist. */
-export const CROWN_AT = [3, 2] as const;
-/** Rows of the chief above its zigzag edge, and the depth of the zigzag teeth (period 6 texels). */
-export const CHIEF = { base: 6, tooth: 3, period: 6 } as const;
+export const CROWN_AT = [6, 3] as const;
+/** Rows of the chief above its zigzag edge, and the depth of the zigzag teeth (period 32 texels). */
+export const CHIEF = { base: 19, tooth: 11, period: 32 } as const;
 
 /** RGBA texels, bottom row first (the order a texture reads them). */
 export function emblemPixels(): Uint8Array {
@@ -43,8 +71,8 @@ export function emblemPixels(): Uint8Array {
   // The chief: red, its lower edge a zigzag of teeth.
   for (let x = 0; x < width; x++) {
     const phase = x % CHIEF.period;
-    const tooth = Math.min(phase, CHIEF.period - phase);
-    for (let y = 0; y < CHIEF.base + tooth; y++) put(x, y, FLAG_COLORS.red);
+    const tooth = (Math.min(phase, CHIEF.period - phase) * CHIEF.tooth) / (CHIEF.period / 2);
+    for (let y = 0; y < Math.round(CHIEF.base + tooth); y++) put(x, y, FLAG_COLORS.red);
   }
   const stamp = (shape: readonly string[], [x0, y0]: readonly [number, number], color: readonly number[]): void =>
     shape.forEach((row, j) => [...row].forEach((c, i) => c === "#" && put(x0 + i, y0 + j, color)));
