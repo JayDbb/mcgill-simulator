@@ -46,7 +46,7 @@ p1-mvp/
 │   ├── [ ] FEAT-104.5 Remapping, allowed overlaps, Reset Keys, persistence
 │   └── [ ] FEAT-104.6 Camera sensitivity setting
 ├── [ ] UX-101 Title, HUD and settings -> ../../details/p1-mvp/title-hud-settings.md
-│   ├── [ ] UX-101.1 UI tokens, readable glass fallback
+│   ├── [I] UX-101.1 UI tokens, readable glass fallback {owner:justin-codex}
 │   ├── [ ] UX-101.2 French/English string system (added; not in spec)
 │   ├── [ ] UX-101.3 Title scene with camera shots, loading progress and errors
 │   ├── [ ] UX-101.4 Enable Play only when collision data is ready
