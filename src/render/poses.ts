@@ -39,4 +39,8 @@ export const REVIEW_POSES: Record<string, Pose> = {
   e: { eye: { x: -99, z: -40, height: 3 }, target: { x: -147, z: -75, height: 11 } },
   /** Leacock: from the east. */
   f: { eye: { x: -146, z: -46, height: 17 }, target: { x: -199, z: -82, height: 15 } },
+  /** McLennan Library: from the north-east. */
+  g: { eye: { x: 26, z: -8, height: 9 }, target: { x: -33, z: 50, height: 13 } },
+  /** Redpath Library wing: from the north-west. */
+  h: { eye: { x: -66, z: -22, height: 8 }, target: { x: -100, z: 18, height: 6 } },
 };

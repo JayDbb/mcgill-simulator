@@ -92,6 +92,20 @@
       "page": "https://commons.wikimedia.org/wiki/File:Leacock_Building.jpg",
       "author": "Jonahrapp",
       "license": "CC BY 4.0"
+    },
+    {
+      "landmark": "libraries",
+      "title": "File:McLennan Library building.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:McLennan_Library_building.jpg",
+      "author": "Happysquirrel",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "landmark": "libraries",
+      "title": "File:McGill University downtown campus 12.JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:McGill_University_downtown_campus_12.JPG",
+      "author": "Jeangagnon",
+      "license": "CC BY-SA 3.0"
     }
   ]
 }
