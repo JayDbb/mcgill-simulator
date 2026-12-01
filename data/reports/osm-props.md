@@ -21,7 +21,7 @@ Source: © OpenStreetMap contributors, ODbL 1.0, via the Overpass API. Retrieved
 |---|---:|---:|---:|
 | tree | 1774 | 618 | 0 |
 | lamp | 90 | 88 | 17 |
-| bench | 157 | 123 | 0 |
+| bench | 155 | 123 | 0 |
 | bin | 13 | 10 | 5 |
 | rack | 168 | 75 | 0 |
 | bollard | 28 | 25 | 0 |
@@ -58,7 +58,7 @@ Artistic placement: these props fill visual gaps and add Montreal winter details
 OSM features that conflict with the footprints or ways, trees hidden for the view, and spots skipped along hand-placement runs:
 
 - bench: inside a building footprint: 4
-- bench: inside a hand-built landmark model: 2
+- bench: inside a hand-built landmark model: 4
 - bench: on a drawn road or path with no free spot within 3.5 m: 2
 - lamp (hand run): one is already nearby: 10
 - lamp (hand run): too close to a road, path or building: 5
