@@ -97,3 +97,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - 2026-12-01T05:17Z Claiming TEST-101.1 — audit/fill binding + movement unit coverage.
 
 - 2026-12-01T05:18Z TEST-101.1 [Q]. Inventory + existing coords/ground/bindings/movement/physics suites. Review APPROVE.
+
+- 2026-12-01T05:19Z Claiming TEST-101.3 — smoke already covers Play flow, pointer lock, keyboard, settings/map; document + strengthen if needed.

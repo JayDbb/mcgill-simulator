@@ -84,6 +84,6 @@ p1-mvp/
 └── [ ] TEST-101 Tests, deployment and MVP gate -> ../../details/p1-mvp/gate-p1.md
     ├── [Q] TEST-101.1 Unit tests: terrain edges, coordinates, bindings, movement states {owner:justin-cursor}
     ├── [ ] TEST-101.2 Golden tests: pack hashes, rings, heights, map raster, collision proxies
-    ├── [ ] TEST-101.3 Browser tests: menu flow, pointer lock, keyboard, quality, context loss
+    ├── [I] TEST-101.3 Browser tests: menu flow, pointer lock, keyboard, quality, context loss {owner:justin-cursor}
     ├── [ ] TEST-101.4 Static hosting and CDN config, verified with a local production build
     └── [ ] TEST-101.6 Run exit route and record evidence
