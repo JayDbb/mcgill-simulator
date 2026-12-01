@@ -55,7 +55,9 @@ Hand-built models live in `src/render/landmarks/`, one line each in `registry.ts
 - `FootprintCollision` takes the replaced ids and prisms as its second argument. With `?look=gray` neither is applied, so collision matches the gray boxes.
 - The minimap and map still draw the OSM footprints.
 - Landmark stairs and landings are `floor` solids: the player walks up them, and they have no walls. Ordinary walls near the ground must stand more than the climb height (1.1 m) above it, because the controller walks into lower ledges on rising ground.
-- Roofs above a prism's top and thin trim that stands proud of a wall have no collision.
+- A landmark prism's lid is landable: whoever comes down on it stands there. Rays also stop at the sides of floors and the undersides of overhead pieces, so the camera stays out of both.
+- Roof snow leaves out faces with a bare surface just above them. The prop pipeline and the ground layer treat landmark prisms as occupied ground.
+- The robustness fuzzes, slope flood, long route and prop-trap tests run on the campus with landmarks (`gameCampus` in `tests/robustness.ts`).
 - Reference photographs are listed in `docs/provenance/landmark-references.json`. None is stored here. `node tools/landmark-shots.ts` takes the unlabelled recognition screenshots at the lettered `REVIEW_POSES`.
 
 ## Not built yet

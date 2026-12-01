@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 import { closestOnSegment, pointInRings } from "../src/core/geometry2d.ts";
@@ -14,6 +15,10 @@ import { roofSnowGeometry } from "../src/render/layers/roofSnow.ts";
 import type { LookContext } from "../src/render/layer.ts";
 import { buildingExtent, FLOOR_REACH, FootprintCollision } from "../src/world/collision.ts";
 import type { Building, WorldData } from "../src/world/types.ts";
+import { PROP_TYPES, type PropsFile } from "../src/render/props/schema.ts";
+import { rowFootprint } from "../src/render/props/shapes.ts";
+import { PROPS_PATHS } from "../tools/pipeline/props/paths.ts";
+import { createLandmarkSite } from "../tools/pipeline/props/landmarks.ts";
 import { box, flatWorld, loadRealWorld } from "./helpers.ts";
 
 let world: WorldData;
@@ -219,6 +224,59 @@ describe("landmark collision matches what is drawn", () => {
 
   it("has a unique name per landmark", () => {
     expect(new Set(LANDMARKS.map((l) => l.name)).size).toBe(LANDMARKS.length);
+  });
+});
+
+describe("landmarks with the rest of the campus", () => {
+  const wall = (floor: boolean, base: number, top: number) =>
+    ({ rings: [Float32Array.of(0, -2, 2, -2, 2, 2, 0, 2)], base, top, floor, landable: true });
+  const only = (...solids: ReturnType<typeof wall>[]) =>
+    new FootprintCollision(flatWorld(), { replaced: new Set(), solids });
+
+  it("stops rays at the sides of stair floors and at the undersides of overhead pieces", () => {
+    expect(only(wall(true, -1, 1)).raycast({ x: -3, y: 0.5, z: 0 }, { x: 1, y: 0, z: 0 }, 10)!.distance).toBeCloseTo(3, 5);
+    expect(only(wall(false, 4, 5)).raycast({ x: 1, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }, 10)!.distance).toBeCloseTo(3, 5);
+  });
+
+  it("catches a player who comes down on a low wall instead of letting them sink into it", () => {
+    const low = only(wall(false, -1, 0.5));
+    let player = createPlayer(low, -1, 0, Math.PI / 2);
+    for (let i = 0; i < 90; i++) {
+      player = stepPlayer(player,
+        { forward: i < 20 ? 1 : 0, right: 0, sprint: false, jump: i === 0, cameraYaw: Math.PI / 2 }, low, flatWorld().bounds, 1 / 60);
+      const { x, y } = player.position;
+      if (x > 0 && x < 2) expect(y).toBeGreaterThanOrEqual(0.5 - 1e-6);
+    }
+    expect(player.position.y).toBeCloseTo(0.5, 6);
+    // From the ground it still blocks: nothing looks up to find the lid.
+    expect(low.surfaceHeight(1, 0, 0)).toBe(0);
+  });
+
+  it("jumps from the ledge when it steps up and jumps on the same step", () => {
+    const ledge = only(wall(false, -1, 0.4));
+    const from = createPlayer(ledge, -PLAYER.radius - 0.01, 0, Math.PI / 2);
+    const next = stepPlayer(from, { forward: 1, right: 0, sprint: true, jump: true, cameraYaw: Math.PI / 2 }, ledge, flatWorld().bounds, 1 / 60);
+    expect(next.mode).toBe("air");
+    expect(next.position.y).toBeGreaterThan(0.4);
+  });
+
+  it("puts no roof snow through a bare surface that lies just above a roof", () => {
+    const flat = (y: number) => [0, y, 0, 0, y, 4, 4, y, 0];
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute([...flat(10), ...flat(10.05)], 3));
+    geometry.setAttribute("aInfo", new THREE.Float32BufferAttribute(
+      [0, 1, 2, 3, 4, 5].flatMap((i) => [0, 0, i < 3 ? KIND.roof : KIND.bare, 0]), 4));
+    expect(roofSnowGeometry(new THREE.Mesh(geometry), () => 0).triangles).toBe(0);
+  });
+
+  it("stands no prop inside a landmark model", async () => {
+    const file = JSON.parse(readFileSync(PROPS_PATHS.output, "utf8")) as PropsFile;
+    const landmarks = createLandmarkSite(world);
+    for (const type of PROP_TYPES) {
+      for (const row of file.props[type]) {
+        expect(landmarks.offWalls(rowFootprint(type, row), 0), `${type} at ${row[0]}, ${row[1]}`).toBe(true);
+      }
+    }
   });
 });
 

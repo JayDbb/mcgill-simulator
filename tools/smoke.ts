@@ -141,6 +141,9 @@ try {
   await page.keyboard.down("KeyW");
   const arts = toLocal({ lat: 45.505233, lon: -73.577635 });
   let insideCount = 0;
+  // Samples in which the camera has room behind the player, and those of them that hid the avatar.
+  let openViews = 0;
+  let hiddenInOpen = 0;
   let last = await snapshot();
   // A software GPU can run below the stepper's 4 fps catch-up limit, where game time lags the
   // clock and one poll may see no frame. So allow time, and require several still polls in a row.
@@ -149,6 +152,10 @@ try {
     await page.waitForTimeout(500);
     const now = await snapshot();
     if (now.cameraInsideBuilding) insideCount++;
+    if (Math.hypot(now.cameraEye.x - now.position.x, now.cameraEye.z - now.position.z) > 2) {
+      openViews++;
+      if (!now.avatar.visible) hiddenInOpen++;
+    }
     const stopped = Math.hypot(now.position.x - last.position.x, now.position.z - last.position.z) < 0.3;
     last = now;
     stillPolls = stopped ? stillPolls + 1 : 0;
@@ -160,7 +167,9 @@ try {
   const remaining = Math.hypot(arts.x - last.position.x, arts.z - last.position.z);
   check(walked > 150 && remaining < 60, `walked ${walked.toFixed(0)} m to ${remaining.toFixed(0)} m from the Arts Building centre`);
   check(insideCount === 0, "camera was never sampled inside a building");
-  check(last.avatar.visible, "the avatar is visible with the camera in open ground");
+  // The walk ends on the Arts portico, where a column behind the player may pull the camera in.
+  check(openViews >= 5 && hiddenInOpen === 0,
+    `the avatar is visible with the camera in open ground (${openViews - hiddenInOpen} of ${openViews} samples)`);
   const minimapAfter = await page.locator("#minimap").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
   check(minimapAfter !== minimapBefore, "minimap follows the player");
   await page.waitForTimeout(500);
@@ -209,8 +218,8 @@ try {
   await page.screenshot({ path: "artifacts/05-wall-behind.png" });
   // The gray-box limit was 19. DRAW_LIMIT is the highest frame measured on this route with sky,
   // facades, ground, winter, props, the pixel pass (one extra call) and sun shadows (one more on
-  // frames that redraw them), in SwiftShader: 57 in each of three runs of about 407 frames
-  // (SPEC.md's Medium target is 450). Counts depend on the quality setting, where the
+  // frames that redraw them), landmarks and the avatar, in SwiftShader: 57 in each of three runs of
+  // 327 or 328 frames (SPEC.md's Medium target is 450). Counts depend on the quality setting, where the
   // player is and looks (chunks in view, prop sets within draw distance, footprints showing), and
   // frame timing changes the frames drawn and where the walk ends, so peaks may differ between
   // machines or runs. It covers this route only, not the whole campus. Remeasure when layers are added.
