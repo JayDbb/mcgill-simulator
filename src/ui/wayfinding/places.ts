@@ -2,6 +2,8 @@ import { pointInRings, type Ring } from "../../core/geometry2d.ts";
 import type { WorldData } from "../../world/types.ts";
 
 export interface Place {
+  /** Source id in the pack (e.g. "way/21340756"), when the feature has one. */
+  id?: string;
   /** Name exactly as in the OSM data. */
   name: string;
   folded: string;
@@ -91,7 +93,7 @@ export function buildPlaces(world: WorldData): Place[] {
       const held = byKey.get(key);
       if (held && held.area >= area) continue;
       const { x, z } = interiorPoint(feature.rings);
-      byKey.set(key, { area, place: { name, folded: foldText(name), kind, x, z, rings: feature.rings } });
+      byKey.set(key, { area, place: { id: feature.id, name, folded: foldText(name), kind, x, z, rings: feature.rings } });
     }
   }
   return [...byKey.values()].map((entry) => entry.place).sort((a, b) => a.name.localeCompare(b.name));
