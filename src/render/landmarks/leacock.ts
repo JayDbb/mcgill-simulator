@@ -1,6 +1,7 @@
 /**
- * The Leacock Building (FEAT-102.6), modelled by hand: a tall precast grid of narrow
- * windows under a steep green mansard, with a shallow bay on the south-east end.
+ * The Leacock Building (FEAT-102.6), modelled by hand: a tall precast grid of many narrow
+ * windows between cream fins, under a steep pale green mansard with standing seams, with a
+ * projecting window bay on the south-east end.
  *
  * Plan: the OSM outline of way/19912994, split into a tower and a low northern part. Storey
  * count, fin rhythm and the mansard are read by eye from openly licensed photographs
@@ -14,53 +15,90 @@ import type { Landmark } from "./landmark.ts";
 
 export const LEACOCK_HEIGHT = { lobby: 4.2, storey: 3.5, storeys: 6, eave: 26.4, mansard: 31, low: 11 } as const;
 
-const TOWER: readonly P2[] = [
-  [-72.7, -216.2], [-72.7, -179.4], [-65.2, -179.4], [-64.7, -178.2], [-58.4, -178.2], [-57.3, -179.4],
-  [-50.6, -179.4], [-50.6, -216.2],
+const TOWER: readonly P2[] = [[-72.7, -216.2], [-72.7, -179.4], [-50.6, -179.4], [-50.6, -216.2]];
+/** The window bay that stands out from the south-east end, above the ground storey. */
+export const LEACOCK_BAY: readonly P2[] = [
+  [-66.6, -179.7], [-66.6, -179.4], [-65.5, -178], [-57.1, -178], [-56, -179.4], [-56, -179.7],
 ];
 const NORTH: readonly P2[] = [
   [-72.7, -216.2], [-58.3, -216.2], [-53.2, -221.6], [-15.6, -222], [-16.1, -261.8], [-25.3, -255], [-45.3, -239.4],
   [-45.3, -229.8], [-54, -230], [-66.5, -216.6],
 ];
 
-const PRECAST: Paint = { surface: "concrete", color: "#efe4cf" };
-const FIN: Paint = { surface: "smooth", color: "#d4c9b0", kind: KIND.bare };
+const PRECAST: Paint = { surface: "concrete", color: "#fbefd2" };
+const FIN: Paint = { surface: "smooth", color: "#eadcb4", kind: KIND.bare };
 const GLASS_WALL: Paint = { surface: "concrete", color: "#5d5a54" };
 const DECK: Paint = { surface: "flat" };
-const COPPER: Paint = { surface: "copper", kind: KIND.bare };
+/** Weathered pale copper; the standing seams are drawn as ribs. */
+const COPPER: Paint = { surface: "smooth", color: "#8dbba4", kind: KIND.bare };
+const SEAM: Paint = { surface: "smooth", color: "#b4d8c4", kind: KIND.bare };
 const RIDGE: Paint = { surface: "smooth", color: "#4a463e", kind: KIND.bare };
 const FRAME = "#807a70";
 
-/** Narrow windows between deep fins, one grid for each storey. */
-function grid(kit: Kit, wall: Wall, length: number): void {
+const BAY = 1.12;
+
+/** Many narrow windows between deep cream fins, one grid for each storey. */
+function grid(kit: Kit, wall: Wall, length: number, skip: (u: number) => boolean = () => false): void {
   const { lobby, storey, storeys, eave } = LEACOCK_HEIGHT;
-  const columns = bays(0.2, length - 0.2, 1.65);
+  const columns = bays(0.2, length - 0.2, BAY);
   if (!columns.length) return;
   const ground = (u: number): number => kit.ground([wall.origin[0] + wall.along[0] * u, wall.origin[1] + wall.along[1] * u]);
   const below = (u: number, y: number): boolean => ground(u) < y - 0.2;
   const top = lobby + storey * storeys;
-  for (const u of columns) {
+  columns.forEach((u, index) => {
     for (let k = 0; k < storeys; k++) {
       const y = lobby + k * storey;
-      if (below(u, y + 0.6)) kit.window(wall, u, y + 0.6, y + storey - 0.25, 0.95, { lit: 0.3, surround: null, frame: FRAME });
+      if (!skip(u) && below(u, y + 0.6)) {
+        kit.window(wall, u, y + 0.55, y + storey - 0.25, 0.68, { lit: 0.3, surround: null, frame: FRAME });
+      }
     }
-    // A glazed ground storey between square posts.
-    if (below(u, 0.7)) kit.window(wall, u, 0.7, lobby - 0.6, 1.5, { lit: 0.7, surround: null, frame: FRAME });
-  }
+    // A glazed ground storey between square posts, two bays to a pane.
+    if (index % 2 === 0 && below(u, 0.7)) kit.window(wall, u, 0.7, lobby - 0.6, 1, { lit: 0.7, surround: null, frame: FRAME });
+  });
   const first = columns[0]!;
-  const step = columns.length > 1 ? columns[1]! - first : 1.65;
+  const step = columns.length > 1 ? columns[1]! - first : BAY;
   for (let i = 0; i <= columns.length; i++) {
     const u = first + (i - 0.5) * step;
-    kit.slab(wall, u - 0.2, u + 0.2, lobby, eave - 1.5, 0.5, FIN);
-    if (i % 2 === 0 && below(u, lobby - 0.5)) kit.slab(wall, u - 0.28, u + 0.28, ground(u) - 0.3, lobby, 0.3, FIN);
+    if (!skip(u)) kit.slab(wall, u - 0.13, u + 0.13, lobby, eave - 1.5, 0.62, FIN);
+    if (i % 3 === 0 && below(u, lobby - 0.5)) kit.slab(wall, u - 0.24, u + 0.24, ground(u) - 0.3, lobby, 0.3, FIN);
   }
-  for (let k = 0; k <= storeys; k++) kit.slab(wall, 0, length, lobby + k * storey - 0.2, lobby + k * storey + 0.3, 0.36, FIN);
+  for (let k = 0; k <= storeys; k++) kit.slab(wall, 0, length, lobby + k * storey - 0.2, lobby + k * storey + 0.3, 0.32, FIN);
   // The blank panelled band under the roof.
   kit.slab(wall, 0, length, top + 0.4, eave, 0.22, PRECAST);
-  for (let i = 0; i <= columns.length; i++) {
+  for (let i = 0; i <= columns.length; i += 2) {
     const u = first + (i - 0.5) * step;
-    kit.slab(wall, u - 0.1, u + 0.1, top + 0.4, eave, 0.36, FIN);
+    kit.slab(wall, u - 0.1, u + 0.1, top + 0.4, eave, 0.4, FIN);
   }
+}
+
+/** The projecting bay: wide glass in cream frames, standing out over the ground storey. */
+function windowBay(kit: Kit): void {
+  const { lobby, storey, storeys } = LEACOCK_HEIGHT;
+  const top = lobby + storey * storeys + 0.4;
+  const bay = ccw(LEACOCK_BAY);
+  kit.prism(bay, lobby, top, GLASS_WALL, DECK, PRECAST);
+  kit.solid(bay, lobby, top);
+  bay.forEach((a, i) => {
+    const wall = edgeWall(a, bay[(i + 1) % bay.length]!);
+    if (wall.length < 1) return;
+    const count = wall.length > 4 ? 5 : 1;
+    const width = wall.length / count;
+    for (let k = 0; k < storeys; k++) {
+      const y = lobby + k * storey;
+      for (let c = 0; c < count; c++) {
+        kit.window(wall, (c + 0.5) * width, y + 0.55, y + storey - 0.2, width - 0.18,
+          { lit: 0.55, surround: null, frame: FRAME });
+      }
+    }
+    for (let k = 0; k <= storeys; k++) {
+      kit.slab(wall, 0, wall.length, Math.max(lobby, lobby + k * storey - 0.2), Math.min(top, lobby + k * storey + 0.42),
+        0.3, FIN);
+    }
+    for (let c = 0; c <= count; c++) {
+      const u = Math.min(wall.length - 0.07, Math.max(0.07, c * width));
+      kit.slab(wall, u - 0.07, u + 0.07, lobby, top, 0.34, FIN);
+    }
+  });
 }
 
 /** The steep copper roof storey, set back from the walls. */
@@ -77,6 +115,19 @@ function mansard(kit: Kit): void {
     const c = high[j]!;
     const e = high[i]!;
     kit.quad([[a[0], eave, a[1]], [b[0], eave, b[1]], [c[0], top, c[1]], [e[0], top, e[1]]], out[i]!, COPPER);
+    // Standing seams, a little proud of the sheet, running straight up the slope.
+    const [ox, , od] = out[i]!;
+    const wall = edgeWall(a, b);
+    const ridge = Math.hypot(c[0] - e[0], c[1] - e[1]);
+    const seams = Math.floor((ridge - 0.2) / 0.85);
+    for (let k = 0; k <= seams; k++) {
+      const u = inset + 0.1 + (k * (ridge - 0.2)) / seams;
+      // `climbed` is 0 at the eave and 1 at the top, where the sheet has leant back by `inset`.
+      const at = (side: number, climbed: number): At => [
+        a[0] + wall.along[0] * (u + side) + ox * (0.05 - climbed * inset), eave + climbed * (top - eave),
+        a[1] + wall.along[1] * (u + side) + od * (0.05 - climbed * inset)];
+      kit.quad([at(-0.07, 0), at(0.07, 0), at(0.07, 1), at(-0.07, 1)], out[i]!, SEAM);
+    }
   });
   kit.cap(high, top, DECK);
   kit.prism(rect(s0 + inset - 0.15, s1 - inset + 0.15, d0 + inset - 0.15, d1 - inset + 0.15), top, top + 0.25, RIDGE, null);
@@ -94,9 +145,13 @@ export const leacock: Landmark = {
     kit.mass(tower, eave, GLASS_WALL, DECK);
     tower.forEach((a, i) => {
       const wall = edgeWall(a, tower[(i + 1) % tower.length]!);
-      if (wall.length < 3) return;
-      grid(kit, wall, wall.length);
+      // The bay takes the place of the grid on the south-east end.
+      grid(kit, wall, wall.length, (u) => {
+        const s = wall.origin[0] + wall.along[0] * u;
+        return wall.out[1] > 0.9 && s > LEACOCK_BAY[0]![0] - 0.2 && s < LEACOCK_BAY.at(-1)![0] + 0.2;
+      });
     });
+    windowBay(kit);
     mansard(kit);
 
     const north = ccw(NORTH);
