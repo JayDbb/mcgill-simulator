@@ -436,3 +436,6 @@ none after this commit
 - 2026-12-01T18:09Z FEAT-301 review follow-up: interpolate remotes, pool=120, hide failed title count. Restored gateway chat/tag (TagArena) after a stray edit dropped it.
 
 - 2026-12-01T18:10Z Reconciled [social foundations](580055d0) follow-up: no further code; lane notes corrected (WS chat/tag already in gateway; realtimeSocial.ts not used). Remaining Brik items are glider mesh + hop proof / tag heartbeat / chat mute filter stretches.
+
+- 2026-12-01T20:17Z TEST-501.2 still [Q]: latest origin/main CI (HEAD 58275d5) in_progress — Smoke not finished (no loop). Run: https://github.com/JayDbb/mcgill-simulator/actions/runs/46735314626
+- 2026-12-01T20:17Z FEAT-205.2 left [B]: no Character.setOutfit / body+top+hair mesh variants on origin/main (createCharacter still coat OutfitName only). Cannot edit src/render/. TEST-501.1 left untouched.
