@@ -395,3 +395,5 @@ none after this commit
 - 2026-12-01T16:24Z Claiming FEAT-401.9 conditional touch buttons.
 
 - 2026-12-01T16:28Z FEAT-401.9 [Q]. Conditional swing/glider touch buttons; check+smoke; reviewer APPROVE.
+
+- 2026-12-01T16:28Z Claiming FEAT-402.1 separate Fun Dash boards.
