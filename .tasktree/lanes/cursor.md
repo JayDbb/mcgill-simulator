@@ -373,3 +373,5 @@ none after this commit
 - 2026-12-01T14:32Z DOC-501.1–.3 [x]. Journal line, README controls, session report. Parent left open. Ordered task list exhausted for this seat.
 
 - 2026-12-01T15:05Z Claiming parent closes: TEST-503, ART-111, ART-112 (children already [x]).
+
+- 2026-12-01T15:06Z Claiming FEAT-401.6 ledge grab. Stash wip-feat-401.6 conflicts with current controller; writing fresh physics. Codex.md: teleportPlayer already on main; no new field requests.
