@@ -14,7 +14,7 @@ import { applyEnvironment } from "./render/weatherLight.ts";
 import { configureShadows } from "./render/lighting.ts";
 import { createLook } from "./render/look.ts";
 import { buildLandmarks } from "./render/landmarks/build.ts";
-import { POSES, REVIEW_POSES } from "./render/poses.ts";
+import { POSES, REVIEW_POSES, type Pose } from "./render/poses.ts";
 import { FIRST_LAYERS, LAYERS } from "./render/registry.ts";
 import { releaseAfterUpload, type Released } from "./render/release.ts";
 import { warmUp } from "./render/warmup.ts";
@@ -169,6 +169,8 @@ export interface SimTestControls {
   hideAvatar(hidden: boolean): void;
   /** Teleports as the map would, then turns the camera; false where teleport refuses. */
   place(x: number, z: number, cameraYaw: number): boolean;
+  /** Moves the fixed camera of a `?pose=` view, so a tool can film a repeatable camera move. */
+  lookFrom(pose: Pose): void;
 }
 
 declare global {
@@ -260,7 +262,7 @@ async function start(): Promise<void> {
   title.setCollision(collision);
   title.setCollisionReady(collisionPlayReady(collision, PLAY_SPAWN.x, PLAY_SPAWN.z));
   const poseName = query.get("pose") ?? "";
-  const pose = POSES[poseName] ?? REVIEW_POSES[poseName];
+  let pose = POSES[poseName] ?? REVIEW_POSES[poseName];
   let characterSettings: CharacterSettings = loadCharacterSettings(query.get("coat"));
   let character = createCharacter(collision, characterSettings.outfit);
   let avatar = character.object;
@@ -583,6 +585,8 @@ async function start(): Promise<void> {
   let chunks: Chunk[] = [];
   const released: Released[] = [];
   let ready = false;
+  const chunkCounts = (): { total: number; near: number } =>
+    ({ total: chunks.length, near: chunks.filter((chunk) => chunk.mesh.visible).length });
   const renderFrame = (): void => {
     if (shadowFrame % shadowCadence === 0) renderer.shadowMap.needsUpdate = true;
     shadowFrame += 1;
@@ -926,6 +930,9 @@ async function start(): Promise<void> {
       orbit.yaw = cameraYaw;
       return true;
     },
+    lookFrom: (next) => {
+      if (pose) pose = next;
+    },
     snapshot: () => {
       const prefs = gameHud.preferences();
       return {
@@ -952,7 +959,7 @@ async function start(): Promise<void> {
         },
         stages: stageDurations(),
         programs: renderer.info.programs?.length ?? 0,
-        chunks: { total: chunks.length, near: chunks.filter((chunk) => chunk.mesh.visible).length },
+        chunks: chunkCounts(),
         releasedBytes: released.reduce((sum, item) => sum + item.freedBytes(), 0),
         time: prefs.time,
         weather: prefs.weather,
@@ -965,6 +972,9 @@ async function start(): Promise<void> {
   let last = performance.now();
   let firstFrame = true;
   let renderCarry = 0;
+  // Time since the last drawn frame. Under a frame cap, animation frames pass without drawing, and
+  // what animates or counts frames must see all of that time.
+  let sinceDrawn = 0;
   let fpsFrames = 0;
   let fpsElapsed = 0;
   const frame = (now: number): void => {
@@ -986,11 +996,14 @@ async function start(): Promise<void> {
       shouldRender = renderCarry >= interval;
       if (shouldRender) renderCarry %= interval;
     }
+    sinceDrawn += seconds;
+    const drawnSeconds = sinceDrawn;
+    if (shouldRender || firstFrame || pose) sinceDrawn = 0;
 
     if (pose) {
       // Review screenshots: hold a fixed camera with no player, title or HUD.
       title.hide();
-      const place = (p: typeof pose.eye): [number, number, number] => [p.x, collision.terrainHeight(p.x, p.z) + p.height, p.z];
+      const place = (p: Pose["eye"]): [number, number, number] => [p.x, collision.terrainHeight(p.x, p.z) + p.height, p.z];
       camera.position.set(...place(pose.eye));
       camera.lookAt(...place(pose.target));
       const [x, y, z] = place(pose.target);
@@ -1012,7 +1025,7 @@ async function start(): Promise<void> {
         camera.position.set(view.eye.x, view.eye.y, view.eye.z);
         camera.lookAt(view.target.x, view.target.y, view.target.z);
         avatar.visible = false;
-        look.update(seconds, view.target);
+        look.update(drawnSeconds, view.target);
         renderFrame();
       }
       if (ready && firstFrame) {
@@ -1122,21 +1135,21 @@ async function start(): Promise<void> {
       Math.hypot(eyeX - targetX, eyeY - targetY, eyeZ - targetZ) > 0.9;
     // Feet and bike wheels press the grass down (FEAT-204.6).
     look.setTreadSamples(grassTreadUniform(current, current.mounted ? bike : null));
-    look.update(seconds, feet);
+    look.update(drawnSeconds, feet);
     renderFrame();
 
     minimap.update(feet.x, feet.z, current.facing);
     areaBanner.update(feet.x, feet.z, now);
-    overlay.frame(seconds, {
+    overlay.frame(drawnSeconds, {
       drawCalls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
       geometries: renderer.info.memory.geometries,
       textures: renderer.info.memory.textures,
-    }, current);
+    }, current, { quality: resolvedQuality, shadowCadence, chunks: chunkCounts() });
 
     if (display.showFps) {
       fpsFrames += 1;
-      fpsElapsed += seconds;
+      fpsElapsed += drawnSeconds;
       if (fpsElapsed >= 0.5) {
         fpsHud.textContent = `${Math.round(fpsFrames / fpsElapsed)} ${locale.t("fpsUnit")}`;
         fpsFrames = 0;
