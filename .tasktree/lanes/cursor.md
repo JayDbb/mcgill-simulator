@@ -413,3 +413,7 @@ none after this commit
 - 2026-12-01T16:42Z Stop: Codex takeover list done or blocked. Open: TEST-501.1 [R], TEST-501.2 [Q] awaiting first CI smoke, TEST-502.2/.4.1 wait FEAT-204.6, FEAT-205.2 [B] on Brik. REL-001 still holds FEAT/UX at [Q].
 
 - 2026-12-01T16:59Z Follow-up: confirm-ci resolves short SHAs; CI smoke on 9ff318f/c99ff98 hung in Smoke step — switch CI to apt google-chrome-stable + 20m smoke timeout (cannot edit tools/smoke.ts).
+
+- 2026-12-01T17:48Z TEST-501.2 still [Q]: latest origin/main CI Smoke still in_progress (no loop). Run: https://github.com/JayDbb/mcgill-simulator/actions/runs/46705375425
+
+- 2026-12-01T17:48Z Claiming TEST-502.2, TEST-502.4.1 (Look.setTreadSamples wired from main), TEST-502.4.3 (Fun Mode → doubleJump).
