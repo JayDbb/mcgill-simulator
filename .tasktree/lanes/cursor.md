@@ -249,3 +249,5 @@ none after this commit
 - 2026-12-01T06:31Z PERF-101.1 [Q]. Baseline = Apple M5 MBA (decision APPROVE).
 
 - 2026-12-01T06:46Z Claiming PERF-101.2 (stages already in tree; verifying).
+
+- 2026-12-01T06:47Z PERF-101.2 [Q]. Five MVP stages marked. Next PERF-101.3 overlay metrics / Cursor Phase4.
