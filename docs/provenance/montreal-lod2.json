@@ -1,8 +1,8 @@
 {
-  "sourceName": "Ville de Montréal, Bâtiments 3D 2020 (maquette LOD2 avec textures), tile VM12 (CityGML)",
+  "sourceName": "Ville de Montréal, Bâtiments 3D 2020 (maquette LOD2 avec textures), tiles VM07, VM08, VM11, VM12 and VM18 (CityGML)",
   "sourceUrl": "https://donnees.montreal.ca/dataset/batiments-3d-2020-maquette-lod2-avec-textures",
   "license": "CC-BY 4.0 per the city catalogue; attribution: Ville de Montréal",
-  "retrievedAt": "2026-12-01T04:32:24Z",
-  "sourceRevision": "Member VM12_2020_GML.zip (313,000,422 bytes) of vm_2020_gml_07_12.zip, resource dd94451d-2265-48cf-83c2-3003e1f7f6c2; sha256 afc6faaa70feecf6f1e395a257595d4dfedbffd2480f32109ac057140d9753d1",
-  "transformations": ["Inspected only: footprints compared with OSM outlines in MTM zone 8 and one texture viewed. No data from it is in the app or the repository."]
+  "retrievedAt": "2026-12-01T06:20:00Z",
+  "sourceRevision": "First retrieved 2026-12-01T04:32:24Z: member VM12_2020_GML.zip (313,000,422 bytes, sha256 afc6faaa70feecf6f1e395a257595d4dfedbffd2480f32109ac057140d9753d1, same on re-download) of resource dd94451d-2265-48cf-83c2-3003e1f7f6c2 (ETag 012ef1849e0026fe509f0b1ec092a43c). GML sha256: VM07 26ecebe71b4438b2f5ffd8e4dae5768c5ce4d7a2e07913c57a0a1191911c836b, VM08 db6deb6a6f0fd28a3a7bb2ba5b29c81ad29e542ac4f5c0c8b456a913a2a70b60, VM11 68a3db5ffcf05978b60ca05d2cf27bb3fb5341b2c61c13947a602e32b72146db; VM18 (resource f472fbe4-566f-428a-8072-1343b1fe5a89) ad22f66d0d878699e50b4b0923353381c801cc433a4def4aaff2593c19a09296",
+  "transformations": ["Inspected only: footprint coverage, polygon counts, planarity, edge sharing, roof heights against the HRDEM surface model, texture file sizes and dimensions (tools/analysis/lod2-inspect.ts); one texture viewed on first retrieval. No data from it is in the app or the repository."]
 }
