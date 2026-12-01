@@ -52,6 +52,9 @@ p2-polish/
 │   └── [Q] UX-201.5 Repeated menu/play memory test on the available machine {owner:justin-cursor}
 ├── [I] FEAT-208 Photo mode, emotes and snow angel -> ../../details/p2-polish/photo-emotes.md {owner:brik}
 ├── [I] FEAT-209 Find a building and waypoint -> ../../details/p2-polish/wayfinding.md {owner:brik}
-├── [I] FEAT-210 Mapped walls, fences and handrails -> ../../details/p2-polish/barriers.md {owner:brik}
+├── [Q] FEAT-210 Mapped walls, fences and handrails -> ../../details/p2-polish/barriers.md
+├── [I] FEAT-211 Where on campus is this? game -> ../../details/p2-polish/whereis.md {owner:brik}
+├── [I] FEAT-212 Campus passport of visited places -> ../../details/p2-polish/passport.md {owner:brik}
+├── [I] FEAT-213 Share this place link -> ../../details/p2-polish/share-place.md {owner:brik}
 └── [ ] REL-201 Phase 2 gate -> ../../details/p2-polish/gate-p2.md
     └── [ ] REL-201.1 Run acceptance checks
