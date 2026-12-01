@@ -79,6 +79,9 @@ export function createPlayer(collision: WorldCollision, x: number, z: number, fa
   };
 }
 
+/** Metres above the ground that clear every roof; surface-model heights reach well past 100 m. */
+const SKY = 250;
+
 /** Square metres a teleport destination must connect to on foot, so it is not a closed pocket. */
 const TELEPORT_ROOM = 600;
 
@@ -120,7 +123,7 @@ export function teleportPlayer(
   const y = collision.surfaceHeight(x, z);
   if (!hasHeadroom(collision, x, z, y, 0)) return state;
   // A roof (or other hit) above the walkable surface means the xz sits under solid geometry.
-  const fromSky = collision.raycast({ x, y: y + 50, z }, { x: 0, y: -1, z: 0 }, 50);
+  const fromSky = collision.raycast({ x, y: y + SKY, z }, { x: 0, y: -1, z: 0 }, SKY);
   if (fromSky && fromSky.point.y > y + 0.1) return state;
   const feet = { x, y, z };
   const [overlap] = collision.sweepCapsule(feet, feet, PLAYER.radius, PLAYER.height);

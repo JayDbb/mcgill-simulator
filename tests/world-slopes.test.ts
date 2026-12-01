@@ -191,6 +191,19 @@ describe("uphill limit on the real pack", () => {
     expect(teleportPlayer(spawn, 5, 5, collision, world.bounds)).not.toBe(spawn);
   });
 
+  it("refuses to teleport into any footprint, however tall the building", () => {
+    const spawn = createPlayer(collision, 0, 0);
+    const accepted = new Set<string>();
+    const { bounds } = world;
+    for (let x = bounds.minX + 1.5; x < bounds.maxX; x += 3) {
+      for (let z = bounds.minZ + 1.5; z < bounds.maxZ; z += 3) {
+        const building = probe.inside(x, z);
+        if (building && teleportPlayer(spawn, x, z, collision, bounds) !== spawn) accepted.add(`${building.id} ${building.height} m`);
+      }
+    }
+    expect([...accepted].slice(0, 10), `${accepted.size} buildings entered`).toEqual([]);
+  }, 60_000);
+
   it("refuses to teleport onto any too-steep ground, so play never starts on a face", () => {
     const { minX, minZ, cellSize, cols, rows } = world.terrain;
     const spawn = createPlayer(collision, 0, 0);
