@@ -19,7 +19,7 @@ Method: production build in Chrome, 1280 x 720, ANGLE on Intel Arrow Lake graphi
 
 The ground layer adds 11 or 12 draw calls, 316,221 to 317,108 triangles, 7 or 8 textures and about 33 MiB of JavaScript heap (`performance.memory.usedJSHeapSize` after a forced collection).
 
-The table was measured before the ART-102 pixel pass was added, which adds one draw call. In play, before that pass, the whole scene peaked at 55 draw calls on the route in `tools/smoke.ts`, in four runs on SwiftShader (155 to 183 polled samples each). With the pass, reading every frame, it peaked at 56 in three runs (406 or 407 frames each). That is not a maximum over the campus. `SPEC.md`'s Medium target is 450.
+The table was measured before the ART-102 pixel pass was added, which adds one draw call. In play, before that pass, the whole scene peaked at 55 draw calls on the route in `tools/smoke.ts`, in four runs on SwiftShader (155 to 183 polled samples each). With the pass, reading every frame, it peaked at 56 in three runs (406 or 407 frames each). After rebasing onto the sun shadows and quality settings, it peaked at 57 in three runs (407 or 408 frames each). The table also predates those, and shadows on the ground meshes; their cost in the shader is unmeasured. That is not a maximum over the campus. `SPEC.md`'s Medium target is 450.
 
 ## Memory by content
 

@@ -12,7 +12,7 @@ import { pointInRings } from "../src/core/geometry2d.ts";
 import { loadRealWorld } from "../tests/helpers.ts";
 
 /** The highest draw-call count measured on this route; see the check below. */
-const DRAW_LIMIT = 56;
+const DRAW_LIMIT = 57;
 const server = await preview({ preview: { port: Number(process.env.SMOKE_PORT ?? 0), strictPort: false }, logLevel: "warn" });
 const url = server.resolvedUrls!.local[0]!;
 const browser = await chromium.launch({ channel: "chrome", args: ["--ignore-gpu-blocklist"] });
@@ -76,6 +76,7 @@ try {
     requestAnimationFrame(read);
   });
   const dressed = await snapshot();
+  check(await page.locator("#hud-time").inputValue() === "dusk" && dressed.time === "dusk", "the game opens at dusk");
   console.log(`at spawn: ${dressed.drawCalls} draw calls, ${dressed.triangles} triangles`);
   await page.waitForTimeout(600);
   await page.screenshot({ path: "artifacts/01-spawn.png" });
@@ -172,8 +173,9 @@ try {
   check(reach < 1.5 && !turned.cameraInsideBuilding, `camera pulls in against a wall behind (${reach.toFixed(2)} m)`);
   await page.screenshot({ path: "artifacts/05-wall-behind.png" });
   // The gray-box limit was 19. DRAW_LIMIT is the highest frame measured on this route with sky,
-  // facades, ground, winter, props and the pixel pass (one extra call), in SwiftShader: 56 in each
-  // of three runs of about 406 frames (SPEC.md's Medium target is 450). Counts depend on where the
+  // facades, ground, winter, props, the pixel pass (one extra call) and sun shadows (one more on
+  // frames that redraw them), in SwiftShader: 57 in each of three runs of about 407 frames
+  // (SPEC.md's Medium target is 450). Counts depend on the quality setting, where the
   // player is and looks (chunks in view, prop sets within draw distance, footprints showing), and
   // frame timing changes the frames drawn and where the walk ends, so peaks may differ between
   // machines or runs. It covers this route only, not the whole campus. Remeasure when layers are added.
@@ -276,13 +278,37 @@ try {
   await page.locator("#settings-open").click();
   await page.locator("[data-tab=display]").click();
   await page.waitForTimeout(500);
-  const offDraws = (await snapshot()).drawCalls;
+  const chosenQuality = await page.locator("#quality").inputValue();
+  // Low has no composer of its own, so on and off differ by the pixel pass alone.
+  await page.locator("#quality").selectOption("low");
+  await page.waitForTimeout(500);
+  // The shadow map is redrawn only on some frames, so read a run of frames and take the least and most.
+  const frameDraws = (): Promise<[number, number]> => page.evaluate(() => new Promise<[number, number]>((done) => {
+    const seen: number[] = [];
+    const read = (): void => {
+      seen.push(window.__sim!.snapshot().drawCalls);
+      if (seen.length < 24) requestAnimationFrame(read);
+      else done([Math.min(...seen), Math.max(...seen)]);
+    };
+    requestAnimationFrame(read);
+  }));
+  const off = await frameDraws();
   await page.locator("#pixel-look").check();
   await page.waitForTimeout(500);
-  const onDraws = (await snapshot()).drawCalls;
+  const on = await frameDraws();
   // The same view, plus the one upscale pass: both passes are counted.
-  check(await viewSize() === "640x360" && offDraws > 1 && onDraws === offDraws + 1,
-    `pixel look switches back on (${await viewSize()}, ${onDraws} draw calls over both passes, ${offDraws} without)`);
+  check(await viewSize() === "640x360" && off[0] > 1 && on[0] === off[0] + 1 && on[1] === off[1] + 1,
+    `pixel look switches back on (${await viewSize()}, ${on.join("-")} draw calls over both passes, ${off.join("-")} without)`);
+  // Medium and High have a post stack, which must not replace the pixel pass or let counts pile up.
+  for (const quality of ["medium", "high"]) {
+    await page.locator("#quality").selectOption(quality);
+    await page.waitForTimeout(1500);
+    const counts = await frameDraws();
+    // Only how often shadows are redrawn differs from Low, so every frame stays in the range seen there.
+    check(await viewSize() === "640x360" && counts[0] >= on[0] && counts[1] <= on[1],
+      `${quality} quality keeps the pixel look (${await viewSize()}, ${counts.join("-")} draw calls a frame)`);
+  }
+  await page.locator("#quality").selectOption(chosenQuality);
   await page.locator("#settings-resume").click();
 
   // Every art pixel must be a whole square of screen pixels, also on a 125% desktop, and a
