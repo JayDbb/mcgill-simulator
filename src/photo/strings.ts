@@ -15,6 +15,7 @@ export const photoEnglish = {
   photoFailed: "Could not save the photo",
   photoCredit: "Map data ©",
   photoUnofficial: "unofficial prototype",
+  photoElevation: "Elevation: NRCan HRDEM, Open Government Licence – Canada 2.0",
   touchPhoto: "Photo",
 };
 
@@ -33,6 +34,7 @@ export const photoFrench: typeof photoEnglish = {
   photoSaved: "Enregistrée",
   photoFailed: "Impossible d’enregistrer la photo",
   photoCredit: "Données cartographiques ©",
+  photoElevation: "Altitude : HRDEM de RNCan, Licence du gouvernement ouvert – Canada 2.0",
   photoUnofficial: "prototype non officiel",
   touchPhoto: "Photo",
 };

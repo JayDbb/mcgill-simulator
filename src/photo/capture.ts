@@ -1,7 +1,8 @@
 /**
  * Saving a photo: the game canvas as drawn (pixel look and all), enlarged by a whole number so
  * the pixels stay sharp, with one small credit line at the foot. The credit is part of the picture
- * on purpose: Map data (c) OpenStreetMap contributors (ODbL) must travel with it.
+ * on purpose: Map data (c) OpenStreetMap contributors (ODbL) and the NRCan HRDEM elevation data
+ * (Open Government Licence - Canada 2.0) must travel with it.
  */
 
 export interface CreditText {
@@ -9,11 +10,13 @@ export interface CreditText {
   unofficial: string;
   mapData: string;
   contributors: string;
+  /** "Elevation: NRCan HRDEM (Open Government Licence – Canada 2.0)" */
+  elevation: string;
 }
 
 /** The line drawn on the picture. */
-export function creditLine({ product, unofficial, mapData, contributors }: CreditText): string {
-  return `${product} (${unofficial}) · ${mapData} ${contributors} (ODbL)`;
+export function creditLine({ product, unofficial, mapData, contributors, elevation }: CreditText): string {
+  return `${product} (${unofficial}) · ${mapData} ${contributors} (ODbL) · ${elevation}`;
 }
 
 /** The picture is at least this tall, in pixels, unless the canvas already is. */

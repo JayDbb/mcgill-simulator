@@ -272,6 +272,7 @@ export function createPhotoMode(host: PhotoHost): PhotoMode {
         unofficial: locale.t("photoUnofficial"),
         mapData: locale.t("photoCredit"),
         contributors: locale.t("contributors"),
+        elevation: locale.t("photoElevation"),
       });
       // Composed in this task, while the canvas still holds the frame.
       const picture = composePhoto(canvas, credit);
