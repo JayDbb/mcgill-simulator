@@ -1,0 +1,96 @@
+const STORAGE_KEY = "mcgill.language";
+
+const english = {
+  title: "McGill Simulator (prototype)",
+  view: "3D campus view",
+  loading: "Loading campus data…",
+  building: "Building the campus…",
+  contextLost: "The graphics context was lost. Reload the page to continue.",
+  startError: "Could not start",
+  minimap: "North-up minimap",
+  help: "Click to look around, Esc to release · WASD move · Shift sprint · Space jump · wheel zoom · Backquote debug",
+  terrainNotice: "Terrain is a stand-in, not real elevation.",
+  affiliation: "Unofficial prototype, not affiliated with McGill University.",
+  mapData: "Map data ©",
+  contributors: "OpenStreetMap contributors",
+  language: "Language",
+};
+
+type Message = keyof typeof english;
+
+const french: Record<Message, string> = {
+  title: "Simulateur McGill (prototype)",
+  view: "Vue 3D du campus",
+  loading: "Chargement des données du campus…",
+  building: "Construction du campus…",
+  contextLost: "Le contexte graphique a été perdu. Rechargez la page pour continuer.",
+  startError: "Impossible de démarrer",
+  minimap: "Minicarte orientée vers le nord",
+  help: "Cliquez pour orienter la caméra, Échap pour libérer le pointeur · WASD pour se déplacer · Maj pour courir · Espace pour sauter · molette pour zoomer · accent grave pour le débogage",
+  terrainNotice: "Le relief provisoire ne correspond pas aux élévations réelles.",
+  affiliation: "Prototype non officiel, sans affiliation à l’Université McGill.",
+  mapData: "Données cartographiques ©",
+  contributors: "contributeurs d’OpenStreetMap",
+  language: "Langue",
+};
+
+const messages = { en: english, fr: french };
+type Language = keyof typeof messages;
+
+function isMessage(value: string | undefined): value is Message {
+  return value !== undefined && Object.hasOwn(english, value);
+}
+
+function selectedLanguage(): Language {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === "en" || saved === "fr") return saved;
+  } catch {
+    // An offline session still has a language when storage is unavailable.
+  }
+  return navigator.language.split("-")[0] === "fr" ? "fr" : "en";
+}
+
+export class Locale {
+  private language = selectedLanguage();
+
+  constructor(select: HTMLSelectElement) {
+    select.value = this.language;
+    select.addEventListener("change", () => {
+      this.language = select.value === "fr" ? "fr" : "en";
+      try {
+        localStorage.setItem(STORAGE_KEY, this.language);
+      } catch {
+        // The current page can still switch languages.
+      }
+      this.apply();
+    });
+    this.apply();
+  }
+
+  setText(element: HTMLElement, message: Message, detail = ""): void {
+    element.dataset.text = message;
+    element.dataset.detail = detail;
+    this.updateText(element, message);
+  }
+
+  private updateText(element: HTMLElement, message: Message): void {
+    const detail = element.dataset.detail;
+    element.textContent = this.text(message) + (detail ? `: ${detail}` : "");
+  }
+
+  private text(message: Message): string {
+    return messages[this.language][message];
+  }
+
+  private apply(): void {
+    document.documentElement.lang = this.language;
+    document.title = this.text("title");
+    for (const element of document.querySelectorAll<HTMLElement>("[data-text]")) {
+      if (isMessage(element.dataset.text)) this.updateText(element, element.dataset.text);
+    }
+    for (const element of document.querySelectorAll<HTMLElement>("[data-label]")) {
+      if (isMessage(element.dataset.label)) element.setAttribute("aria-label", this.text(element.dataset.label));
+    }
+  }
+}

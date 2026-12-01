@@ -10,7 +10,7 @@ import { toLocal } from "../src/core/coords.ts";
 import { pointInRings } from "../src/core/geometry2d.ts";
 import { loadRealWorld } from "../tests/helpers.ts";
 
-const server = await preview({ preview: { port: 4317, strictPort: true }, logLevel: "warn" });
+const server = await preview({ preview: { port: 0, strictPort: true }, logLevel: "warn" });
 const url = server.resolvedUrls!.local[0]!;
 const browser = await chromium.launch({ channel: "chrome", args: ["--ignore-gpu-blocklist"] });
 const problems: string[] = [];
@@ -139,6 +139,18 @@ try {
 
   await page.keyboard.press("Backquote");
   check(await page.locator("#debug").isHidden(), "Backquote hides the debug overlay");
+
+  await page.locator("#language").selectOption("fr");
+  check(await page.locator("html").getAttribute("lang") === "fr" &&
+    (await page.locator("#credits").innerText()).includes("Données cartographiques"),
+  "French selection updates document language and HUD copy");
+  const helpBox = await page.locator("#help").boundingBox();
+  const creditsBox = await page.locator("#credits").boundingBox();
+  check(!!helpBox && !!creditsBox && helpBox.x + helpBox.width < creditsBox.x,
+    "French controls leave space for map attribution");
+  await page.reload();
+  await page.locator("#minimap").waitFor({ state: "visible" });
+  check(await page.locator("#language").inputValue() === "fr", "language selection survives reload");
 
   const viewer = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   watch(viewer);

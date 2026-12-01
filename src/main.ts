@@ -5,6 +5,7 @@ import { stageDurations, startStage } from "./core/perf.ts";
 import { loadWorld } from "./pack/load.ts";
 import { createPlayer, PLAYER, stepPlayer, type PlayerState } from "./player/controller.ts";
 import { Input } from "./player/input.ts";
+import { Locale } from "./ui/locale.ts";
 import { Minimap } from "./ui/minimap.ts";
 import { DebugOverlay } from "./ui/overlay.ts";
 import "./ui/style.css";
@@ -19,6 +20,8 @@ function element<T extends HTMLElement>(id: string): T {
   if (!found) throw new Error(`Missing #${id}`);
   return found as T;
 }
+
+const locale = new Locale(element<HTMLSelectElement>("language"));
 
 /** Read-only state for browser tests and debugging. */
 export interface SimSnapshot {
@@ -43,7 +46,7 @@ async function start(): Promise<void> {
   const canvas = element<HTMLCanvasElement>("view");
 
   const { world, manifest } = await loadWorld();
-  status.textContent = "Building the campus…";
+  locale.setText(status, "building");
   // Let the status text paint before the main thread is busy.
   await new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -176,7 +179,7 @@ async function start(): Promise<void> {
 
   canvas.addEventListener("webglcontextlost", () => {
     status.hidden = false;
-    status.textContent = "The graphics context was lost. Reload the page to continue.";
+    locale.setText(status, "contextLost");
   });
 }
 
@@ -185,5 +188,5 @@ start().catch((error: unknown) => {
   const status = element("status");
   status.hidden = false;
   status.setAttribute("role", "alert");
-  status.textContent = `Could not start: ${error instanceof Error ? error.message : String(error)}`;
+  locale.setText(status, "startError", error instanceof Error ? error.message : String(error));
 });

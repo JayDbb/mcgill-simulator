@@ -7,17 +7,22 @@
     <link rel="icon" href="data:," />
   </head>
   <body>
-    <canvas id="view" aria-label="3D gray-box view of the campus"></canvas>
-    <div id="status" class="panel" role="status">Loading campus data…</div>
+    <canvas id="view" data-label="view" aria-label="3D campus view"></canvas>
+    <div id="status" class="panel" role="status" data-text="loading">Loading campus data…</div>
     <div id="hud" hidden>
-      <canvas id="minimap" width="360" height="360" aria-label="North-up minimap"></canvas>
+      <canvas id="minimap" width="360" height="360" data-label="minimap" aria-label="North-up minimap"></canvas>
       <pre id="debug" class="panel" aria-hidden="true"></pre>
-      <div id="help" class="panel">Click to look around, Esc to release · WASD move · Shift sprint · Space jump · wheel zoom · ` debug</div>
+      <div id="help" class="panel" data-text="help">Click to look around, Esc to release · WASD move · Shift sprint · Space jump · wheel zoom · ` debug</div>
     </div>
     <footer id="credits" class="panel">
-      <div id="terrain-notice" hidden>Terrain is a stand-in, not real elevation.</div>
-      <div>Unofficial prototype, not affiliated with McGill University.</div>
-      <div>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</div>
+      <div id="terrain-notice" data-text="terrainNotice" hidden>Terrain is a stand-in, not real elevation.</div>
+      <div data-text="affiliation">Unofficial prototype, not affiliated with McGill University.</div>
+      <div><span data-text="mapData">Map data ©</span> <a data-text="contributors" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</div>
+      <label for="language" data-text="language">Language</label>
+      <select id="language">
+        <option value="en" lang="en">English</option>
+        <option value="fr" lang="fr">Français</option>
+      </select>
     </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>

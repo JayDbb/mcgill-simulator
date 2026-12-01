@@ -16,3 +16,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - UX-101.1 is queued behind REL-001. Independent production smoke and visual review passed at desktop and mobile sizes. Opaque fallback text measured at least 10.12:1 contrast, and keyboard focus remained visible.
 
 - FEAT-104.2 is queued behind REL-001. Added aspect-aware, pitch-aligned near-plane corner rays. A fresh reviewer reproduced a real-pack corner clip before the change and verified clearance afterward. Unit coverage includes a narrow post, terrain, and wall pull-in. The Arts route sampled the eye for 616 frames; arbitrary near-plane intersections remain outside the sampled evidence.
+
+- UX-101.2 is queued behind REL-001. Production Chrome verified English and French startup, live switching, persistence, accessibility labels, translated errors and separation of attribution from controls at 320–1280 px. Full smoke and independent review passed.
