@@ -217,3 +217,5 @@ none after this commit
 - 2026-12-01T06:17Z Claiming FEAT-103.8 uphill slope limit.
 
 - 2026-12-01T06:19Z FEAT-103.8 [Q]. maxWalkSlope=1 blocks gradient~4; gentle slopes + step/climb OK.
+
+- 2026-12-01T06:19Z Claiming FEAT-106.1 day/dusk/night lighting (Codex cover).
