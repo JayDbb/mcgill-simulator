@@ -363,3 +363,5 @@ none after this commit
 - 2026-12-01T14:24Z Claiming ART-112.1–.4 ambient sound (procedural originals).
 
 - 2026-12-01T14:28Z ART-112.1–.4 [x]. Procedural ambient audio + provenance; check+smoke; reviewer APPROVE. ART-112 parent left open.
+
+- 2026-12-01T14:28Z Claiming TEST-503.1–.4 for justin-cursor [Q] sweep only.
