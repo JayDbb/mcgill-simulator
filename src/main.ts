@@ -19,7 +19,7 @@ import { drawFrame } from "./render/frame.ts";
 import { applyEnvironment } from "./render/weatherLight.ts";
 import { configureShadows } from "./render/lighting.ts";
 import { createLook } from "./render/look.ts";
-import { sliced } from "./core/slice.ts";
+import { sliced, yieldToEventLoop } from "./core/slice.ts";
 import { forgetLandmarks, landmarkSteps, rememberLandmarks } from "./render/landmarks/build.ts";
 import { stairTreads } from "./render/layers/ground/build.ts";
 import { POSES, REVIEW_POSES, type Pose } from "./render/poses.ts";
@@ -242,6 +242,8 @@ async function start(): Promise<void> {
   await nextFrame();
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  // Making the context and building the scene are two long tasks if run together.
+  await yieldToEventLoop();
   const scene = buildScene(world, renderer.capabilities.getMaxAnisotropy());
   configureShadows(renderer, scene);
   renderer.shadowMap.autoUpdate = false;
