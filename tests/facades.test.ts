@@ -120,14 +120,14 @@ describe("lit windows", () => {
 });
 
 describe("facade geometry", () => {
-  it("replaces the one buildings mesh without adding a draw call", () => {
+  it("replaces the one buildings mesh without adding a draw call", async () => {
     expect(LAYERS).toContain(facades);
     const scene = new THREE.Scene();
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
     mesh.name = "buildings";
     scene.add(mesh);
     const small = flatWorld([box("way/1", 0, 0, 20, 10), box("way/2", 30, 0, 45, 12, 40)]);
-    facades({
+    await facades({
       scene, world: small, collision: undefined as never, camera: undefined as never,
       renderer: { capabilities: { getMaxAnisotropy: () => 1 } } as unknown as THREE.WebGLRenderer,
     });

@@ -5,14 +5,15 @@
  */
 import * as THREE from "three";
 import { environmentOf, type Environment } from "../environment.ts";
-import type { LayerFactory } from "../layer.ts";
-import { buildDetails, buildSurfaces, edgeContext } from "./ground/build.ts";
+import { sliced, yieldToEventLoop } from "../../core/slice.ts";
+import type { AsyncLayerFactory } from "../layer.ts";
+import { detailSteps, edgeContext, surfaceSteps } from "./ground/build.ts";
 import type { MeshBuilder } from "./ground/mesh.ts";
 import { terrainMaterial } from "./ground/terrainMaterial.ts";
 import { TEXTURES, withoutSnow } from "./ground/textures.ts";
 import { wettable, type WetUniforms } from "./ground/wet.ts";
 
-export const ground: LayerFactory = ({ renderer, scene, world }) => {
+export const ground: AsyncLayerFactory = async ({ renderer, scene, world }) => {
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
   const cached = new Map<keyof typeof TEXTURES, THREE.DataTexture>();
   const texture = (name: keyof typeof TEXTURES): THREE.DataTexture => {
@@ -63,13 +64,16 @@ export const ground: LayerFactory = ({ renderer, scene, world }) => {
     return material;
   };
 
+  await yieldToEventLoop();
   const context = edgeContext(world);
-  for (const [key, { surface, mesh }] of buildSurfaces(world, context)) {
+  const surfaces = await sliced(surfaceSteps(world, context));
+  for (const [key, { surface, mesh }] of surfaces) {
     const layer = key.startsWith("road") ? 6 : { asphalt: 2, concrete: 3, pavers: 4, wood: 5 }[surface];
     // Walkways get a faint warm lift, so they stay readable against blue snow at dusk.
     add(key, mesh, { map: texture(surface), emissive: key.startsWith("walk") ? "#1c120c" : "#000000" }, layer);
   }
-  const details = buildDetails(world, context);
+  await yieldToEventLoop();
+  const details = await sliced(detailSteps(world, context));
   add("paint-white", details.white, { color: "#c9d0dc" }, 8);
   add("paint-yellow", details.yellow, { color: "#d9a83f" }, 8);
   add("curbs", details.curbs, { vertexColors: true });

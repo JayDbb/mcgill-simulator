@@ -14,12 +14,13 @@ import {
 import { FIXED_DT, FixedStepper } from "./core/fixedStep.ts";
 import { stageDurations, startStage } from "./core/perf.ts";
 import { loadWorld } from "./pack/load.ts";
-import { chunkScene, cullByDistance, type Chunk } from "./render/chunks.ts";
+import { chunkSteps, cullByDistance, type Chunk } from "./render/chunks.ts";
 import { drawFrame } from "./render/frame.ts";
 import { applyEnvironment } from "./render/weatherLight.ts";
 import { configureShadows } from "./render/lighting.ts";
 import { createLook } from "./render/look.ts";
-import { buildLandmarks, forgetLandmarks, rememberLandmarks } from "./render/landmarks/build.ts";
+import { sliced } from "./core/slice.ts";
+import { forgetLandmarks, landmarkSteps, rememberLandmarks } from "./render/landmarks/build.ts";
 import { stairTreads } from "./render/layers/ground/build.ts";
 import { POSES, REVIEW_POSES, type Pose } from "./render/poses.ts";
 import { FIRST_LAYERS, LAYERS } from "./render/registry.ts";
@@ -272,7 +273,8 @@ async function start(): Promise<void> {
   // Collision follows what is drawn: landmark shapes, except in the gray-box comparison view.
   // The ground and facade layers need the same build; they share this one until the layers are made.
   rememberLandmarks(world);
-  const landmarks = gray ? undefined : buildLandmarks(world);
+  const landmarks = gray ? undefined : await sliced(landmarkSteps(world));
+  landmarks?.geometry.dispose();
   const collision = new PropCollision(new FootprintCollision(world,
     landmarks && { ...landmarks, treads: stairTreads(world, landmarks.solids) },
     // Mapped walls and fences are drawn by the barriers layer, which the gray-box view does not run.
@@ -303,8 +305,13 @@ async function start(): Promise<void> {
   };
   const layers = gray ? [] : LAYERS;
   // The rest follow once the title scene is drawing.
-  const look = createLook({ renderer, scene, camera, world, collision, props },
-    layers.filter((layer) => FIRST_LAYERS.has(layer)));
+  const look = createLook({ renderer, scene, camera, world, collision, props }, []);
+  const first = layers.filter((layer) => FIRST_LAYERS.has(layer));
+  for (const [i, layer] of first.entries()) {
+    await look.add(layer);
+    setLoading(PROGRESS.decode + ((i + 1) / first.length) * (PROGRESS.core - PROGRESS.decode), "building");
+    await nextFrame();
+  }
   let ambientAudio = createAmbientAudio();
   let ambient: AmbientState = createAmbientState(
     ambientPaths,
@@ -1344,6 +1351,8 @@ async function start(): Promise<void> {
       }
     }
   };
+  // The title scene's first frame would otherwise build every shader so far in one blocking draw.
+  await look.compile();
   renderer.setAnimationLoop(frame);
 
   canvas.addEventListener("webglcontextlost", (event) => {
@@ -1370,13 +1379,13 @@ async function start(): Promise<void> {
   setLoading(PROGRESS.core, "building");
   await nextFrame();
   for (const [i, layer] of rest.entries()) {
-    look.add(layer);
+    await look.add(layer);
     setLoading(PROGRESS.core + ((i + 1) / rest.length) * (PROGRESS.layers - PROGRESS.core), "building");
     await nextFrame();
   }
   forgetLandmarks(world);
   const endChunks = startStage("chunks");
-  const splits = chunkScene(scene);
+  const splits = await sliced(chunkSteps(scene));
   for (const split of splits) {
     chunks = [...chunks, ...split.chunks];
     if (split.rebuild) released.push(releaseAfterUpload(split.whole, split.rebuild));

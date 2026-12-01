@@ -227,7 +227,7 @@ describe("seasons after the split", () => {
     buildings.name = "buildings";
     root.add(buildings);
     const collision = new FootprintCollision(world);
-    const layer = roofSnow({ scene: root, collision } as unknown as LookContext);
+    const layer = await roofSnow({ scene: root, collision } as unknown as LookContext);
     const choose = (season: string): void => {
       root.userData.environment = { time: "dusk", weather: "clear", season };
       layer.update!({ dt: 0, elapsed: 0, focus: { x: 0, y: 0, z: 0 } });

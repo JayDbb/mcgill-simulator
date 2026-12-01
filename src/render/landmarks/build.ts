@@ -5,6 +5,7 @@
 import type * as THREE from "three";
 import type { SolidOverrides } from "../../world/collision.ts";
 import type { WorldData } from "../../world/types.ts";
+import { finish, type Steps } from "../../core/slice.ts";
 import type { Buffers } from "../facades/geometry.ts";
 import { Kit } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
@@ -49,16 +50,30 @@ export function forgetLandmarks(world: WorldData): void {
 }
 
 export function buildLandmarks(world: WorldData, landmarks: readonly Landmark[] = LANDMARKS): BuiltLandmarks {
+  return finish(landmarkSteps(world, landmarks));
+}
+
+/** Only the collision prisms: from the remembered build if there is one, without making a geometry. */
+export function landmarkSolids(world: WorldData): BuiltLandmarks["solids"] {
+  const memo = remembered.get(world);
+  if (memo) return memo.solids;
+  const built = buildLandmarks(world);
+  built.geometry.dispose();
+  return built.solids;
+}
+
+/** The same build in steps, one per landmark, for `sliced`. */
+export function* landmarkSteps(world: WorldData, landmarks: readonly Landmark[] = LANDMARKS): Steps<BuiltLandmarks> {
   const keep = landmarks === LANDMARKS && remembered.has(world);
   const memo = keep ? remembered.get(world) : null;
-  const built = memo ?? construct(world, landmarks);
+  const built = memo ?? (yield* construct(world, landmarks));
   if (keep && !memo) remembered.set(world, built);
   const geometry = built.out.geometry();
   geometry.computeBoundingSphere();
   return { geometry, solids: built.solids, replaced: built.replaced, ranges: built.ranges };
 }
 
-function construct(world: WorldData, landmarks: readonly Landmark[]): Memo {
+function* construct(world: WorldData, landmarks: readonly Landmark[]): Steps<Memo> {
   const kit = new Kit(world);
   const present = new Set(world.buildings.map((building) => building.id));
   const replaced = new Set<string>();
@@ -73,6 +88,7 @@ function construct(world: WorldData, landmarks: readonly Landmark[]): Memo {
       name: landmark.name, start, count: kit.out.count - start,
       solidStart, solidCount: kit.solids.length - solidStart, datum: kit.datum,
     });
+    yield;
   }
   return { solids: kit.solids, replaced, ranges, out: kit.out };
 }

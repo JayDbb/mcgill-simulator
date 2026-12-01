@@ -10,6 +10,7 @@
  *   aExtra metres above the ground, door bay (-1 for none), door top, lit share
  */
 import * as THREE from "three";
+import { finish, type Steps } from "../../core/slice.ts";
 import { groupRings, pointInRings, ringSelfIntersects, type Ring } from "../../core/geometry2d.ts";
 import { buildingExtent } from "../../world/collision.ts";
 import { sampleTerrain } from "../../world/terrain.ts";
@@ -521,6 +522,11 @@ function neighbourTest(world: WorldData): (self: Building, x: number, z: number)
 }
 
 export function buildFacadeGeometry(world: WorldData, input: FacadeInput = {}): { geometry: THREE.BufferGeometry; ranges: FacadeRange[] } {
+  return finish(facadeSteps(world, input));
+}
+
+/** The same build in steps, one per building, for `sliced`. */
+export function* facadeSteps(world: WorldData, input: FacadeInput = {}): Steps<{ geometry: THREE.BufferGeometry; ranges: FacadeRange[] }> {
   const out = new Buffers();
   const covered = neighbourTest(world);
   const ranges: FacadeRange[] = [];
@@ -531,6 +537,7 @@ export function buildFacadeGeometry(world: WorldData, input: FacadeInput = {}): 
     const built = addBuilding(out, world, building, style,
       (x, z) => pointInRings(x, z, building.rings) || covered(building, x, z));
     ranges.push({ id: building.id, start, count: out.count - start, ...built });
+    yield;
   }
   const geometry = out.geometry();
   geometry.computeBoundingSphere();

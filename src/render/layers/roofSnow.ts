@@ -6,7 +6,8 @@
 import * as THREE from "three";
 import { environmentOf } from "../environment.ts";
 import { KIND } from "../facades/geometry.ts";
-import type { LayerFactory, LookContext } from "../layer.ts";
+import { finish, sliced, type Steps } from "../../core/slice.ts";
+import type { AsyncLayerFactory, LookContext } from "../layer.ts";
 import { MeshBuilder, planarUv, rgb, type Point } from "./ground/mesh.ts";
 import { SNOW_GLOW } from "./ground/terrainMaterial.ts";
 
@@ -56,13 +57,26 @@ const SAMPLES = [[1 / 3, 1 / 3, 1 / 3], [0.8, 0.1, 0.1], [0.1, 0.8, 0.1], [0.1, 
 export function roofSnowGeometry(
   source: THREE.Object3D, terrainHeight: LookContext["collision"]["terrainHeight"],
 ): MeshBuilder {
+  return finish(roofSnowSteps(source, terrainHeight));
+}
+
+/** Faces handled between two steps, so that a slice stays short. */
+const FACES_PER_STEP = 1500;
+
+/** The same build in steps, for `sliced`. */
+export function* roofSnowSteps(
+  source: THREE.Object3D, terrainHeight: LookContext["collision"]["terrainHeight"],
+): Steps<MeshBuilder> {
   const cap = new MeshBuilder();
   const uv = planarUv(6);
   const edges = new Map<string, { a: Point; b: Point; inner: Point; uses: number }>();
   const name = (p: Point): string => p.map((v) => Math.round(v * 20)).join(",");
   source.updateMatrixWorld(true);
+  const meshes: THREE.Mesh[] = [];
   source.traverse((object) => {
-    if (!(object instanceof THREE.Mesh) || object instanceof THREE.InstancedMesh) return;
+    if (object instanceof THREE.Mesh && !(object instanceof THREE.InstancedMesh)) meshes.push(object);
+  });
+  for (const object of meshes) {
     const geometry = object.geometry as THREE.BufferGeometry;
     const position = geometry.getAttribute("position");
     const index = geometry.getIndex();
@@ -73,6 +87,7 @@ export function roofSnowGeometry(
     const normal = new THREE.Vector3();
     const bare: THREE.Triangle[] = [];
     for (let i = 0; info && i < count; i += 3) {
+      if (i % (3 * FACES_PER_STEP) === 0) yield;
       if (info.getZ(index ? index.getX(i) : i) !== KIND.bare) continue;
       const [a, b, c] = [0, 1, 2].map((k) =>
         new THREE.Vector3().fromBufferAttribute(position, index ? index.getX(i + k) : i + k).applyMatrix4(object.matrixWorld));
@@ -80,6 +95,7 @@ export function roofSnowGeometry(
     }
     const underBare = bareIndex(bare);
     for (let i = 0; i < count; i += 3) {
+      if (i % (3 * FACES_PER_STEP) === 0) yield;
       if (info?.getZ(index ? index.getX(i) : i) === KIND.bare) continue;
       for (let k = 0; k < 3; k++) {
         v[k]!.fromBufferAttribute(position, index ? index.getX(i + k) : i + k).applyMatrix4(object.matrixWorld);
@@ -102,7 +118,7 @@ export function roofSnowGeometry(
         else edges.set(key, { a, b, inner: p[(k + 2) % 3]!, uses: 1 });
       }
     }
-  });
+  }
   for (const { a, b, inner, uses } of edges.values()) {
     if (uses !== 1) continue;
     const down = (p: Point): Point => [p[0], p[1] - ROOF_SNOW.depth - 0.02, p[2]];
@@ -118,10 +134,10 @@ export function roofSnowGeometry(
   return cap;
 }
 
-export const roofSnow: LayerFactory = ({ scene, collision }) => {
+export const roofSnow: AsyncLayerFactory = async ({ scene, collision }) => {
   const buildings = scene.getObjectByName("buildings");
   if (!buildings) return {};
-  const cap = roofSnowGeometry(buildings, (x, z) => collision.terrainHeight(x, z));
+  const cap = await sliced(roofSnowSteps(buildings, (x, z) => collision.terrainHeight(x, z)));
   if (cap.triangles) {
     const mesh = new THREE.Mesh(cap.geometry(), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: SNOW_GLOW }));
     mesh.name = "roof-snow";

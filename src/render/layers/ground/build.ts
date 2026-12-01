@@ -1,8 +1,9 @@
 /** All static ground geometry, built without a DOM so tests can run it on the real pack. */
+import { finish, type Steps } from "../../../core/slice.ts";
 import { sampleTerrain } from "../../../world/terrain.ts";
 import type { Solid } from "../../../world/collision.ts";
 import type { Building, WorldData } from "../../../world/types.ts";
-import { buildLandmarks } from "../../landmarks/build.ts";
+import { landmarkSolids } from "../../landmarks/build.ts";
 import { drape, ribbonPolygons } from "./drape.ts";
 import { curbs, snowbank, Y_PLAZA, type EdgeContext } from "./edges.ts";
 import { BuildingIndex, RibbonIndex } from "./lookup.ts";
@@ -39,6 +40,11 @@ export interface SurfaceMesh {
 
 /** Road, sidewalk and path surfaces, one mesh per material, cut away where a landmark stands. */
 export function buildSurfaces(world: WorldData, context: EdgeContext = edgeContext(world)): Map<SurfaceKey, SurfaceMesh> {
+  return finish(surfaceSteps(world, context));
+}
+
+/** The same build in steps, one per way, for `sliced`. */
+export function* surfaceSteps(world: WorldData, context: EdgeContext): Steps<Map<SurfaceKey, SurfaceMesh>> {
   const out = new Map<SurfaceKey, SurfaceMesh>();
   for (const ribbon of ribbonsOf(world)) {
     if (ribbon.role === "steps") continue;
@@ -51,6 +57,7 @@ export function buildSurfaces(world: WorldData, context: EdgeContext = edgeConte
     for (const polygon of ribbonPolygons(ribbon.points, ribbon.halfWidth)) {
       drape(entry.mesh, world.terrain, polygon, entry.lift, uv, context.landmarks);
     }
+    yield;
   }
   if (world.ways.some((way) => way.id === Y_PLAZA.way)) {
     let entry = out.get("road-pavers");
@@ -72,9 +79,7 @@ export function buildSurfaces(world: WorldData, context: EdgeContext = edgeConte
  * as outlines. Pieces overhead, such as an arch over a path, take up no ground.
  */
 export function landmarkOutlines(world: WorldData): Building[] {
-  const built = buildLandmarks(world);
-  built.geometry.dispose();
-  return outlinesOf(world, built.solids);
+  return outlinesOf(world, landmarkSolids(world));
 }
 
 function outlinesOf(world: WorldData, solids: readonly Solid[]): Building[] {
@@ -109,6 +114,11 @@ export function stairTreads(world: WorldData, solids: readonly Solid[]): StairTr
 
 /** Paint, curbs, stairs and steep stone faces. */
 export function buildDetails(world: WorldData, context: EdgeContext = edgeContext(world)) {
+  return finish(detailSteps(world, context));
+}
+
+/** The same build in steps, one per way, for `sliced`. */
+export function* detailSteps(world: WorldData, context: EdgeContext) {
   const white = new MeshBuilder();
   const yellow = new MeshBuilder();
   const kerbs = new MeshBuilder();
@@ -129,13 +139,20 @@ export function buildDetails(world: WorldData, context: EdgeContext = edgeContex
       counts.stairWays++;
       counts.treads += stairs(steps, world.terrain, ribbon, (x, z) => context.landmarks.inside(x, z));
     }
+    yield;
   }
   counts.wallTriangles = retainingWalls(walls, coping, world.terrain, context.buildings);
   return { white, yellow, curbs: kerbs, stairs: steps, walls, coping, counts };
 }
 
+
 /** Snowbanks in square chunks, so the ones behind the camera are not drawn. */
 export function buildSnowbanks(world: WorldData, chunk = 480, context: EdgeContext = edgeContext(world)): MeshBuilder[] {
+  return finish(snowbankSteps(world, chunk, context));
+}
+
+/** The same build in steps, one per way, for `sliced`. */
+export function* snowbankSteps(world: WorldData, chunk: number, context: EdgeContext): Steps<MeshBuilder[]> {
   const chunks = new Map<string, MeshBuilder>();
   const meshAt = (x: number, z: number): MeshBuilder => {
     const key = `${Math.floor(x / chunk)},${Math.floor(z / chunk)}`;
@@ -143,6 +160,9 @@ export function buildSnowbanks(world: WorldData, chunk = 480, context: EdgeConte
     if (!mesh) chunks.set(key, (mesh = new MeshBuilder()));
     return mesh;
   };
-  for (const ribbon of ribbonsOf(world)) snowbank(meshAt, context, ribbon);
+  for (const ribbon of ribbonsOf(world)) {
+    snowbank(meshAt, context, ribbon);
+    yield;
+  }
   return [...chunks.values()];
 }

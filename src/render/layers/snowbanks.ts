@@ -1,16 +1,19 @@
 /** ART-104.2: ploughed snow along the edges of cleared walkways and streets. Cosmetic only. */
 import * as THREE from "three";
 import { environmentOf } from "../environment.ts";
-import type { LayerFactory } from "../layer.ts";
-import { buildSnowbanks } from "./ground/build.ts";
+import { sliced, yieldToEventLoop } from "../../core/slice.ts";
+import type { AsyncLayerFactory } from "../layer.ts";
+import { edgeContext, snowbankSteps } from "./ground/build.ts";
 import { SNOW_GLOW } from "./ground/terrainMaterial.ts";
 import { TEXTURES } from "./ground/textures.ts";
 
-export const snowbanks: LayerFactory = ({ scene, world }) => {
+export const snowbanks: AsyncLayerFactory = async ({ scene, world }) => {
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, map: TEXTURES.snow(), emissive: SNOW_GLOW });
   const group = new THREE.Group();
   group.name = "snowbanks";
-  for (const chunk of buildSnowbanks(world)) {
+  await yieldToEventLoop();
+  const context = edgeContext(world);
+  for (const chunk of await sliced(snowbankSteps(world, 480, context))) {
     const mesh = new THREE.Mesh(chunk.geometry(), material);
     mesh.receiveShadow = true;
     group.add(mesh);

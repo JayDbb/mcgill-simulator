@@ -82,13 +82,13 @@ describe("landmark exclusion", () => {
     expect(empty.geometry.getAttribute("position").count).toBe(0);
   });
 
-  it("joins the one buildings mesh, so draw calls do not rise", () => {
+  it("joins the one buildings mesh, so draw calls do not rise", async () => {
     const scene = new THREE.Scene();
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial());
     mesh.name = "buildings";
     scene.add(mesh);
     const renderer = { capabilities: { getMaxAnisotropy: () => 1 } } as unknown as THREE.WebGLRenderer;
-    facades({ renderer, scene, world } as unknown as LookContext);
+    await facades({ renderer, scene, world } as unknown as LookContext);
     let meshes = 0;
     scene.traverse((o) => { if (o instanceof THREE.Mesh) meshes++; });
     expect(meshes).toBe(1);
