@@ -265,3 +265,5 @@ none after this commit
 - 2026-12-01T11:54Z TEST-502.3 [Q]. H start / hold-abandon / any-order capture / HUD + markers + history; smoke passed; reviewer APPROVE.
 
 - 2026-12-01T11:55Z Claiming TEST-502.4 unreachable-[Q] inventory.
+
+- 2026-12-01T11:56Z TEST-502.4 [Q]. Inventory in integration.md; children .4.1 tread, .4.2 anim/ART-109, .4.3 Fun switch.

@@ -14,7 +14,7 @@ p5-stability/
 │   ├── [Q] TEST-502.1 Bicycle: ride.ts mount, call and ride {owner:justin-cursor}
 │   ├── [ ] TEST-502.2 Wire tread.ts once grass or snow rendering exists
 │   ├── [Q] TEST-502.3 Campus Dash: dash.ts start, checkpoints and results {owner:justin-cursor}
-│   ├── [I] TEST-502.4 List every other unreachable [Q] feature and add tasks {owner:justin-cursor}
+│   ├── [Q] TEST-502.4 List every other unreachable [Q] feature and add tasks {owner:justin-cursor}
 │   │   ├── [ ] TEST-502.4.1 Wire tread.ts after Brik grass/tread hook (see TEST-502.2)
 │   │   ├── [ ] TEST-502.4.2 Drive avatar from PlayerState.anim once ART-109 skinned mesh lands
 │   │   └── [ ] TEST-502.4.3 Expose Fun Mode switch so FEAT-401.4 double-jump is reachable (needs FEAT-401.1)
