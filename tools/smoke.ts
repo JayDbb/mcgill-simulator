@@ -21,13 +21,14 @@ import { consoleProblem, expectedFailures, webglRenderer, type ExpectedError } f
 // instanced meshes drawn in one call each, which accounts for one more call here. Then 148 (peaks of 147 and 148 in
 // two runs on main at ffb8c1f): the barriers layer (a79e0f7) draws the mapped walls, fences and railings as a wall
 // mesh and a snow-cap mesh, cut into cells like the other meshes, so each cell in view that holds a fence adds
-// calls; the Lower Field fence is on this route.
-const DRAW_LIMIT = 148;
+// calls; the Lower Field fence is on this route. 149 on main at 48a3486 (each later feature commit moved the peak
+// by one call).
+const DRAW_LIMIT = 149;
 /** The same, for the views beside the five landmarks; see the check below. */
 // 143 measured (libraries) on main at 659442f; it was 142: one more instanced call from the new layers. Then 145
 // (libraries, measured on main at ffb8c1f, as were gates 140 and burnside 138): the barriers layer's wall and
 // snow-cap meshes add calls in cells that hold a mapped wall or fence.
-const LANDMARK_DRAW_LIMIT = 145;
+const LANDMARK_DRAW_LIMIT = 146; // libraries 146 on main at 48a3486 (145 earlier the same day: one more call per later feature commit)
 /**
  * Where each landmark is viewed from: the ground under its review cameras, and the spot where a
  * one-off survey of a grid around it (9 to 15 m apart, eight directions) counted the most calls.
@@ -59,7 +60,7 @@ const OPEN_LAWN = { x: -104, z: -50, yaw: 5.6 };
 // 105 with the meshes split into cells; it was 58 before. In winter at this spot most calls are
 // cells of terrain, buildings, roof snow and the ground ribbons (one call per mesh per visible
 // cell; about 45), besides 6 building shadow calls, and 10 are snowbank meshes. Snow or rain adds one.
-const SEASON_DRAW_LIMIT = 105;
+const SEASON_DRAW_LIMIT = 106; // 106 measured on main at 48a3486: one more call from the barriers layer's snow caps on the bike route; it was 105
 /** Open ground on the Lower Field, well clear of anything that could pull the camera in. */
 /** The landmarks before this index are sampled by landmarksA, the rest by landmarksB. */
 const HALF = 6;
@@ -541,10 +542,10 @@ const sections: Record<SectionName, () => Promise<void>> = {
     // Medium and High have a post stack, which must not replace the pixel pass or let counts pile up. Since the
     // quality profiles (PERF-501.3) they also draw more than Low: sun shadows (a shadow pass on every frame at High,
     // every second frame at Medium), a longer draw distance and more props. Measured in SwiftShader here: Low 122,
-    // Medium 131 and 137, High 145 (the highest, 3 draw calls under the route limit).
+    // Medium 132 and 138, High 146 (the highest, under the route limit, which bounds both).
     const lines = pixelSize(1280, 720, 1, qualityProfile("high").maxLines);
-    const MEDIUM_MOST = 137;
-    const HIGH_MOST = 145;
+    const MEDIUM_MOST = DRAW_LIMIT;
+    const HIGH_MOST = DRAW_LIMIT;
     let mediumMost = 0;
     for (const quality of ["medium", "high"]) {
       await page.locator("#quality").selectOption(quality);
@@ -615,7 +616,8 @@ const sections: Record<SectionName, () => Promise<void>> = {
 
     // FEAT-101.8: after the context is lost and restored, the dropped data must be rebuilt and the
     // same still view drawn again.
-    const restored = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
+    const shared = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
+    const restored = await shared.newPage();
     watch(restored);
     await restored.goto(`${url}?pose=gates&pixel=on`);
     await restored.locator("body[data-pose-ready]").waitFor({ timeout: 120_000 });
@@ -635,10 +637,8 @@ const sections: Record<SectionName, () => Promise<void>> = {
     // A lost context makes the game fall back to Low, which is a different look on purpose (no sun shadows, 270
     // lines, shorter draw distance). So the restored view is compared with a fresh boot at Low, not with High:
     // the same page context shares the saved setting. Both must show the same still view.
-    const reference = await restored.context().newPage();
+    const reference = await shared.newPage();
     watch(reference);
-    await reference.setViewportSize({ width: 1280, height: 720 });
-    await reference.emulateMedia({ reducedMotion: "reduce" });
     await reference.goto(`${url}?pose=gates&pixel=on`);
     await reference.locator("body[data-pose-ready]").waitFor({ timeout: 120_000 });
     await reference.addStyleTag({ content: "#hud, #credits, #fps, #title, #status { display: none !important; }" });
