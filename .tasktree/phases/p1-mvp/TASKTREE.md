@@ -49,7 +49,7 @@ p1-mvp/
 │   ├── [Q] UX-101.1 UI tokens, readable glass fallback {owner:justin-codex}
 │   ├── [Q] UX-101.2 French/English string system (added; not in spec) {owner:justin-codex}
 │   ├── [Q] UX-101.3 Title scene with camera shots, loading progress and errors {owner:justin-cursor}
-│   ├── [I] UX-101.4 Enable Play only when collision data is ready {owner:justin-codex}
+│   ├── [I] UX-101.4 Enable Play only when collision data is ready {owner:justin-cursor}
 │   ├── [I] UX-101.5 Title to gameplay transition and spawn near Roddick Gates {owner:justin-codex}
 │   ├── [ ] UX-101.6 HUD: time, weather preset, prompts, attribution
 │   ├── [I] UX-101.7 Settings sheet: Controls and Display tabs {owner:justin-codex}
