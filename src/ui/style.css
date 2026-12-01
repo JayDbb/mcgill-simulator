@@ -375,9 +375,39 @@ html, body {
 #credits {
   right: var(--edge-right);
   bottom: var(--edge-bottom);
-  max-width: min(24rem, calc(100vw - var(--edge-left) - var(--edge-right)));
+  max-width: min(22rem, calc(100vw - var(--edge-left) - var(--edge-right)));
   text-align: right;
   font-size: 12px;
+  padding: 0.45rem 0.65rem;
+}
+#credits-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.65rem;
+  align-items: center;
+  justify-content: flex-end;
+}
+#credits-map {
+  color: rgb(223 230 242 / 88%);
+}
+#credits-toggle {
+  color: inherit;
+  cursor: pointer;
+  font: 600 0.75rem/1.2 var(--hud-font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  background: rgb(20 24 38 / 55%);
+  padding: 0.2rem 0.5rem;
+}
+#credits-details {
+  margin-top: 0.55rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--panel-border);
+  display: grid;
+  gap: 0.35rem;
+  text-align: right;
 }
 #credits a { color: var(--ui-link); }
 #terrain-notice { color: var(--ui-notice); }

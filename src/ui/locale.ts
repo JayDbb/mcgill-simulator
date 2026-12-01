@@ -61,6 +61,8 @@ const english = {
   mapData: "Map data ©",
   contributors: "OpenStreetMap contributors",
   language: "Language",
+  creditsOpen: "Credits",
+  creditsClose: "Close credits",
 };
 
 export type Message = keyof typeof english;
@@ -126,6 +128,8 @@ const french: Record<Message, string> = {
   mapData: "Données cartographiques ©",
   contributors: "contributeurs d’OpenStreetMap",
   language: "Langue",
+  creditsOpen: "Crédits",
+  creditsClose: "Fermer les crédits",
 };
 
 const messages = { en: english, fr: french };

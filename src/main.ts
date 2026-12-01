@@ -48,6 +48,7 @@ import { createPostProcess } from "./render/postprocess.ts";
 import { effectiveFrameCap, isPageThrottled } from "./ui/focusThrottle.ts";
 import { FullMap } from "./ui/fullMap.ts";
 import { GameHud } from "./ui/hud.ts";
+import { CreditsPanel } from "./ui/credits.ts";
 import { HelpHint } from "./ui/helpHint.ts";
 import { SettingsSheet } from "./ui/settings.ts";
 import { PLAY_SPAWN, TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn.ts";
@@ -155,6 +156,12 @@ async function start(): Promise<void> {
   const settings = new SettingsSheet(element("settings"));
   const overlay = new DebugOverlay(element("debug"));
   const helpHint = new HelpHint(element("help"));
+  const creditsPanel = new CreditsPanel(
+    element("credits-details"),
+    element<HTMLButtonElement>("credits-toggle"),
+    locale,
+  );
+  void creditsPanel;
   const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen();
   input.onPress("toggleDebug", () => {
     if (title.isPlaying() && !panelOpen()) overlay.toggle();

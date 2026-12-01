@@ -281,3 +281,5 @@ none after this commit
 - 2026-12-01T12:04Z ART-110.3 [Q]. Heure bleue HUD tokens + area/time restyle; check+smoke; reviewer APPROVE.
 
 - 2026-12-01T12:05Z Claiming ART-110.4 collapsed credits control.
+
+- 2026-12-01T12:07Z ART-110.4 [Q]. Collapsed credits; map attribution always visible; check+smoke; reviewer APPROVE. ART-110.5 skipped until ART-108 [x].

@@ -124,15 +124,24 @@
       <button type="button" id="settings-open" class="panel" data-text="settingsOpen" aria-label="Settings">Settings</button>
     </div>
     <footer id="credits" class="panel">
-      <div><a data-text="elevationCredit" href="https://open.canada.ca/en/open-government-licence-canada" target="_blank" rel="noopener">Elevation: contains information licensed under the Open Government Licence – Canada.</a></div>
-      <div id="terrain-notice" data-text="terrainNotice" hidden>Terrain is a stand-in, not real elevation.</div>
-      <div data-text="affiliation">Unofficial prototype, not affiliated with McGill University.</div>
-      <div><span data-text="mapData">Map data ©</span> <a data-text="contributors" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL)</div>
-      <label for="language" data-text="language">Language</label>
-      <select id="language">
-        <option value="en" lang="en">English</option>
-        <option value="fr" lang="fr">Français</option>
-      </select>
+      <div id="credits-bar">
+        <div id="credits-map">
+          <span data-text="mapData">Map data ©</span>
+          <a data-text="contributors" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>
+          (ODbL)
+        </div>
+        <button type="button" id="credits-toggle" aria-expanded="false" aria-controls="credits-details" data-text="creditsOpen">Credits</button>
+        <label for="language" data-text="language">Language</label>
+        <select id="language">
+          <option value="en" lang="en">English</option>
+          <option value="fr" lang="fr">Français</option>
+        </select>
+      </div>
+      <div id="credits-details" hidden>
+        <div><a data-text="elevationCredit" href="https://open.canada.ca/en/open-government-licence-canada" target="_blank" rel="noopener">Elevation: contains information licensed under the Open Government Licence – Canada.</a></div>
+        <div id="terrain-notice" data-text="terrainNotice" hidden>Terrain is a stand-in, not real elevation.</div>
+        <div data-text="affiliation">Unofficial prototype, not affiliated with McGill University.</div>
+      </div>
     </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
