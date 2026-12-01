@@ -16,7 +16,10 @@ const STONE = rgb("#8d8790");
 const STONE_SIDE = rgb("#68636e");
 const NOSING = rgb("#e4e9f5");
 
-export function stairs(mesh: MeshBuilder, grid: TerrainGrid, ribbon: Ribbon): number {
+/** `hidden` is ground already taken, where no tread is drawn. */
+export function stairs(
+  mesh: MeshBuilder, grid: TerrainGrid, ribbon: Ribbon, hidden: (x: number, z: number) => boolean = () => false,
+): number {
   const uv = planarUv(1.5);
   const height = (x: number, z: number): number => sampleTerrain(grid, x, z);
   let treads = 0;
@@ -26,6 +29,7 @@ export function stairs(mesh: MeshBuilder, grid: TerrainGrid, ribbon: Ribbon): nu
     const slope = Math.abs(height(bx, bz) - height(ax, az)) / Math.max(Math.hypot(bx - ax, bz - az), 0.01);
     const depth = Math.min(STAIRS.maxTread, Math.max(STAIRS.minTread, STAIRS.rise / Math.max(slope, 1e-3)));
     for (const [a, b] of spans(segment, depth)) {
+      if ([a, b].some((p) => [-1, 0, 1].some((side) => hidden(...beside(p, side * ribbon.halfWidth))))) continue;
       treads++;
       const climbs = height(b.x, b.z) >= height(a.x, a.z);
       const h = ribbon.halfWidth;

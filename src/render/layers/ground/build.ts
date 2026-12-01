@@ -1,5 +1,6 @@
 /** All static ground geometry, built without a DOM so tests can run it on the real pack. */
-import type { WorldData } from "../../../world/types.ts";
+import type { Building, WorldData } from "../../../world/types.ts";
+import { buildLandmarks } from "../../landmarks/build.ts";
 import { drape, ribbonPolygons } from "./drape.ts";
 import { curbs, snowbank, type EdgeContext } from "./edges.ts";
 import { BuildingIndex, RibbonIndex } from "./lookup.ts";
@@ -52,11 +53,21 @@ export function buildSurfaces(world: WorldData): Map<SurfaceKey, SurfaceMesh> {
   return out;
 }
 
+/** The prisms of hand-built landmarks, which reach past their footprints, as outlines. */
+function landmarkOutlines(world: WorldData): Building[] {
+  const built = buildLandmarks(world);
+  built.geometry.dispose();
+  return built.solids.map((solid, i): Building =>
+    ({ id: `landmark/${i}`, rings: solid.rings, height: 0, heightSource: "default", solid: true }));
+}
+
 export function edgeContext(world: WorldData): EdgeContext {
+  const landmarks = landmarkOutlines(world);
   return {
     grid: world.terrain,
     ribbons: new RibbonIndex(ribbonsOf(world)),
-    buildings: new BuildingIndex(world.buildings),
+    buildings: new BuildingIndex([...world.buildings, ...landmarks]),
+    landmarks: new BuildingIndex(landmarks),
   };
 }
 
@@ -78,7 +89,7 @@ export function buildDetails(world: WorldData, context: EdgeContext = edgeContex
     if (crosswalk(white, world.terrain, ribbon, context.ribbons, LIFT.paint + 0.003) > 0) counts.crossingsPainted++;
     if (ribbon.role === "steps") {
       counts.stairWays++;
-      counts.treads += stairs(steps, world.terrain, ribbon);
+      counts.treads += stairs(steps, world.terrain, ribbon, (x, z) => context.landmarks.inside(x, z));
     }
   }
   counts.wallTriangles = retainingWalls(walls, coping, world.terrain, context.buildings);

@@ -8,9 +8,11 @@ import {
   type PropRow, type PropsFile, type PropSource, type PropType, type Sign, type SignEntry,
 } from "../../../src/render/props/schema.ts";
 import { footprintOf, type Footprint } from "../../../src/render/props/shapes.ts";
+import { decodeWorld } from "../../../src/pack/worldPack.ts";
 import { normalize, type OsmElement, type Overrides } from "../normalize.ts";
 import { PATHS } from "../paths.ts";
 import { PROPS_PATHS } from "./paths.ts";
+import { createLandmarkSite } from "./landmarks.ts";
 import { createSite, HAND, HAND_WORKS, type Clearance, type Site } from "./rules.ts";
 import { inVistaCorridor } from "./vista.ts";
 
@@ -117,6 +119,8 @@ export function buildProps() {
   const campusElements = readOsm<OsmElement>(campusBytes);
   const { buildings, ways } = normalize(campusElements, readJson<Overrides>(PATHS.overrides));
   const site = createSite(buildings, ways);
+  // Hand-built landmarks reach past their footprints: stairs, side walls and lamps.
+  const landmarks = createLandmarkSite(decodeWorld(new Uint8Array(gunzipSync(readFileSync(PATHS.pack)))));
   const bounds = campusBounds();
   const placement = readJson<Placement>(PROPS_PATHS.placement);
   const provenance = readJson<Omit<PropsFile["sources"][number], "sourceRevision">>(PROPS_PATHS.provenance);
@@ -184,6 +188,10 @@ export function buildProps() {
       count(report.moved, `${type}: moved off a drawn road or path, by at most ${MAX_MOVE} m`);
       ({ x, z } = spot);
     }
+    if (!landmarks.offWalls(shapeAt(round(x), round(z)), 0)) {
+      count(report.dropped, `${type}: inside a hand-built landmark model`);
+      return;
+    }
     if (type === "tree" && inVistaCorridor(x, z)) {
       count(report.dropped, "tree: hidden to keep the Lower Field to Arts view clear (artistic choice)");
       return;
@@ -229,12 +237,14 @@ export function buildProps() {
     return { variant, size: round(0.8 + ((seed >>> 8) % 41) / 100) };
   };
   const clearanceFor = (type: PropType): Clearance => (type === "cone" || type === "barrier" ? HAND_WORKS : HAND);
+  const allows = (x: number, z: number, clearance: Clearance): boolean =>
+    site.allows(x, z, clearance) && !landmarks.insideBuilding(x, z) && landmarks.wallDistance(x, z) >= clearance.wall;
 
   // Explicit points are authored one by one, so a bad one is an error.
   for (const point of placement.points) {
     if (!point.reason) throw new Error(`A placement point at ${point.x}, ${point.z} has no reason`);
     const shape = footprintOf(point.type, point.x, point.z, point.heading ?? facingWay(point.x, point.z));
-    if (!site.allows(point.x, point.z, clearanceFor(point.type)) || !site.offRibbons(shape)) {
+    if (!allows(point.x, point.z, clearanceFor(point.type)) || !site.offRibbons(shape) || !landmarks.offWalls(shape, 0)) {
       throw new Error(`Hand-placed ${point.type} at ${point.x}, ${point.z} is on or beside a road, path or building`);
     }
     if (point.type === "tree" && inVistaCorridor(point.x, point.z)) throw new Error(`Hand-placed tree at ${point.x}, ${point.z} blocks the vista`);
@@ -259,7 +269,7 @@ export function buildProps() {
         const z = round(az + uz * carry + ux * run.offset * run.side);
         const crowded = props[run.type].some((p) => Math.hypot(p[0] - x, p[1] - z) < (RUN_SPACING_MIN[run.type] ?? 3));
         if (crowded) count(report.dropped, `${run.type} (hand run): one is already nearby`);
-        else if (!site.allows(x, z, clearanceFor(run.type))) count(report.dropped, `${run.type} (hand run): too close to a road, path or building`);
+        else if (!allows(x, z, clearanceFor(run.type))) count(report.dropped, `${run.type} (hand run): too close to a road, path or building`);
         else if (run.type === "tree" && inVistaCorridor(x, z)) count(report.dropped, "tree (hand run): in the vista corridor");
         else {
           const { variant, size } = handVariant(run.type, undefined, hash(`${x},${z}`));
@@ -275,7 +285,7 @@ export function buildProps() {
   // Sign text comes only from OSM name tags.
   const named = new Map(campusElements.map((e) => [`${e.type}/${e.id}`, e]));
   const signs: Sign[] = placement.signs.map((sign) => {
-    if (!site.allows(sign.x, sign.z, HAND)) throw new Error(`Sign at ${sign.x}, ${sign.z} is on or beside a road, path or building`);
+    if (!allows(sign.x, sign.z, HAND)) throw new Error(`Sign at ${sign.x}, ${sign.z} is on or beside a road, path or building`);
     const entries: SignEntry[] = sign.to.map((id) => {
       const element = named.get(id);
       const tags = element?.tags ?? {};

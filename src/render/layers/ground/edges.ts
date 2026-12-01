@@ -13,6 +13,8 @@ export interface EdgeContext {
   grid: TerrainGrid;
   ribbons: RibbonIndex;
   buildings: BuildingIndex;
+  /** Hand-built landmarks alone: their own steps take the place of mapped ones. */
+  landmarks: BuildingIndex;
 }
 
 /** True where nothing walkable or solid is in the way at all these offsets from the centre line. */
