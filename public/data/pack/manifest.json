@@ -2,10 +2,10 @@
   "schema": 1,
   "pack": {
     "file": "world.pack.gz",
-    "bytes": 328461,
-    "sha256": "edc478f86a066d1b72fab3c2e1015a83e7743539acb41cf0ebaf8d932ad7407d",
-    "decodedBytes": 582712,
-    "decodedSha256": "fb9ad5533f3061638f464fa66e6a15b4e69f41decb7428d1abfd39db0b677cde"
+    "bytes": 317127,
+    "sha256": "0ba2d770270f7ddea438265a4d5a28123666dcff087e3fa071b1457e9c43d674",
+    "decodedBytes": 582704,
+    "decodedSha256": "7ef4de242ca6b38cdc81462406892d6d13d334a4a93a7545b0c6e10499ca05d7"
   },
   "origin": {
     "lat": 45.50376,

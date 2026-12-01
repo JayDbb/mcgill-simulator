@@ -42,6 +42,6 @@ Adjacent parts sharing walls. Nesting is decided from the points off the shared 
 
 | Encoding | Raw | Gzip -9 |
 |---|---:|---:|
-| JSON, 2 decimals | 828166 | 255391 |
-| TPK1, no shuffle | 582720 | 385651 |
-| TPK1, byte shuffle | 582712 | 328461 |
+| JSON, 2 decimals | 828122 | 255322 |
+| TPK1, no shuffle | 582712 | 355265 |
+| TPK1, byte shuffle | 582704 | 317127 |

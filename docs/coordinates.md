@@ -14,6 +14,7 @@ The source is NRCan's HRDEM 1 m DTM in EPSG:3979, with CGVD2013 heights. `tools/
 
 - No datum shift is applied between WGS84 (OSM) and NAD83(CSRS) (the source). They differ by roughly 1-2 m horizontally here.
 - Each 4 m grid node is a bilinear sample between 1 m pixel centres. Missing data fails the build.
+- Heights and the origin elevation are rounded to 1 mm so that builds match across machines.
 - Heights are relative to the source height at the origin. `terrain.originElevation` + height = CGVD2013 elevation.
 - Accuracy against survey marks is **unverified**.
 

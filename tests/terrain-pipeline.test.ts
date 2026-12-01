@@ -90,6 +90,13 @@ describe("local terrain grid", () => {
     }
   });
 
+  it("stores whole millimetres, so tiny maths differences between machines cannot change the pack", () => {
+    const clean = terrainFromSource(planeWindow(plane), bounds);
+    const noisy = terrainFromSource(planeWindow((e, n) => plane(e, n) + 1e-9), bounds);
+    expect(noisy.heights).toEqual(clean.heights);
+    expect(clean.heights.every((h) => h === Math.fround(Math.round(h * 1000) / 1000) && !Object.is(h, -0))).toBe(true);
+  });
+
   it("fails rather than invent heights where the source has none", () => {
     expect(() => terrainFromSource(planeWindow(plane, 100), bounds)).toThrow("No elevation data");
   });

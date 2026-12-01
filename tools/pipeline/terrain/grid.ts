@@ -13,6 +13,12 @@ export function gridShape(bounds: Bounds, cellSize = CELL_SIZE): { cols: number;
   };
 }
 
+/**
+ * Projection maths can differ in the last bits between machines, which would make the pack
+ * look stale elsewhere. Millimetres are far finer than the source's accuracy. Adding 0 turns -0 into 0.
+ */
+const toMillimetre = (metres: number): number => Math.round(metres * 1000) / 1000 + 0;
+
 export function terrainFromSource(source: RasterWindow, bounds: Bounds, cellSize = CELL_SIZE): TerrainGrid {
   const sample = (x: number, z: number): number => {
     const { e, n } = toSource(toLatLon({ x, z }));
@@ -21,13 +27,14 @@ export function terrainFromSource(source: RasterWindow, bounds: Bounds, cellSize
     return value;
   };
   const origin = toSource(ORIGIN);
-  const originElevation = sampleWindow(source, origin.e, origin.n);
-  if (originElevation === null) throw new Error("No elevation data at the origin");
+  const originSample = sampleWindow(source, origin.e, origin.n);
+  if (originSample === null) throw new Error("No elevation data at the origin");
+  const originElevation = toMillimetre(originSample);
   const { cols, rows } = gridShape(bounds, cellSize);
   const heights = new Float32Array(cols * rows);
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      heights[r * cols + c] = sample(bounds.minX + c * cellSize, bounds.minZ + r * cellSize) - originElevation;
+      heights[r * cols + c] = toMillimetre(sample(bounds.minX + c * cellSize, bounds.minZ + r * cellSize) - originElevation);
     }
   }
   return { minX: bounds.minX, minZ: bounds.minZ, cellSize, cols, rows, heights, synthetic: false, originElevation };
