@@ -1,6 +1,8 @@
 export type FrameCap = 30 | 60 | 0;
 export type QualityLevel = "low" | "medium" | "high";
 export type QualityPreset = QualityLevel | "auto";
+/** ART-111.4 campus-life density; auto follows quality. */
+export type LifeDensityPreset = "auto" | "off" | "low" | "medium" | "high";
 
 const STORAGE_KEY = "mcgill.display.v1";
 
@@ -10,6 +12,7 @@ export interface DisplaySettings {
   reducedMotion: boolean;
   highContrast: boolean;
   quality: QualityPreset;
+  lifeDensity: LifeDensityPreset;
 }
 
 const DEFAULTS: DisplaySettings = {
@@ -18,6 +21,7 @@ const DEFAULTS: DisplaySettings = {
   reducedMotion: prefersReducedMotion(),
   highContrast: prefersHighContrast(),
   quality: "auto",
+  lifeDensity: "auto",
 };
 
 export interface DeviceHints {
@@ -52,6 +56,10 @@ function isQuality(value: unknown): value is QualityPreset {
   return value === "low" || value === "medium" || value === "high" || value === "auto";
 }
 
+function isLifeDensity(value: unknown): value is LifeDensityPreset {
+  return value === "auto" || value === "off" || value === "low" || value === "medium" || value === "high";
+}
+
 export function loadDisplaySettings(): DisplaySettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -63,6 +71,7 @@ export function loadDisplaySettings(): DisplaySettings {
       reducedMotion: parsed.reducedMotion === true || (parsed.reducedMotion !== false && prefersReducedMotion()),
       highContrast: parsed.highContrast === true || (parsed.highContrast !== false && prefersHighContrast()),
       quality: isQuality(parsed.quality) ? parsed.quality : DEFAULTS.quality,
+      lifeDensity: isLifeDensity(parsed.lifeDensity) ? parsed.lifeDensity : DEFAULTS.lifeDensity,
     };
   } catch {
     return { ...DEFAULTS };
@@ -76,6 +85,7 @@ export function saveDisplaySettings(settings: DisplaySettings): DisplaySettings 
     reducedMotion: settings.reducedMotion === true,
     highContrast: settings.highContrast === true,
     quality: isQuality(settings.quality) ? settings.quality : DEFAULTS.quality,
+    lifeDensity: isLifeDensity(settings.lifeDensity) ? settings.lifeDensity : DEFAULTS.lifeDensity,
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));

@@ -4,16 +4,20 @@ import {
   collectAmbientPaths,
   createAmbientState,
   densityForQuality,
+  resolveAmbientDensity,
   sampleAmbientPathForTests,
   stepAmbient,
 } from "../src/life/ambientWalkers.ts";
 import { box, flatWorld } from "./helpers.ts";
 
-describe("ART-111.1 ambient walkers", () => {
-  it("maps density to quality and reduced motion", () => {
+describe("ART-111 ambient walkers", () => {
+  it("maps density to quality, settings, and reduced motion", () => {
     expect(densityForQuality("high", false)).toBe("high");
     expect(densityForQuality("low", false)).toBe("low");
     expect(densityForQuality("high", true)).toBe("off");
+    expect(resolveAmbientDensity("off", "high", false)).toBe("off");
+    expect(resolveAmbientDensity("auto", "medium", false)).toBe("medium");
+    expect(resolveAmbientDensity("high", "low", true)).toBe("off");
   });
 
   it("walks along a path without leaving the polyline corridor", () => {
@@ -41,5 +45,27 @@ describe("ART-111.1 ambient walkers", () => {
     const paths = collectAmbientPaths(world, 10);
     const state = createAmbientState(paths, "off", () => 0);
     expect(state.walkers).toHaveLength(0);
+  });
+
+  it("flees squirrels away from the player along the path", () => {
+    const points = new Float32Array([0, 0, 0, -40, 0, -80]);
+    const world = flatWorld();
+    world.ways = [{ id: "path/1", kind: "path", points }];
+    const paths = collectAmbientPaths(world, 10);
+    const state = createAmbientState(paths, "medium", () => 0, 2);
+    const squirrel = state.walkers.find((w) => w.kind === "squirrel");
+    expect(squirrel).toBeTruthy();
+    // Player approaches from the side so flee radius triggers without coinciding.
+    const player = { x: squirrel!.x + 2, z: squirrel!.z };
+    const calm = stepAmbient(state, paths, 0.5, () => 0);
+    const calmSq = calm.walkers.find((w) => w.kind === "squirrel")!;
+    const calmDist = Math.hypot(calmSq.x - squirrel!.x, calmSq.z - squirrel!.z);
+    const fled = stepAmbient(state, paths, 0.5, () => 0, player);
+    const fledSq = fled.walkers.find((w) => w.kind === "squirrel")!;
+    const fledDist = Math.hypot(fledSq.x - squirrel!.x, fledSq.z - squirrel!.z);
+    expect(fledDist).toBeGreaterThan(calmDist);
+    expect(Math.hypot(fledSq.x - player.x, fledSq.z - player.z)).toBeGreaterThan(
+      Math.hypot(squirrel!.x - player.x, squirrel!.z - player.z) - 0.05,
+    );
   });
 });

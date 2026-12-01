@@ -1,9 +1,11 @@
-/** ART-111.1: offline ambient students walking mapped paths. Ghosts — no collision. */
+/** ART-111: offline ambient students and squirrels. Ghosts — no collision. */
 import type { Way, WorldData } from "../world/types.ts";
 
 export type AmbientDensity = "off" | "low" | "medium" | "high";
+export type AmbientKind = "student" | "squirrel";
 
 export interface AmbientWalker {
+  kind: AmbientKind;
   /** Index into the path table. */
   path: number;
   /** Distance along the path polyline (metres). */
@@ -29,14 +31,23 @@ interface PathSpan {
   cum: Float32Array;
 }
 
-const COUNT: Record<AmbientDensity, number> = {
+const STUDENT_COUNT: Record<AmbientDensity, number> = {
   off: 0,
   low: 8,
   medium: 20,
   high: 36,
 };
 
+const SQUIRREL_COUNT: Record<AmbientDensity, number> = {
+  off: 0,
+  low: 4,
+  medium: 10,
+  high: 16,
+};
+
 const WALK_SPEED = 1.35;
+const SQUIRREL_SPEED = 2.8;
+const FLEE_RADIUS = 8;
 
 function pathLength(points: Float32Array): { length: number; cum: Float32Array } {
   const n = points.length / 2;
@@ -99,31 +110,60 @@ export function densityForQuality(quality: "low" | "medium" | "high", reducedMot
   return "high";
 }
 
+/** ART-111.4: explicit density overrides quality; "auto" follows quality. */
+export function resolveAmbientDensity(
+  setting: AmbientDensity | "auto",
+  quality: "low" | "medium" | "high",
+  reducedMotion: boolean,
+): AmbientDensity {
+  if (reducedMotion) return "off";
+  if (setting === "auto") return densityForQuality(quality, false);
+  return setting;
+}
+
+function spawnWalker(
+  kind: AmbientKind,
+  paths: PathSpan[],
+  heightAt: (x: number, z: number) => number,
+  seed: number,
+  index: number,
+): AmbientWalker | null {
+  if (paths.length === 0) return null;
+  const path = Math.floor(hash(seed + index * 17) * paths.length) % paths.length;
+  const span = paths[path]!;
+  const s = hash(seed + index * 31) * span.length;
+  const dir: 1 | -1 = hash(seed + index * 47) < 0.5 ? 1 : -1;
+  const sample = samplePath(span, s);
+  const base = kind === "squirrel" ? SQUIRREL_SPEED : WALK_SPEED;
+  return {
+    kind,
+    path,
+    s,
+    dir,
+    speed: base * (0.85 + hash(seed + index * 61) * 0.3),
+    x: sample.x,
+    y: heightAt(sample.x, sample.z),
+    z: sample.z,
+    yaw: dir === 1 ? sample.yaw : sample.yaw + Math.PI,
+  };
+}
+
 export function createAmbientState(
   paths: PathSpan[],
   density: AmbientDensity,
   heightAt: (x: number, z: number) => number,
   seed = 1,
 ): AmbientState {
-  const count = Math.min(COUNT[density], paths.length * 2);
   const walkers: AmbientWalker[] = [];
-  for (let i = 0; i < count; i++) {
-    if (paths.length === 0) break;
-    const path = Math.floor(hash(seed + i * 17) * paths.length) % paths.length;
-    const span = paths[path]!;
-    const s = hash(seed + i * 31) * span.length;
-    const dir: 1 | -1 = hash(seed + i * 47) < 0.5 ? 1 : -1;
-    const sample = samplePath(span, s);
-    walkers.push({
-      path,
-      s,
-      dir,
-      speed: WALK_SPEED * (0.85 + hash(seed + i * 61) * 0.3),
-      x: sample.x,
-      y: heightAt(sample.x, sample.z),
-      z: sample.z,
-      yaw: dir === 1 ? sample.yaw : sample.yaw + Math.PI,
-    });
+  const students = Math.min(STUDENT_COUNT[density], Math.max(0, paths.length * 2));
+  for (let i = 0; i < students; i++) {
+    const walker = spawnWalker("student", paths, heightAt, seed, i);
+    if (walker) walkers.push(walker);
+  }
+  const squirrels = Math.min(SQUIRREL_COUNT[density], Math.max(0, paths.length));
+  for (let i = 0; i < squirrels; i++) {
+    const walker = spawnWalker("squirrel", paths, heightAt, seed + 1000, i);
+    if (walker) walkers.push(walker);
   }
   return { walkers, density };
 }
@@ -133,13 +173,28 @@ export function stepAmbient(
   paths: PathSpan[],
   dt: number,
   heightAt: (x: number, z: number) => number,
+  player?: { x: number; z: number },
 ): AmbientState {
   if (state.density === "off" || paths.length === 0) return state;
   const walkers = state.walkers.map((walker) => {
     const span = paths[walker.path];
     if (!span) return walker;
-    let s = walker.s + walker.dir * walker.speed * dt;
     let dir = walker.dir;
+    let speed = walker.speed;
+    if (walker.kind === "squirrel" && player) {
+      const dx = walker.x - player.x;
+      const dz = walker.z - player.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < FLEE_RADIUS && dist > 1e-3) {
+        // Flee along the path away from the player.
+        const awayYaw = Math.atan2(dx, -dz);
+        const along = samplePath(span, walker.s);
+        const facingDot = Math.cos(along.yaw) * Math.cos(awayYaw) + Math.sin(along.yaw) * Math.sin(awayYaw);
+        dir = facingDot >= 0 ? 1 : -1;
+        speed = SQUIRREL_SPEED * 1.6;
+      }
+    }
+    let s = walker.s + dir * speed * dt;
     if (s > span.length) {
       s = span.length;
       dir = -1;

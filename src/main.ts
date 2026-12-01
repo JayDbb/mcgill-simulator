@@ -34,7 +34,7 @@ import { createDashView } from "./life/dashView.ts";
 import {
   collectAmbientPaths,
   createAmbientState,
-  densityForQuality,
+  resolveAmbientDensity,
   stepAmbient,
   type AmbientState,
 } from "./life/ambientWalkers.ts";
@@ -53,6 +53,7 @@ import {
   saveDisplaySettings,
   shadowCadenceForQuality,
   type FrameCap,
+  type LifeDensityPreset,
   type QualityPreset,
 } from "./ui/displaySettings.ts";
 import { createPostProcess } from "./render/postprocess.ts";
@@ -228,6 +229,7 @@ async function start(): Promise<void> {
   const showFpsInput = element<HTMLInputElement>("show-fps");
   const frameCapSelect = element<HTMLSelectElement>("frame-cap");
   const qualitySelect = element<HTMLSelectElement>("quality");
+  const lifeDensitySelect = element<HTMLSelectElement>("life-density");
   const fpsHud = element("fps");
   const reducedMotionInput = element<HTMLInputElement>("reduced-motion");
   const highContrastInput = element<HTMLInputElement>("high-contrast");
@@ -254,16 +256,17 @@ async function start(): Promise<void> {
   highContrastInput.checked = display.highContrast;
   frameCapSelect.value = String(display.frameCap);
   qualitySelect.value = display.quality;
+  lifeDensitySelect.value = display.lifeDensity;
   fpsHud.hidden = !display.showFps;
   document.documentElement.classList.toggle("reduced-motion", display.reducedMotion);
   document.documentElement.classList.toggle("high-contrast", display.highContrast);
-  // Ambient walkers add one draw. Until tools/smoke DRAW_LIMIT is raised, require ?life=1
-  // (or non-gray look with life query) so the default smoke route stays within budget.
+  // Ambient life adds one draw. Until tools/smoke DRAW_LIMIT is raised, require ?life=1
+  // so the default smoke route stays within budget.
   const lifeEnabled = query.get("life") === "1" || query.get("life") === "on";
   const rebuildAmbient = (): void => {
     const density = gray || !lifeEnabled
       ? "off"
-      : densityForQuality(resolvedQuality, display.reducedMotion);
+      : resolveAmbientDensity(display.lifeDensity, resolvedQuality, display.reducedMotion);
     ambient = createAmbientState(ambientPaths, density, (x, z) => collision.terrainHeight(x, z));
     ambientView.sync(ambient);
   };
@@ -275,6 +278,7 @@ async function start(): Promise<void> {
       reducedMotion: reducedMotionInput.checked,
       highContrast: highContrastInput.checked,
       quality: qualitySelect.value as QualityPreset,
+      lifeDensity: lifeDensitySelect.value as LifeDensityPreset,
     });
     fpsHud.hidden = !display.showFps;
     document.documentElement.classList.toggle("reduced-motion", display.reducedMotion);
@@ -287,6 +291,7 @@ async function start(): Promise<void> {
   highContrastInput.addEventListener("change", persistDisplay);
   frameCapSelect.addEventListener("change", persistDisplay);
   qualitySelect.addEventListener("change", persistDisplay);
+  lifeDensitySelect.addEventListener("change", persistDisplay);
   const renderFrame = (): void => {
     if (shadowFrame % shadowCadence === 0) renderer.shadowMap.needsUpdate = true;
     shadowFrame += 1;
@@ -473,7 +478,13 @@ async function start(): Promise<void> {
       });
       dashRecorded = true;
     }
-    ambient = stepAmbient(ambient, ambientPaths, FIXED_DT, (x, z) => collision.terrainHeight(x, z));
+    ambient = stepAmbient(
+      ambient,
+      ambientPaths,
+      FIXED_DT,
+      (x, z) => collision.terrainHeight(x, z),
+      { x: current.position.x, z: current.position.z },
+    );
     character.step(current, FIXED_DT);
   });
 
