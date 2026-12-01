@@ -243,3 +243,5 @@ none after this commit
 - 2026-12-01T06:29Z FEAT-106.6 [Q]. Unfocused/hidden tabs cap at 30 fps. FEAT-106 children all [Q]. Remaining Codex: PERF-101.*; Cursor Phase4 + stash 401.6; TEST-101.2 Brik.
 
 - 2026-12-01T06:29Z Codex FEAT-106 cleared. Next startable: PERF-101.*; Cursor Phase4 (401.2/3/5–8, 402.2) + stash 401.6; TEST-101.2 remains Brik.
+
+- 2026-12-01T06:30Z Claiming PERF-101.1 baseline machine #decision.
