@@ -367,5 +367,6 @@ start().catch((error: unknown) => {
   if (title) title.hidden = true;
   status.hidden = false;
   status.setAttribute("role", "alert");
+  status.setAttribute("aria-live", "assertive");
   locale.setText(status, "startError", error instanceof Error ? error.message : String(error));
 });

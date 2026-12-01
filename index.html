@@ -8,7 +8,7 @@
   </head>
   <body>
     <canvas id="view" data-label="view" aria-label="3D campus view"></canvas>
-    <div id="status" class="panel" role="status" data-text="loading">Loading campus data…</div>
+    <div id="status" class="panel" role="status" aria-live="polite" data-text="loading">Loading campus data…</div>
     <div id="title" hidden>
       <h1 id="product-title" data-text="productTitle">McGill Simulator</h1>
       <button type="button" id="play" data-text="play" disabled>Play</button>
@@ -79,7 +79,7 @@
     </div>
     <div id="hud" hidden>
       <canvas id="minimap" width="360" height="360" data-label="minimap" aria-label="North-up minimap"></canvas>
-      <div id="area-banner" class="panel" hidden role="status"></div>
+      <div id="area-banner" class="panel" hidden role="status" aria-live="polite"></div>
       <div id="hud-status" class="panel">
         <label for="hud-time"><span data-text="hudTime">Time</span>
           <select id="hud-time">
@@ -96,7 +96,7 @@
           </select>
         </label>
       </div>
-      <div id="hud-prompts" class="panel" hidden role="status"></div>
+      <div id="hud-prompts" class="panel" hidden role="status" aria-live="polite"></div>
       <pre id="debug" class="panel" aria-hidden="true"></pre>
       <div id="fps" class="panel" hidden aria-live="polite">—</div>
       <div id="help" class="panel" data-text="help">Click to look around, Esc settings · WASD move · Shift sprint · Space jump · wheel zoom · M map · ` debug</div>
