@@ -290,7 +290,8 @@ html, body {
   accent-color: var(--ui-focus);
 }
 #north-up-control,
-#show-fps-control {
+#show-fps-control,
+#reduced-motion-control {
   display: flex;
   align-items: center;
   gap: 0.55rem;
@@ -300,7 +301,8 @@ html, body {
   cursor: pointer;
 }
 #north-up-control input,
-#show-fps-control input {
+#show-fps-control input,
+#reduced-motion-control input {
   accent-color: var(--ui-focus);
 }
 #frame-cap-control {

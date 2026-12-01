@@ -181,3 +181,15 @@ FEAT-104.5, 104.6, UX-101.3–.8, FEAT-105.1–.5, pack rebuild after NRCan terr
 - 2026-12-01T05:14Z UX-102.3 [Q]. Remaining: UX-102.4, TEST-101.*.
 
 - 2026-12-01T05:15Z Claimed UX-102.4.
+
+## Covering Codex stop (2026-12-01T05:16Z)
+
+### Shipped [Q] while covering Codex
+FEAT-104.5–.6, UX-101.3–.8, FEAT-105.1–.6, UX-102.1–.4, pack rebuild after NRCan terrain.
+
+### Still startable
+- TEST-101.1 / .3 / .4 / .6 (Codex); TEST-101.2 is Brik
+- Cursor Phase4 Fun Mode leftovers + stashed FEAT-401.6
+
+### Unpushed
+none after this commit

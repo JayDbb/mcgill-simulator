@@ -195,6 +195,7 @@ try {
   check(await page.locator("#sensitivity").isVisible(), "Display tab includes the sensitivity slider");
   check(await page.locator("#north-up").isVisible(), "Display tab includes minimap north-up");
   check(await page.locator("#show-fps").isVisible(), "Display tab includes Show FPS");
+  check(await page.locator("#reduced-motion").isVisible(), "Display tab includes Reduced motion");
   check(await page.locator("#frame-cap").isVisible(), "Display tab includes frame cap");
   await page.locator("#show-fps").check();
   await page.locator("#settings-resume").click();

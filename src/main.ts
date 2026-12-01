@@ -134,17 +134,23 @@ async function start(): Promise<void> {
   const showFpsInput = element<HTMLInputElement>("show-fps");
   const frameCapSelect = element<HTMLSelectElement>("frame-cap");
   const fpsHud = element("fps");
+  const reducedMotionInput = element<HTMLInputElement>("reduced-motion");
   showFpsInput.checked = display.showFps;
+  reducedMotionInput.checked = display.reducedMotion;
   frameCapSelect.value = String(display.frameCap);
   fpsHud.hidden = !display.showFps;
+  document.documentElement.classList.toggle("reduced-motion", display.reducedMotion);
   const persistDisplay = (): void => {
     display = saveDisplaySettings({
       frameCap: Number(frameCapSelect.value) as FrameCap,
       showFps: showFpsInput.checked,
+      reducedMotion: reducedMotionInput.checked,
     });
     fpsHud.hidden = !display.showFps;
+    document.documentElement.classList.toggle("reduced-motion", display.reducedMotion);
   };
   showFpsInput.addEventListener("change", persistDisplay);
+  reducedMotionInput.addEventListener("change", persistDisplay);
   frameCapSelect.addEventListener("change", persistDisplay);
 
   let draggingCanvas = false;
@@ -238,9 +244,13 @@ async function start(): Promise<void> {
     element("hud").hidden = false;
     element("terrain-notice").hidden = !manifest.terrainSynthetic;
     avatar.visible = true;
-    transitionFrom.eye = { ...eye };
-    transitionFrom.target = { ...titleTarget };
-    transitionT = 0;
+    if (display.reducedMotion) {
+      transitionT = null;
+    } else {
+      transitionFrom.eye = { ...eye };
+      transitionFrom.target = { ...titleTarget };
+      transitionT = 0;
+    }
   });
 
   window.__sim = {
