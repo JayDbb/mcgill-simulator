@@ -29,10 +29,10 @@ p1-mvp/
 │   ├── [Q] FEAT-102.4 Redpath Museum
 │   ├── [Q] FEAT-102.5 Redpath and McLennan library complex
 │   ├── [Q] FEAT-102.6 Leacock Building
-│   └── [ ] FEAT-102.7 Lower Field, Y-Intersection and major stairs
+│   └── [I] FEAT-102.7 Lower Field, Y-Intersection and major stairs {owner:brik}
 ├── [ ] FEAT-103 Character physics and collision -> ../../details/p1-mvp/locomotion.md
 │   ├── [Q] FEAT-103.1 WorldCollision interface and spatial indexes {owner:justin-cursor}
-│   ├── [ ] FEAT-103.2 Simplified collision meshes, walk overlay and height field
+│   ├── [I] FEAT-103.2 Simplified collision meshes, walk overlay and height field {owner:brik}
 │   ├── [Q] FEAT-103.3 Fixed step and render interpolation {owner:justin-cursor}
 │   ├── [Q] FEAT-103.4 Walk, strafe, sprint and jump {owner:justin-cursor}
 │   ├── [Q] FEAT-103.5 Slopes, step-up, climb and ledge-aware movement {owner:justin-cursor}
@@ -73,7 +73,7 @@ p1-mvp/
 ├── [ ] PERF-101 Instrumentation and budgets -> ../../details/p1-mvp/performance-mvp.md
 │   ├── [Q] PERF-101.1 Record the available machine as the test baseline #decision {owner:justin-cursor}
 │   ├── [Q] PERF-101.2 Performance marks for all load stages {owner:justin-cursor}
-│   ├── [I] PERF-101.3 Developer overlay with all §12.4 metrics {owner:brik}
+│   ├── [R] PERF-101.3 Developer overlay with all §12.4 metrics
 │   ├── [I] PERF-101.4 Scripted 10-minute route {owner:brik}
 │   └── [I] PERF-101.5 Fix budget failures and long tasks over 100 ms {owner:brik}
 ├── [ ] UX-102 Baseline accessibility -> ../../details/p1-mvp/a11y-baseline.md
@@ -83,7 +83,7 @@ p1-mvp/
 │   └── [Q] UX-102.4 Reduced motion option {owner:justin-cursor}
 └── [ ] TEST-101 Tests, deployment and MVP gate -> ../../details/p1-mvp/gate-p1.md
     ├── [Q] TEST-101.1 Unit tests: terrain edges, coordinates, bindings, movement states {owner:justin-cursor}
-    ├── [ ] TEST-101.2 Golden tests: pack hashes, rings, heights, map raster, collision proxies
+    ├── [I] TEST-101.2 Golden tests: pack hashes, rings, heights, map raster, collision proxies {owner:brik}
     ├── [Q] TEST-101.3 Browser tests: menu flow, pointer lock, keyboard, quality, context loss {owner:justin-cursor}
     ├── [Q] TEST-101.4 Static hosting and CDN config, verified with a local production build {owner:justin-cursor}
     └── [Q] TEST-101.6 Run exit route and record evidence {owner:justin-cursor}

@@ -11,10 +11,10 @@ p1v-look/
 │   └── [x] ART-101.4 Confirm or change the proposed style and default season #decision
 ├── [ ] ART-102 Pixel rendering pipeline -> ../../details/p1v-look/pixel-pipeline.md
 │   ├── [x] ART-102.1 Low internal resolution with nearest-neighbour upscale
-│   ├── [I] ART-102.2 Stable pixels while the camera moves {owner:brik}
+│   ├── [R] ART-102.2 Stable pixels while the camera moves
 │   ├── [x] ART-102.3 Colour grading and limited palette with optional ordered dithering
 │   ├── [x] ART-102.4 Display setting to switch the pixel look off
-│   └── [I] ART-102.5 Measure frame times at 720p and 1080p {owner:brik}
+│   └── [R] ART-102.5 Measure frame times at 720p and 1080p
 ├── [x] ART-103 Sky and atmosphere -> ../../details/p1v-look/sky-atmosphere.md
 │   ├── [x] ART-103.1 Blue-hour sky gradient and sun position
 │   ├── [x] ART-103.2 Original pixel clouds that drift slowly
@@ -55,7 +55,7 @@ p1v-look/
 ├── [ ] ART-109 Winter student character -> ../../details/p1v-look/character-art.md
 │   ├── [x] ART-109.1 Wire an animated humanoid into the running game
 │   ├── [x] ART-109.2 Parka, toque, scarf and boots with colour options
-│   ├── [ ] ART-109.3 Idle, walk, sprint, jump, climb and bike poses match movement
+│   ├── [I] ART-109.3 Idle, walk, sprint, jump, climb and bike poses match movement {owner:brik}
 │   └── [x] ART-109.4 Contact shadow and visibility against snow and dusk
 ├── [x] ART-110 HUD and menu restyle -> ../../details/p1v-look/hud-restyle.md {owner:justin-cursor}
 │   ├── [x] ART-110.1 Hide the debug panel by default {owner:justin-cursor}
