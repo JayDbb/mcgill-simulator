@@ -11,7 +11,7 @@ Source: © OpenStreetMap contributors, ODbL 1.0, via the Overpass API. Retrieved
 - Coverage is uneven. The "core box" column below counts mapped features between latitude 45.5028 and 45.5068 and longitude -73.5805 and -73.5735. Nearly all mapped street lamps fall inside it, so the surrounding city streets, which surely have lighting, are effectively unmapped for lamps.
 - Waste baskets are very sparse for a campus and are almost certainly under-mapped.
 - No tree rows (`natural=tree_row`) were returned; the build supports them but none were exercised on real data.
-- Trees: only `leaf_type` was used, and only to pick spruce for needleleaved trees. Which broadleaved or untagged tree is a maple or an elm, all heights and all crown shapes are invented. 21 kept trees take their kind from a tag; 1755 have an invented kind.
+- Trees: only `leaf_type` was used, and only to pick spruce for needleleaved trees. Which broadleaved or untagged tree is a maple or an elm, all heights and all crown shapes are invented. 21 kept trees take their kind from a tag; 1753 have an invented kind.
 - Most benches, lamps and racks have no direction tag; they are turned toward the nearest mapped way, which is a guess.
 - Positions are as mapped. Their accuracy is unverified, and the drawn road and path widths they are kept off are the ground layer's (`ribbonOf`): tagged widths where OSM has them, otherwise assumed. Bollards stay on ways. Other props are kept or moved so that their footprint is outside every drawn ribbon, or dropped.
 
@@ -19,9 +19,9 @@ Source: © OpenStreetMap contributors, ODbL 1.0, via the Overpass API. Retrieved
 
 | Type | From OSM | From OSM, in the core box | Artistic hand placement |
 |---|---:|---:|---:|
-| tree | 1776 | 620 | 0 |
+| tree | 1774 | 618 | 0 |
 | lamp | 91 | 89 | 17 |
-| bench | 159 | 125 | 0 |
+| bench | 157 | 123 | 0 |
 | bin | 13 | 10 | 5 |
 | rack | 169 | 76 | 0 |
 | bollard | 28 | 25 | 0 |
@@ -58,6 +58,7 @@ Artistic placement: these props fill visual gaps and add Montreal winter details
 OSM features that conflict with the footprints or ways, trees hidden for the view, and spots skipped along hand-placement runs:
 
 - bench: inside a building footprint: 4
+- bench: inside a hand-built landmark model: 2
 - bench: on a drawn road or path with no free spot within 3.5 m: 2
 - lamp (hand run): one is already nearby: 10
 - lamp (hand run): too close to a road, path or building: 5
@@ -67,4 +68,5 @@ OSM features that conflict with the footprints or ways, trees hidden for the vie
 - tree: hidden to keep the Lower Field to Arts view clear (artistic choice): 9
 - tree: in the middle of a road: 9
 - tree: inside a building footprint: 1
+- tree: inside a hand-built landmark model: 2
 - tree: on a drawn road or path with no free spot within 3.5 m: 28

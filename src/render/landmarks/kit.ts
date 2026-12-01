@@ -342,9 +342,10 @@ export class Kit {
   }
 
   /** A fluted column with a base, cushion capital and square abacus. */
-  column(s: number, d: number, radius: number, y0: number, y1: number, color: string, sides = 12, glow = 0): void {
+  column(s: number, d: number, radius: number, y0: number, y1: number, color: string, sides = 12, glow = 0,
+    fluting = 0.62): void {
     const stone: Paint = { surface: "smooth", color, kind: glow ? KIND.lit : KIND.bare, lit: glow };
-    const flute: Paint = { ...stone, color: `#${new THREE.Color(color).multiplyScalar(0.62).getHexString()}` };
+    const flute: Paint = { ...stone, color: `#${new THREE.Color(color).multiplyScalar(fluting).getHexString()}` };
     const w = radius * 1.3;
     this.box(s - w, s + w, d - w, d + w, y0, y0 + 0.18, stone);
     const shaft0 = y0 + 0.18;
