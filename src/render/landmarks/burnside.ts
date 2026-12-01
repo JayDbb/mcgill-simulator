@@ -4,8 +4,8 @@
  * and tall dark openings at the ground.
  *
  * Plan: the OSM outline of way/20168777. The fin rhythm and storeys are read by eye from
- * openly licensed photographs (docs/provenance/landmark-references.json), which show
- * mainly one face; the others repeat it. Heights are estimates.
+ * one openly licensed photograph (docs/provenance/landmark-references.json), which shows
+ * one face; the others repeat it. Heights are estimates.
  */
 import { KIND } from "../facades/geometry.ts";
 import { ccw, onWall, type Paint } from "./kit.ts";
