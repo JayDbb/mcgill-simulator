@@ -30,7 +30,7 @@ p2-polish/
 │   ├── [ ] FEAT-204.5 Autumn and winter-bare variants with fixed seeds
 │   └── [ ] FEAT-204.6 Near and far grass, wind and density transitions
 ├── [ ] FEAT-205 Character customization -> ../../details/p2-polish/character.md
-│   ├── [ ] FEAT-205.1 Skinned avatar with walk, run, jump, climb and bike animations
+│   ├── [I] FEAT-205.1 Skinned avatar with walk, run, jump, climb and bike animations {owner:justin-cursor}
 │   ├── [ ] FEAT-205.2 Body, top, hair and clothing options
 │   ├── [ ] FEAT-205.3 Name up to 24 characters
 │   └── [ ] FEAT-205.4 Preview, reset, persistence and compact look code
