@@ -6,7 +6,15 @@
  */
 import { execSync } from "node:child_process";
 
-const sha = process.argv[2] ?? execSync("git rev-parse HEAD", { encoding: "utf8" }).trim();
+function resolveSha(raw) {
+  try {
+    return execSync(`git rev-parse --verify ${raw}^{commit}`, { encoding: "utf8" }).trim();
+  } catch {
+    return raw;
+  }
+}
+
+const sha = resolveSha(process.argv[2] ?? "HEAD");
 const url = `https://api.github.com/repos/JayDbb/mcgill-simulator/actions/runs?head_sha=${sha}&per_page=5`;
 const headers = {
   Accept: "application/vnd.github+json",
@@ -21,7 +29,18 @@ if (!res.ok) {
   process.exit(2);
 }
 const body = await res.json();
-const runs = Array.isArray(body.workflow_runs) ? body.workflow_runs : [];
+let runs = Array.isArray(body.workflow_runs) ? body.workflow_runs : [];
+if (runs.length === 0) {
+  // head_sha filter can lag; fall back to recent CI runs matching this commit.
+  const recent = await fetch(
+    "https://api.github.com/repos/JayDbb/mcgill-simulator/actions/runs?per_page=20",
+    { headers },
+  );
+  if (recent.ok) {
+    const all = await recent.json();
+    runs = (all.workflow_runs ?? []).filter((run) => run.head_sha === sha);
+  }
+}
 const check = runs.find((run) => run.name === "CI" || run.path?.includes("ci.yml")) ?? runs[0];
 if (!check) {
   console.error(`No Actions runs yet for ${sha}. Wait and retry.`);

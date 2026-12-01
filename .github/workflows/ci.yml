@@ -8,6 +8,8 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # Smoke on software WebGL can be slow; fail instead of hanging the queue.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,17 +18,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
-      # TEST-501.2: browser smoke needs Google Chrome (playwright channel:"chrome").
-      - uses: browser-actions/setup-chrome@v2
-        id: setup-chrome
-        with:
-          install-dependencies: true
-      - name: Smoke
+      # TEST-501.2: playwright channel:"chrome" needs a real google-chrome binary.
+      - name: Install Google Chrome
         run: |
-          sudo mkdir -p /opt/google/chrome /usr/bin
-          sudo ln -sfn "${{ steps.setup-chrome.outputs.chrome-path }}" /usr/bin/google-chrome
-          sudo ln -sfn "${{ steps.setup-chrome.outputs.chrome-path }}" /usr/bin/google-chrome-stable
-          sudo ln -sfn "${{ steps.setup-chrome.outputs.chrome-path }}" /opt/google/chrome/chrome
+          wget -q -O /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
           sudo apt-get update
-          sudo apt-get install -y xvfb
-          xvfb-run -a npm run smoke
+          sudo apt-get install -y /tmp/chrome.deb xvfb
+          google-chrome --version
+      - name: Smoke
+        timeout-minutes: 20
+        run: xvfb-run -a npm run smoke

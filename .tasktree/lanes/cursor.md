@@ -411,3 +411,5 @@ none after this commit
 - 2026-12-01T16:42Z FEAT-205.2 [B] (body/top/hair need Brik render hooks). FEAT-205.3–.4 [Q] Character tab name/look/coat preview; check+smoke; reviewer APPROVE.
 - 2026-12-01T16:42Z Lane request (Brik/render): Character.setOutfit / body+top+hair mesh variants for FEAT-205.2 SPEC §7.3.
 - 2026-12-01T16:42Z Stop: Codex takeover list done or blocked. Open: TEST-501.1 [R], TEST-501.2 [Q] awaiting first CI smoke, TEST-502.2/.4.1 wait FEAT-204.6, FEAT-205.2 [B] on Brik. REL-001 still holds FEAT/UX at [Q].
+
+- 2026-12-01T16:59Z Follow-up: confirm-ci resolves short SHAs; CI smoke on 9ff318f/c99ff98 hung in Smoke step — switch CI to apt google-chrome-stable + 20m smoke timeout (cannot edit tools/smoke.ts).
