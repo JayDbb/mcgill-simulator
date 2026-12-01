@@ -379,3 +379,5 @@ none after this commit
 - 2026-12-01T15:08Z TEST-503, ART-111, ART-112 parents [x]. Children already [x]; check exit 0; independent reviewer APPROVE.
 
 - 2026-12-01T15:08Z FEAT-401.6 [Q]. ledgeGrab hang/mount/release; poseCodec hang→climb; tests/player-ledge-grab; check exit 0; reviewer APPROVE. Codex.md: no new field requests (teleportPlayer already on main). TEST-502.2 still waiting on FEAT-204.6 [I] brik.
+
+- 2026-12-01T15:09Z Stop: TEST-503/ART-111/ART-112 [x], FEAT-401.6 [Q] pushed (bcaed6f). Codex fields: none open. TEST-502.2 blocked on FEAT-204.6 [I] brik grass-tread hook. No further justin-cursor tasks startable in this seat.
