@@ -351,3 +351,5 @@ none after this commit
 - 2026-12-01T14:05Z Lane request (tools/smoke): raise DRAW_LIMIT by +1 (ambient InstancedMesh). Until then ambient enables with `?life=1` so default smoke stays at 57.
 
 - 2026-12-01T14:10Z ART-111.1 [x]. Ambient path walkers + life view; ?life=1 gate; check+smoke; reviewer APPROVE.
+
+- 2026-12-01T14:11Z Claiming ART-111.2 squirrels and ART-111.4 density setting.
