@@ -211,3 +211,5 @@ none after this commit
 - 2026-12-01T05:28Z UX-101.9 [Q]. Outdoor title shots + roof-lift clearance (0/1470 inside, Arts pull 0). Next TEST-101.6.
 
 - 2026-12-01T05:29Z Claiming TEST-101.6 exit route evidence (Codex cover).
+
+- 2026-12-01T06:16Z TEST-101.6 [Q]. 600s exit route 0 inside / 0 fallthrough / 0 long>100ms. Codex Phase1 test children done except Brik 101.2. Next FEAT-103.8.
