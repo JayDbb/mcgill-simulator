@@ -1,0 +1,38 @@
+/** Text for photo mode, merged into the locale tables (src/ui/locale.ts). */
+export const photoEnglish = {
+  photoTitle: "Photo mode",
+  photoLabel: "Photo mode controls",
+  photoSave: "Save photo",
+  photoClose: "Exit photo mode",
+  photoKeys: "Drag or arrow keys · Q E height · + − distance · Enter save · Esc exit",
+  photoTurn: "Turn",
+  photoTilt: "Tilt",
+  photoHeight: "Camera height",
+  photoDistance: "Distance",
+  photoAvatar: "Hide the avatar",
+  photoScene: "Camera and scene",
+  photoSaved: "Saved",
+  photoFailed: "Could not save the photo",
+  photoCredit: "Map data ©",
+  photoUnofficial: "unofficial prototype",
+  touchPhoto: "Photo",
+};
+
+export const photoFrench: typeof photoEnglish = {
+  photoTitle: "Mode photo",
+  photoLabel: "Commandes du mode photo",
+  photoSave: "Enregistrer la photo",
+  photoClose: "Quitter le mode photo",
+  photoKeys: "Glisser ou flèches · Q E hauteur · + − distance · Entrée enregistrer · Échap quitter",
+  photoTurn: "Rotation",
+  photoTilt: "Inclinaison",
+  photoHeight: "Hauteur de la caméra",
+  photoDistance: "Distance",
+  photoAvatar: "Masquer l’avatar",
+  photoScene: "Caméra et ambiance",
+  photoSaved: "Enregistrée",
+  photoFailed: "Impossible d’enregistrer la photo",
+  photoCredit: "Données cartographiques ©",
+  photoUnofficial: "prototype non officiel",
+  touchPhoto: "Photo",
+};
