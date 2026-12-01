@@ -94,6 +94,34 @@ describe("campus download", () => {
     expect(seen.at(-1)!.loaded).toBe(seen.at(-1)!.total);
   });
 
+  const empty = { tree: [], lamp: [], bench: [], bin: [], rack: [], bollard: [], cone: [], barrier: [] };
+  const sign = { x: 0, z: 0, heading: 0, entries: [{ id: "way/1", fr: "Pavillon", en: null, x: 1, z: 1 }] };
+
+  it.each<[string, unknown, RegExp]>([
+    ["no lists", { schema: 1, props: {} }, /props\.tree is not a list/],
+    ["no props", { schema: 1, signs: [] }, /props is missing/],
+    ["a list of the wrong type", { schema: 1, props: { ...empty, lamp: {} }, signs: [] }, /props\.lamp is not a list/],
+    ["a row that is not a row", { schema: 1, props: { ...empty, bin: [null] }, signs: [] }, /props\.bin has a bad row/],
+    ["an unknown tree kind", { schema: 1, props: { ...empty, tree: [[0, 0, 0, 99, 1, 0]] }, signs: [] }, /unknown kind/],
+    ["no signs", { schema: 1, props: empty }, /signs is not a list/],
+    ["a sign without entries", { schema: 1, props: empty, signs: [{ ...sign, entries: [] }] }, /signs has a bad sign/],
+    ["a sign without a place", { schema: 1, props: empty, signs: [{ ...sign, x: null }] }, /signs has a bad sign/],
+  ])("goes on without a props file with %s", async (_name, body, message) => {
+    const { fetcher } = server({ "data/props.json": () => new Response(JSON.stringify(body)) });
+    const result = await downloadCampus({ props, fetcher });
+    expect(result.props).toBeNull();
+    expect(result.propsError?.message).toMatch(message);
+    expect(result.pack.length).toBe(manifest.pack.bytes);
+  });
+
+  it("accepts a well-formed props file with a sign", async () => {
+    const body = { schema: 1, props: empty, signs: [sign] };
+    const { fetcher } = server({ "data/props.json": () => new Response(JSON.stringify(body)) });
+    const result = await downloadCampus({ props, fetcher });
+    expect(result.propsError).toBeNull();
+    expect(result.props).toEqual(body);
+  });
+
   it("does not ask for props that will not be drawn", async () => {
     const { fetcher, asked } = server();
     await downloadCampus({ fetcher });

@@ -4,6 +4,7 @@
  * The outer terrain pack is not fetched, because nothing in the game draws it.
  */
 import { PROPS_SCHEMA, type PropsFile } from "../render/props/schema.ts";
+import { propsProblem } from "../render/props/validate.ts";
 import { fetchBytes, LoadError, parseJson, type Fetcher } from "./fetchBytes.ts";
 import { SCHEMA_VERSION, type Manifest } from "./schema.ts";
 
@@ -60,6 +61,8 @@ export async function downloadCampus(options: DownloadOptions = {}): Promise<Cam
       }, fetcher);
       const file = parseJson<PropsFile>(url, body);
       if (file.schema !== PROPS_SCHEMA) throw new LoadError(`${url} has unsupported props schema ${file.schema}.`);
+      const problem = propsProblem(file);
+      if (problem) throw new LoadError(`${url} is damaged: ${problem}.`);
       return file;
     } catch (error) {
       propsError = error instanceof Error ? error : new Error(String(error));
