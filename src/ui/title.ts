@@ -210,7 +210,7 @@ export class TitleScreen {
   private playing = false;
   private onPlay: (() => void) | null = null;
 
-  constructor(root: HTMLElement, credits: HTMLElement, setCaption: (key: TitleCaption) => void) {
+  constructor(root: HTMLElement, setCaption: (key: TitleCaption) => void) {
     this.root = root;
     this.setCaption = setCaption;
     this.play = root.querySelector("#play") as HTMLButtonElement;
@@ -220,10 +220,6 @@ export class TitleScreen {
     if (!this.play || !this.caption || !this.progress || !this.bar) {
       throw new Error("Title screen is missing required controls");
     }
-    // Credits wrap on phones and grow when expanded; keep the title controls above them.
-    new ResizeObserver(() => {
-      this.root.style.setProperty("--title-credits-height", `${credits.offsetHeight}px`);
-    }).observe(credits);
     this.play.disabled = true;
     this.play.addEventListener("click", () => this.tryPlay());
     window.addEventListener("keydown", (event) => {

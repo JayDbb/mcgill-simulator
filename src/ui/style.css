@@ -15,6 +15,7 @@
   --edge-right: calc(16px + env(safe-area-inset-right, 0px));
   --edge-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   --edge-left: calc(16px + env(safe-area-inset-left, 0px));
+  --credits-clearance: calc(var(--credits-height, 0px) + 0.75rem);
   --hud-font: "IBM Plex Sans", "Segoe UI", sans-serif;
 }
 
@@ -225,7 +226,7 @@ html, body {
   justify-items: center;
   gap: 0.65rem;
   padding: var(--edge-top) var(--edge-right)
-    calc(var(--edge-bottom) + max(9vh, var(--title-credits-height, 0px) + 0.75rem)) var(--edge-left);
+    calc(var(--edge-bottom) + max(9vh, var(--credits-clearance))) var(--edge-left);
   background: linear-gradient(180deg, transparent 48%, rgb(20 24 38 / 74%) 78%, #141826 100%);
 }
 #title[hidden] { display: none !important; }
@@ -341,7 +342,7 @@ html, body {
 }
 #hud-dash {
   left: 50%;
-  top: var(--edge-top);
+  top: calc(var(--edge-top) + 4.25rem);
   transform: translateX(-50%);
   text-align: center;
   pointer-events: none;
@@ -538,6 +539,7 @@ html.high-contrast a {
   inset: 0;
   pointer-events: none;
   z-index: 5;
+  --touch-bike-bottom: calc(var(--edge-bottom) + max(3.2rem, var(--credits-clearance)));
 }
 .touch-stick {
   position: absolute;
@@ -576,8 +578,8 @@ html.high-contrast a {
   pointer-events: auto;
   touch-action: manipulation;
 }
-.touch-jump { bottom: max(8.5rem, calc(var(--edge-bottom) + 7.5rem)); }
-.touch-bike { bottom: max(4.2rem, calc(var(--edge-bottom) + 3.2rem)); }
+.touch-jump { bottom: calc(var(--touch-bike-bottom) + 4.3rem); }
+.touch-bike { bottom: var(--touch-bike-bottom); }
 /* SPEC §6.3: mobile minimap 108–132 px (desktop 160–180). */
 body.touch-hud #minimap {
   width: 132px;
@@ -587,9 +589,14 @@ body.touch-hud #hud-status {
   left: calc(var(--edge-left) + 9.5rem);
   max-width: min(14rem, calc(100vw - var(--edge-left) - var(--edge-right) - 10rem));
 }
+body.touch-hud #hud-dash { top: calc(var(--edge-top) + 9.75rem); }
 body.touch-hud #help,
 body.touch-hud #settings-open {
   max-width: min(18rem, calc(100vw - var(--edge-left) - var(--edge-right) - 8rem));
+}
+@media (max-width: 460px) {
+  #settings-open { bottom: calc(var(--edge-bottom) + var(--credits-clearance)); }
+  .touch-stick { bottom: calc(var(--edge-bottom) + var(--credits-clearance) + 3rem); }
 }
 @media (max-width: 420px) {
   body.touch-hud #minimap {

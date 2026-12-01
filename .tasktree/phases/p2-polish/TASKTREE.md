@@ -47,7 +47,7 @@ p2-polish/
 ├── [ ] UX-201 Accessibility and QA pass -> ../../details/p2-polish/a11y-qa.md
 │   ├── [Q] UX-201.1 Searchable non-3D campus directory and map {owner:justin-codex}
 │   ├── [Q] UX-201.2 High contrast and non-colour cues {owner:justin-cursor}
-│   ├── [I] UX-201.3 Review French text {owner:justin-codex}
+│   ├── [Q] UX-201.3 Review French text {owner:justin-codex}
 │   ├── [ ] UX-201.4 Fixed-pose screenshot tests per quality level
 │   └── [ ] UX-201.5 Repeated menu/play memory test on the available machine
 └── [ ] REL-201 Phase 2 gate -> ../../details/p2-polish/gate-p2.md

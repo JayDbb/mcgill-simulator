@@ -19,6 +19,7 @@ import { createBike, stepBike, type BikeState } from "./player/bike.ts";
 import { createPlayer, stepPlayer, teleportPlayer, type PlayerState } from "./player/controller.ts";
 import {
   createDashState,
+  DASH_ABANDON_HOLD,
   dashPointsFromCheckpoints,
   loadDashHistory,
   nearestOpenCheckpoint,
@@ -123,6 +124,10 @@ declare global {
 async function start(): Promise<void> {
   const status = element("status");
   const canvas = element<HTMLCanvasElement>("view");
+  const credits = element("credits");
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty("--credits-height", `${credits.offsetHeight}px`);
+  }).observe(credits);
   new CreditsPanel(element("credits-details"), element<HTMLButtonElement>("credits-toggle"), locale);
   const query = new URLSearchParams(location.search);
   if (query.get("view") === "directory") {
@@ -134,7 +139,7 @@ async function start(): Promise<void> {
     return;
   }
   const endFirstFrame = startStage("first-frame");
-  const title = new TitleScreen(element("title"), element("credits"), (key) => {
+  const title = new TitleScreen(element("title"), (key) => {
     locale.setText(element("title-caption"), key);
   });
   title.show();
@@ -200,11 +205,11 @@ async function start(): Promise<void> {
   applyLighting(scene, renderer, gameHud.preferences().time);
   gameHud.onPreferencesChange((prefs) => applyLighting(scene, renderer, prefs.time));
   const areaBanner = new AreaBanner(element("area-banner"), world);
-  const fullMap = new FullMap(element("full-map"), minimap.mapBase(), world);
+  const fullMap = new FullMap(element("full-map"), minimap.mapBase(), world, locale);
   const settings = new SettingsSheet(element("settings"));
   const overlay = new DebugOverlay(element("debug"));
   const helpHint = new HelpHint(element("help"));
-  const touchControls = new TouchControls(input);
+  const touchControls = new TouchControls(input, locale);
   const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen();
   input.onPress("toggleDebug", () => {
     if (title.isPlaying() && !panelOpen()) overlay.toggle();
@@ -667,17 +672,17 @@ async function start(): Promise<void> {
       const nearest = nearestOpenCheckpoint(dash, dashPoints, feet.x, feet.z);
       const near = nearest ? ` · ${nearest.point.name} ${nearest.distance.toFixed(0)} m` : "";
       const abandon = dash.abandonHold > 0
-        ? ` · abandon ${dash.abandonHold.toFixed(1)}/1.1`
-        : " · hold H abandon";
-      gameHud.setDash(`Campus Dash ${dash.elapsed.toFixed(1)}s · ${dash.captured.length}/${dashPoints.length}${near}${abandon}`);
+        ? `${locale.t("dashAbandoning")} ${locale.timer(dash.abandonHold)}/${locale.timer(DASH_ABANDON_HOLD)}`
+        : locale.t("dashHoldAbandon");
+      gameHud.setDash(`${locale.t("dashName")} ${locale.timer(dash.elapsed)} s · ${dash.captured.length}/${dashPoints.length}${near} · ${abandon}`);
     } else if (dash.phase === "finished") {
       const history = loadDashHistory().filter((e) => e.mode === dash.mode);
       const best = history.reduce((min, e) => Math.min(min, e.timeSeconds), Number.POSITIVE_INFINITY);
-      const time = (dash.resultTime ?? dash.elapsed).toFixed(1);
-      const bestText = Number.isFinite(best) ? ` · best ${best.toFixed(1)}s (${history.length})` : "";
-      gameHud.setDash(`Campus Dash done · ${time}s${bestText} · H again`);
+      const time = locale.timer(dash.resultTime ?? dash.elapsed);
+      const bestText = Number.isFinite(best) ? ` · ${locale.t("dashBest")} ${locale.timer(best)} s (${history.length})` : "";
+      gameHud.setDash(`${locale.t("dashFinished")} · ${time} s${bestText} · ${locale.t("dashAgain")}`);
     } else if (dash.phase === "abandoned") {
-      gameHud.setDash("Campus Dash abandoned · H to retry");
+      gameHud.setDash(`${locale.t("dashAbandoned")} · ${locale.t("dashRetry")}`);
     } else {
       gameHud.setDash("");
     }
@@ -723,7 +728,7 @@ async function start(): Promise<void> {
       fpsFrames += 1;
       fpsElapsed += seconds;
       if (fpsElapsed >= 0.5) {
-        fpsHud.textContent = `${Math.round(fpsFrames / fpsElapsed)} fps`;
+        fpsHud.textContent = `${Math.round(fpsFrames / fpsElapsed)} ${locale.t("fpsUnit")}`;
         fpsFrames = 0;
         fpsElapsed = 0;
       }

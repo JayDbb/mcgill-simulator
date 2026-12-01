@@ -25,6 +25,7 @@ const english = {
   sensitivity: "Camera sensitivity",
   northUp: "Minimap north-up",
   showFps: "Show FPS",
+  fpsUnit: "fps",
   reducedMotion: "Reduced motion",
   highContrast: "High contrast",
   pixelLook: "Pixel look",
@@ -54,6 +55,17 @@ const english = {
   ridePrompt: "E Ride",
   dismountPrompt: "E Dismount",
   dashStartPrompt: "H Campus Dash",
+  dashName: "Campus Dash",
+  dashFinished: "Campus Dash done",
+  dashAbandoned: "Campus Dash abandoned",
+  dashBest: "best",
+  dashRetry: "H to retry",
+  dashAgain: "H again",
+  dashHoldAbandon: "Hold H to abandon",
+  dashAbandoning: "Abandoning",
+  touchJump: "Jump",
+  touchBike: "Bike",
+  touchBikeLabel: "Ride or call bike",
   fullMapTitle: "Campus map",
   fullMapCanvas: "Campus map",
   directoryTitle: "Campus directory",
@@ -63,7 +75,7 @@ const english = {
   directoryMap: "North-up map of campus",
   directoryBuilding: "Building",
   directoryArea: "Outdoor area",
-  mapPlaceHint: "Click or press arrows to move, +/- to zoom, Enter to teleport",
+  mapPlaceHint: "Click to place a marker. Pan with the arrow keys, zoom with +/−, and press Enter to teleport.",
   mapMarkerPlaced: "Marker placed",
   teleport: "Teleport",
   close: "Close",
@@ -92,7 +104,7 @@ const french: Record<Message, string> = {
   building: "Construction du campus…",
   loadingProgress: "Progression du chargement",
   contextLost: "Le contexte graphique a été perdu. Récupération en cours…",
-  contextRestored: "Graphismes rétablis. Qualité réglée sur Basse pour la stabilité.",
+  contextRestored: "Affichage rétabli. La qualité graphique a été réduite pour stabiliser le jeu.",
   startError: "Impossible de démarrer",
   minimap: "Minicarte orientée vers le nord",
   hudTime: "Heure",
@@ -103,27 +115,28 @@ const french: Record<Message, string> = {
   weatherClear: "Dégagé",
   weatherOvercast: "Couvert",
   weatherSnow: "Neige",
-  help: "WASD · Maj · Espace · E vélo · B appeler · H dash · F vue · Q épaule · V 1re · M carte · Échap",
+  help: "WASD · Maj · Espace · E vélo · B appeler · H course · F vue · Q épaule · V première personne · M carte · Échap",
   resetKeys: "Réinitialiser les touches",
   sensitivity: "Sensibilité de la caméra",
   northUp: "Minicarte orientée vers le nord",
-  showFps: "Afficher le FPS",
-  reducedMotion: "Mouvement réduit",
+  showFps: "Afficher les images par seconde",
+  fpsUnit: "i/s",
+  reducedMotion: "Réduire les animations",
   highContrast: "Contraste élevé",
   pixelLook: "Style pixel",
-  frameCap: "Limite d’images",
+  frameCap: "Limite d’images par seconde",
   frameCap30: "30 i/s",
   frameCap60: "60 i/s",
   frameCapUncapped: "Sans limite",
   quality: "Qualité",
   qualityAuto: "Auto",
-  qualityLow: "Basse",
+  qualityLow: "Faible",
   qualityMedium: "Moyenne",
   qualityHigh: "Élevée",
   lifeDensity: "Vie du campus",
   lifeDensityAuto: "Auto",
   lifeDensityOff: "Désactivée",
-  lifeDensityLow: "Basse",
+  lifeDensityLow: "Faible",
   lifeDensityMedium: "Moyenne",
   lifeDensityHigh: "Élevée",
   audioMute: "Couper le son d’ambiance",
@@ -133,20 +146,31 @@ const french: Record<Message, string> = {
   resume: "Reprendre",
   tabControls: "Commandes",
   tabDisplay: "Affichage",
-  controlsNote: "Touches par défaut : WASD pour se déplacer, Maj pour courir, Espace pour sauter, E pour le vélo, B pour l’appeler, H pour Campus Dash, M pour la carte, accent grave pour le débogage.",
-  ridePrompt: "E Monter",
-  dismountPrompt: "E Descendre",
-  dashStartPrompt: "H Campus Dash",
+  controlsNote: "Touches par défaut : WASD pour se déplacer, Maj pour courir, Espace pour sauter, E pour monter à vélo, B pour appeler le vélo, H pour la course du campus, M pour la carte et accent grave pour le débogage.",
+  ridePrompt: "E Monter à vélo",
+  dismountPrompt: "E Descendre du vélo",
+  dashStartPrompt: "H Course du campus",
+  dashName: "Course du campus",
+  dashFinished: "Course du campus terminée",
+  dashAbandoned: "Course du campus abandonnée",
+  dashBest: "meilleur temps",
+  dashRetry: "H pour réessayer",
+  dashAgain: "H pour rejouer",
+  dashHoldAbandon: "Maintenez H pour abandonner",
+  dashAbandoning: "Abandon en cours",
+  touchJump: "Sauter",
+  touchBike: "Vélo",
+  touchBikeLabel: "Monter à vélo ou appeler le vélo",
   fullMapTitle: "Carte du campus",
   fullMapCanvas: "Carte du campus",
   directoryTitle: "Répertoire du campus",
-  directoryBack: "Retour à l’écran titre",
+  directoryBack: "Retour à l’écran d’accueil",
   directorySearch: "Rechercher un lieu sur le campus",
   directoryEmpty: "Aucun lieu trouvé.",
   directoryMap: "Carte du campus orientée vers le nord",
   directoryBuilding: "Bâtiment",
   directoryArea: "Espace extérieur",
-  mapPlaceHint: "Cliquez ou utilisez les flèches, +/- pour zoomer, Entrée pour téléporter",
+  mapPlaceHint: "Cliquez pour placer un marqueur. Déplacez la carte avec les flèches, zoomez avec +/− et téléportez-vous avec Entrée.",
   mapMarkerPlaced: "Marqueur placé",
   teleport: "Téléporter",
   close: "Fermer",
@@ -166,6 +190,11 @@ const french: Record<Message, string> = {
 
 const messages = { en: english, fr: french };
 type Language = keyof typeof messages;
+const decimals = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+const timerFormats: Record<Language, Intl.NumberFormat> = {
+  en: new Intl.NumberFormat("en-CA", decimals),
+  fr: new Intl.NumberFormat("fr-CA", decimals),
+};
 
 function isMessage(value: string | undefined): value is Message {
   return value !== undefined && Object.hasOwn(english, value);
@@ -202,6 +231,15 @@ export class Locale {
     element.dataset.text = message;
     element.dataset.detail = detail;
     this.updateText(element, message);
+  }
+
+  setLabel(element: HTMLElement, message: Message): void {
+    element.dataset.label = message;
+    element.setAttribute("aria-label", this.text(message));
+  }
+
+  timer(value: number): string {
+    return timerFormats[this.language].format(value);
   }
 
   /** Resolve a message key for prompts and live copy. */

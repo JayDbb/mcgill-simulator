@@ -1,6 +1,7 @@
 /** FEAT-206: coarse-pointer stick, buttons, drag look and pinch zoom (SPEC §6.3). */
 import type { OrbitCamera } from "../camera/orbit.ts";
 import type { Input } from "../player/input.ts";
+import type { Locale } from "./locale.ts";
 
 const STICK_RADIUS = 48;
 
@@ -21,7 +22,7 @@ export class TouchControls {
   private pinchStart = 0;
   private lookBound = false;
 
-  constructor(input: Input, host: HTMLElement = document.body) {
+  constructor(input: Input, locale: Locale, host: HTMLElement = document.body) {
     this.input = input;
     this.host = host;
     this.root = document.createElement("div");
@@ -35,13 +36,12 @@ export class TouchControls {
     const jump = document.createElement("button");
     jump.type = "button";
     jump.className = "touch-btn touch-jump";
-    jump.textContent = "Jump";
-    jump.setAttribute("aria-label", "Jump");
+    locale.setText(jump, "touchJump");
     const bike = document.createElement("button");
     bike.type = "button";
     bike.className = "touch-btn touch-bike";
-    bike.textContent = "Bike";
-    bike.setAttribute("aria-label", "Ride or call bike");
+    locale.setText(bike, "touchBike");
+    locale.setLabel(bike, "touchBikeLabel");
     this.root.append(this.stick, jump, bike);
     this.host.append(this.root);
 

@@ -1,5 +1,6 @@
 import type { WorldData } from "../world/types.ts";
 import { FocusTrap } from "./focusTrap.ts";
+import type { Locale } from "./locale.ts";
 import type { MapBaseRaster } from "./mapBase.ts";
 import { MAP_STYLE } from "./mapDraw.ts";
 import { placeNameAt } from "./placeLookup.ts";
@@ -16,6 +17,7 @@ export class FullMap {
   private readonly teleportButton: HTMLButtonElement;
   private readonly base: MapBaseRaster;
   private readonly world: WorldData;
+  private readonly locale: Locale;
   private open = false;
   private zoom = 1;
   /** World metres at the centre of the view. */
@@ -30,12 +32,13 @@ export class FullMap {
   private onTeleport: ((x: number, z: number) => boolean) | null = null;
   private readonly trap: FocusTrap;
 
-  constructor(root: HTMLElement, base: MapBaseRaster, world: WorldData) {
+  constructor(root: HTMLElement, base: MapBaseRaster, world: WorldData, locale: Locale) {
     this.root = root;
     this.root.setAttribute("inert", "");
     this.trap = new FocusTrap(root);
     this.base = base;
     this.world = world;
+    this.locale = locale;
     this.canvas = root.querySelector("#full-map-canvas") as HTMLCanvasElement;
     this.placeLabel = root.querySelector("#full-map-place") as HTMLElement;
     this.teleportButton = root.querySelector("#full-map-teleport") as HTMLButtonElement;
@@ -219,18 +222,12 @@ export class FullMap {
 
   private setPlaceLabel(name: string | null): void {
     this.teleportButton.disabled = !this.marker;
+    this.placeLabel.hidden = false;
     if (name) {
-      this.placeLabel.hidden = false;
       this.placeLabel.textContent = name;
       delete this.placeLabel.dataset.text;
-    } else if (this.marker) {
-      this.placeLabel.hidden = false;
-      this.placeLabel.dataset.text = "mapMarkerPlaced";
-      this.placeLabel.textContent = "Marker placed";
     } else {
-      this.placeLabel.hidden = false;
-      this.placeLabel.dataset.text = "mapPlaceHint";
-      this.placeLabel.textContent = "Click the map to place a marker";
+      this.locale.setText(this.placeLabel, this.marker ? "mapMarkerPlaced" : "mapPlaceHint");
     }
   }
 
