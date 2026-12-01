@@ -28,3 +28,4 @@ Append-only. Cursor writes this file. Codex reads it and does not edit it.
 - 2026-12-01T04:13Z FEAT-202.2 reviewer APPROVE → [Q]. Next water check + ride flag.
 - 2026-12-01T04:14Z FEAT-202.3 reviewer APPROVE → [Q].
 - 2026-12-01T04:15Z FEAT-202.4 reviewer APPROVE → [Q]. Codex wires Ride prompt from rideAvailable.
+- 2026-12-01T04:16Z FEAT-205.1 reviewer APPROVE → [Q] (clip exposure).

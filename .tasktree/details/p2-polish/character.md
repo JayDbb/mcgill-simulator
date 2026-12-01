@@ -15,8 +15,8 @@ Choices preview live and persist locally.
 
 ## Notes
 
-None yet.
+- FEAT-205.1 (justin-cursor): clip exposure via PlayerState.anim (includes bike). Codex draws meshes.
 
 ## Verification
 
-Not started.
+- FEAT-205.1: independent reviewer APPROVE (Cursor half). `npm run check` pass (81 tests). Marked [Q].
