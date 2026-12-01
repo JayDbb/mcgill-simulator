@@ -19,7 +19,7 @@ import { drawFrame } from "./render/frame.ts";
 import { applyEnvironment } from "./render/weatherLight.ts";
 import { configureShadows } from "./render/lighting.ts";
 import { createLook } from "./render/look.ts";
-import { buildLandmarks } from "./render/landmarks/build.ts";
+import { buildLandmarks, forgetLandmarks, rememberLandmarks } from "./render/landmarks/build.ts";
 import { stairTreads } from "./render/layers/ground/build.ts";
 import { POSES, REVIEW_POSES, type Pose } from "./render/poses.ts";
 import { FIRST_LAYERS, LAYERS } from "./render/registry.ts";
@@ -270,6 +270,8 @@ async function start(): Promise<void> {
   scene.add(steamView.root);
 
   // Collision follows what is drawn: landmark shapes, except in the gray-box comparison view.
+  // The ground and facade layers need the same build; they share this one until the layers are made.
+  rememberLandmarks(world);
   const landmarks = gray ? undefined : buildLandmarks(world);
   const collision = new PropCollision(new FootprintCollision(world,
     landmarks && { ...landmarks, treads: stairTreads(world, landmarks.solids) },
@@ -1372,6 +1374,7 @@ async function start(): Promise<void> {
     setLoading(PROGRESS.core + ((i + 1) / rest.length) * (PROGRESS.layers - PROGRESS.core), "building");
     await nextFrame();
   }
+  forgetLandmarks(world);
   const endChunks = startStage("chunks");
   const splits = chunkScene(scene);
   for (const split of splits) {
