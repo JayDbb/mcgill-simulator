@@ -23,3 +23,4 @@
 - (brik) Reviewer re-check found no remaining must-fix issues. Marked [x]: INF-001 (.1-.5), DATA-003 (.1-.5), FEAT-001.3-.7, DATA-001.6, DATA-002.1, SEC-001.4, DOC-001.3-.4. [Q]: FEAT-001 (.1, .2), DATA-002.4. Released the DATA-002 claim; DATA-002.3 is still open. All claims from this run are released.
 - Reviewer's non-blocking findings: courtyard walls of relation/5232096 face the wrong way; the report wording about relation/15982217 overstates what is known.
 - (brik) Fixed the courtyard wall winding in relation/5232096, with a wall-direction test; reviewer verified code and test. Correction: the earlier finding about relation/15982217 was wrong. Its separate ring comes from outer-tagged members, so the original report wording stands.
+- (brik) Claimed the terrain work: DATA-001.1-.5 and DATA-002 (.2-.6). Order: independent survey checkpoints first (DATA-002.2), reviewed before any height error is measured.
