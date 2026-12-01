@@ -6,6 +6,7 @@ import { james } from "./james.ts";
 import { leacock } from "./leacock.ts";
 import { libraries } from "./libraries.ts";
 import { macdonald } from "./macdonald.ts";
+import { morrice } from "./morrice.ts";
 import { schulich } from "./schulich.ts";
 import type { Landmark } from "./landmark.ts";
 import { museum } from "./museum.ts";
@@ -21,6 +22,7 @@ export const LANDMARKS: readonly Landmark[] = [
   schulich,
   macdonald,
   james,
+  morrice,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
