@@ -1,30 +1,37 @@
 /** Where a prop may stand, measured against buildings and mapped ways. */
 import { closestOnSegment, pointInRings } from "../../../src/core/geometry2d.ts";
+import { ribbonOf } from "../../../src/render/layers/ground/ways.ts";
+import type { Footprint } from "../../../src/render/props/shapes.ts";
 import type { Building, Way } from "../../../src/world/types.ts";
 
-/** Half of the drawn widths in src/ui/mapDraw.ts. Neither is a surveyed width. */
-export const ROAD_HALF_WIDTH = 3;
-export const PATH_HALF_WIDTH = 1;
-
 export interface Clearance {
-  /** Least distance from a road centreline. */
+  /** Least distance from the edge of a drawn road. */
   road: number;
-  /** Least distance from a path or stair centreline. */
+  /** Least distance from the edge of a drawn sidewalk, path, crossing or stair. */
   path: number;
   /** Least distance from a solid footprint's walls. Inside is never allowed. */
   wall: number;
 }
 
 /** Artistic placement: fully off the drawn road and path, with a little room. */
-export const HAND: Clearance = { road: ROAD_HALF_WIDTH + 0.4, path: PATH_HALF_WIDTH + 0.4, wall: 0.6 };
+export const HAND: Clearance = { road: 0.4, path: 0.4, wall: 0.6 };
 /** Construction details also stay well away from walking lines. */
-export const HAND_WORKS: Clearance = { road: ROAD_HALF_WIDTH + 0.4, path: PATH_HALF_WIDTH + 2, wall: 0.6 };
+export const HAND_WORKS: Clearance = { road: 0.4, path: 2, wall: 0.6 };
+
+/** Spacing of the points checked along a long footprint. */
+const SAMPLE = 0.2;
 
 export interface Site {
   insideBuilding(x: number, z: number): boolean;
   wallDistance(x: number, z: number): number;
   /** Nearest way of the given family: its distance and the closest point on it. */
   nearest(x: number, z: number, family: "road" | "path" | "any"): { distance: number; x: number; z: number };
+  /** Gap from the point to the nearest drawn ribbon edge of the family; negative is inside one. */
+  edgeDistance(x: number, z: number, family: "road" | "path"): number;
+  /** True when no part of the footprint lies on a drawn road, path or stair. */
+  offRibbons(shape: Footprint): boolean;
+  /** True when no part of the footprint is in a building or closer than `gap` to its walls. */
+  offWalls(shape: Footprint, gap: number): boolean;
   allows(x: number, z: number, clearance: Clearance): boolean;
 }
 
@@ -75,12 +82,39 @@ export function createSite(buildings: readonly Building[], ways: readonly Way[])
     return best;
   };
 
+  // The widths the ground layer draws, from the same function.
+  const ribbons = ways.map((way) => ribbonOf(way));
+  const edgeDistance: Site["edgeDistance"] = (x, z, family) => {
+    let best = Infinity;
+    for (const ribbon of ribbons) {
+      if ((ribbon.role === "road") !== (family === "road")) continue;
+      const p = ribbon.points;
+      for (let i = 0; i + 3 < p.length; i += 2) {
+        const c = closestOnSegment(x, z, p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!);
+        best = Math.min(best, Math.hypot(x - c.x, z - c.z) - ribbon.halfWidth);
+      }
+    }
+    return best;
+  };
+  const along = (shape: Footprint, ok: (x: number, z: number) => boolean): boolean => {
+    const steps = Math.ceil(Math.hypot(shape.x2 - shape.x, shape.z2 - shape.z) / SAMPLE);
+    for (let i = 0; i <= steps; i++) {
+      const t = steps ? i / steps : 0;
+      if (!ok(shape.x + (shape.x2 - shape.x) * t, shape.z + (shape.z2 - shape.z) * t)) return false;
+    }
+    return true;
+  };
+
   return {
+    edgeDistance,
+    offRibbons: (shape) => along(shape, (x, z) =>
+      edgeDistance(x, z, "road") >= shape.radius && edgeDistance(x, z, "path") >= shape.radius),
+    offWalls: (shape, gap) => along(shape, (x, z) => !insideBuilding(x, z) && wallDistance(x, z) >= shape.radius + gap),
     insideBuilding,
     wallDistance,
     nearest,
     allows: (x, z, clearance) =>
       !insideBuilding(x, z) && wallDistance(x, z) >= clearance.wall &&
-      nearest(x, z, "road").distance >= clearance.road && nearest(x, z, "path").distance >= clearance.path,
+      edgeDistance(x, z, "road") >= clearance.road && edgeDistance(x, z, "path") >= clearance.path,
   };
 }

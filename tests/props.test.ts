@@ -5,6 +5,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { closestOnSegment, pointInRings } from "../src/core/geometry2d.ts";
 import { PROP_TYPES, PROPS_SCHEMA, type PropRow, type PropsFile, type PropType } from "../src/render/props/schema.ts";
 import { arrowStep } from "../src/render/props/signs.ts";
+import { rowFootprint } from "../src/render/props/shapes.ts";
+import { ribbonsOf, type Ribbon } from "../src/render/layers/ground/ways.ts";
 import { PLAY_SPAWN } from "../src/ui/spawn.ts";
 import type { Way, WorldData } from "../src/world/types.ts";
 import { PROPS_PATHS } from "../tools/pipeline/props/paths.ts";
@@ -34,6 +36,21 @@ function distanceTo(x: number, z: number, wanted: (way: Way) => boolean): number
   return best;
 }
 
+const ribbons = (): Ribbon[] => ribbonsOf(world);
+
+/** Gap to the nearest edge of the ribbons the ground layer draws; negative is on one. */
+function edgeGap(x: number, z: number, wanted: (ribbon: Ribbon) => boolean): number {
+  let best = Infinity;
+  for (const ribbon of ribbons().filter(wanted)) {
+    const p = ribbon.points;
+    for (let i = 0; i + 3 < p.length; i += 2) {
+      const c = closestOnSegment(x, z, p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!);
+      best = Math.min(best, Math.hypot(x - c.x, z - c.z) - ribbon.halfWidth);
+    }
+  }
+  return best;
+}
+
 describe("ART-107 props data", () => {
   it("has the expected schema, ODbL provenance and a placement notice", () => {
     expect(file.schema).toBe(PROPS_SCHEMA);
@@ -49,9 +66,9 @@ describe("ART-107 props data", () => {
     for (const { type, x, z } of spots) {
       const where = `${type} at ${x}, ${z}`;
       expect(inBuilding(x, z), where).toBe(false);
-      // Roads are drawn 6 m wide and paths 2 m wide.
-      expect(distanceTo(x, z, (w) => w.kind === "road"), where).toBeGreaterThan(3);
-      expect(distanceTo(x, z, (w) => w.kind !== "road"), where).toBeGreaterThan(1);
+      // Clear of the edges the ground layer draws.
+      expect(edgeGap(x, z, (r) => r.role === "road"), where).toBeGreaterThanOrEqual(0.39);
+      expect(edgeGap(x, z, (r) => r.role !== "road"), where).toBeGreaterThanOrEqual(0.39);
     }
   });
 
@@ -60,6 +77,25 @@ describe("ART-107 props data", () => {
       expect(distanceTo(x, z, (w) => w.kind !== "road")).toBeGreaterThanOrEqual(3);
     }
   });
+
+  it("puts no prop on a drawn road, path or stair, except bollards, which belong on ways", () => {
+    const inside: string[] = [];
+    for (const type of PROP_TYPES.filter((t) => t !== "bollard")) {
+      for (const row of file.props[type]) {
+        const shape = rowFootprint(type, row);
+        for (let i = 0; i <= 20; i++) {
+          const x = shape.x + ((shape.x2 - shape.x) * i) / 20;
+          const z = shape.z + ((shape.z2 - shape.z) * i) / 20;
+          // Rows are rounded to centimetres.
+          if (edgeGap(x, z, () => true) < shape.radius - 0.02) {
+            inside.push(`${type} at ${row[0]}, ${row[1]}`);
+            break;
+          }
+        }
+      }
+    }
+    expect(inside).toEqual([]);
+  }, 120_000);
 
   it("puts no prop inside a building", () => {
     for (const type of PROP_TYPES) {

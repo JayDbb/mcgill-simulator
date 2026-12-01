@@ -30,7 +30,7 @@ Source: © OpenStreetMap contributors, ODbL 1.0, via the Overpass API. Retrieved
 - No tree rows (\`natural=tree_row\`) were returned; the build supports them but none were exercised on real data.
 - Trees: only \`leaf_type\` was used, and only to pick spruce for needleleaved trees. Which broadleaved or untagged tree is a maple or an elm, all heights and all crown shapes are invented. ${report.treeKinds.fromLeafType} kept trees take their kind from a tag; ${report.treeKinds.invented} have an invented kind.
 - Most benches, lamps and racks have no direction tag; they are turned toward the nearest mapped way, which is a guess.
-- Positions are as mapped. Their accuracy is unverified, and road widths used to reject conflicts are assumed (6 m roads, 2 m paths).
+- Positions are as mapped. Their accuracy is unverified, and the drawn road and path widths they are kept off are the ground layer's (\`ribbonOf\`): tagged widths where OSM has them, otherwise assumed. Bollards stay on ways. Other props are kept or moved so that their footprint is outside every drawn ribbon, or dropped.
 
 ## Kept, by type
 

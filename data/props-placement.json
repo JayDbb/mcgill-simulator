@@ -5,14 +5,14 @@
     { "type": "lamp", "way": "way/1178369653", "spacing": 18, "offset": 1.8, "side": 1, "reason": "Unlit path below the Arts Building's east side" },
     { "type": "lamp", "way": "way/19912777", "spacing": 21, "offset": 4, "side": -1, "reason": "Unlit campus road east of the Arts Building" },
     { "type": "lamp", "way": "way/13502757", "spacing": 20, "offset": 4, "side": 1, "reason": "Unlit campus road in front of the Redpath Museum" },
-    { "type": "lamp", "way": "way/1218387318", "spacing": 26, "offset": 1.8, "side": -1, "reason": "Lower Field loop path with few mapped lamps" },
+    { "type": "lamp", "way": "way/1218387318", "spacing": 26, "offset": 3.1, "side": -1, "reason": "Lower Field loop path with few mapped lamps" },
     { "type": "lamp", "way": "way/34227410", "spacing": 20, "offset": 1.8, "side": 1, "reason": "Unlit path south of Lower Field" },
     { "type": "lamp", "way": "way/1098069153", "spacing": 20, "offset": 1.8, "side": 1, "reason": "Unlit path near the spawn point" },
     { "type": "lamp", "way": "way/142872168", "spacing": 22, "offset": 4, "side": -1, "reason": "Unlit road south-west of the core" }
   ],
   "points": [
     { "type": "bin", "x": -64.5, "z": -108, "reason": "Only a few waste baskets are mapped: path junction below the Arts Building" },
-    { "type": "bin", "x": -92.5, "z": -111.5, "reason": "Path junction below the Arts Building" },
+    { "type": "bin", "x": -93.1, "z": -110.1, "reason": "Path junction below the Arts Building" },
     { "type": "bin", "x": -148, "z": -140, "reason": "Near the Arts entrance paths" },
     { "type": "bin", "x": -128, "z": -55, "reason": "Path between Leacock and Redpath" },
     { "type": "bin", "x": -190, "z": -12, "reason": "Paths west of Redpath Hall" },
@@ -29,6 +29,6 @@
     { "x": 24, "z": -18, "heading": 2.27, "to": ["way/21340756", "way/20168831", "way/19912993"], "reason": "First wayfinding sign inside the Roddick Gates" },
     { "x": -52, "z": -96, "heading": 2.27, "to": ["way/21340756", "way/20168831", "way/20168777"], "reason": "Where the avenue meets the paths below the Arts Building" },
     { "x": -126, "z": -52, "heading": 2.44, "to": ["way/19912994", "way/20168924", "way/30176564"], "reason": "Path between buildings below Leacock" },
-    { "x": -23.5, "z": -131, "heading": 3.14, "to": ["way/20168782", "way/112977926", "way/20168777"], "reason": "East of the Arts approach, toward the engineering buildings" }
+    { "x": -23.3, "z": -130.8, "heading": 3.14, "to": ["way/20168782", "way/112977926", "way/20168777"], "reason": "East of the Arts approach, toward the engineering buildings" }
   ]
 }

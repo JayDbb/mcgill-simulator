@@ -7,10 +7,11 @@ import {
   PROP_TYPES, PROPS_SCHEMA, TREE_KINDS,
   type PropRow, type PropsFile, type PropSource, type PropType, type Sign, type SignEntry,
 } from "../../../src/render/props/schema.ts";
+import { footprintOf, type Footprint } from "../../../src/render/props/shapes.ts";
 import { normalize, type OsmElement, type Overrides } from "../normalize.ts";
 import { PATHS } from "../paths.ts";
 import { PROPS_PATHS } from "./paths.ts";
-import { createSite, HAND, HAND_WORKS, ROAD_HALF_WIDTH, type Clearance, type Site } from "./rules.ts";
+import { createSite, HAND, HAND_WORKS, type Clearance, type Site } from "./rules.ts";
 import { inVistaCorridor } from "./vista.ts";
 
 interface PointElement {
@@ -77,33 +78,33 @@ function treeVariant(tags: Record<string, string>, seed: number): { kind: number
   return { kind: roll < 55 ? 0 : roll < 90 ? 1 : 2, tagged: false };
 }
 
-/** Real mapped furniture may sit close to a way, but not in the middle of one or inside a building. */
+/** Real mapped furniture may sit close to a way, but not in the middle of a road or inside a building. */
 function osmRejection(site: Site, type: PropType, x: number, z: number): string | null {
   if (site.insideBuilding(x, z)) return "inside a building footprint";
   // Bollards belong on ways.
   if (type === "bollard") return null;
-  if (site.nearest(x, z, "road").distance < ROAD_HALF_WIDTH - 1) return "in the middle of a road";
+  if (site.nearest(x, z, "road").distance < IN_ROAD) return "in the middle of a road";
   return null;
 }
 
-/** A trunk or post this close to a path centreline is moved aside, so it does not stand in the walking line. */
-const ON_PATH = 0.7;
-const ASIDE = 1.1;
+/** Closer than this to a road centreline is taken to be in its middle. */
+const IN_ROAD = 2;
+/** How far, and in what steps, a prop standing on a drawn road or path is moved to get off it. */
+const MAX_MOVE = 3.5;
+const MOVE_STEP = 0.25;
+const DIRECTIONS = 32;
+/** Least gap a moved prop keeps from walls. */
+const MOVED_WALL_GAP = 0.25;
 
-/** The spot beside the path, on whichever side is free; null when neither side is. */
-function besidePath(site: Site, x: number, z: number): { x: number; z: number } | null {
-  const near = site.nearest(x, z, "path");
-  // A node exactly on the line has no side of its own: take the direction of the line from a nearby sample.
-  let [dx, dz] = [x - near.x, z - near.z];
-  if (Math.hypot(dx, dz) < 0.05) {
-    const along = site.nearest(x + 0.3, z + 0.3, "path");
-    [dx, dz] = [-(along.z - near.z), along.x - near.x];
-  }
-  const length = Math.hypot(dx, dz);
-  if (length < 1e-6) return null;
-  for (const side of [1, -1]) {
-    const spot = { x: near.x + (dx / length) * ASIDE * side, z: near.z + (dz / length) * ASIDE * side };
-    if (!osmRejection(site, "tree", spot.x, spot.z) && site.nearest(spot.x, spot.z, "path").distance >= ON_PATH) return spot;
+/** The nearest spot within reach where the whole footprint is off every ribbon and clear of walls. */
+function besideRibbons(site: Site, x: number, z: number, shapeAt: (x: number, z: number) => Footprint): { x: number; z: number } | null {
+  for (let reach = MOVE_STEP; reach <= MAX_MOVE; reach += MOVE_STEP) {
+    for (let i = 0; i < DIRECTIONS; i++) {
+      const angle = (i / DIRECTIONS) * Math.PI * 2;
+      const spot = { x: round(x + Math.sin(angle) * reach), z: round(z - Math.cos(angle) * reach) };
+      const shape = shapeAt(spot.x, spot.z);
+      if (site.offRibbons(shape) && site.offWalls(shape, MOVED_WALL_GAP)) return spot;
+    }
   }
   return null;
 }
@@ -153,31 +154,18 @@ export function buildProps() {
       count(report.dropped, `${type}: ${rejection}`);
       return;
     }
-    if ((type === "tree" || type === "lamp") && site.nearest(x, z, "path").distance < ON_PATH) {
-      const spot = besidePath(site, x, z);
-      if (!spot) {
-        count(report.dropped, `${type}: on a path with no free spot beside it`);
-        return;
-      }
-      count(report.moved, `${type}: moved from a path centreline to ${ASIDE} m beside it`);
-      ({ x, z } = spot);
-    }
-    if (type === "tree" && inVistaCorridor(x, z)) {
-      count(report.dropped, "tree: hidden to keep the Lower Field to Arts view clear (artistic choice)");
-      return;
-    }
     const seed = hash(id);
     const bearing = Number(tags.direction);
-    const heading = tags.direction !== undefined && Number.isFinite(bearing)
+    const headingAt = (px: number, pz: number): number => tags.direction !== undefined && Number.isFinite(bearing)
       ? round((bearing * Math.PI) / 180, 3)
-      : type === "tree" ? round(((seed % 628) / 100), 3) : facingWay(x, z);
+      : type === "tree" ? round(((seed % 628) / 100), 3) : facingWay(px, pz);
     let variant = 0;
     let size = 1;
+    let tagged = false;
     if (type === "tree") {
       const tree = treeVariant(tags, seed);
-      variant = tree.kind;
+      ({ kind: variant, tagged } = tree);
       size = round(0.8 + ((seed >>> 8) % 41) / 100);
-      report.treeKinds[tree.tagged ? "fromLeafType" : "invented"]++;
     }
     if (type === "bench" && tags.backrest === "no") variant = 1;
     if (type === "rack" && tags.bicycle_parking !== "bollard") {
@@ -185,6 +173,23 @@ export function buildProps() {
       const capacity = Number(tags.capacity);
       size = Math.max(2, Math.min(8, Math.round((Number.isFinite(capacity) ? capacity : 8) / 2)));
     }
+    const shapeAt = (px: number, pz: number): Footprint => footprintOf(type, px, pz, headingAt(px, pz), variant, size);
+    // Bollards belong on ways. Everything else stands off the drawn surfaces.
+    if (type !== "bollard" && !site.offRibbons(shapeAt(round(x), round(z)))) {
+      const spot = besideRibbons(site, x, z, shapeAt);
+      if (!spot) {
+        count(report.dropped, `${type}: on a drawn road or path with no free spot within ${MAX_MOVE} m`);
+        return;
+      }
+      count(report.moved, `${type}: moved off a drawn road or path, by at most ${MAX_MOVE} m`);
+      ({ x, z } = spot);
+    }
+    if (type === "tree" && inVistaCorridor(x, z)) {
+      count(report.dropped, "tree: hidden to keep the Lower Field to Arts view clear (artistic choice)");
+      return;
+    }
+    const heading = headingAt(x, z);
+    if (type === "tree") report.treeKinds[tagged ? "fromLeafType" : "invented"]++;
     add(type, x, z, heading, variant, size, 0);
   };
 
@@ -228,7 +233,8 @@ export function buildProps() {
   // Explicit points are authored one by one, so a bad one is an error.
   for (const point of placement.points) {
     if (!point.reason) throw new Error(`A placement point at ${point.x}, ${point.z} has no reason`);
-    if (!site.allows(point.x, point.z, clearanceFor(point.type))) {
+    const shape = footprintOf(point.type, point.x, point.z, point.heading ?? facingWay(point.x, point.z));
+    if (!site.allows(point.x, point.z, clearanceFor(point.type)) || !site.offRibbons(shape)) {
       throw new Error(`Hand-placed ${point.type} at ${point.x}, ${point.z} is on or beside a road, path or building`);
     }
     if (point.type === "tree" && inVistaCorridor(point.x, point.z)) throw new Error(`Hand-placed tree at ${point.x}, ${point.z} blocks the vista`);

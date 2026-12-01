@@ -4,7 +4,7 @@
  * and where lane dividers sit across a road.
  */
 import type { Way, WorldData } from "../../../world/types.ts";
-import tagData from "./wayTags.json";
+import tagData from "./wayTags.json" with { type: "json" };
 
 export type Tags = Partial<Record<string, string>>;
 export type Role = "road" | "sidewalk" | "path" | "crossing" | "steps";
