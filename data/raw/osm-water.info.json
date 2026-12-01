@@ -1,0 +1,5 @@
+{
+  "retrievedAt": "2026-12-01T13:51:01.543Z",
+  "osmTimestamp": "2026-12-01T13:49:50Z",
+  "query": "[out:json][timeout:60][bbox:45.5005,-73.585,45.5095,-73.571];\n(nwr[\"natural\"~\"^(water|wetland|spring)$\"];nwr[\"water\"];nwr[\"waterway\"];nwr[\"amenity\"=\"fountain\"];\nnwr[\"leisure\"~\"^(swimming_pool|paddling_pool|splash_pad|water_park)$\"];nwr[\"playground\"=\"splash_pad\"];\nnwr[\"man_made\"~\"^(reservoir_covered|water_well|storage_tank)$\"];nwr[\"landuse\"~\"^(reservoir|basin)$\"];);\nout body geom;"
+}

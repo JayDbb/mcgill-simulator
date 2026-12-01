@@ -1,0 +1,12 @@
+{
+  "sourceName": "OpenStreetMap, via the Overpass API",
+  "sourceUrl": "https://www.openstreetmap.org/copyright",
+  "license": "Open Database License (ODbL) 1.0; attribution: © OpenStreetMap contributors",
+  "retrievedAt": "2026-12-01T13:51:01.543Z",
+  "transformations": [
+    "Queried water, waterway, fountain, pool and reservoir tags in the campus bounding box",
+    "Kept outdoor amenity=fountain areas and waterway=stream lines; dropped indoor fountains, culverts and tunnels, and swimming pools",
+    "Projected WGS84 to the local metric frame and rounded to 1 cm",
+    "Stream width, fountain rim height and water level are not mapped and are assumed in src/render/layers/water.ts"
+  ]
+}

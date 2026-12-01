@@ -19,6 +19,8 @@
     "data:check-heights": "node tools/pipeline/check-heights.ts",
     "data:build": "node tools/pipeline/build-pack.ts",
     "data:check": "node tools/pipeline/validate-pack.ts && node tools/pipeline/validate-props.ts",
+    "water:fetch": "node tools/pipeline/fetch-water.ts",
+    "water:build": "node tools/pipeline/build-water.ts",
     "props:fetch": "node tools/pipeline/fetch-props.ts",
     "props:build": "node tools/pipeline/build-props.ts",
     "check": "npm run lint && npm run typecheck && npm test && npm run data:check && npm run build",
