@@ -80,6 +80,9 @@ try {
   console.log(`at spawn: ${dressed.drawCalls} draw calls, ${dressed.triangles} triangles`);
   await page.waitForTimeout(600);
   await page.screenshot({ path: "artifacts/01-spawn.png" });
+  // Works whether the panel starts shown or hidden: open it with its key if needed.
+  if (await page.locator("#debug").isHidden()) await page.keyboard.press("Backquote");
+  await page.waitForTimeout(600);
   const debug = await page.locator("#debug").innerText();
   check(/fps \d+/.test(debug) && /draws \d+/.test(debug) && /tris \d+/.test(debug) && /x -?[\d.]+/.test(debug), "debug overlay shows fps, draws, triangles and position");
 
@@ -183,6 +186,7 @@ try {
   const peak = Math.max(...draws);
   check(Math.min(...draws) > 0 && peak <= DRAW_LIMIT, `draw calls: peak ${peak} of ${draws.length} frames, limit ${DRAW_LIMIT}`);
 
+  check(await page.locator("#debug").isVisible(), "the debug overlay is open before the toggle check");
   await page.keyboard.press("Backquote");
   check(await page.locator("#debug").isHidden(), "Backquote hides the debug overlay");
 
