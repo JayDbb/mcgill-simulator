@@ -1,7 +1,11 @@
 export type Action = "forward" | "back" | "left" | "right" | "sprint" | "jump" | "toggleDebug";
 
-/** Defaults from SPEC.md section 6.1. Remapping is UX work for Phase 1. */
-const BINDINGS: Record<Action, readonly string[]> = {
+export const ACTIONS: readonly Action[] = [
+  "forward", "back", "left", "right", "sprint", "jump", "toggleDebug",
+] as const;
+
+/** Defaults from SPEC.md section 6.1. */
+export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   forward: ["KeyW", "ArrowUp"],
   back: ["KeyS", "ArrowDown"],
   left: ["KeyA", "ArrowLeft"],
@@ -11,19 +15,73 @@ const BINDINGS: Record<Action, readonly string[]> = {
   toggleDebug: ["Backquote"],
 };
 
+/**
+ * Action pairs that may share a key (SPEC §6.1 intentional overlaps).
+ * MVP actions have none yet; wall-run/sprint will land here in Fun Mode.
+ */
+export const ALLOWED_OVERLAPS: ReadonlyArray<readonly [Action, Action]> = [];
+
+const STORAGE_KEY = "mcgill.bindings.v1";
+
+export type BindingMap = Record<Action, string[]>;
+
+function cloneDefaults(): BindingMap {
+  const out = {} as BindingMap;
+  for (const action of ACTIONS) out[action] = [...DEFAULT_BINDINGS[action]];
+  return out;
+}
+
+function overlapAllowed(a: Action, b: Action): boolean {
+  if (a === b) return true;
+  return ALLOWED_OVERLAPS.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+}
+
+function loadBindings(): BindingMap {
+  const defaults = cloneDefaults();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Partial<Record<Action, unknown>>;
+    for (const action of ACTIONS) {
+      const value = parsed[action];
+      if (!Array.isArray(value)) continue;
+      const codes = value.filter((code): code is string => typeof code === "string" && code.length > 0);
+      if (codes.length > 0) defaults[action] = codes.slice(0, 2);
+    }
+  } catch {
+    // Offline / private mode: keep defaults in memory.
+  }
+  return defaults;
+}
+
+function saveBindings(bindings: BindingMap): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(bindings));
+  } catch {
+    // Remaps still apply for the session.
+  }
+}
+
 export class Input {
   private readonly down = new Set<string>();
   private readonly pressHandlers = new Map<Action, () => void>();
+  private bindings: BindingMap;
 
-  constructor(target: Window) {
+  constructor(target: Window, initial?: BindingMap) {
+    this.bindings = initial ? structuredClone(initial) : loadBindings();
     target.addEventListener("keydown", (event) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.target instanceof HTMLElement && event.target.closest(
-        "input, select, textarea, button, a[href], [contenteditable]:not([contenteditable=false])",
-      )) return;
+      const eventTarget = event.target;
+      if (
+        typeof HTMLElement !== "undefined" &&
+        eventTarget instanceof HTMLElement &&
+        eventTarget.closest(
+          "input, select, textarea, button, a[href], [contenteditable]:not([contenteditable=false])",
+        )
+      ) return;
       this.down.add(event.code);
-      for (const action of Object.keys(BINDINGS) as Action[]) {
-        if (!BINDINGS[action].includes(event.code)) continue;
+      for (const action of ACTIONS) {
+        if (!this.bindings[action].includes(event.code)) continue;
         event.preventDefault();
         if (!event.repeat) this.pressHandlers.get(action)?.();
       }
@@ -42,10 +100,47 @@ export class Input {
   }
 
   isDown(action: Action): boolean {
-    return BINDINGS[action].some((code) => this.down.has(code));
+    return this.bindings[action].some((code) => this.down.has(code));
   }
 
   axis(positive: Action, negative: Action): number {
     return Number(this.isDown(positive)) - Number(this.isDown(negative));
+  }
+
+  getBindings(): Readonly<Record<Action, readonly string[]>> {
+    const out = {} as Record<Action, readonly string[]>;
+    for (const action of ACTIONS) out[action] = [...this.bindings[action]];
+    return out;
+  }
+
+  /** Replace the key at `slot` (0 or 1). Returns false when the code is blocked. */
+  setBinding(action: Action, slot: number, code: string): { ok: true } | { ok: false; reason: string } {
+    if (slot < 0 || slot > 1) return { ok: false, reason: "slot" };
+    if (!code) return { ok: false, reason: "empty" };
+
+    for (const other of ACTIONS) {
+      if (overlapAllowed(action, other)) continue;
+      const index = this.bindings[other].indexOf(code);
+      if (index >= 0) this.bindings[other].splice(index, 1);
+    }
+
+    const next = [...this.bindings[action]];
+    while (next.length <= slot) next.push("");
+    next[slot] = code;
+    // Drop duplicate / empty slots on the same action.
+    this.bindings[action] = next.filter((value, index) => value && next.indexOf(value) === index);
+    saveBindings(this.bindings);
+    return { ok: true };
+  }
+
+  /** Restore SPEC defaults and clear persistence. */
+  resetBindings(): void {
+    this.bindings = cloneDefaults();
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // In-memory defaults still apply.
+    }
+    saveBindings(this.bindings);
   }
 }

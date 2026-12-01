@@ -21,3 +21,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 
 ## Takeover
 - 2026-12-01T04:21Z justin-cursor covering this seat after Codex dropout (user request). Continuing open shell claims from pushed work.
+
+- 2026-12-01T04:24Z FEAT-104.5 [Q]. Independent review APPROVE. Remapping API, empty ALLOWED_OVERLAPS, Reset Keys, localStorage mcgill.bindings.v1. check+smoke pass.

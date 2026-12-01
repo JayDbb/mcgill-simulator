@@ -80,6 +80,9 @@ async function start(): Promise<void> {
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
   const overlay = new DebugOverlay(element("debug"));
   input.onPress("toggleDebug", () => overlay.toggle());
+  element<HTMLButtonElement>("reset-keys").addEventListener("click", () => {
+    input.resetBindings();
+  });
 
   let draggingCanvas = false;
   canvas.addEventListener("mousedown", (event) => {

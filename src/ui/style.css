@@ -47,8 +47,15 @@ html, body {
 #debug { top: var(--edge-top); right: var(--edge-right); margin: 0; font: 12px/1.5 ui-monospace, monospace; pointer-events: none; }
 #help {
   left: var(--edge-left);
-  bottom: var(--edge-bottom);
+  bottom: calc(var(--edge-bottom) + 3rem);
   max-width: min(42rem, calc(100vw - var(--edge-left) - var(--edge-right) - 25rem));
+}
+#reset-keys {
+  left: var(--edge-left);
+  bottom: var(--edge-bottom);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
 }
 #credits {
   right: var(--edge-right);

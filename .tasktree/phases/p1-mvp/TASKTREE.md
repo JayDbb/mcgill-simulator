@@ -43,7 +43,7 @@ p1-mvp/
 │   ├── [Q] FEAT-104.2 Camera collision with raycasts {owner:justin-codex}
 │   ├── [Q] FEAT-104.3 Pointer lock and context-menu handling {owner:justin-codex}
 │   ├── [Q] FEAT-104.4 Action-based input and MVP default bindings {owner:justin-codex}
-│   ├── [I] FEAT-104.5 Remapping, allowed overlaps, Reset Keys, persistence {owner:justin-cursor}
+│   ├── [Q] FEAT-104.5 Remapping, allowed overlaps, Reset Keys, persistence {owner:justin-cursor}
 │   └── [I] FEAT-104.6 Camera sensitivity setting {owner:justin-codex}
 ├── [ ] UX-101 Title, HUD and settings -> ../../details/p1-mvp/title-hud-settings.md
 │   ├── [Q] UX-101.1 UI tokens, readable glass fallback {owner:justin-codex}

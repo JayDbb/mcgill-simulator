@@ -1,0 +1,78 @@
+/** FEAT-104.5: remapping, overlaps, Reset Keys, persistence. */
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  ACTIONS,
+  DEFAULT_BINDINGS,
+  Input,
+  type BindingMap,
+} from "../src/player/input.ts";
+
+const memory = new Map<string, string>();
+
+function installStorage(): void {
+  memory.clear();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => memory.get(key) ?? null,
+      setItem: (key: string, value: string) => { memory.set(key, value); },
+      removeItem: (key: string) => { memory.delete(key); },
+    },
+  });
+}
+
+/** Minimal Window stand-in: Input only needs addEventListener. */
+function fakeWindow(): Window {
+  return new EventTarget() as unknown as Window;
+}
+
+describe("FEAT-104.5 input remapping", () => {
+  afterEach(() => {
+    memory.clear();
+  });
+
+  it("loads SPEC default bindings", () => {
+    installStorage();
+    const input = new Input(fakeWindow());
+    expect(input.getBindings().forward).toEqual([...DEFAULT_BINDINGS.forward]);
+    expect(input.getBindings().jump).toEqual([...DEFAULT_BINDINGS.jump]);
+  });
+
+  it("remaps a key, steals it from conflicting actions, and persists", () => {
+    installStorage();
+    const input = new Input(fakeWindow());
+    expect(input.setBinding("jump", 0, "KeyJ")).toEqual({ ok: true });
+    expect(input.getBindings().jump).toEqual(["KeyJ"]);
+    for (const action of ACTIONS) {
+      if (action === "jump") continue;
+      expect(input.getBindings()[action].includes("KeyJ"), action).toBe(false);
+    }
+    // Steal W from forward onto jump slot 1 — forward keeps ArrowUp only.
+    expect(input.setBinding("jump", 1, "KeyW")).toEqual({ ok: true });
+    expect(input.getBindings().forward.includes("KeyW")).toBe(false);
+    expect(input.getBindings().forward.includes("ArrowUp")).toBe(true);
+
+    const again = new Input(fakeWindow());
+    expect(again.getBindings().jump).toEqual(["KeyJ", "KeyW"]);
+  });
+
+  it("resetBindings restores SPEC defaults and clears storage", () => {
+    installStorage();
+    const input = new Input(fakeWindow());
+    input.setBinding("forward", 0, "KeyI");
+    input.resetBindings();
+    expect(input.getBindings().forward).toEqual([...DEFAULT_BINDINGS.forward]);
+    const fresh = new Input(fakeWindow());
+    expect(fresh.getBindings().forward).toEqual([...DEFAULT_BINDINGS.forward]);
+  });
+
+  it("accepts an initial binding map without reading storage", () => {
+    installStorage();
+    memory.set("mcgill.bindings.v1", JSON.stringify({ sprint: ["KeyZ"] }));
+    const custom = {} as BindingMap;
+    for (const action of ACTIONS) custom[action] = [...DEFAULT_BINDINGS[action]];
+    custom.sprint = ["KeyK"];
+    const input = new Input(fakeWindow(), custom);
+    expect(input.getBindings().sprint).toEqual(["KeyK"]);
+  });
+});

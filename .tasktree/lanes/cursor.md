@@ -69,3 +69,5 @@ Append-only. Cursor writes this file. Codex reads it and does not edit it.
 ### Next
 Phase 4 Fun Mode physics still startable: FEAT-401.2, .3, .5, .6, .7, .8, FEAT-402.2. FEAT-103.2 waits on active Brik terrain work.
 - 2026-12-01T04:21Z Codex dropped out (user request). Stashed incomplete FEAT-401.6. Releasing that claim. Taking over Codex shell tasks; first FEAT-104.5. Will edit Codex paths and append to codex.md while covering.
+
+- 2026-12-01T04:24Z Covering Codex: FEAT-104.5 reviewed [Q]; next FEAT-104.6 sensitivity.
