@@ -123,7 +123,7 @@ async function start(): Promise<void> {
   const endFirstFrame = startStage("first-frame");
   const status = element("status");
   const canvas = element<HTMLCanvasElement>("view");
-  const title = new TitleScreen(element("title"), (key) => {
+  const title = new TitleScreen(element("title"), element("credits"), (key) => {
     locale.setText(element("title-caption"), key);
   });
   title.show();
@@ -618,10 +618,10 @@ async function start(): Promise<void> {
     }
 
     if (!title.isPlaying()) {
-      const view = title.advance(seconds);
+      const view = title.advance(firstFrame ? 0 : seconds, display.reducedMotion);
       Object.assign(eye, view.eye);
       Object.assign(titleTarget, view.target);
-      if (shouldRender) {
+      if (shouldRender || firstFrame) {
         camera.position.set(view.eye.x, view.eye.y, view.eye.z);
         camera.lookAt(view.target.x, view.target.y, view.target.z);
         avatar.visible = false;

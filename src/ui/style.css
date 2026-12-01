@@ -137,18 +137,19 @@ html, body {
   display: grid;
   align-content: end;
   justify-items: center;
-  gap: 1rem;
-  padding: var(--edge-top) var(--edge-right) calc(var(--edge-bottom) + 5rem) var(--edge-left);
-  background: linear-gradient(180deg, rgb(12 14 18 / 18%) 0%, rgb(12 14 18 / 55%) 55%, rgb(12 14 18 / 78%) 100%);
+  gap: 0.65rem;
+  padding: var(--edge-top) var(--edge-right)
+    calc(var(--edge-bottom) + max(9vh, var(--title-credits-height, 0px) + 0.75rem)) var(--edge-left);
+  background: linear-gradient(180deg, transparent 48%, rgb(20 24 38 / 74%) 78%, #141826 100%);
 }
 #title[hidden] { display: none !important; }
 #product-title {
   margin: 0;
-  font: 700 clamp(2rem, 6vw, 4.5rem)/1.05 "Iowan Old Style", "Palatino Linotype", Palatino, serif;
-  letter-spacing: 0.28em;
-  text-indent: 0.28em;
+  font: 700 clamp(1.7rem, 4.8vw, 4rem)/1.08 "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   text-align: center;
+  text-wrap: balance;
   text-shadow: 0 2px 24px rgb(0 0 0 / 55%);
 }
 #play {
@@ -170,18 +171,15 @@ html, body {
 }
 #play:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
 #title-caption {
-  justify-self: start;
   margin: 0;
-  max-width: min(24rem, 70vw);
-  font: 500 0.95rem/1.35 system-ui, sans-serif;
-  letter-spacing: 0.04em;
+  color: #ffc774;
+  font: 600 0.85rem/1.35 var(--hud-font);
+  letter-spacing: 0.09em;
+  text-align: center;
   text-shadow: 0 1px 10px rgb(0 0 0 / 65%);
 }
 #title-progress {
-  position: fixed;
-  left: 50%;
-  bottom: calc(var(--edge-bottom) + 1.5rem);
-  transform: translateX(-50%);
+  position: static;
   width: min(18rem, calc(100vw - var(--edge-left) - var(--edge-right)));
   height: 0.55rem;
   padding: 0;

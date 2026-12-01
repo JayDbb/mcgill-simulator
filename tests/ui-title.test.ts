@@ -6,7 +6,9 @@ import {
   collisionPlayReady,
   pointUnderSolid,
   sampleTitleView,
+  titleShotsForWorld,
 } from "../src/ui/title.ts";
+import { POSES } from "../src/render/poses.ts";
 import { FootprintCollision } from "../src/world/collision.ts";
 import { flatWorld, loadRealWorld } from "./helpers.ts";
 import type { WorldCollision } from "../src/world/types.ts";
@@ -70,12 +72,19 @@ describe("UX-101.9 title camera clearance", () => {
   it("keeps cleared eyes outside solids across a full title cycle on the real pack", async () => {
     const world = await loadRealWorld();
     const collision = new FootprintCollision(world);
+    const shots = titleShotsForWorld(collision);
+    const vista = POSES.vista!;
+    const opening = sampleTitleView(shots, 0, 0, collision);
+    for (const point of ["eye", "target"] as const) {
+      const { x, z, height } = vista[point];
+      expect(opening[point]).toEqual({ x, y: collision.terrainHeight(x, z) + height, z });
+    }
     for (const shot of TITLE_SHOTS) {
       expect(pointUnderSolid(collision, shot.target.x, shot.target.y, shot.target.z)).toBe(false);
       expect(pointUnderSolid(collision, shot.eye.x, shot.eye.y, shot.eye.z)).toBe(false);
     }
     const dt = 1 / 60;
-    const cycleSeconds = TITLE_SHOTS.reduce((sum, shot) => sum + shot.dwellSeconds, 0);
+    const cycleSeconds = shots.reduce((sum, shot) => sum + shot.dwellSeconds, 0);
     let inside = 0;
     let frames = 0;
     let maxPull = 0;
@@ -83,8 +92,8 @@ describe("UX-101.9 title camera clearance", () => {
     let shotElapsed = 0;
     const total = Math.ceil(cycleSeconds * 60) + 30;
     for (let i = 0; i < total; i++) {
-      const unc = sampleTitleView(TITLE_SHOTS, index, shotElapsed + dt);
-      const step = sampleTitleView(TITLE_SHOTS, index, shotElapsed + dt, collision);
+      const unc = sampleTitleView(shots, index, shotElapsed + dt);
+      const step = sampleTitleView(shots, index, shotElapsed + dt, collision);
       index = step.nextIndex;
       shotElapsed = step.nextElapsed;
       if (pointUnderSolid(collision, step.eye.x, step.eye.y, step.eye.z)) inside += 1;

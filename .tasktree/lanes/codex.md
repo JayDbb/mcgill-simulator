@@ -143,3 +143,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - 2026-12-01T06:31Z Covering Codex: PERF-101.1 [Q].
 
 - 2026-12-01T06:47Z Covering Codex: PERF-101.2 [Q].
+
+- ART-110.5 [x]. The opening title uses the terrain-relative Lower Field vista. The independent reviewer passed `npm run check` (420 tests) and `npm run smoke` on Apple M5 Chrome, verified Play gating and Enter/tap, and reviewed English and French at 1280×720 and 320×700. Reduced motion holds the vista. Screenshots: `artifacts/art-110.5-review-*.png`.

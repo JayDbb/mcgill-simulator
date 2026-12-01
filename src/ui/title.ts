@@ -1,4 +1,5 @@
 import { toLocal } from "../core/coords.ts";
+import { POSES } from "../render/poses.ts";
 import type { WorldCollision } from "../world/types.ts";
 
 export type TitleCaption =
@@ -47,6 +48,20 @@ export const TITLE_SHOTS: readonly TitleShot[] = [
     dwellSeconds: 6,
   },
 ];
+
+/** Open on the same terrain-relative composition used for the signature vista review. */
+export function titleShotsForWorld(collision: WorldCollision): readonly TitleShot[] {
+  const { eye, target } = POSES.vista!;
+  const place = ({ x, z, height }: typeof eye) => ({
+    x,
+    y: collision.terrainHeight(x, z) + height,
+    z,
+  });
+  return [
+    { ...TITLE_SHOTS[0]!, eye: place(eye), target: place(target) },
+    ...TITLE_SHOTS.slice(1),
+  ];
+}
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
@@ -187,6 +202,7 @@ export class TitleScreen {
   private readonly bar: HTMLElement;
   private readonly setCaption: (key: TitleCaption) => void;
   private collision: WorldCollision | null = null;
+  private shots = TITLE_SHOTS;
   private index = 0;
   private elapsed = 0;
   private collisionReady = false;
@@ -194,7 +210,7 @@ export class TitleScreen {
   private playing = false;
   private onPlay: (() => void) | null = null;
 
-  constructor(root: HTMLElement, setCaption: (key: TitleCaption) => void) {
+  constructor(root: HTMLElement, credits: HTMLElement, setCaption: (key: TitleCaption) => void) {
     this.root = root;
     this.setCaption = setCaption;
     this.play = root.querySelector("#play") as HTMLButtonElement;
@@ -204,6 +220,10 @@ export class TitleScreen {
     if (!this.play || !this.caption || !this.progress || !this.bar) {
       throw new Error("Title screen is missing required controls");
     }
+    // Credits wrap on phones and grow when expanded; keep the title controls above them.
+    new ResizeObserver(() => {
+      this.root.style.setProperty("--title-credits-height", `${credits.offsetHeight}px`);
+    }).observe(credits);
     this.play.disabled = true;
     this.play.addEventListener("click", () => this.tryPlay());
     window.addEventListener("keydown", (event) => {
@@ -240,6 +260,7 @@ export class TitleScreen {
 
   setCollision(collision: WorldCollision): void {
     this.collision = collision;
+    this.shots = titleShotsForWorld(collision);
   }
 
   setCollisionReady(ready: boolean): void {
@@ -271,11 +292,11 @@ export class TitleScreen {
   }
 
   /** Advance the cinematic camera. Returns eye/target for the current blend. */
-  advance(dt: number): { eye: { x: number; y: number; z: number }; target: { x: number; y: number; z: number } } {
-    const sample = sampleTitleView(TITLE_SHOTS, this.index, this.elapsed + dt, this.collision ?? undefined);
+  advance(dt: number, reducedMotion = false): { eye: { x: number; y: number; z: number }; target: { x: number; y: number; z: number } } {
+    const sample = sampleTitleView(this.shots, this.index, reducedMotion ? this.elapsed : this.elapsed + dt, this.collision ?? undefined);
     this.index = sample.nextIndex;
     this.elapsed = sample.nextElapsed;
-    if (sample.captionChanged) this.setCaption(TITLE_SHOTS[this.index]!.caption);
+    if (sample.captionChanged) this.setCaption(this.shots[this.index]!.caption);
     return { eye: sample.eye, target: sample.target };
   }
 
