@@ -21,7 +21,7 @@ p2-polish/
 │   └── [Q] FEAT-202.5 Wheel and foot grass tread {owner:justin-cursor}
 ├── [ ] FEAT-203 Extra camera views -> ../../details/p2-polish/camera-views.md
 │   ├── [Q] FEAT-203.1 Cinematic, Poster and Ultrawide presets {owner:justin-cursor}
-│   └── [I] FEAT-203.2 Shoulder swap and first person {owner:justin-codex}
+│   └── [Q] FEAT-203.2 Shoulder swap and first person {owner:justin-codex}
 ├── [ ] FEAT-204 Weather, water and seasons -> ../../details/p2-polish/weather-seasons.md
 │   ├── [I] FEAT-204.1 Clear, overcast, rain and snow presets {owner:brik}
 │   ├── [I] FEAT-204.2 Water rendering {owner:brik}

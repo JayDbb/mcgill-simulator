@@ -68,6 +68,18 @@ const standing = (x: number, z: number, next: () => number): Vec3 =>
   ({ x, y: collision.surfaceHeight(x, z) + (next() < 0.2 ? next() * 1.7 : 0), z });
 
 describe("TEST-504.3 camera clipping fuzz", () => {
+  it("keeps the shifted near plane clear beside Redpath Hall", () => {
+    const x = -158.6092831183889;
+    const z = 8.004717571500962;
+    const orbit = new OrbitCamera(Math.PI);
+    orbit.swapShoulder();
+    orbit.swapShoulder();
+    const aspect = 16 / 9;
+    const camera = new PerspectiveCamera(orbit.fov(aspect), aspect, EXPLORE.near, 2000);
+    const { eye, target } = orbit.place({ x, y: collision.surfaceHeight(x, z), z }, collision, aspect);
+    expect(clipping(camera, eye, target)).toBeNull();
+  });
+
   it("keeps the near plane clear with the player close to walls", () => {
     const spots = world.buildings.filter((b) => b.solid)
       .flatMap((b, i) => approaches(world, collision, probe, b, 6, random(i + 7)).map((a) => ({ a, building: b })));

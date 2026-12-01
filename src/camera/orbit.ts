@@ -42,6 +42,28 @@ const GROUND_CLEARANCE = 0.15;
 const SHOULDER_OFFSET = 0.55;
 const FIRST_PERSON_FORWARD = 0.12;
 
+function clearDistance(
+  collision: WorldCollision,
+  target: Vec3,
+  back: Vec3,
+  right: Pick<Vec3, "x" | "z">,
+  up: Vec3,
+  probes: readonly (readonly [number, number])[],
+  wanted: number,
+): number {
+  let distance = wanted;
+  for (const [side, height] of probes) {
+    const from = {
+      x: target.x + right.x * side + up.x * height,
+      y: target.y + up.y * height,
+      z: target.z + right.z * side + up.z * height,
+    };
+    const hit = collision.raycast(from, back, wanted + WALL_MARGIN);
+    if (hit) distance = Math.min(distance, Math.max(0.05, hit.distance - WALL_MARGIN));
+  }
+  return distance;
+}
+
 /** Vertical FOV degrees for a preset at the given aspect (width/height). */
 export function presetFovVertical(preset: ViewPreset, aspect: number): number {
   if (preset.fovVertical !== undefined) return preset.fovVertical;
@@ -149,16 +171,7 @@ export class OrbitCamera {
       [nearHalfWidth, -nearHalfHeight], [nearHalfWidth, nearHalfHeight],
     ] as const;
     const wanted = preset.distance * this.zoom;
-    let distance = wanted;
-    for (const [side, height] of probes) {
-      const from = {
-        x: target.x + right.x * side + up.x * height,
-        y: target.y + up.y * height,
-        z: target.z + right.z * side + up.z * height,
-      };
-      const hit = collision.raycast(from, back, wanted + WALL_MARGIN);
-      if (hit) distance = Math.min(distance, Math.max(0.05, hit.distance - WALL_MARGIN));
-    }
+    const distance = clearDistance(collision, target, back, right, up, probes, wanted);
     const lateral = SHOULDER_OFFSET * this.shoulder;
     // Keep eye–target distance equal to the preset by shortening the back axis.
     const along = Math.sqrt(Math.max(0.05 ** 2, distance * distance - lateral * lateral));
@@ -167,13 +180,15 @@ export class OrbitCamera {
       y: target.y + back.y * along,
       z: target.z + back.z * along + right.z * lateral,
     };
-    // Shoulder offset can push into a wall; pull in along the look vector.
-    const toEye = { x: eye.x - target.x, y: eye.y - target.y, z: eye.z - target.z };
-    const span = Math.hypot(toEye.x, toEye.y, toEye.z) || 1;
-    const dir = { x: toEye.x / span, y: toEye.y / span, z: toEye.z / span };
-    const blocked = collision.raycast(target, dir, span + WALL_MARGIN);
-    if (blocked) {
-      const pulled = Math.max(0.05, blocked.distance - WALL_MARGIN);
+    if (lateral !== 0) {
+      // The shifted eye points back at the player, rotating the near plane with it.
+      const toEye = { x: eye.x - target.x, y: eye.y - target.y, z: eye.z - target.z };
+      const span = Math.hypot(toEye.x, toEye.y, toEye.z);
+      const dir = { x: toEye.x / span, y: toEye.y / span, z: toEye.z / span };
+      const horizontal = Math.hypot(dir.x, dir.z);
+      const viewRight = { x: dir.z / horizontal, z: -dir.x / horizontal };
+      const viewUp = { x: dir.y * viewRight.z, y: horizontal, z: -dir.y * viewRight.x };
+      const pulled = clearDistance(collision, target, dir, viewRight, viewUp, probes, span);
       eye = {
         x: target.x + dir.x * pulled,
         y: target.y + dir.y * pulled,

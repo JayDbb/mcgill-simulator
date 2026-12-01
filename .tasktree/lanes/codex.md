@@ -145,3 +145,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - 2026-12-01T06:47Z Covering Codex: PERF-101.2 [Q].
 
 - ART-110.5 [x]. The opening title uses the terrain-relative Lower Field vista. The independent reviewer passed `npm run check` (420 tests) and `npm run smoke` on Apple M5 Chrome, verified Play gating and Enter/tap, and reviewed English and French at 1280×720 and 320×700. Reduced motion holds the vista. Screenshots: `artifacts/art-110.5-review-*.png`.
+
+- FEAT-203.2 [Q]. The live Q/V controls were already on main. Fixed clipping at Redpath Hall by casting the shifted camera's near-plane probes along its actual view. The independent reviewer verified the controls and avatar visibility in production Chrome and found no near-plane clips in 100,000 sampled real-pack views across four presets and aspect ratios. `npm run check` (421 tests) and `npm run smoke` passed. Screenshots: `artifacts/feat-203.2-review-*.png`.
