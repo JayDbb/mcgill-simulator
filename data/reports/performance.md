@@ -119,3 +119,31 @@ The route on NVIDIA; any route at 1080p, Medium or Low; the 10-minute route and 
 ## Independent check, 2026-12-01
 
 An independent reviewer re-ran `perf-report load` headless on the Intel GPU: play-ready 7.80-7.91 s, longest load task 4.25-4.28 s. The developer overlay shows fps, p95, draws, heap, quality, shadow cadence and chunks in a browser. Route, views and pan parts of the tools were not re-run, and ART-102.2 stays blocked because its still-camera control was not saved.
+
+## Load and Low fixes, 2026-12-01 (PERF-101.5, PERF-501.3)
+
+Headless Chrome 151, `--use-angle=gl`, Intel `Mesa Intel(R) Graphics (ARL)` (the NVIDIA card was used only for the second table). **The machine was shared**: `uptime` 1-minute load was 5-14 for every number below, and another program used 40-68% of the Intel GPU during most view runs. Treat Intel view timings as weak evidence.
+
+### Load (`perf-report load`, 1080p, cold cache, three runs, run 1 of each set is a cold browser start)
+
+| Build | Load at start | Title paint | Play-ready | Longest task after title | Tasks over 100 ms |
+|---|---|---|---|---|---:|
+| origin/main `4f2a460` | 12.9-14.4 | 264-424 ms (cold run 8.4 s) | 7.7-7.9 s (cold 11.4 s) | 4.3 s | 6 |
+| this branch | 7.5-8.8 | 180-424 ms (cold run 2.9 s) | 4.7-5.6 s (cold 7.8 s) | 0.28 s | 9-10, all 105-282 ms |
+
+Profile (Chrome sampling profiler, 1080p) of the old load: `taken` in the stair-wall landmark (`pointInRings` against every building for every probe) 1.0-1.4 s, the landmarks built three times (collision, ground, facades), `triangle`/`vertex` array spreads about 1.5 s, then whole layers in one task (ground 1.1 s, snowbanks 0.7 s, facades 0.5 s, roof snow 0.4 s), the first still frame compiling every shader in one draw, and the chunk split 0.5 s. Fixed by: bounding boxes and a per-flight candidate list; one landmark build shared while loading; plain pushes; `core/slice.ts` steps for landmarks, facades, ground surfaces and details, snowbanks, roof snow and the chunk split (each yields to the event loop after about 8 ms); `compileAsync` before the first title frame; a yield between the GL context and the scene. Each layer now records a `layer:<name>` performance measure.
+
+**Still over budget:** about ten tasks of 105-280 ms remain (one start task of building the scene and context, the sky layer, the tail of the facade merge and ground uploads, the chunk split of the largest mesh, the forced warm-up frame). Play-ready meets the 8 s budget and, on warm runs, the 5 s stretch at 4.7-5.1 s on a busy machine. The "none over 100 ms" budget is **not met**.
+
+### Quality levels (`perf-report views`, 1280x720, pixel look on, spawn / lawn / libraries)
+
+Low now means: no sun shadows (no shadow pass), at most 270 internal lines (High 480), the haze and draw distance at 0.55, paint and curbs beyond 180 m left out, props drawn out to half their distances, 35% of the snowflakes, 2x multisampling (High 4x). Medium sits between. High is unchanged (a test pins it). The settings are in `qualityProfile` (`src/ui/displaySettings.ts`).
+
+| Measured (Intel, 3 spots) | High | Low |
+|---|---:|---:|
+| Canvas | 640x360 | 427x240 |
+| Draw calls | 136 / 104 / 130 | 118 / 88 / 112 |
+| Triangles | 1.27 M / 0.99 M / 1.25 M | 1.02 M / 0.73 M / 0.99 M |
+| Render buffers + textures | 7.9 + 36.6 MiB | 2.0 + 28.1 MiB |
+
+GPU time, three interleaved rounds: NVIDIA RTX 5060 median 0.59-0.73 ms High, 0.44-0.59 ms Low (about 20% less; load 8-15). On Intel the other program's use made High 19-54 ms and Low 13-47 ms median; the least contended pairs (under 12% other use) were 19.0 / 26.6 ms (High spawn, median / p95) against 15.2 / 23.4 ms (Low spawn), about 20% less. **Not verified:** Low restoring an integrated-GPU frame rate cleanly, at 1080p, or in motion. Re-run `QUALITIES=high,low VIEWS=spawn,libraries,lawn node tools/perf-report.ts views` on an idle machine.
