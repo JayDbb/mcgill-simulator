@@ -201,3 +201,5 @@ none after this commit
 - 2026-12-01T05:19Z Claimed TEST-101.3.
 
 - 2026-12-01T05:21Z TEST-101.3 [Q]. Remaining TEST-101.4/.6 (101.2 Brik).
+
+- 2026-12-01T05:22Z Claimed TEST-101.4.

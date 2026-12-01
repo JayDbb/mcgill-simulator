@@ -101,3 +101,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - 2026-12-01T05:19Z Claiming TEST-101.3 — smoke already covers Play flow, pointer lock, keyboard, settings/map; document + strengthen if needed.
 
 - 2026-12-01T05:21Z TEST-101.3 [Q]. Smoke covers Play/settings/map/pointer/keyboard/Display + context-loss. Review APPROVE.
+
+- 2026-12-01T05:22Z Claiming TEST-101.4 static hosting config.
