@@ -18,13 +18,19 @@ export type Action =
   | "chargeJump"
   | "releaseLedge"
   | "glider"
-  | "roll";
+  | "roll"
+  | "sled"
+  | "snowball";
 
 export const ACTIONS: readonly Action[] = [
   "forward", "back", "left", "right", "sprint", "jump", "toggleDebug", "toggleMap", "interact", "callBike", "bell", "dash",
   "cycleView", "swapShoulder", "firstPerson",
   "webSwing", "chargeJump", "releaseLedge", "glider", "roll",
+  "sled", "snowball",
 ] as const;
+
+/** Actions added after players may already have saved keys. */
+const LATER_ACTIONS: readonly Action[] = ["sled", "snowball"];
 
 /** Defaults from SPEC.md section 6.1. */
 export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
@@ -48,6 +54,8 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   releaseLedge: ["KeyC"],
   glider: ["KeyX"],
   roll: ["ControlLeft"],
+  sled: ["KeyL"],
+  snowball: ["KeyJ"],
 };
 
 /**
@@ -79,11 +87,19 @@ function loadBindings(): BindingMap {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaults;
     const parsed = JSON.parse(raw) as Partial<Record<Action, unknown>>;
+    const stored: Action[] = [];
     for (const action of ACTIONS) {
       const value = parsed[action];
       if (!Array.isArray(value)) continue;
       const codes = value.filter((code): code is string => typeof code === "string" && code.length > 0);
-      if (codes.length > 0) defaults[action] = codes.slice(0, 2);
+      if (codes.length === 0) continue;
+      defaults[action] = codes.slice(0, 2);
+      stored.push(action);
+    }
+    // A later action must not take a key the player has given to another one.
+    for (const action of LATER_ACTIONS) {
+      if (stored.includes(action)) continue;
+      defaults[action] = defaults[action].filter((code) => !stored.some((other) => defaults[other].includes(code)));
     }
   } catch {
     // Offline / private mode: keep defaults in memory.
