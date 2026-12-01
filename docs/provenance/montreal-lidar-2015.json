@@ -1,0 +1,8 @@
+{
+  "sourceName": "Ville de Montréal, LiDAR aérien 2015, tiles 298-5040, 298-5041, 299-5040 and 299-5041",
+  "sourceUrl": "https://donnees.montreal.ca/dataset/lidar-aerien-2015",
+  "license": "CC-BY 4.0 per the city catalogue (https://creativecommons.org/licenses/by/4.0/); attribution: Ville de Montréal",
+  "retrievedAt": "2026-12-01T05:56:00Z",
+  "sourceRevision": "Members of LAS2015_classifiees_295-299.zip (28,470,506,643 bytes, ETag 6a0f97493-569a784155a00, modified 2018-04-12); per-file sha256 in data/reports/lidar-check.md. Tile index and product sheet read the same day",
+  "transformations": ["Inspected only: counted points and classes in the campus box with tools/analysis/lidar-density.ts. No data from it is in the app or the repository."]
+}
