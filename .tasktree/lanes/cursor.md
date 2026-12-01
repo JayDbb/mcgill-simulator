@@ -275,3 +275,5 @@ none after this commit
 - 2026-12-01T11:59Z ART-110.1 [B]: smoke expects #debug visible then Backquote hides it; cannot edit tools/smoke.ts. Needs TEST-501 smoke update (open with Backquote, then assert hide). Claiming ART-110.2.
 
 - 2026-12-01T12:00Z ART-110.2 [Q]. Compact fading help; check+smoke; reviewer APPROVE.
+
+- 2026-12-01T12:02Z Claiming ART-110.3 area banner / time readout style.
