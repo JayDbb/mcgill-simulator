@@ -37,7 +37,7 @@ p2-polish/
 ├── [ ] FEAT-206 Touch controls -> ../../details/p2-polish/touch.md
 │   ├── [Q] FEAT-206.1 Stick, jump and bike buttons {owner:justin-cursor}
 │   ├── [Q] FEAT-206.2 Drag look and pinch zoom {owner:justin-cursor}
-│   ├── [I] FEAT-206.3 Mobile HUD, safe areas and minimap size {owner:justin-cursor}
+│   ├── [Q] FEAT-206.3 Mobile HUD, safe areas and minimap size {owner:justin-cursor}
 │   └── [ ] FEAT-206.4 Test mobile viewports and touch in browser emulation
 ├── [ ] FEAT-207 Campus Dash -> ../../details/p2-polish/campus-dash.md
 │   ├── [Q] FEAT-207.1 Confirm checkpoints are safe, reachable and not in water #decision {owner:justin-cursor}

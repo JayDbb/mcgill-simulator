@@ -305,3 +305,5 @@ none after this commit
 - 2026-12-01T12:24Z FEAT-206.2 [Q]. Drag look + pinch zoom; check+smoke; reviewer APPROVE.
 
 - 2026-12-01T12:30Z Claiming FEAT-206.3 mobile HUD / safe areas / minimap size.
+
+- 2026-12-01T12:33Z FEAT-206.3 [Q]. Mobile minimap 108/132 + safe-area touch layout; reviewer APPROVE.
