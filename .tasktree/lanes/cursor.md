@@ -245,3 +245,5 @@ none after this commit
 - 2026-12-01T06:29Z Codex FEAT-106 cleared. Next startable: PERF-101.*; Cursor Phase4 (401.2/3/5–8, 402.2) + stash 401.6; TEST-101.2 remains Brik.
 
 - 2026-12-01T06:30Z Claiming PERF-101.1 baseline machine #decision.
+
+- 2026-12-01T06:31Z PERF-101.1 [Q]. Baseline = Apple M5 MBA (decision APPROVE).

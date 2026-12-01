@@ -71,7 +71,7 @@ p1-mvp/
 │   ├── [Q] FEAT-106.5 Context-loss recovery and Low fallback {owner:justin-cursor}
 │   └── [Q] FEAT-106.6 Idle and unfocused throttling {owner:justin-cursor}
 ├── [ ] PERF-101 Instrumentation and budgets -> ../../details/p1-mvp/performance-mvp.md
-│   ├── [I] PERF-101.1 Record the available machine as the test baseline #decision {owner:justin-cursor}
+│   ├── [Q] PERF-101.1 Record the available machine as the test baseline #decision {owner:justin-cursor}
 │   ├── [ ] PERF-101.2 Performance marks for all load stages
 │   ├── [ ] PERF-101.3 Developer overlay with all §12.4 metrics
 │   ├── [ ] PERF-101.4 Scripted 10-minute route
