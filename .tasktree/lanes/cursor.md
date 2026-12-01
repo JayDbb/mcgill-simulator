@@ -391,3 +391,5 @@ none after this commit
 - 2026-12-01T16:22Z ART-110 parent [x]. Children [x]; check+smoke; reviewer APPROVE.
 
 - 2026-12-01T16:23Z FEAT-401.1 [Q]. Fun tab, master switch, ability registry, bindings; check+smoke; reviewer APPROVE. Next FEAT-401.9.
+
+- 2026-12-01T16:24Z Claiming FEAT-401.9 conditional touch buttons.
