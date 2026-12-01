@@ -53,7 +53,7 @@ import {
   type FunSettings,
 } from "./ui/funSettings.ts";
 import { callBike, dismountBike, mountBike, withRideAvailability } from "./player/ride.ts";
-import { createBikeMesh, syncBikeMesh } from "./life/bikeMesh.ts";
+import { blendBike, createBikeMesh, syncBikeMesh } from "./life/bikeMesh.ts";
 import { createDashView } from "./life/dashView.ts";
 import {
   collectAmbientPaths,
@@ -634,6 +634,7 @@ async function start(): Promise<void> {
   let current: PlayerState = createPlayer(collision, PLAY_SPAWN.x, PLAY_SPAWN.z, PLAY_SPAWN.facing);
   let previous = current;
   let bike: BikeState = createBike(collision, PLAY_SPAWN.x + 2.5, PLAY_SPAWN.z + 1.5, PLAY_SPAWN.facing);
+  let previousBike = bike;
   let dash: DashState = createDashState();
   let dashRecorded = false;
   let jumpQueued = false;
@@ -780,6 +781,7 @@ async function start(): Promise<void> {
   const stepper = new FixedStepper(() => {
     if (transitionT !== null || panelOpen()) return;
     previous = current;
+    previousBike = bike;
     let riding: RideMotion | undefined;
     if (current.mounted) {
       const drive = input.axis("forward", "back");
@@ -1064,9 +1066,11 @@ async function start(): Promise<void> {
       z: mix(previous.position.z, current.position.z, alpha),
     };
     // A ridden bike and its rider are drawn at the same in-between position and tilt.
+    const blended = blendBike(previousBike, bike, alpha);
+    const drawnBike = current.mounted ? { ...blended, position: feet } : blended;
     character.update(feet, current.facing, alpha,
-      current.mounted ? { pitch: bike.pitch, roll: bike.roll, seat: RIDER_LIFT } : undefined);
-    syncBikeMesh(bikeMesh, current.mounted ? { ...bike, position: feet } : bike);
+      current.mounted ? { pitch: drawnBike.pitch, roll: drawnBike.roll, seat: RIDER_LIFT } : undefined);
+    syncBikeMesh(bikeMesh, drawnBike);
     const remoteViews = remotes.views(feet, performance.now(), online.hidePlayers);
     peerAvatars.sync(remoteViews, !online.hidePlayers);
     while (mp.inbox.length) {
