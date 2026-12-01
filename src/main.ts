@@ -100,6 +100,8 @@ import { effectiveFrameCap, isPageThrottled } from "./ui/focusThrottle.ts";
 import { FullMap } from "./ui/fullMap.ts";
 import { Wayfinding } from "./ui/wayfinding/wayfinding.ts";
 import { Passport } from "./ui/passport/passport.ts"; // passport: import
+import { captureClue } from "./ui/whereis/clueShot.ts";
+import { WhereIs } from "./ui/whereis/whereis.ts";
 import { GameHud } from "./ui/hud.ts";
 import { BikeHud } from "./ui/bikeHud.ts";
 import { CreditsPanel } from "./ui/credits.ts";
@@ -392,6 +394,42 @@ async function start(): Promise<void> {
   });
   // passport: end
   const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen() || passport.isOpen() || share.isOpen();
+  // Where on campus is this? (src/ui/whereis/): a clue picture from the game's own camera, then a guess.
+  const whereIs = new WhereIs({
+    hud,
+    world,
+    locale,
+    input,
+    canAct: () => title.isPlaying() && transitionT === null && !(fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen() || passport.isOpen() || share.isOpen()),
+    beforeOpen: () => {
+      if (fullMap.isOpen()) fullMap.hide();
+      if (settings.isOpen()) settings.hide();
+      if (wayfinding.isOpen()) wayfinding.close();
+      if (document.pointerLockElement) document.exitPointerLock();
+    },
+    setWaypoint: (place) => (place ? wayfinding.set(place) : wayfinding.clear()),
+    waypointName: () => wayfinding.waypoint()?.name ?? null,
+    capture: (pose, into) =>
+      captureClue(
+        {
+          camera,
+          canvas,
+          render: () => renderFrame(),
+          terrainHeight: (x, z) => collision.terrainHeight(x, z),
+          hidePlayer: () => {
+            const shown = [avatar.visible, bikeMesh.visible];
+            avatar.visible = false;
+            bikeMesh.visible = false;
+            return () => {
+              avatar.visible = shown[0]!;
+              bikeMesh.visible = shown[1]!;
+            };
+          },
+        },
+        pose,
+        into,
+      ),
+  });
   const syncPresence = (): void => {
     const token = social.sessionToken();
     const want = title.isPlaying() && social.presenceOptIn() && Boolean(token) && Boolean(social.serverUrl());
@@ -1103,6 +1141,7 @@ async function start(): Promise<void> {
     refreshOnlineStatus();
     wayfinding.clear();
     wayfinding.close();
+    whereIs.stop();
     title.returnToMenu();
   });
   window.__sim = {
@@ -1378,6 +1417,7 @@ async function start(): Promise<void> {
     camera.getWorldDirection(wayfindDirection);
     wayfinding.update(feet.x, feet.z, Math.atan2(wayfindDirection.x, -wayfindDirection.z), now);
     if (title.isPlaying()) passport.update(feet.x, feet.z, now); // passport: frame
+    whereIs.update(feet.x, feet.z, now);
     areaBanner.update(feet.x, feet.z, now);
     overlay.frame(drawnSeconds, {
       drawCalls: renderer.info.render.calls,

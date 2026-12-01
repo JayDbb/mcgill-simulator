@@ -24,17 +24,18 @@ export type Action =
   | "findPlace"
   | "clearWaypoint"
   | "campusPassport"
-  | "shareHere";
+  | "shareHere"
+  | "whereIs";
 
 export const ACTIONS: readonly Action[] = [
   "forward", "back", "left", "right", "sprint", "jump", "toggleDebug", "toggleMap", "interact", "callBike", "bell", "dash",
   "cycleView", "swapShoulder", "firstPerson",
   "webSwing", "chargeJump", "releaseLedge", "glider", "roll",
-  "sled", "snowball", "findPlace", "clearWaypoint", "campusPassport", "shareHere",
+  "sled", "snowball", "findPlace", "clearWaypoint", "campusPassport", "shareHere", "whereIs",
 ] as const;
 
 /** Actions added after players may already have saved keys. */
-const LATER_ACTIONS: readonly Action[] = ["sled", "snowball", "findPlace", "clearWaypoint", "campusPassport", "shareHere"];
+const LATER_ACTIONS: readonly Action[] = ["sled", "snowball", "findPlace", "clearWaypoint", "campusPassport", "shareHere", "whereIs"];
 
 /** Defaults from SPEC.md section 6.1. */
 export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
@@ -64,6 +65,7 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   clearWaypoint: ["KeyO"],
   campusPassport: ["KeyK"],
   shareHere: ["KeyU"],
+  whereIs: ["KeyI"],
 };
 
 /**

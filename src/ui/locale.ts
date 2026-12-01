@@ -3,6 +3,7 @@ import { socialEnglish, socialFrench } from "./social/strings.ts";
 import { wayfindEnglish, wayfindFrench } from "./wayfinding/strings.ts";
 import { passportEnglish, passportFrench } from "./passport/strings.ts";
 import { shareEnglish, shareFrench } from "./share/strings.ts";
+import { whereEnglish, whereFrench } from "./whereis/strings.ts";
 
 const STORAGE_KEY = "mcgill.language";
 
@@ -12,6 +13,7 @@ const english = {
   ...wayfindEnglish,
   ...passportEnglish,
   ...shareEnglish,
+  ...whereEnglish,
   title: "McGill Simulator (prototype)",
   productTitle: "McGill Simulator",
   play: "Play",
@@ -166,6 +168,7 @@ const french: Record<Message, string> = {
   ...wayfindFrench,
   ...passportFrench,
   ...shareFrench,
+  ...whereFrench,
   title: "Simulateur McGill (prototype)",
   productTitle: "Simulateur McGill",
   play: "Jouer",
