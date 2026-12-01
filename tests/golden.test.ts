@@ -32,8 +32,12 @@ const HEIGHT_TOLERANCE = 0.002;
 /** Hand-built outlines go through trigonometry, whose last bits differ between machines. */
 const PROXY_TOLERANCE = 0.01;
 const MAP_SIZE = 1024;
-/** Share of map pixels allowed to differ: room for edge rounding, far below any moved feature. */
-const MAP_TOLERANCE = 0.0001;
+/**
+ * Share of map bytes allowed to differ (under 5 of 958464). The software rasteriser gave zero
+ * differences on repeated runs; a 1 m shift of the smallest of the sampled footprints changes
+ * 37 bytes or more, so this leaves room only for a rounding flip at an edge.
+ */
+const MAP_TOLERANCE = 0.000005;
 
 /** Named places for terrain checkpoints, in local metres. */
 const TERRAIN_POINTS: Record<string, [number, number]> = {
@@ -44,6 +48,8 @@ const TERRAIN_POINTS: Record<string, [number, number]> = {
   "upper-north": [-300, -450],
   "far-west": [-600, 300],
 };
+/** Every this-many nodes of the terrain grid is sampled for the coarse grid check. */
+const GRID_STEP = 8;
 /** Buildings with checkpoint heights. */
 const BUILDINGS = ["way/21340756", "way/350799353", "way/350800833", "way/343724592", "way/743546518"];
 
@@ -125,6 +131,20 @@ describe("golden heights", () => {
   it("keeps terrain heights at the checkpoints", () => {
     expectGolden("terrain", Object.fromEntries(
       Object.entries(TERRAIN_POINTS).map(([name, [x, z]]) => [name, sampleTerrain(world.terrain, x, z)])), HEIGHT_TOLERANCE);
+  });
+
+  it("keeps the whole terrain grid, to the millimetre", () => {
+    const { cols, rows, heights } = world.terrain;
+    // Stored heights sit within 0.004 mm of a whole millimetre, so rounding is the same on every
+    // machine; the hash is over integers, never raw floats.
+    let hash = 0x811c9dc5;
+    for (const h of heights) {
+      hash = Math.imul(hash ^ (Math.round(h * 1000) | 0), 0x01000193) >>> 0;
+    }
+    const sampled: number[] = [];
+    for (let r = 0; r < rows; r += GRID_STEP) for (let c = 0; c < cols; c += GRID_STEP) sampled.push(heights[r * cols + c]!);
+    expectGolden("terrainGridShape", { cols, rows, cellSize: world.terrain.cellSize, hash });
+    expectGolden("terrainSampled", sampled, HEIGHT_TOLERANCE);
   });
 
   it("keeps building heights, their sources and their collision extents", () => {
