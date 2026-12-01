@@ -41,9 +41,9 @@ p2-polish/
 │   └── [ ] FEAT-206.4 Test mobile viewports and touch in browser emulation
 ├── [ ] FEAT-207 Campus Dash -> ../../details/p2-polish/campus-dash.md
 │   ├── [Q] FEAT-207.1 Confirm checkpoints are safe, reachable and not in water #decision {owner:justin-cursor}
-│   ├── [ ] FEAT-207.2 Start prompt, hold-to-abandon and timer
-│   ├── [ ] FEAT-207.3 Checkpoint HUD, markers and capture effect
-│   └── [ ] FEAT-207.4 Results and local history
+│   ├── [I] FEAT-207.2 Start prompt, hold-to-abandon and timer {owner:justin-cursor}
+│   ├── [I] FEAT-207.3 Checkpoint HUD, markers and capture effect {owner:justin-cursor}
+│   └── [I] FEAT-207.4 Results and local history {owner:justin-cursor}
 ├── [ ] UX-201 Accessibility and QA pass -> ../../details/p2-polish/a11y-qa.md
 │   ├── [ ] UX-201.1 Searchable non-3D campus directory and map
 │   ├── [ ] UX-201.2 High contrast and non-colour cues

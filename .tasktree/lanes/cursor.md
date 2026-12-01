@@ -283,3 +283,5 @@ none after this commit
 - 2026-12-01T12:05Z Claiming ART-110.4 collapsed credits control.
 
 - 2026-12-01T12:07Z ART-110.4 [Q]. Collapsed credits; map attribution always visible; check+smoke; reviewer APPROVE. ART-110.5 skipped until ART-108 [x].
+
+- 2026-12-01T12:08Z Claiming FEAT-207.2–.4 (wired via TEST-502.3; marking after review).
