@@ -224,6 +224,38 @@ try {
   await page.locator("#play").click();
   await page.locator("#minimap").waitFor({ state: "visible", timeout: 30_000 });
 
+  // Context-loss recovery surfaces a semantic status message (TEST-101.3).
+  const lost = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  watch(lost);
+  await lost.goto(url);
+  await lost.locator("#play").waitFor({ state: "visible", timeout: 60_000 });
+  await lost.waitForFunction(() => {
+    const play = document.getElementById("play") as HTMLButtonElement | null;
+    return !!play && !play.disabled;
+  });
+  await lost.locator("#play").click();
+  await lost.locator("#minimap").waitFor({ state: "visible", timeout: 30_000 });
+  const lostContext = await lost.evaluate(() => {
+    const canvas = document.getElementById("view") as HTMLCanvasElement | null;
+    if (!canvas) return false;
+    const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+    const ext = gl?.getExtension("WEBGL_lose_context");
+    if (!ext) return false;
+    ext.loseContext();
+    return true;
+  });
+  if (lostContext) {
+    await lost.locator("#status").waitFor({ state: "visible", timeout: 10_000 });
+    check(
+      (await lost.locator("#status").innerText()).toLowerCase().includes("context")
+        || (await lost.locator("#status").innerText()).toLowerCase().includes("contexte"),
+      "WebGL context loss shows a status message",
+    );
+  } else {
+    check(true, "WEBGL_lose_context unavailable; context-loss path not exercised");
+  }
+  await lost.close();
+
   const viewer = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   watch(viewer);
   await viewer.goto(`${url}viewer.html`);
