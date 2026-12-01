@@ -13,6 +13,7 @@ import { Input } from "./player/input.ts";
 import { Locale } from "./ui/locale.ts";
 import { Minimap } from "./ui/minimap.ts";
 import { DebugOverlay } from "./ui/overlay.ts";
+import { AreaBanner } from "./ui/areas.ts";
 import {
   frameInterval,
   loadDisplaySettings,
@@ -103,6 +104,7 @@ async function start(): Promise<void> {
   const orbit = new OrbitCamera(PLAY_SPAWN.facing);
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
   const gameHud = new GameHud(element("hud"));
+  const areaBanner = new AreaBanner(element("area-banner"), world);
   const fullMap = new FullMap(element("full-map"), minimap.mapBase(), world);
   const settings = new SettingsSheet(element("settings"));
   const overlay = new DebugOverlay(element("debug"));
@@ -332,6 +334,7 @@ async function start(): Promise<void> {
     renderer.render(scene, camera);
 
     minimap.update(feet.x, feet.z, current.facing);
+    areaBanner.update(feet.x, feet.z, now);
     overlay.frame(seconds, {
       drawCalls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,

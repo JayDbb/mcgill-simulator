@@ -165,3 +165,5 @@ FEAT-104.5, 104.6, UX-101.3–.8, FEAT-105.1–.5, pack rebuild after NRCan terr
 - Unpushed: none after this commit
 
 - 2026-12-01T05:03Z Claimed FEAT-105.6.
+
+- 2026-12-01T05:05Z FEAT-105.6 [Q]. Codex Phase1 FEAT-105 complete [Q]. Remaining: UX-102, TEST-101.*.
