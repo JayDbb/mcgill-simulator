@@ -17,13 +17,13 @@ decisions/
 │   └── [ ] OPS-001.11 Confirm Fun Mode is Phase 4 (§5.4 says 3; §15 and §20 say 4) #decision
 ├── [!] SEC-001 Name, branding and rights -> ../../details/decisions/naming-rights.md
 │   ├── [!] SEC-001.1 Read McGill's full current name and trademark policy
-│   ├── [ ] SEC-001.4 Add an independent, unofficial-project disclaimer
+│   ├── [x] SEC-001.4 Add an independent, unofficial-project disclaimer
 │   └── [?] SEC-001.5 Check reuse limits for building imagery and reference photos
 ├── [ ] DOC-001 Data licences and attribution -> ../../details/decisions/data-licences.md
 │   ├── [?] DOC-001.1 Record OSM ODbL obligations, including derived packs
 │   ├── [?] DOC-001.2 Confirm licence on each Montreal and Quebec dataset page
-│   ├── [ ] DOC-001.3 Write attribution text for the UI and docs
-│   └── [ ] DOC-001.4 Create docs/provenance records
+│   ├── [x] DOC-001.3 Write attribution text for the UI and docs
+│   └── [x] DOC-001.4 Create docs/provenance records
 └── [ ] DOC-002 Spec corrections -> ../../details/decisions/spec-corrections.md
     ├── [ ] DOC-002.1 Review and approve the SPEC.md corrections #decision
     ├── [ ] DOC-002.2 Fix MVP boundary versus landmark list (§3.3)

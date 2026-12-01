@@ -1,6 +1,6 @@
 # FEAT-001 Gray-box walkable prototype
 
-Status: [ ]
+Status: [Q]
 Updated: 2026-11-30
 Tasktree path: phases/p0-data/TASKTREE.md
 Spec: SPEC.md §15, §19
@@ -19,4 +19,8 @@ None yet.
 
 ## Verification
 
-Not started.
+Approved: FEAT-001.3 to .7. [Q]: FEAT-001.1, .2 and the parent, because the terrain is stand-in and DATA-002 is open.
+The avatar walks 231 m from Lower Field to the Arts Building wall; the minimap matched footprints at 303/303 sampled points.
+
+`npm run check` (36 tests, pack check, build) and `npm run smoke` passed; fresh clone from GitHub passed; remote CI run for 46b92ae succeeded.
+Reviewer: independent subagent, 2026-11-30, on commit 46b92ae.

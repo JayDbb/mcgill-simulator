@@ -19,4 +19,7 @@ None yet.
 
 ## Verification
 
-Not started.
+Approved DOC-001.3 and .4 for the sources used so far (OpenStreetMap and the stand-in terrain). New sources need their own records.
+
+`npm run check` (36 tests, pack check, build) and `npm run smoke` passed; fresh clone from GitHub passed; remote CI run for 46b92ae succeeded.
+Reviewer: independent subagent, 2026-11-30, on commit 46b92ae.

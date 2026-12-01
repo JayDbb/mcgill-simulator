@@ -2,7 +2,11 @@
 
 Task status lives in [.tasktree/](.tasktree/TASKTREE.md), not here. Shared rules are in [AGENT.md](AGENT.md). The other lane is [Brik's](BRIK.md).
 
-> **The skeleton is pushed. Do not rebuild it.** Run `git pull`, `npm ci`, `npm run dev`, and read [docs/architecture.md](docs/architecture.md). It covers a first version of `INF-001`, `FEAT-001`, `DATA-003`, `DATA-001.6` and parts of `DATA-002`. Brik's lane is still verifying it and will then update the task marks, so leave those IDs to Brik for now. Build your tasks (camera, movement, map, interface) on top. **Terrain is stand-in data.** The contract between lanes is `src/world/types.ts`.
+> **The skeleton is done and reviewed. Do not rebuild it.** Run `git pull`, `npm ci`, `npm run dev`, and read [docs/architecture.md](docs/architecture.md).
+>
+> - **Done `[x]`:** `INF-001`, `DATA-003`, `FEAT-001.3` to `.7` (capsule controller, Explore camera, debug minimap, debug overlay, performance marks, data viewer). Build on these.
+> - **Waiting `[Q]`:** `FEAT-001.1` and `.2`. The gray-box works, but the **terrain is stand-in data** until Brik's `DATA-002` has real elevation.
+> - The contract between lanes is `src/world/types.ts`.
 
 ## Your tasks
 
@@ -19,12 +23,13 @@ Each ID includes its subtasks. Work in phase order.
 ## Start with
 
 1. Run the skeleton and read `docs/architecture.md`.
-2. Start your Phase 1 tasks, such as `FEAT-103` or `FEAT-104`, as work ahead: mark them `[Q]` until the Phase 0 gate passes.
-3. Tell Brik in the journal before changing `src/world/types.ts` or other shared files.
+2. Phase 1, as work ahead (mark `[Q]` until `REL-001` passes): `FEAT-103` locomotion or `FEAT-104` camera and controls, then `FEAT-105` map and `UX-101` interface. Parts already exist in basic form; extend them, and check each subtask's full text before claiming it done.
+3. `REL-001` stays yours but needs real terrain.
+4. Tell Brik in the journal before changing `src/world/types.ts` or other shared files.
 
-## Your folders (proposed)
+## Your folders
 
-app config, `src/player/`, `src/camera/`, `src/ui/`. These keep the two lanes from editing the same files. `INF-001` sets the final layout; update both lane files if it differs.
+app config, `src/player/`, `src/camera/`, `src/ui/`, `src/main.ts`. See [docs/architecture.md](docs/architecture.md) for the full layout.
 
 ## If Brik is not advancing
 

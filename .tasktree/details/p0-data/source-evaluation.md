@@ -1,6 +1,6 @@
 # DATA-001 Source data evaluation
 
-Status: [?]
+Status: [ ]
 Updated: 2026-11-30
 Tasktree path: phases/p0-data/TASKTREE.md
 Spec: SPEC.md §10.3, §10.4
@@ -25,4 +25,7 @@ Nothing downloaded yet; based on search summaries (all reported CC-BY 4.0 unless
 
 ## Verification
 
-Not started.
+Approved DATA-001.6 only: versioned OSM extract and data/reports/osm-quality.md. 750 buildings; 622 use the default height.
+
+`npm run check` (36 tests, pack check, build) and `npm run smoke` passed; fresh clone from GitHub passed; remote CI run for 46b92ae succeeded.
+Reviewer: independent subagent, 2026-11-30, on commit 46b92ae.

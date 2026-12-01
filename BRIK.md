@@ -17,13 +17,15 @@ Each ID includes its subtasks. Work in phase order.
 
 ## Start with
 
-1. `DATA-001.1`: check that the 3D building data covers McGill. This needs no code.
-2. Agree the shared interfaces with Justin: coordinates, first data format and `WorldCollision` (`SPEC.md` §5.1).
-3. Push real sample data as early as possible; Justin is working with stand-in data until then.
+Already done: `DATA-003` (sample pack), `DATA-001.6`, `DATA-002.1`, `DOC-001.3` and `.4`.
 
-## Your folders (proposed)
+1. `DATA-001.1`: check that the 3D building data covers McGill.
+2. `DATA-001.3` and `.4`, then `DATA-002`: **replace the stand-in terrain** with real elevation. This unblocks `FEAT-001` and `REL-001`. See `docs/coordinates.md` for the missing conversion (`DATA-002.3`).
+3. Tell Justin in the journal before changing `src/world/types.ts`.
 
-`tools/`, `src/world/`, data and provenance docs. These keep the two lanes from editing the same files. `INF-001` sets the final layout; update both lane files if it differs.
+## Your folders
+
+`tools/`, `src/world/`, `src/pack/`, data and provenance docs. See [docs/architecture.md](docs/architecture.md) for the full layout.
 
 ## If Justin is not advancing
 
