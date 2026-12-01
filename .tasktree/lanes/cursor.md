@@ -359,3 +359,5 @@ none after this commit
 - 2026-12-01T14:19Z Claiming ART-111.3 winter steam vents.
 
 - 2026-12-01T14:24Z ART-111.3 [x]. Winter steam vents; check+smoke; reviewer APPROVE. ART-111 parent left open.
+
+- 2026-12-01T14:24Z Claiming ART-112.1–.4 ambient sound (procedural originals).
