@@ -1,0 +1,8 @@
+{
+  "sourceName": "Ville de Montréal, Bâtiments 3D 2020 (maquette LOD2 avec textures), tile VM12 (CityGML)",
+  "sourceUrl": "https://donnees.montreal.ca/dataset/batiments-3d-2020-maquette-lod2-avec-textures",
+  "license": "CC-BY 4.0 per the city catalogue; attribution: Ville de Montréal",
+  "retrievedAt": "2026-12-01T04:32:24Z",
+  "sourceRevision": "Member VM12_2020_GML.zip (313,000,422 bytes) of vm_2020_gml_07_12.zip, resource dd94451d-2265-48cf-83c2-3003e1f7f6c2; sha256 afc6faaa70feecf6f1e395a257595d4dfedbffd2480f32109ac057140d9753d1",
+  "transformations": ["Inspected only: footprints compared with OSM outlines in MTM zone 8 and one texture viewed. No data from it is in the app or the repository."]
+}
