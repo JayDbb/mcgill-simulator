@@ -8,6 +8,8 @@ import {
 import { FIXED_DT, FixedStepper } from "./core/fixedStep.ts";
 import { stageDurations, startStage } from "./core/perf.ts";
 import { loadWorld } from "./pack/load.ts";
+import { createLook } from "./render/look.ts";
+import { POSES } from "./render/poses.ts";
 import { createPlayer, PLAYER, stepPlayer, teleportPlayer, type PlayerState } from "./player/controller.ts";
 import { Input } from "./player/input.ts";
 import { Locale } from "./ui/locale.ts";
@@ -100,6 +102,12 @@ async function start(): Promise<void> {
 
   const collision = new FootprintCollision(world);
   title.setCollisionReady(collisionPlayReady(collision, PLAY_SPAWN.x, PLAY_SPAWN.z));
+  const query = new URLSearchParams(location.search);
+  const pose = POSES[query.get("pose") ?? ""];
+  const look = createLook({ renderer, scene, camera, world, collision }, query.get("look") === "gray" ? [] : undefined);
+  const resizeLook = (): void => look.resize(window.innerWidth, window.innerHeight);
+  window.addEventListener("resize", resizeLook);
+  resizeLook();
   const input = new Input(window);
   const orbit = new OrbitCamera(PLAY_SPAWN.facing);
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
@@ -286,6 +294,23 @@ async function start(): Promise<void> {
       if (shouldRender) renderCarry %= interval;
     }
 
+    if (pose) {
+      // Review screenshots: hold a fixed camera with no player, title or HUD.
+      title.hide();
+      const place = (p: typeof pose.eye): [number, number, number] => [p.x, collision.terrainHeight(p.x, p.z) + p.height, p.z];
+      camera.position.set(...place(pose.eye));
+      camera.lookAt(...place(pose.target));
+      const [x, y, z] = place(pose.target);
+      look.update(seconds, { x, y, z });
+      look.render();
+      if (firstFrame) {
+        firstFrame = false;
+        endFirstFrame();
+        document.body.dataset.poseReady = "true";
+      }
+      return;
+    }
+
     if (!title.isPlaying()) {
       const view = title.advance(seconds);
       Object.assign(eye, view.eye);
@@ -294,7 +319,8 @@ async function start(): Promise<void> {
         camera.position.set(view.eye.x, view.eye.y, view.eye.z);
         camera.lookAt(view.target.x, view.target.y, view.target.z);
         avatar.visible = false;
-        renderer.render(scene, camera);
+        look.update(seconds, view.target);
+        look.render();
       }
       if (firstFrame) {
         firstFrame = false;
@@ -341,7 +367,8 @@ async function start(): Promise<void> {
     camera.lookAt(targetX, targetY, targetZ);
     // The avatar would fill the screen when the camera is pulled right up to it.
     avatar.visible = Math.hypot(eyeX - targetX, eyeY - targetY, eyeZ - targetZ) > 0.9;
-    renderer.render(scene, camera);
+    look.update(seconds, feet);
+    look.render();
 
     minimap.update(feet.x, feet.z, current.facing);
     areaBanner.update(feet.x, feet.z, now);

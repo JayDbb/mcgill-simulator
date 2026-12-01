@@ -18,7 +18,8 @@
     "data:build": "node tools/pipeline/build-pack.ts",
     "data:check": "node tools/pipeline/validate-pack.ts",
     "check": "npm run lint && npm run typecheck && npm test && npm run data:check && npm run build",
-    "smoke": "node tools/smoke.ts"
+    "smoke": "node tools/smoke.ts",
+    "shots": "node tools/shots.ts"
   },
   "dependencies": {
     "three": "0.187.0"

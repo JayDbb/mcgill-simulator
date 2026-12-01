@@ -1,0 +1,33 @@
+/**
+ * The plug-in point for visual work. A layer adds objects to the scene or restyles
+ * the named base objects ("terrain", "buildings", "hemisphere", "sun"). Each layer
+ * lives in its own file and is registered with one line in registry.ts.
+ */
+import type * as THREE from "three";
+import type { Vec3, WorldCollision, WorldData } from "../world/types.ts";
+
+export interface LookContext {
+  renderer: THREE.WebGLRenderer;
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  world: WorldData;
+  collision: WorldCollision;
+}
+
+export interface FrameInfo {
+  /** Seconds since the previous rendered frame. */
+  dt: number;
+  /** Seconds since the layers were created. */
+  elapsed: number;
+  /** The point of interest: the player's feet, or the camera target on the title screen. */
+  focus: Vec3;
+}
+
+export interface Layer {
+  update?(frame: FrameInfo): void;
+  /** At most one layer may take over drawing, such as the pixel pipeline. */
+  render?(): void;
+  resize?(width: number, height: number): void;
+}
+
+export type LayerFactory = (context: LookContext) => Layer;

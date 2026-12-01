@@ -22,6 +22,9 @@ const check = (ok: boolean, what: string): void => {
 
 function watch(page: Page): void {
   page.on("console", (m) => {
+    // SwiftShader, the software GPU, logs this when screenshots and pixel checks read the canvas.
+    // Only this exact driver warning is ignored; every other warning and all errors still fail.
+    if (m.type() === "warning" && /GL Driver Message \(OpenGL, Performance, [^)]*\): GPU stall due to ReadPixels/.test(m.text())) return;
     if (m.type() === "error" || m.type() === "warning") problems.push(`console ${m.type()}: ${m.text()}`);
   });
   page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));

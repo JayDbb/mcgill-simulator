@@ -100,17 +100,24 @@ export function buildScene(world: WorldData, anisotropy: number): THREE.Scene {
   const sky = new THREE.Color("#b9cbe0");
   scene.background = sky;
   scene.fog = new THREE.Fog(sky, 250, 900);
-  scene.add(new THREE.HemisphereLight("#eef4ff", "#6b6250", 1.6));
+  const hemisphere = new THREE.HemisphereLight("#eef4ff", "#6b6250", 1.6);
+  hemisphere.name = "hemisphere";
+  scene.add(hemisphere);
   const sun = new THREE.DirectionalLight("#fff2dc", 1.8);
   sun.position.set(-0.6, 1, 0.5);
+  sun.name = "sun";
   scene.add(sun);
 
   const endTerrain = startStage("terrain");
-  scene.add(buildTerrain(world, anisotropy));
+  const terrain = buildTerrain(world, anisotropy);
+  terrain.name = "terrain";
+  scene.add(terrain);
   endTerrain();
 
   const endBuildings = startStage("buildings");
-  scene.add(buildBuildings(world));
+  const buildings = buildBuildings(world);
+  buildings.name = "buildings";
+  scene.add(buildings);
   endBuildings();
   return scene;
 }
