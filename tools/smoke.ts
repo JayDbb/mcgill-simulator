@@ -11,6 +11,8 @@ import { toLocal } from "../src/core/coords.ts";
 import { pointInRings } from "../src/core/geometry2d.ts";
 import { loadRealWorld } from "../tests/helpers.ts";
 
+/** The highest draw-call count sampled on this route; see the check below. */
+const DRAW_LIMIT = 55;
 const server = await preview({ preview: { port: Number(process.env.SMOKE_PORT ?? 0), strictPort: false }, logLevel: "warn" });
 const url = server.resolvedUrls!.local[0]!;
 const browser = await chromium.launch({ channel: "chrome", args: ["--ignore-gpu-blocklist"] });
@@ -62,10 +64,15 @@ try {
   const propCount = Number(await page.locator("body").getAttribute("data-props"));
   check(propCount > 2000, `trees and street props load (${propCount})`);
   await page.waitForTimeout(300);
-  // The gray-box limit was 19. 50 was measured here with sky, facades, ground, winter and props
-  // (SPEC.md's Medium target is 450). Remeasure when layers are added.
-  const dressed = await snapshot();
-  check(dressed.drawCalls > 0 && dressed.drawCalls <= 50, `draw calls: ${dressed.drawCalls}, triangles: ${dressed.triangles}`);
+  // The count depends on where the player is and looks, so it is sampled at spawn, along the walk
+  // and after turning round; the limit is checked on the highest sample.
+  const draws: number[] = [];
+  const sample = (now: SimSnapshot): SimSnapshot => {
+    draws.push(now.drawCalls);
+    return now;
+  };
+  const dressed = sample(await snapshot());
+  console.log(`at spawn: ${dressed.drawCalls} draw calls, ${dressed.triangles} triangles`);
   await page.waitForTimeout(600);
   await page.screenshot({ path: "artifacts/01-spawn.png" });
   const debug = await page.locator("#debug").innerText();
@@ -101,7 +108,7 @@ try {
   let stillPolls = 0;
   for (let i = 0; i < 200; i++) {
     await page.waitForTimeout(500);
-    const now = await snapshot();
+    const now = sample(await snapshot());
     if (now.cameraInsideBuilding) insideCount++;
     const stopped = Math.hypot(now.position.x - last.position.x, now.position.z - last.position.z) < 0.3;
     last = now;
@@ -156,10 +163,15 @@ try {
   await page.mouse.move(10 + Math.PI / 0.0025, 360, { steps: 10 });
   await page.mouse.up();
   await page.waitForTimeout(400);
-  const turned = await snapshot();
+  const turned = sample(await snapshot());
   const reach = Math.hypot(turned.cameraEye.x - turned.position.x, turned.cameraEye.z - turned.position.z);
   check(reach < 1.5 && !turned.cameraInsideBuilding, `camera pulls in against a wall behind (${reach.toFixed(2)} m)`);
   await page.screenshot({ path: "artifacts/05-wall-behind.png" });
+  // The gray-box limit was 19. DRAW_LIMIT is the highest value sampled on this route with sky,
+  // facades, ground, winter and props, in SwiftShader (SPEC.md's Medium target is 450). It covers
+  // this route only, not the whole campus. Remeasure when layers are added.
+  const peak = Math.max(...draws);
+  check(Math.min(...draws) > 0 && peak <= DRAW_LIMIT, `draw calls: peak ${peak} of ${draws.length} samples, limit ${DRAW_LIMIT}`);
 
   await page.keyboard.press("Backquote");
   check(await page.locator("#debug").isHidden(), "Backquote hides the debug overlay");
