@@ -1,0 +1,8 @@
+{
+  "sourceName": "Ville de Montréal, Modèle numérique de terrain (MNT) 2015, arrondissement Ville-Marie (LandXML TIN)",
+  "sourceUrl": "https://donnees.montreal.ca/dataset/modele-numerique-de-terrain-mnt",
+  "license": "CC-BY 4.0 per the city catalogue (https://creativecommons.org/licenses/by/4.0/); attribution: Ville de Montréal",
+  "retrievedAt": "2026-12-01T06:05:00Z",
+  "sourceRevision": "Resource c3bc6858-3c49-4a39-9bfc-1e1b1f8c9e03, mnt2015arrondissementville-marie.zip (33,868,839 bytes, modified 2023-06-08), sha256 e703935bd32b91ded62d485a3aa41c5ace2ff428cea459543aa078fc031ecfc8",
+  "transformations": ["Inspected only: TIN vertices in the campus box, taken as MTM 8, compared with the HRDEM extract by tools/analysis/mtl-tin.ts. No datum conversion. Not in the app or the repository."]
+}

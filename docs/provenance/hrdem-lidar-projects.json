@@ -1,0 +1,8 @@
+{
+  "sourceName": "NRCan HRDEM per-project 1 m DTM and DSM (STAC collection hrdem-lidar): VILLE_MONTREAL-VILLE_MONTREAL, QC-Fleuve_St_Laurent_2018, QC-DIF_Grand_Montreal_2018 and QC-600023_52_CMM_2023; also the mosaic's STAC item, extent and coverage files",
+  "sourceUrl": "https://datacube.services.geo.ca/stac/api/search?collections=hrdem-lidar&bbox=-73.585,45.5005,-73.571,45.5095",
+  "license": "Open Government Licence - Canada 2.0 (https://open.canada.ca/en/open-government-licence-canada), the licence of the CanElevation HRDEM records; the per-project STAC items were not checked for a separate licence field",
+  "retrievedAt": "2026-12-01T06:00:36Z",
+  "sourceRevision": "COG Last-Modified 2026-01-20/21; mosaic coverage.gpkg and extent.geojson read the same day",
+  "transformations": ["Inspected only: campus windows read with range requests and compared with the committed mosaic extract by tools/analysis/terrain-sources.ts. Not in the app or the repository."]
+}

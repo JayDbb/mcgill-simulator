@@ -1,0 +1,8 @@
+{
+  "sourceName": "Gouvernement du Québec (MRNF), Données lidar du Québec: tile index (GeoPackage) only; no point cloud downloaded",
+  "sourceUrl": "https://www.donneesquebec.ca/recherche/dataset/donnees-lidar-du-quebec",
+  "license": "CC-BY 4.0 per the catalogue record and the index rows (https://creativecommons.org/licenses/by/4.0/); attribution: © Gouvernement du Québec",
+  "retrievedAt": "2026-12-01T05:43:00Z",
+  "sourceRevision": "Index_lidar_GPKG.zip (167,013,006 bytes), rows dated 2026-11-29",
+  "transformations": ["Inspected only: queried rows whose envelopes meet the campus box. Not in the app or the repository."]
+}

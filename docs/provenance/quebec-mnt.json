@@ -1,0 +1,8 @@
+{
+  "sourceName": "Gouvernement du Québec (MRNF), Lidar - Modèles numériques de terrain 1 m: tiles MNT2023-2024_7368_4548_CCL_1M and MNT2018_7368_4548_CCL_1M, sheet MNT_31H12SE, and their download and acquisition-metadata indexes",
+  "sourceUrl": "https://www.donneesquebec.ca/recherche/dataset/produits-derives-de-base-du-lidar",
+  "license": "CC-BY 4.0 per the catalogue record and the tile index (https://creativecommons.org/licenses/by/4.0/); attribution: © Gouvernement du Québec",
+  "retrievedAt": "2026-12-01T06:00:36Z",
+  "sourceRevision": "Last-Modified: 2023-24 tile 2025-05-20 (542,218,492 bytes), 2018 tile 2020-12-19 (131,507,505 bytes), MNT_31H12SE 2020-07-08 (638,334,040 bytes); MNT index dated 2026-11-29; acquisition metadata Index_Acquisition_Octobre_2026",
+  "transformations": ["Inspected only: campus windows read with range requests and compared with the HRDEM extract by tools/analysis/terrain-sources.ts, using EPSG:6622 or EPSG:2950, no datum conversion. Indexes queried for the campus area. Not in the app or the repository."]
+}
