@@ -95,3 +95,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - 2026-12-01T05:16Z UX-102.4 [Q]. Reduced motion Display toggle + OS prefer; skips title ease. Review APPROVE.
 
 - 2026-12-01T05:17Z Claiming TEST-101.1 — audit/fill binding + movement unit coverage.
+
+- 2026-12-01T05:18Z TEST-101.1 [Q]. Inventory + existing coords/ground/bindings/movement/physics suites. Review APPROVE.
