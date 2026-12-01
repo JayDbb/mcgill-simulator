@@ -20,12 +20,17 @@ export const PLAYER = {
   chargeJumpTime: 0.85,
   /** Extra launch multiplier at full charge (1 → +100% jumpSpeed). */
   chargeJumpBoost: 1,
+  /** Gravity scale while wall-running (FEAT-401.3). */
+  wallRunGravity: 0.35,
+  /** Horizontal kick-off speed from a wall run. */
+  wallRunKick: 4.5,
 } as const;
 
 /** Optional Fun Mode ability flags for stepPlayer (defaults all off). */
 export interface PlayerAbilities {
   doubleJump?: boolean;
   chargeJump?: boolean;
+  wallRun?: boolean;
 }
 
 export interface MoveIntent {
@@ -41,7 +46,7 @@ export interface MoveIntent {
   cameraYaw: number;
 }
 
-export type MoveMode = "ground" | "air" | "climb";
+export type MoveMode = "ground" | "air" | "climb" | "wallrun";
 
 /** Placeholder clip ids for FEAT-103.7 / FEAT-205.1. Codex selects meshes from this. */
 export type AnimClip = "idle" | "walk" | "run" | "jump" | "fall" | "climb" | "land" | "bike";
@@ -62,6 +67,9 @@ export interface PlayerState {
   airJumps: number;
   /** 0..1 charge for Fun Mode charge jump (FEAT-401.7). Omitted means 0. */
   charge?: number;
+  /** Horizontal wall normal while wall-running (FEAT-401.3). */
+  wallNormalX?: number;
+  wallNormalZ?: number;
 }
 
 function clampAxis(value: number): number {
@@ -321,8 +329,59 @@ export function stepPlayer(
       mode = "air";
     }
   }
-  if (mode === "air") {
-    verticalSpeed -= PLAYER.gravity * dt;
+  let wallNormalX = state.wallNormalX;
+  let wallNormalZ = state.wallNormalZ;
+
+  // FEAT-401.3: attach to a near-vertical wall while sprinting in air; jump kicks off.
+  if (abilities.wallRun && (mode === "air" || mode === "wallrun") && intent.sprint) {
+    const contact =
+      hit && Math.abs(hit.normal.y) < 0.35
+        ? hit
+        : collision.sweepCapsule(
+            position,
+            {
+              x: position.x + Math.sin(intent.cameraYaw) * 0.55,
+              y: position.y,
+              z: position.z - Math.cos(intent.cameraYaw) * 0.55,
+            },
+            PLAYER.radius,
+            PLAYER.height,
+          )[0];
+    const hasContact = Boolean(contact && Math.abs(contact.normal.y) < 0.35);
+    if (hasContact && contact) {
+      mode = "wallrun";
+      wallNormalX = contact.normal.x;
+      wallNormalZ = contact.normal.z;
+    } else if (mode === "wallrun" && wallNormalX !== undefined && wallNormalZ !== undefined) {
+      // Keep the last contact briefly so a one-frame miss does not drop the run.
+      mode = "wallrun";
+    } else if (mode === "wallrun") {
+      mode = "air";
+      wallNormalX = undefined;
+      wallNormalZ = undefined;
+    }
+    if (mode === "wallrun" && intent.jump && wallNormalX !== undefined && wallNormalZ !== undefined) {
+      const nx = wallNormalX;
+      const nz = wallNormalZ;
+      mode = "air";
+      verticalSpeed = PLAYER.jumpSpeed;
+      position = {
+        x: position.x + nx * PLAYER.wallRunKick * dt * 12,
+        y: position.y,
+        z: position.z + nz * PLAYER.wallRunKick * dt * 12,
+      };
+      wallNormalX = undefined;
+      wallNormalZ = undefined;
+    }
+  } else if (mode === "wallrun") {
+    mode = "air";
+    wallNormalX = undefined;
+    wallNormalZ = undefined;
+  }
+
+  if (mode === "air" || mode === "wallrun") {
+    const gravity = mode === "wallrun" ? PLAYER.gravity * PLAYER.wallRunGravity : PLAYER.gravity;
+    verticalSpeed -= gravity * dt;
     // A jump on the same step as a step-up leaves from the ledge, not from below it.
     const takeoff = steppedRise > 0 ? position.y : from.y;
     let newY = takeoff + verticalSpeed * dt;
@@ -341,13 +400,16 @@ export function stepPlayer(
       verticalSpeed = 0;
       mode = "ground";
       airJumps = 0;
+      wallNormalX = undefined;
+      wallNormalZ = undefined;
     }
   }
 
   const moved = Math.hypot(moveX, moveZ) > 1e-6;
-  const landed = mode === "ground" && (previousMode === "air" || previousMode === "climb");
+  const landed = mode === "ground" && (previousMode === "air" || previousMode === "climb" || previousMode === "wallrun");
   let anim: AnimClip;
   if (mode === "climb") anim = "climb";
+  else if (mode === "wallrun") anim = "run";
   else if (mode === "air") anim = verticalSpeed > 0.4 ? "jump" : "fall";
   else if (landed) anim = "land";
   else if (!moved) anim = "idle";
@@ -363,5 +425,7 @@ export function stepPlayer(
     mounted: state.mounted,
     airJumps,
     charge,
+    wallNormalX,
+    wallNormalZ,
   };
 }

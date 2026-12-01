@@ -4,7 +4,7 @@ import type { AnimClip, MoveMode, PlayerState } from "./controller.ts";
 /** Wire size of one quantized pose snapshot (bytes). */
 export const POSE_BYTES = 16;
 
-const MODES: MoveMode[] = ["ground", "air", "climb"];
+const MODES: MoveMode[] = ["ground", "air", "climb", "wallrun"];
 const ANIMS: AnimClip[] = ["idle", "walk", "run", "jump", "fall", "climb", "land", "bike"];
 
 function quantize(value: number, min: number, max: number, bits: number): number {
