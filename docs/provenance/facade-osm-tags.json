@@ -1,0 +1,11 @@
+{
+  "sourceName": "OpenStreetMap, via the Overpass API (the committed extract data/raw/osm-campus.json.gz)",
+  "sourceUrl": "https://www.openstreetmap.org/copyright",
+  "license": "Open Database License (ODbL) 1.0; attribution: © OpenStreetMap contributors",
+  "retrievedAt": "2026-12-01T03:20:18.506Z",
+  "transformations": [
+    "Kept elements with a building tag",
+    "Kept only the building, building:material, roof:shape, roof:material, start_date and amenity tags; dropped building=yes",
+    "Written to data/facade-osm-tags.json by tools/facade-tags.ts"
+  ]
+}
