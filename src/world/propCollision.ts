@@ -65,6 +65,9 @@ function entry(post: Post, from: Vec3, dx: number, dz: number, contact: number):
 }
 
 export class PropCollision<Base extends WorldCollision = WorldCollision> implements WorldCollision {
+  /** Posts that stay when the loaded ones are replaced, such as the bike racks. */
+  private fixed: readonly Post[] = [];
+  private loaded: readonly Post[] = [];
   private readonly cells = new Map<number, Post[]>();
   private reach = 0;
   readonly base: Base;
@@ -75,9 +78,20 @@ export class PropCollision<Base extends WorldCollision = WorldCollision> impleme
 
   /** Replaces the solid posts. The props layer calls this once its data has loaded. */
   setPosts(posts: readonly Post[]): void {
+    this.loaded = posts;
+    this.index();
+  }
+
+  /** Adds posts that `setPosts` does not replace. */
+  addFixedPosts(posts: readonly Post[]): void {
+    this.fixed = [...this.fixed, ...posts];
+    this.index();
+  }
+
+  private index(): void {
     this.cells.clear();
     this.reach = 0;
-    for (const post of posts) {
+    for (const post of [...this.fixed, ...this.loaded]) {
       const { x2 = post.x, z2 = post.z } = post;
       // Filed under its middle; `reach` covers how far any post extends from there.
       const k = key(Math.floor((post.x + x2) / 2 / CELL), Math.floor((post.z + z2) / 2 / CELL));

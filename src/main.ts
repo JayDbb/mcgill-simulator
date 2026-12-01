@@ -31,6 +31,7 @@ import {
   saveCharacterSettings,
   type CharacterSettings,
 } from "./ui/characterSettings.ts";
+import { nearestRackBike, rackPosts, takeRackBike } from "./player/bikeRacks.ts";
 import { createBike, rideMotion, stepBike, type BikeState } from "./player/bike.ts";
 import { grassTreadUniform } from "./player/tread.ts";
 import { createPlayer, stepPlayer, teleportPlayer, type PlayerState } from "./player/controller.ts";
@@ -55,6 +56,7 @@ import {
 } from "./ui/funSettings.ts";
 import { callBike, dismountBike, mountBike, withRideAvailability } from "./player/ride.ts";
 import { blendBike, createBikeMesh, syncBikeMesh } from "./life/bikeMesh.ts";
+import { createBikeRackView } from "./life/bikeRackView.ts";
 import { createDashView } from "./life/dashView.ts";
 import {
   collectAmbientPaths,
@@ -264,6 +266,12 @@ async function start(): Promise<void> {
   const landmarks = gray ? undefined : buildLandmarks(world);
   const collision = new PropCollision(new FootprintCollision(world,
     landmarks && { ...landmarks, treads: stairTreads(world, landmarks.solids) }));
+  // The gray-box comparison view has no street furniture.
+  const racks = gray ? null : createBikeRackView(collision);
+  if (racks) {
+    collision.addFixedPosts(rackPosts(collision));
+    scene.add(racks.root);
+  }
   title.setCollision(collision);
   title.setCollisionReady(collisionPlayReady(collision, PLAY_SPAWN.x, PLAY_SPAWN.z));
   const poseName = query.get("pose") ?? "";
@@ -637,6 +645,15 @@ async function start(): Promise<void> {
   let previous = current;
   let bike: BikeState = createBike(collision, PLAY_SPAWN.x + 2.5, PLAY_SPAWN.z + 1.5, PLAY_SPAWN.facing);
   let previousBike = bike;
+  /** The rack slot the player's bike came from, which stands empty. */
+  let takenSlot: string | null = null;
+  /** The rack bike E would take: only when it is nearer than the player's own bike. */
+  const offeredRackBike = (): ReturnType<typeof nearestRackBike> => {
+    const found = racks && nearestRackBike(current, takenSlot, collision);
+    if (!found) return null;
+    const own = Math.hypot(current.position.x - bike.position.x, current.position.z - bike.position.z);
+    return current.rideAvailable && own <= found.distance ? null : found;
+  };
   let dash: DashState = createDashState();
   let dashRecorded = false;
   let jumpQueued = false;
@@ -702,8 +719,12 @@ async function start(): Promise<void> {
       }
       return;
     }
-    const result = mountBike(current, bike, collision);
+    const offered = offeredRackBike();
+    const wanted = offered ? takeRackBike(collision, offered.slot) : bike;
+    const result = mountBike(current, wanted, collision);
     if (result) {
+      if (offered) takenSlot = offered.slot.id;
+      previousBike = result.bike;
       current = result.player;
       previous = result.player;
       bike = result.bike;
@@ -924,6 +945,8 @@ async function start(): Promise<void> {
     current = createPlayer(collision, PLAY_SPAWN.x, PLAY_SPAWN.z, PLAY_SPAWN.facing);
     previous = current;
     bike = createBike(collision, PLAY_SPAWN.x + 2.5, PLAY_SPAWN.z + 1.5, PLAY_SPAWN.facing);
+    previousBike = bike;
+    takenSlot = null;
     dash = createDashState();
     dashRecorded = false;
     dashView.sync(dash, (x, z) => collision.terrainHeight(x, z));
@@ -1090,6 +1113,7 @@ async function start(): Promise<void> {
     character.update(feet, current.facing, alpha,
       current.mounted ? { pitch: drawnBike.pitch, roll: drawnBike.roll, seat: RIDER_LIFT } : undefined);
     syncBikeMesh(bikeMesh, drawnBike);
+    racks?.sync(takenSlot, camera.position);
     const remoteViews = remotes.views(feet, performance.now(), online.hidePlayers);
     peerAvatars.sync(remoteViews, !online.hidePlayers);
     while (mp.inbox.length) {
@@ -1110,6 +1134,7 @@ async function start(): Promise<void> {
     ambientView.sync(ambient);
     steamView.sync(steam);
     if (current.mounted) gameHud.setPrompt(locale.t("dismountPrompt"));
+    else if (offeredRackBike()) gameHud.setPrompt(locale.t("rackPrompt"));
     else if (current.rideAvailable) gameHud.setPrompt(locale.t("ridePrompt"));
     else if (dash.phase === "idle") gameHud.setPrompt(locale.t("dashStartPrompt"));
     else gameHud.setPrompt("");
