@@ -20,3 +20,5 @@ None yet.
 ## Verification
 
 Not started.
+
+- FEAT-203.1–.2 (2026-12-01): VIEW_PRESETS + F/Q/V in orbit.ts and main. Reviewer APPROVE → [Q].

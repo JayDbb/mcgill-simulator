@@ -289,3 +289,5 @@ none after this commit
 - 2026-12-01T12:09Z FEAT-207.2–.4 [Q]. Covered by TEST-502.3 wiring; reviewer APPROVE; REL-001 still blocks [x].
 
 - 2026-12-01T12:09Z Claiming FEAT-203.1 camera presets.
+
+- 2026-12-01T12:12Z FEAT-203.1–.2 [Q]. F presets, Q shoulder, V first-person; check+smoke; reviewer APPROVE.

@@ -20,7 +20,7 @@ p2-polish/
 │   ├── [Q] FEAT-202.4 Mount, call, hop and Ride prompt {owner:justin-cursor}
 │   └── [Q] FEAT-202.5 Wheel and foot grass tread {owner:justin-cursor}
 ├── [ ] FEAT-203 Extra camera views -> ../../details/p2-polish/camera-views.md
-│   ├── [I] FEAT-203.1 Cinematic, Poster and Ultrawide presets {owner:justin-cursor}
+│   ├── [Q] FEAT-203.1 Cinematic, Poster and Ultrawide presets {owner:justin-cursor}
 │   └── [ ] FEAT-203.2 Shoulder swap and first person
 ├── [ ] FEAT-204 Weather, water and seasons -> ../../details/p2-polish/weather-seasons.md
 │   ├── [ ] FEAT-204.1 Clear, overcast, rain and snow presets

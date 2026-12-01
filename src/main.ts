@@ -76,6 +76,8 @@ export interface SimSnapshot {
   rideAvailable: boolean;
   bike: { x: number; y: number; z: number };
   dash: { phase: string; elapsed: number; captured: number; total: number };
+  cameraPreset: string;
+  firstPerson: boolean;
   drawCalls: number;
   triangles: number;
   stages: Record<string, number>;
@@ -355,6 +357,21 @@ async function start(): Promise<void> {
     dash = startDash(dash, "regular");
     dashRecorded = false;
   });
+  input.onPress("cycleView", () => {
+    if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
+    orbit.cyclePreset();
+    camera.fov = orbit.fov(camera.aspect);
+    camera.updateProjectionMatrix();
+  });
+  input.onPress("swapShoulder", () => {
+    if (!title.isPlaying() || transitionT !== null || panelOpen() || orbit.firstPerson) return;
+    orbit.swapShoulder();
+  });
+  input.onPress("firstPerson", () => {
+    if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
+    orbit.toggleFirstPerson();
+    avatar.visible = !orbit.firstPerson;
+  });
   const stepper = new FixedStepper(() => {
     if (transitionT !== null || panelOpen()) return;
     previous = current;
@@ -439,6 +456,8 @@ async function start(): Promise<void> {
           captured: dash.captured.length,
           total: dashPoints.length,
         },
+        cameraPreset: orbit.preset().id,
+        firstPerson: orbit.firstPerson,
         drawCalls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
         stages: stageDurations(),
@@ -544,6 +563,8 @@ async function start(): Promise<void> {
     } else {
       gameHud.setDash("");
     }
+    camera.fov = orbit.fov(camera.aspect);
+    camera.updateProjectionMatrix();
     const view = orbit.place(feet, collision, camera.aspect);
     let eyeX = view.eye.x;
     let eyeY = view.eye.y;
@@ -566,7 +587,7 @@ async function start(): Promise<void> {
     camera.position.set(eyeX, eyeY, eyeZ);
     camera.lookAt(targetX, targetY, targetZ);
     // The avatar would fill the screen when the camera is pulled right up to it.
-    avatar.visible = Math.hypot(eyeX - targetX, eyeY - targetY, eyeZ - targetZ) > 0.9;
+    avatar.visible = !orbit.firstPerson && Math.hypot(eyeX - targetX, eyeY - targetY, eyeZ - targetZ) > 0.9;
     look.update(seconds, feet);
     renderFrame();
 
