@@ -12,6 +12,7 @@ export class FullMap {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly placeLabel: HTMLElement;
+  private readonly teleportButton: HTMLButtonElement;
   private readonly base: MapBaseRaster;
   private readonly world: WorldData;
   private open = false;
@@ -25,6 +26,7 @@ export class FullMap {
   private player = { x: 0, z: 0, facing: 0 };
   private marker: { x: number; z: number } | null = null;
   private onClose: (() => void) | null = null;
+  private onTeleport: ((x: number, z: number) => boolean) | null = null;
 
   constructor(root: HTMLElement, base: MapBaseRaster, world: WorldData) {
     this.root = root;
@@ -32,18 +34,29 @@ export class FullMap {
     this.world = world;
     this.canvas = root.querySelector("#full-map-canvas") as HTMLCanvasElement;
     this.placeLabel = root.querySelector("#full-map-place") as HTMLElement;
+    this.teleportButton = root.querySelector("#full-map-teleport") as HTMLButtonElement;
     const ctx = this.canvas.getContext("2d");
-    if (!this.canvas || !ctx || !this.placeLabel) throw new Error("Full map controls are missing");
+    if (!this.canvas || !ctx || !this.placeLabel || !this.teleportButton) {
+      throw new Error("Full map controls are missing");
+    }
     this.ctx = ctx;
     const { minX, minZ, maxX, maxZ } = this.bounds();
     this.centreX = (minX + maxX) / 2;
     this.centreZ = (minZ + maxZ) / 2;
 
     root.querySelector("#full-map-close")?.addEventListener("click", () => this.hide());
+    this.teleportButton.addEventListener("click", () => this.tryTeleport());
     window.addEventListener("keydown", (event) => {
-      if (!this.open || event.code !== "Escape" || event.defaultPrevented) return;
-      event.preventDefault();
-      this.hide();
+      if (!this.open || event.defaultPrevented) return;
+      if (event.code === "Escape") {
+        event.preventDefault();
+        this.hide();
+        return;
+      }
+      if (event.code === "Enter") {
+        event.preventDefault();
+        this.tryTeleport();
+      }
     });
     this.canvas.addEventListener("pointerdown", (event) => {
       this.dragging = true;
@@ -94,6 +107,11 @@ export class FullMap {
     this.onClose = handler;
   }
 
+  /** Return true when teleport succeeds so the map can close. */
+  onTeleportRequest(handler: (x: number, z: number) => boolean): void {
+    this.onTeleport = handler;
+  }
+
   isOpen(): boolean {
     return this.open;
   }
@@ -107,6 +125,8 @@ export class FullMap {
     this.centreX = playerX;
     this.centreZ = playerZ;
     this.zoom = 2;
+    this.marker = null;
+    this.setPlaceLabel(null);
     this.open = true;
     this.root.hidden = false;
     this.resize();
@@ -152,7 +172,13 @@ export class FullMap {
     this.draw();
   }
 
+  private tryTeleport(): void {
+    if (!this.marker || !this.onTeleport) return;
+    if (this.onTeleport(this.marker.x, this.marker.z)) this.hide();
+  }
+
   private setPlaceLabel(name: string | null): void {
+    this.teleportButton.disabled = !this.marker;
     if (name) {
       this.placeLabel.hidden = false;
       this.placeLabel.textContent = name;

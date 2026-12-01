@@ -8,7 +8,7 @@ import {
 import { FIXED_DT, FixedStepper } from "./core/fixedStep.ts";
 import { stageDurations, startStage } from "./core/perf.ts";
 import { loadWorld } from "./pack/load.ts";
-import { createPlayer, PLAYER, stepPlayer, type PlayerState } from "./player/controller.ts";
+import { createPlayer, PLAYER, stepPlayer, teleportPlayer, type PlayerState } from "./player/controller.ts";
 import { Input } from "./player/input.ts";
 import { Locale } from "./ui/locale.ts";
 import { Minimap } from "./ui/minimap.ts";
@@ -170,6 +170,13 @@ async function start(): Promise<void> {
   input.onPress("toggleMap", openMap);
   element<HTMLCanvasElement>("minimap").addEventListener("click", openMap);
   element<HTMLButtonElement>("settings-open").addEventListener("click", openSettings);
+  fullMap.onTeleportRequest((x, z) => {
+    const next = teleportPlayer(current, x, z, collision, world.bounds);
+    if (next === current) return false;
+    current = next;
+    previous = next;
+    return true;
+  });
   window.addEventListener("keydown", (event) => {
     if (event.code !== "Escape" || event.defaultPrevented || !title.isPlaying()) return;
     if (fullMap.isOpen() || settings.isOpen()) return;

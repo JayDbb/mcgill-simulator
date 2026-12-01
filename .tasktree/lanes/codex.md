@@ -57,3 +57,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - 2026-12-01T04:48Z FEAT-105.4 [Q]. Named place labels + Marker placed fallback. Review APPROVE after id-fallback fix.
 
 - 2026-12-01T04:49Z Claiming FEAT-105.5 teleport (teleportPlayer already on main).
+
+- 2026-12-01T04:51Z FEAT-105.5 [Q]. Teleport button/Enter → teleportPlayer; smoke moved 211 m. Review APPROVE.

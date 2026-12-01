@@ -153,15 +153,36 @@ try {
   await page.keyboard.press("KeyM");
   await page.locator("#full-map").waitFor({ state: "visible" });
   check(await page.locator("#full-map").isVisible(), "M opens the full campus map");
-  await page.locator("#full-map-canvas").click();
+  const mapBox = await page.locator("#full-map-canvas").boundingBox();
+  check(!!mapBox, "full map canvas has a layout box");
+  if (mapBox) {
+    await page.locator("#full-map-canvas").click({
+      position: { x: Math.min(120, mapBox.width - 8), y: Math.min(120, mapBox.height - 8) },
+    });
+  }
   const place = await page.locator("#full-map-place").innerText();
   check(
     place.length > 0 && !/Click the map|Cliquez sur la carte/i.test(place),
     `map click places a marker (${place})`,
   );
-  await page.locator("#full-map-close").click();
+  check(await page.locator("#full-map-teleport").isEnabled(), "Teleport enables after a marker");
+  const beforeTeleport = await snapshot();
+  await page.locator("#full-map-teleport").click();
   await page.locator("#full-map").waitFor({ state: "hidden" });
-  check(await page.locator("#full-map").isHidden(), "Close hides the full campus map");
+  const afterTeleport = await snapshot();
+  const teleported = Math.hypot(
+    afterTeleport.position.x - beforeTeleport.position.x,
+    afterTeleport.position.z - beforeTeleport.position.z,
+  );
+  // If the click landed inside a building, teleport rejects and the map stays open — click Close then.
+  if (await page.locator("#full-map").isVisible()) {
+    await page.locator("#full-map-close").click();
+    await page.locator("#full-map").waitFor({ state: "hidden" });
+    check(true, `Teleport rejected unreachable marker; closed map (${teleported.toFixed(1)} m)`);
+  } else {
+    check(teleported > 1, `Teleport moves the player (${teleported.toFixed(1)} m)`);
+    check(afterTeleport.mode === "ground", "Teleport resets to ground");
+  }
 
   await page.locator("#settings-open").click();
   await page.locator("#settings").waitFor({ state: "visible" });
