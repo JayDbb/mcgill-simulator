@@ -11,8 +11,8 @@ import { toLocal } from "../src/core/coords.ts";
 import { pointInRings } from "../src/core/geometry2d.ts";
 import { loadRealWorld } from "../tests/helpers.ts";
 
-/** The highest draw-call count sampled on this route; see the check below. */
-const DRAW_LIMIT = 55;
+/** The highest draw-call count measured on this route; see the check below. */
+const DRAW_LIMIT = 56;
 const server = await preview({ preview: { port: Number(process.env.SMOKE_PORT ?? 0), strictPort: false }, logLevel: "warn" });
 const url = server.resolvedUrls!.local[0]!;
 const browser = await chromium.launch({ channel: "chrome", args: ["--ignore-gpu-blocklist"] });
@@ -64,14 +64,18 @@ try {
   const propCount = Number(await page.locator("body").getAttribute("data-props"));
   check(propCount > 2000, `trees and street props load (${propCount})`);
   await page.waitForTimeout(300);
-  // The count depends on where the player is and looks, so it is sampled at spawn, along the walk
-  // and after turning round; the limit is checked on the highest sample.
-  const draws: number[] = [];
-  const sample = (now: SimSnapshot): SimSnapshot => {
-    draws.push(now.drawCalls);
-    return now;
-  };
-  const dressed = sample(await snapshot());
+  // The count depends on where the player is and looks, so every rendered frame is read, from here
+  // through the walk and the turn; the limit is checked on the highest.
+  await page.evaluate(() => {
+    const seen: number[] = [];
+    (window as unknown as { __draws: number[] }).__draws = seen;
+    const read = (): void => {
+      seen.push(window.__sim!.snapshot().drawCalls);
+      requestAnimationFrame(read);
+    };
+    requestAnimationFrame(read);
+  });
+  const dressed = await snapshot();
   console.log(`at spawn: ${dressed.drawCalls} draw calls, ${dressed.triangles} triangles`);
   await page.waitForTimeout(600);
   await page.screenshot({ path: "artifacts/01-spawn.png" });
@@ -108,7 +112,7 @@ try {
   let stillPolls = 0;
   for (let i = 0; i < 200; i++) {
     await page.waitForTimeout(500);
-    const now = sample(await snapshot());
+    const now = await snapshot();
     if (now.cameraInsideBuilding) insideCount++;
     const stopped = Math.hypot(now.position.x - last.position.x, now.position.z - last.position.z) < 0.3;
     last = now;
@@ -163,15 +167,19 @@ try {
   await page.mouse.move(10 + Math.PI / 0.0025, 360, { steps: 10 });
   await page.mouse.up();
   await page.waitForTimeout(400);
-  const turned = sample(await snapshot());
+  const turned = await snapshot();
   const reach = Math.hypot(turned.cameraEye.x - turned.position.x, turned.cameraEye.z - turned.position.z);
   check(reach < 1.5 && !turned.cameraInsideBuilding, `camera pulls in against a wall behind (${reach.toFixed(2)} m)`);
   await page.screenshot({ path: "artifacts/05-wall-behind.png" });
-  // The gray-box limit was 19. DRAW_LIMIT is the highest value sampled on this route with sky,
-  // facades, ground, winter and props, in SwiftShader (SPEC.md's Medium target is 450). It covers
-  // this route only, not the whole campus. Remeasure when layers are added.
+  // The gray-box limit was 19. DRAW_LIMIT is the highest frame measured on this route with sky,
+  // facades, ground, winter, props and the pixel pass (one extra call), in SwiftShader: 56 in each
+  // of three runs of about 406 frames (SPEC.md's Medium target is 450). Counts depend on where the
+  // player is and looks (chunks in view, prop sets within draw distance, footprints showing), and
+  // frame timing changes the frames drawn and where the walk ends, so peaks may differ between
+  // machines or runs. It covers this route only, not the whole campus. Remeasure when layers are added.
+  const draws = await page.evaluate(() => (window as unknown as { __draws: number[] }).__draws);
   const peak = Math.max(...draws);
-  check(Math.min(...draws) > 0 && peak <= DRAW_LIMIT, `draw calls: peak ${peak} of ${draws.length} samples, limit ${DRAW_LIMIT}`);
+  check(Math.min(...draws) > 0 && peak <= DRAW_LIMIT, `draw calls: peak ${peak} of ${draws.length} frames, limit ${DRAW_LIMIT}`);
 
   await page.keyboard.press("Backquote");
   check(await page.locator("#debug").isHidden(), "Backquote hides the debug overlay");
@@ -262,22 +270,31 @@ try {
     "pixel look setting is in French");
   await page.locator("#play").click();
   await page.locator("#minimap").waitFor({ state: "visible", timeout: 30_000 });
+  await page.locator("body[data-props]").waitFor({ state: "attached", timeout: 30_000 });
+  // Let the title-to-play camera ease finish; the open sheet then holds the player still.
+  await page.waitForTimeout(1500);
   await page.locator("#settings-open").click();
   await page.locator("[data-tab=display]").click();
+  await page.waitForTimeout(500);
+  const offDraws = (await snapshot()).drawCalls;
   await page.locator("#pixel-look").check();
-  await page.waitForTimeout(200);
-  const onStats = await snapshot();
-  check(await viewSize() === "640x360" && onStats.drawCalls > 1 && onStats.drawCalls < 20,
-    `pixel look switches back on (${await viewSize()}, ${onStats.drawCalls} draw calls counted over both passes)`);
+  await page.waitForTimeout(500);
+  const onDraws = (await snapshot()).drawCalls;
+  // The same view, plus the one upscale pass: both passes are counted.
+  check(await viewSize() === "640x360" && offDraws > 1 && onDraws === offDraws + 1,
+    `pixel look switches back on (${await viewSize()}, ${onDraws} draw calls over both passes, ${offDraws} without)`);
   await page.locator("#settings-resume").click();
 
   // Every art pixel must be a whole square of screen pixels, also on a 125% desktop, and a
-  // still view must not flicker. Measured on real screenshots at a fixed pose.
+  // still view must not flicker. Measured on real screenshots at a fixed pose. Reduced motion
+  // stops the drifting clouds and falling snow, so any change left is the picture's own instability.
   for (const [width, height, ratio, scale] of [[1280, 720, 1, 2], [1920, 1080, 1, 3], [1536, 864, 1.25, 3]] as const) {
-    const still = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: ratio });
+    const still = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: ratio, reducedMotion: "reduce" });
     watch(still);
     await still.goto(`${url}?pose=gates&pixel=on`);
     await still.locator("body[data-pose-ready]").waitFor({ timeout: 90_000 });
+    // Props arrive after the first frame.
+    await still.locator("body[data-props]").waitFor({ state: "attached", timeout: 60_000 });
     await still.addStyleTag({ content: "#hud, #credits, #fps, #title { display: none !important; }" });
     await still.waitForTimeout(500);
     const first = await still.screenshot();
