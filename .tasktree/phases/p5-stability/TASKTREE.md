@@ -6,10 +6,10 @@ Runs all night beside every other phase. Not behind REL-001.
 p5-stability/
 ├── [ ] TEST-501 Keep main green -> ../../details/p5-stability/main-green.md
 │   ├── [R] TEST-501.1 Make smoke exit 0: handle the SwiftShader ReadPixels warnings narrowly without hiding other warnings
-│   ├── [ ] TEST-501.2 Run smoke in CI
-│   ├── [ ] TEST-501.3 One pre-push command that runs check and smoke
-│   ├── [ ] TEST-501.4 After each push, confirm CI and fix or revert before pushing more
-│   └── [ ] TEST-501.5 Confirm the pack builds identically on both people's machines
+│   ├── [I] TEST-501.2 Run smoke in CI {owner:justin-cursor}
+│   ├── [I] TEST-501.3 One pre-push command that runs check and smoke {owner:justin-cursor}
+│   ├── [I] TEST-501.4 After each push, confirm CI and fix or revert before pushing more {owner:justin-cursor}
+│   └── [I] TEST-501.5 Confirm the pack builds identically on both people's machines {owner:justin-cursor}
 ├── [ ] TEST-502 Wire built modules into the game -> ../../details/p5-stability/integration.md
 │   ├── [Q] TEST-502.1 Bicycle: ride.ts mount, call and ride {owner:justin-cursor}
 │   ├── [ ] TEST-502.2 Wire tread.ts once grass or snow rendering exists
