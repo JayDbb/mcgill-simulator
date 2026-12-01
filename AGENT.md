@@ -3,8 +3,9 @@
 ## Read first
 
 1. `VISION.md`: why the project exists.
-2. `.tasktree/TASKTREE.md`: current tasks, blockers and next step.
-3. `SPEC.md`: only the sections your task needs.
+2. Your lane file: `BRIK.md` or `JUSTIN.md`. If you do not know your lane, ask the person who started you; in an unattended run, stop and report.
+3. `.tasktree/TASKTREE.md`: current tasks, blockers and next step.
+4. `SPEC.md`: only the sections your task needs.
 
 ## Current state
 
@@ -37,8 +38,10 @@ Agents run unattended. Do not stop to ask a person.
 - **Measure honestly:** record checkpoints, reference sources and tolerances, and get them reviewed, before measuring against them. References must be independent of the model's input data; otherwise the check is unverified.
 - **Human-only:** if something needs `OPS-900`, add it there, do any safe local part and continue. Never deploy, publish, contact anyone outside, spend money, create accounts or accept agreements.
 - **Unclear license:** do not use the data or asset. Pick another source.
-- **Next work:** `[ ]`, `[?]` and `[!]` can be assigned once dependencies are met. `[Q]` goes to verification and `[R]` to review. An `[I]` task whose agent stopped is reassigned, keeping its branch.
-- **Stop:** when no task is ready, including when a blocked gate holds back later phases, write a report in `.tasktree/sessions/` and end.
+- **Next work:** `[ ]`, `[?]` and `[!]` can be assigned once dependencies are met. `[Q]` goes to verification (work done ahead waits there until its gate passes) and `[R]` to review. An `[I]` task whose agent stopped is reassigned and continues from the pushed work; across lanes, use **Taking over**.
+- **Keep going:** a blocked task or slow lane is not a reason to stop. Take the next ready task in your lane, then work ahead, then take over.
+- **Work ahead:** while an earlier gate is pending, you may build later-phase tasks of the current or next phase against stand-in data or interfaces. Mark them `[Q]`. They become `[x]` only after the earlier gate passes and they are verified on real data. Gates are still approved in order.
+- **Stop:** only when no task in either lane can be worked, taken over or worked ahead. Then write a report in `.tasktree/sessions/` and end.
 
 ## Swarm coordination
 
@@ -49,14 +52,32 @@ All work happens on `main`. More than one person or swarm may be pushing to it.
 - Each agent that edits files uses its own clone on `main`. Agents never share a working directory.
 - In each swarm, only its orchestrator writes `.tasktree/`. Workers and reviewers send it findings, new tasks and results.
 - **Pull:** run `git pull --rebase` before starting a task and again before pushing.
-- **Claim:** the orchestrator marks the task `[I] ... {owner:<agent>}`, commits and pushes before work starts. If the push is rejected, pull and check the claim again. If someone else has the task, take another. Do not take over another swarm's claim unless it is clearly abandoned; record why.
-- **Push:** only reviewed work that passes checks. Pull first, then rerun the checks on the combined result. Push small, complete commits soon after approval.
+- **Claim:** the orchestrator marks the task `[I] ... {owner:<agent>}`, commits and pushes before work starts. If the push is rejected, pull and check the claim again. If someone else has the task, take another. Take another swarm's claim only as described in **Taking over**.
+- **Push:** only reviewed work that passes checks. Pull first, then rerun the checks on the combined result.
+- **Commit and push as you advance:** after each approved subtask, commit, pull and push right away. Do not save up work. Split large tasks into pieces that can each be reviewed in under 30 minutes. Stand-in work marked `[Q]` can be pushed once reviewed and passing checks, if it does not break what already works.
+- **Heartbeat:** while working, push at least every 30 minutes. If nothing is ready to push, add one journal line with your lane, task ID and progress, and push that.
 - **Rejected push:** pull, rerun the checks and try again.
-- **Conflicts:** keep both sides' intent, including all unfinished tasks and journal entries. A reviewer approves any resolution beyond joining separate additions. If unsure, run `git rebase --abort`, keep your commits, mark the task `[B]` and report where they are.
+- **Conflicts:** when `git pull --rebase` stops:
+  1. Read both versions and the commits behind them (`git log`) before editing.
+  2. Keep both sides' intent, including all unfinished tasks and journal entries. Never resolve by taking one whole side without reading the other. During a rebase, `ours` is the upstream code and `theirs` is your commit.
+  3. For task status, keep the less complete one unless there is evidence for the other.
+  4. Remove all conflict markers, run the checks, `git add` only the resolved files and run `git rebase --continue`.
+  5. A reviewer approves any resolution beyond joining separate additions, before you push.
+  6. If unsure, run `git rebase --abort`, keep your commits, mark the task `[B]`, report where they are and take other work.
 - **Broken `main`:** if checks fail after a pull, fix that first or revert the cause with a new commit. Push nothing else on top.
 - Never force push, run `git clean`, hard reset, force delete or force checkout, rewrite pushed history, or delete another agent's or a person's work.
 - If the commit skill would ask for direction because of unrelated staged or changed files, leave them untouched and use a fresh clone.
 - The final report lists completed work, decisions made, `[B]` tasks, unverified items, unpushed commits and new `OPS-900` entries. Commit and push it.
+
+## Taking over
+
+Brik and Justin each own a lane. Ownership gives priority, not exclusivity: the goal is to finish the project.
+
+- **Order:** your ready tasks first, then work ahead, then the other lane. Take over sooner if a stalled task is holding you back.
+- **Stalled:** after a fresh pull, the other lane has pushed nothing about that task for 30 minutes. For an unclaimed task, the other lane has pushed nothing at all for 30 minutes. Check commit times and the journal. An active lane keeps its claims.
+- **Claim it:** set `{owner:<your lane>}`, add a journal line saying what you took and why, commit and push before starting. If the push is rejected, pull and check again.
+- Take one task at a time. Continue from what was pushed; never delete or overwrite the other lane's work without reading it.
+- **Returning lane:** pull first. If a task was taken over, leave it with its new owner. If you have unpushed work on it, tell the new owner in the journal, keep your commits and take another task.
 
 ## Project rules
 
@@ -65,7 +86,7 @@ All work happens on `main`. More than one person or swarm may be pushing to it.
 - **McGill brand:** the name is not cleared (`SEC-001`). Do not add McGill logos or imply endorsement.
 - **Offline first:** exploration must work without our servers.
 - **Social features:** nothing goes public without moderation and privacy policy (`SEC-301`).
-- **Scope:** build the current phase. Do not add structure for later phases before it is needed.
+- **Scope:** build the current phase, plus allowed work ahead. Do not add structure for later phases before it is needed.
 
 ## Verification
 
@@ -73,7 +94,7 @@ Report which checks you ran and their results. If a check does not exist or was 
 
 ## Git
 
-- Interactive sessions: commit and push only when asked.
-- Swarm runs: this file is the explicit request to commit on `main`, run `git pull --rebase` (which rebases only your unpushed commits) and push to `origin/main`, under the rules above.
+- Work sessions are swarm runs, or any session where a person asks you to work on a lane. Other sessions, such as questions or one-off edits: commit and push only when asked.
+- Work sessions: this file is the explicit request to commit on `main`, run `git pull --rebase` (which rebases only your unpushed commits) and push to `origin/main`, under the rules above.
 - Use the `mcgill-commit` skill for commits.
 - If a push to `main` would deploy or publish something, stop pushing and add it to `OPS-900`.

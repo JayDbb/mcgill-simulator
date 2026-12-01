@@ -16,3 +16,4 @@
 - The user decided all work happens on main. Replaced the swarm/* branch flow: agents now pull --rebase, claim tasks by pushing, and push reviewed work to origin/main. OPS-900.3 marked [-]. Supersedes the earlier no-push rule. Not test-run.
 - The user rejected the 22-33 week estimate for parallel agents and expects under 3 days. Set a 3-day target for Phases 0-2, with 3 and 4 as stretch (that cut was proposed by the agent). Throughput not measured yet.
 - At the user's request, compressed the schedule to an 8-hour target with more parallel work. Same scope, gates and stretch phases. Replaces the 3-day target. Not measured.
+- At the user's request, split work into BRIK.md (world) and JUSTIN.md (game), with takeover when the other lane stalls, commit and push as work advances, and conflict steps. Lane assignment, the 30-minute threshold and work-ahead rule were drafted by the agent. Not test-run.

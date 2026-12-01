@@ -16,7 +16,7 @@ mcgill-simulator/
 
 ## Order and Gates
 
-- REL-001 gates Phase 1; TEST-101 gates Phase 2; REL-201 gates Phase 3; Phase 4 follows Phase 3 (spec order).
+- REL-001 gates Phase 1 completion; TEST-101 gates Phase 2; REL-201 gates Phase 3; Phase 4 follows Phase 3 (spec order).
 - Decisions run alongside Phase 0. SEC-001, DOC-001 and the name choice in OPS-900 must be settled before any public release.
 - Phase 4 single-player abilities could move earlier if social work is cancelled (#decision).
 - Gates are approved by an independent reviewer subagent (see ../AGENT.md). OPS-900 never blocks.
@@ -36,6 +36,10 @@ Run all ready, independent tasks in parallel; add agents where it does not cause
 - Stretch: Phases 3 and 4 after the hour 8 checkpoint, in the existing phase order.
 - At hour 3, compare finished and remaining tasks and revise this schedule.
 - If behind, defer lower-priority work with reviewed [-] decisions; never lower gate criteria.
+
+## Lanes
+
+Owners and takeover rules: ../BRIK.md, ../JUSTIN.md and ../AGENT.md. Work ahead of a pending gate is allowed as [Q] (see ../AGENT.md).
 
 ## Next Recommended Task
 

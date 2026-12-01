@@ -16,6 +16,7 @@ In the long term, someone who has never been to Montreal can learn their way aro
 | [SPEC.md](SPEC.md) | Reverse-engineering notes on Stanford Simulator and a proposed McGill build. It has known inconsistencies |
 | [.tasktree/](.tasktree/TASKTREE.md) | Tasks, decisions and blockers for the whole project |
 | [AGENT.md](AGENT.md) | Rules for AI agents, also useful for people (draft) |
+| [BRIK.md](BRIK.md), [JUSTIN.md](JUSTIN.md) | Each person's tasks and start prompt |
 | `.agents/` and `.claude/` | The `mcgill-commit` skill for writing commits |
 
 `.tasktree/` and the two skill folders are hidden. Use `ls -a` or show hidden files in your editor.
@@ -25,7 +26,8 @@ In the long term, someone who has never been to Montreal can learn their way aro
 1. Read [VISION.md](VISION.md).
 2. Open the [task index](.tasktree/TASKTREE.md). It shows the phases, their order, the next task and open blockers.
 3. Read [AGENT.md](AGENT.md) before changing anything.
-4. Use [SPEC.md](SPEC.md) as a reference. Each task's detail file names the relevant sections.
+4. Open your lane: [BRIK.md](BRIK.md) or [JUSTIN.md](JUSTIN.md).
+5. Use [SPEC.md](SPEC.md) as a reference. Each task's detail file names the relevant sections.
 
 ## Phases
 
