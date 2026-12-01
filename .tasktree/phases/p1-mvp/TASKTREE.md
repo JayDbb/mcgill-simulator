@@ -50,7 +50,7 @@ p1-mvp/
 │   ├── [Q] UX-101.2 French/English string system (added; not in spec) {owner:justin-codex}
 │   ├── [I] UX-101.3 Title scene with camera shots, loading progress and errors {owner:justin-codex}
 │   ├── [I] UX-101.4 Enable Play only when collision data is ready {owner:justin-codex}
-│   ├── [ ] UX-101.5 Title to gameplay transition and spawn near Roddick Gates
+│   ├── [I] UX-101.5 Title to gameplay transition and spawn near Roddick Gates {owner:justin-codex}
 │   ├── [ ] UX-101.6 HUD: time, weather preset, prompts, attribution
 │   ├── [ ] UX-101.7 Settings sheet: Controls and Display tabs
 │   └── [ ] UX-101.8 Frame cap, Show FPS and minimap orientation
