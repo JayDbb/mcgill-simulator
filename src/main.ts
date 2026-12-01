@@ -39,6 +39,8 @@ import {
   type AmbientState,
 } from "./life/ambientWalkers.ts";
 import { createAmbientView } from "./life/ambientView.ts";
+import { collectSteamSites, createSteamState, stepSteam, type SteamState } from "./life/steamVents.ts";
+import { createSteamView } from "./life/steamView.ts";
 import { Locale } from "./ui/locale.ts";
 import { Minimap } from "./ui/minimap.ts";
 import { DebugOverlay } from "./ui/overlay.ts";
@@ -155,6 +157,8 @@ async function start(): Promise<void> {
   const ambientPaths = collectAmbientPaths(world);
   const ambientView = createAmbientView();
   scene.add(ambientView.root);
+  const steamView = createSteamView();
+  scene.add(steamView.root);
 
   const query = new URLSearchParams(location.search);
   const gray = query.get("look") === "gray";
@@ -174,6 +178,8 @@ async function start(): Promise<void> {
     "off",
     (x, z) => collision.terrainHeight(x, z),
   );
+  const steamSites = collectSteamSites(world, (x, z) => collision.terrainHeight(x, z));
+  let steam: SteamState = createSteamState(steamSites, "off");
   const input = new Input(window);
   const orbit = new OrbitCamera(PLAY_SPAWN.facing);
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
@@ -269,6 +275,8 @@ async function start(): Promise<void> {
       : resolveAmbientDensity(display.lifeDensity, resolvedQuality, display.reducedMotion);
     ambient = createAmbientState(ambientPaths, density, (x, z) => collision.terrainHeight(x, z));
     ambientView.sync(ambient);
+    steam = createSteamState(steamSites, density);
+    steamView.sync(steam);
   };
   rebuildAmbient();
   const persistDisplay = (): void => {
@@ -485,6 +493,7 @@ async function start(): Promise<void> {
       (x, z) => collision.terrainHeight(x, z),
       { x: current.position.x, z: current.position.z },
     );
+    steam = stepSteam(steam, FIXED_DT);
     character.step(current, FIXED_DT);
   });
 
@@ -495,6 +504,7 @@ async function start(): Promise<void> {
     bikeMesh.visible = true;
     syncBikeMesh(bikeMesh, bike);
     ambientView.sync(ambient);
+    steamView.sync(steam);
     helpHint.start();
     touchControls.start();
     if (display.reducedMotion) {
@@ -619,6 +629,7 @@ async function start(): Promise<void> {
     syncBikeMesh(bikeMesh, bike);
     dashView.sync(dash, (x, z) => collision.terrainHeight(x, z));
     ambientView.sync(ambient);
+    steamView.sync(steam);
     if (current.mounted) gameHud.setPrompt(locale.t("dismountPrompt"));
     else if (current.rideAvailable) gameHud.setPrompt(locale.t("ridePrompt"));
     else if (dash.phase === "idle") gameHud.setPrompt(locale.t("dashStartPrompt"));

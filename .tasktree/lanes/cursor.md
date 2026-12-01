@@ -348,7 +348,7 @@ none after this commit
 
 - 2026-12-01T14:04Z Claiming ART-111.1 ambient walking students.
 
-- 2026-12-01T14:05Z Lane request (tools/smoke): raise DRAW_LIMIT by +1 (ambient InstancedMesh). Until then ambient enables with `?life=1` so default smoke stays at 57.
+- 2026-12-01T14:05Z Lane request (tools/smoke): raise DRAW_LIMIT by +2 (ambient + steam InstancedMeshes). Until then life enables with `?life=1` so default smoke stays at 57.
 
 - 2026-12-01T14:10Z ART-111.1 [x]. Ambient path walkers + life view; ?life=1 gate; check+smoke; reviewer APPROVE.
 
@@ -357,3 +357,5 @@ none after this commit
 - 2026-12-01T14:19Z ART-111.2 + ART-111.4 [x]. Squirrels flee; lifeDensity setting; check+smoke; reviewer APPROVE.
 
 - 2026-12-01T14:19Z Claiming ART-111.3 winter steam vents.
+
+- 2026-12-01T14:24Z ART-111.3 [x]. Winter steam vents; check+smoke; reviewer APPROVE. ART-111 parent left open.

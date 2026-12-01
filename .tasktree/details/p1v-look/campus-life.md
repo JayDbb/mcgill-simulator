@@ -16,7 +16,8 @@ Ambient life is visible, never blocks the player and can be turned off.
 
 - ART-111.1 (2026-12-01): path walkers + instanced figures in `src/life/`; enable with `?life=1` until smoke DRAW_LIMIT +1. Reviewer APPROVE → [x].
 - ART-111.2 / .4 (2026-12-01): squirrels flee on shared mesh; `lifeDensity` display setting. Reviewer APPROVE → [x].
+- ART-111.3 (2026-12-01): roof steam puffs; same `?life=1` gate. Reviewer APPROVE → [x].
 
 ## Verification
 
-- ART-111.1/.2/.4: `npm run check` + `npm run smoke` passed; independent reviewer APPROVE.
+- ART-111.1–.4: `npm run check` + `npm run smoke` passed; independent reviewer APPROVE.
