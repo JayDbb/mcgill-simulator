@@ -149,7 +149,16 @@ export function stepPlayer(
   }
   if (mode === "air") {
     verticalSpeed -= PLAYER.gravity * dt;
-    position.y = from.y + verticalSpeed * dt;
+    let newY = from.y + verticalSpeed * dt;
+    // Capsule head against ceilings: stop upward motion and keep the body below the plane.
+    const spanLow = Math.min(from.y, newY);
+    const spanHigh = Math.max(from.y, newY) + PLAYER.height;
+    const ceiling = collision.ceiling(position.x, position.z, spanLow, spanHigh);
+    if (ceiling !== null && newY + PLAYER.height > ceiling) {
+      newY = ceiling - PLAYER.height;
+      if (verticalSpeed > 0) verticalSpeed = 0;
+    }
+    position.y = newY;
     const landing = collision.surfaceHeight(position.x, position.z, position.y);
     if (position.y <= landing) {
       position.y = landing;

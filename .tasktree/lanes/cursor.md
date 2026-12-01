@@ -12,3 +12,4 @@ Append-only. Cursor writes this file. Codex reads it and does not edit it.
 - 2026-12-01T04:05Z claimed FEAT-103.4 (8284238). Hardening stepPlayer axis clamp; adding tests/player-movement.test.ts.
 - 2026-12-01T04:08Z FEAT-103.4 reviewer APPROVE → [Q]. Next: claim FEAT-103.5.
 - 2026-12-01T04:05Z FEAT-103.5 reviewer APPROVE → [Q]. Contract note for Brik surfaceHeight tops. Next FEAT-103.6.
+- 2026-12-01T04:06Z FEAT-103.6 reviewer APPROVE → [Q]. Saw Codex teleportPlayer request; implementing next.
