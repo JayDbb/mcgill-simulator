@@ -30,7 +30,7 @@ describe("FEAT-103.6 ceilings, sweep and walls", () => {
   it("stops a jump against a low ceiling and keeps the capsule below it", () => {
     const headroom = PLAYER.height + 0.5;
     const collision = roomCollision(headroom);
-    let state: PlayerState = { position: { x: 0, y: 0, z: 0 }, verticalSpeed: 0, mode: "ground", facing: 0 };
+    let state: PlayerState = { position: { x: 0, y: 0, z: 0 }, verticalSpeed: 0, mode: "ground", facing: 0, anim: "idle" };
     state = run(collision, state, { ...idle, jump: true }, 1);
     expect(state.mode).toBe("air");
     for (let i = 0; i < 60; i++) {

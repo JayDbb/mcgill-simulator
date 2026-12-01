@@ -29,12 +29,17 @@ export interface MoveIntent {
 
 export type MoveMode = "ground" | "air" | "climb";
 
+/** Placeholder clip ids for FEAT-103.7 / FEAT-205.1. Codex selects meshes from this. */
+export type AnimClip = "idle" | "walk" | "run" | "jump" | "fall" | "climb" | "land";
+
 export interface PlayerState {
   position: Vec3;
   verticalSpeed: number;
   mode: MoveMode;
   /** Same convention as cameraYaw. */
   facing: number;
+  /** Which placeholder locomotion clip should play this frame. */
+  anim: AnimClip;
 }
 
 function clampAxis(value: number): number {
@@ -44,7 +49,13 @@ function clampAxis(value: number): number {
 }
 
 export function createPlayer(collision: WorldCollision, x: number, z: number, facing = 0): PlayerState {
-  return { position: { x, y: collision.surfaceHeight(x, z), z }, verticalSpeed: 0, mode: "ground", facing };
+  return {
+    position: { x, y: collision.surfaceHeight(x, z), z },
+    verticalSpeed: 0,
+    mode: "ground",
+    facing,
+    anim: "idle",
+  };
 }
 
 /**
@@ -67,7 +78,7 @@ export function teleportPlayer(
   const feet = { x, y, z };
   const [overlap] = collision.sweepCapsule(feet, feet, PLAYER.radius, PLAYER.height);
   if (overlap && Math.hypot(overlap.position.x - x, overlap.position.z - z) > 1e-3) return state;
-  return { position: { x, y, z }, verticalSpeed: 0, mode: "ground", facing: state.facing };
+  return { position: { x, y, z }, verticalSpeed: 0, mode: "ground", facing: state.facing, anim: "idle" };
 }
 
 /** True when the raised capsule fits under any ceiling along the vertical span. */
@@ -117,6 +128,7 @@ export function stepPlayer(
   const moveZ = (-forward * cos + right * sin) * scale * speed * dt;
 
   const from = state.position;
+  const previousMode = state.mode;
   let position = { x: from.x + moveX, y: from.y, z: from.z + moveZ };
   let mode: MoveMode = state.mode === "climb" ? "ground" : state.mode;
   let steppedRise = 0;
@@ -191,5 +203,19 @@ export function stepPlayer(
   }
 
   const moved = Math.hypot(moveX, moveZ) > 1e-6;
-  return { position, verticalSpeed, mode, facing: moved ? Math.atan2(moveX, -moveZ) : state.facing };
+  const landed = mode === "ground" && (previousMode === "air" || previousMode === "climb");
+  let anim: AnimClip;
+  if (mode === "climb") anim = "climb";
+  else if (mode === "air") anim = verticalSpeed > 0.4 ? "jump" : "fall";
+  else if (landed) anim = "land";
+  else if (!moved) anim = "idle";
+  else anim = intent.sprint ? "run" : "walk";
+
+  return {
+    position,
+    verticalSpeed,
+    mode,
+    facing: moved ? Math.atan2(moveX, -moveZ) : state.facing,
+    anim,
+  };
 }
