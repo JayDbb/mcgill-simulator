@@ -16,11 +16,16 @@ export const PLAYER = {
   climbHeight: 1.1,
   /** Extra air jumps granted when Fun Mode double-jump is enabled (FEAT-401.4). */
   doubleJumpCount: 1,
+  /** Seconds to reach full charge jump (FEAT-401.7). */
+  chargeJumpTime: 0.85,
+  /** Extra launch multiplier at full charge (1 → +100% jumpSpeed). */
+  chargeJumpBoost: 1,
 } as const;
 
 /** Optional Fun Mode ability flags for stepPlayer (defaults all off). */
 export interface PlayerAbilities {
   doubleJump?: boolean;
+  chargeJump?: boolean;
 }
 
 export interface MoveIntent {
@@ -30,6 +35,8 @@ export interface MoveIntent {
   right: number;
   sprint: boolean;
   jump: boolean;
+  /** Fun Mode charge jump hold (SPEC §5.4 default C). */
+  chargeJump?: boolean;
   /** Radians. 0 faces north (-z); positive turns toward east. */
   cameraYaw: number;
 }
@@ -53,6 +60,8 @@ export interface PlayerState {
   mounted: boolean;
   /** Remaining mid-air jumps; refreshed on landing when doubleJump is enabled. */
   airJumps: number;
+  /** 0..1 charge for Fun Mode charge jump (FEAT-401.7). Omitted means 0. */
+  charge?: number;
 }
 
 function clampAxis(value: number): number {
@@ -71,6 +80,7 @@ export function createPlayer(collision: WorldCollision, x: number, z: number, fa
     rideAvailable: false,
     mounted: false,
     airJumps: 0,
+    charge: 0,
   };
 }
 
@@ -134,6 +144,7 @@ export function teleportPlayer(
     rideAvailable: false,
     mounted: false,
     airJumps: 0,
+    charge: 0,
   };
 }
 
@@ -270,10 +281,26 @@ export function stepPlayer(
 
   let verticalSpeed = state.verticalSpeed;
   let airJumps = state.airJumps;
-  if (mode === "ground" && intent.jump) {
+  let charge = state.charge ?? 0;
+  if (abilities.chargeJump && (mode === "ground" || mode === "climb")) {
+    if (intent.chargeJump) {
+      charge = Math.min(1, charge + dt / PLAYER.chargeJumpTime);
+    } else if (charge > 0.05) {
+      mode = "air";
+      verticalSpeed = PLAYER.jumpSpeed * (1 + charge * PLAYER.chargeJumpBoost);
+      airJumps = abilities.doubleJump ? PLAYER.doubleJumpCount : 0;
+      charge = 0;
+    } else {
+      charge = 0;
+    }
+  } else {
+    charge = 0;
+  }
+  if (mode === "ground" && intent.jump && !intent.chargeJump) {
     mode = "air";
     verticalSpeed = PLAYER.jumpSpeed;
     airJumps = abilities.doubleJump ? PLAYER.doubleJumpCount : 0;
+    charge = 0;
   } else if (mode === "air" && intent.jump && abilities.doubleJump && airJumps > 0) {
     verticalSpeed = PLAYER.jumpSpeed;
     airJumps -= 1;
@@ -333,5 +360,6 @@ export function stepPlayer(
     rideAvailable: state.rideAvailable,
     mounted: state.mounted,
     airJumps,
+    charge,
   };
 }

@@ -321,3 +321,5 @@ none after this commit
 - 2026-12-01T12:47Z FEAT-401.6 stash conflicts in controller.ts; left stash untouched and skipped per instructions.
 
 - 2026-12-01T12:48Z Claiming FEAT-401.7 charge jump (physics).
+
+- 2026-12-01T12:50Z FEAT-401.7 [Q]. Charge jump physics; ability off by default; check+smoke; reviewer APPROVE.

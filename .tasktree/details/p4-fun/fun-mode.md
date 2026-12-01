@@ -20,3 +20,5 @@ Each ability toggles alone; normal movement tests still pass.
 ## Verification
 
 - FEAT-401.4: independent reviewer APPROVE. Marked [Q].
+
+- FEAT-401.7 (2026-12-01): chargeJump ability + MoveIntent.chargeJump; hold/release launch. Reviewer APPROVE → [Q].

@@ -66,5 +66,6 @@ export function decodePose(bytes: Uint8Array, bounds: Bounds): Omit<PlayerState,
     mounted: Boolean(flags & (1 << 6)),
     rideAvailable: Boolean(flags & (1 << 7)),
     airJumps: 0,
+    charge: 0,
   };
 }
