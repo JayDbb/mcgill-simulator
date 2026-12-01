@@ -82,7 +82,7 @@ p1-mvp/
 │   ├── [Q] UX-102.3 Live region for areas and prompts; semantic loading errors {owner:justin-cursor}
 │   └── [Q] UX-102.4 Reduced motion option {owner:justin-cursor}
 └── [ ] TEST-101 Tests, deployment and MVP gate -> ../../details/p1-mvp/gate-p1.md
-    ├── [ ] TEST-101.1 Unit tests: terrain edges, coordinates, bindings, movement states
+    ├── [I] TEST-101.1 Unit tests: terrain edges, coordinates, bindings, movement states {owner:justin-cursor}
     ├── [ ] TEST-101.2 Golden tests: pack hashes, rings, heights, map raster, collision proxies
     ├── [ ] TEST-101.3 Browser tests: menu flow, pointer lock, keyboard, quality, context loss
     ├── [ ] TEST-101.4 Static hosting and CDN config, verified with a local production build
