@@ -12,7 +12,7 @@ import { loadRealWorld } from "../tests/helpers.ts";
 
 const server = await preview({ preview: { port: 4317, strictPort: true }, logLevel: "warn" });
 const url = server.resolvedUrls!.local[0]!;
-const browser = await chromium.launch({ channel: "chrome", args: ["--ignore-gpu-blocklist", "--use-angle=gl"] });
+const browser = await chromium.launch({ channel: "chrome", args: ["--ignore-gpu-blocklist"] });
 const problems: string[] = [];
 const check = (ok: boolean, what: string): void => {
   console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
@@ -55,6 +55,19 @@ try {
   await page.waitForTimeout(150);
   check((await snapshot()).mode === "air", "Space jumps");
   await page.waitForTimeout(900);
+
+  const canvas = page.locator("#view");
+  check(await canvas.evaluate((view) => !view.dispatchEvent(
+    new MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
+  )), "game canvas suppresses the context menu");
+  check(await page.locator("#credits").evaluate((credits) => credits.dispatchEvent(
+    new MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
+  )), "the context menu remains available outside the game canvas");
+  await canvas.click();
+  await page.waitForFunction(() => document.pointerLockElement === document.getElementById("view"));
+  check(await canvas.evaluate((view) => document.pointerLockElement === view), "left click locks the pointer to the game canvas");
+  await page.evaluate(() => document.exitPointerLock());
+  await page.waitForFunction(() => !document.pointerLockElement);
 
   const minimapBefore = await page.locator("#minimap").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
   // The spawn camera faces the Arts Building, so holding forward walks there.

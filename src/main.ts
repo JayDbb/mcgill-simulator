@@ -77,12 +77,26 @@ async function start(): Promise<void> {
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
   const overlay = new DebugOverlay(element("debug"), window);
 
-  canvas.addEventListener("click", () => {
-    // Older browsers return nothing here; newer ones return a promise that can reject.
-    Promise.resolve(canvas.requestPointerLock()).catch(() => undefined);
+  let draggingCanvas = false;
+  canvas.addEventListener("mousedown", (event) => {
+    if (event.button === 0) draggingCanvas = true;
+  });
+  window.addEventListener("mouseup", (event) => {
+    if (event.button === 0) draggingCanvas = false;
+  });
+  window.addEventListener("blur", () => { draggingCanvas = false; });
+  canvas.addEventListener("click", async () => {
+    if (document.pointerLockElement || !canvas.requestPointerLock) return;
+    try {
+      await canvas.requestPointerLock();
+    } catch {
+      // A browser can deny pointer lock; dragging the canvas still orbits.
+    }
   });
   window.addEventListener("mousemove", (event) => {
-    if (document.pointerLockElement === canvas || event.buttons & 1) orbit.rotate(event.movementX, event.movementY);
+    if (document.pointerLockElement === canvas || (draggingCanvas && (event.buttons & 1))) {
+      orbit.rotate(event.movementX, event.movementY);
+    }
   });
   canvas.addEventListener("wheel", (event) => {
     event.preventDefault();
