@@ -163,3 +163,5 @@ FEAT-104.5, 104.6, UX-101.3–.8, FEAT-105.1–.5, pack rebuild after NRCan terr
 ### Notes
 - All shell work independently reviewed; REL-001 still gates [Q]→[x]
 - Unpushed: none after this commit
+
+- 2026-12-01T05:03Z Claimed FEAT-105.6.

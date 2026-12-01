@@ -73,3 +73,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - 2026-12-01T04:59Z Claiming UX-101.6 HUD time/weather/prompts (attribution already in credits).
 
 - 2026-12-01T05:02Z UX-101.6 [Q]. HUD time/weather presets + prompts region; attribution in credits. Review APPROVE.
+
+- 2026-12-01T05:03Z Claiming FEAT-105.6 area banners.
