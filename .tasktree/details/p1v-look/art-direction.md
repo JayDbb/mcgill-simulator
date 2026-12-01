@@ -64,10 +64,14 @@ Verification by the author of this note, not by an independent reviewer.
 
 ### ART-101.4 Confirm style and default season #decision
 
-2026-12-01. **Reviewer: pending.**
+2026-12-01. **Reviewer: independent subagent, 2026-12-01.**
 
 - **Options:** (1) keep "Heure bleue", opening in winter at dusk with light snow; (2) keep the style and open in autumn "maple dusk"; (3) pick the season from the player's calendar date; (4) change the style (for example a daytime or non-pixel look).
 - **Choice:** option 1, the proposed style unchanged. Winter, dusk and snow weather are the defaults. Autumn and summer stay selectable, with autumn the second preset.
 - **Reason:** it is already what the code opens with (`DEFAULTS` in `src/ui/hud.ts`), so nothing changes. VISION asks for the campus in winter to matter, and the art direction's first pillar is winter. Blue ambient light against warm windows also carries readability. A fixed default is deterministic (SPEC §9.2) and keeps pose screenshots comparable, which option 3 would not. Options 2 and 4 would redo the base look that `weatherLight.ts` and the other presets are defined against.
 - **Limit:** this is a judgement about the proposal. It is not a visual approval; ART-114 still compares the poses with the art direction.
 - **Reverse:** to change the default season, edit `DEFAULTS` in `src/ui/hud.ts` and run the tests. A saved choice (`mcgill.hud.v1`) wins over the default, so change that key too if returning players must see the new one. `BASE_PREFERENCES` in `src/render/environment.ts` names the base look the other presets depart from; leave it unless the base light and sky are re-authored. A style change also edits `docs/art-direction.md` and `src/render/tokens.ts` (and the `:root` copies in `style.css`), then retakes the five poses.
+
+### Independent review, 2026-12-01
+
+ART-101.1-.4 approved [x]. About 440 hard-coded colour literals remain (author's count); the `after/` screenshots are stale; reference coverage of the campus is thin. The parent stays open until reference screenshots are approved.

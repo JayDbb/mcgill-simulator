@@ -23,7 +23,7 @@ Not started.
 
 ### FEAT-403 .1 to .3 #decision
 
-2026-12-01. **Reviewer: pending.** Nothing is marked `[-]` until a fresh reviewer approves. The tasktree owner sets the status. Consistent with OPS-001.4, .5, .7 and .9 in `decisions/product-decisions.md`.
+2026-12-01. **Reviewer: independent subagent, 2026-12-01.** Nothing is marked `[-]` until a fresh reviewer approves. The tasktree owner sets the status. Consistent with OPS-001.4, .5, .7 and .9 in `decisions/product-decisions.md`.
 
 If all three are approved as `[-]`, nothing is approved for building, so no expansion subtree or gate is created. This meets the parent's done-when. `[-]` means deferred here, not ruled out for good. SPEC §15 still lists these under Phase 4 "Deliver" (live weather and events only if justified); whoever owns SPEC should add a pointer to this record.
 
@@ -47,3 +47,7 @@ If all three are approved as `[-]`, nothing is approved for building, so no expa
 - **Choice:** option 3, mark `[-]`. Option 4 is not planned either.
 - **Reason:** the task allows this only if operationally justified, and no operational need or owner is recorded. SPEC §9.2 recommends deterministic presets over a live API, and `src/render/environment.ts` uses no clock, live weather or randomness. Offline-first means a feed could only be optional, so it would add a second path to test. It would bring an outside provider with terms and a data licence, possibly an account or cost (human-only), and for events someone to keep content correct and moderated. OPS-001.7 keeps snow cosmetic and models no real closures; live weather must not be read as path conditions.
 - **Reverse:** a new reviewed decision naming the need, the owner, the provider and its licence, the privacy effect and the offline fallback to presets. Put any account or payment in OPS-900. Live data would only choose among presets unless OPS-001.7 is also revisited.
+
+### Independent review, 2026-12-01
+
+FEAT-403.1-.3 approved as [-], consistent with OPS-001.4, .5, .7 and .9.

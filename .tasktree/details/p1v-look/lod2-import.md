@@ -30,7 +30,7 @@ DATA-001.7 decided to extrude OSM and import no LOD2. ART-113 stays open until a
 
 ### ART-113 .1 to .5: proposal to mark not planned #decision
 
-2026-12-01. **Reviewer: pending.** Nothing is marked `[-]` until a fresh reviewer approves. The tasktree owner sets the status.
+2026-12-01. **Reviewer: independent subagent, 2026-12-01.** Nothing is marked `[-]` until a fresh reviewer approves. The tasktree owner sets the status.
 
 - **Options:**
   1. Mark ART-113 and .1 to .5 `[-]`.
@@ -51,3 +51,7 @@ DATA-001.7 decided to extrude OSM and import no LOD2. ART-113 stays open until a
 - **Why this is not avoiding hard work:** the rejection follows an approved data decision and the missing need. ART-113 is not a gate criterion: ART-114 asks for the pose comparison and frame times. `[-]` is not completion.
 - **Left open elsewhere:** OPS-001.10 still allows an imported shape per landmark. Landmark recognition and accuracy stay with FEAT-102, FEAT-201 and their reviews.
 - **Reverse:** reopen the same IDs by a new reviewed decision, for named buildings, when one of DATA-001.7's triggers occurs or a landmark fails review in a way LOD2 roofs would fix. Follow "To reverse" in `data/reports/building-approach.md`: separate attributed asset outside the OSM pack, no textures, recorded datum conversion and licence, own or footprint collision, pose comparison, measured size and draw cost. Its `OPS-900.6` condition has since been met by the owner's decision; that is not McGill's permission.
+
+### Independent review, 2026-12-01
+
+ART-113.1-.5 approved as [-]: DATA-001.7 imports no LOD2 and all five MVP heroes are hand-built. The photo comparison named in .1 was **never done**. Provenance records and credit stay. Reverse: reopen if DATA-001.7 is revisited.

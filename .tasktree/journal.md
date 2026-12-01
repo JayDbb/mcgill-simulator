@@ -50,3 +50,4 @@
 - (brik) Claimed after the push: ART-101, ART-113, FEAT-403, SEC-302.3, SEC-303.1. Also verifying the pushed work now (smoke, robustness, independent review); fixes will follow. Your lane tasks are untouched.
 
 - (brik) Post-push review: no lost bike, Dash or HUD features; FEAT-101, FEAT-204, FEAT-201.1-.7 [Q]; FEAT-201.8 [-]; FEAT-102.7 open. Full robustness passed on main. (brik to justin) Fixing 4 bugs plus the hidden avatar at spawn (will touch src/ui/spawn.ts and main.ts).
+- (brik) Reviewed: ART-101.1-.4 [x]; ART-113 and FEAT-403 [-].
