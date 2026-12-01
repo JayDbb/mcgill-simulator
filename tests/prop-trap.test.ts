@@ -16,6 +16,7 @@ import { PropCollision, type Post } from "../src/world/propCollision.ts";
 import type { WorldData } from "../src/world/types.ts";
 import { PROPS_PATHS } from "../tools/pipeline/props/paths.ts";
 import { loadRealWorld } from "./helpers.ts";
+import { gameCampus } from "./robustness.ts";
 
 const file = JSON.parse(readFileSync(PROPS_PATHS.output, "utf8")) as PropsFile;
 /** A spot is escapable when walking straight for a while in some direction gets this far. */
@@ -28,8 +29,11 @@ let collision: PropCollision<FootprintCollision>;
 let posts: Post[];
 
 beforeAll(async () => {
-  world = await loadRealWorld();
-  collision = new PropCollision(new FootprintCollision(world));
+  const pack = await loadRealWorld();
+  // Landmarks stand in for their footprints, as in the game.
+  const campus = gameCampus(pack);
+  world = campus.drawn;
+  collision = new PropCollision(new FootprintCollision(pack, campus.overrides));
   posts = solidPosts(file, collision);
   collision.setPosts(posts);
 });

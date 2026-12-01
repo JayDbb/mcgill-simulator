@@ -7,7 +7,7 @@ import { FootprintCollision } from "../src/world/collision.ts";
 import { terrainGradient } from "../src/world/terrain.ts";
 import type { Vec3, WorldData } from "../src/world/types.ts";
 import { loadRealWorld } from "./helpers.ts";
-import { approaches, FULL, random, solidProbe, standable, type SolidProbe } from "./robustness.ts";
+import { gameCampus, approaches, FULL, random, solidProbe, standable, type SolidProbe } from "./robustness.ts";
 
 const SAMPLES = FULL ? 150_000 : 6_000;
 
@@ -15,8 +15,11 @@ let world: WorldData;
 let collision: FootprintCollision;
 let probe: SolidProbe;
 beforeAll(async () => {
-  world = await loadRealWorld();
-  collision = new FootprintCollision(world);
+  const pack = await loadRealWorld();
+  // Landmarks stand in for their footprints, as in the game.
+  const campus = gameCampus(pack);
+  world = campus.drawn;
+  collision = new FootprintCollision(pack, campus.overrides);
   probe = solidProbe(world);
 });
 
@@ -60,9 +63,9 @@ function sweep(name: string, seed: number, count: number, feet: (next: () => num
   expect(failures.slice(0, 10), `${failures.length} clipping views`).toEqual([]);
 }
 
-/** Feet height: usually on the ground, sometimes anywhere in a jump. */
+/** Feet height: usually on the ground or a landmark floor, sometimes anywhere in a jump. */
 const standing = (x: number, z: number, next: () => number): Vec3 =>
-  ({ x, y: collision.terrainHeight(x, z) + (next() < 0.2 ? next() * 1.7 : 0), z });
+  ({ x, y: collision.surfaceHeight(x, z) + (next() < 0.2 ? next() * 1.7 : 0), z });
 
 describe("TEST-504.3 camera clipping fuzz", () => {
   it("keeps the near plane clear with the player close to walls", () => {

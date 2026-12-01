@@ -5,7 +5,7 @@ import { createPlayer, PLAYER, stepPlayer } from "../src/player/controller.ts";
 import { FootprintCollision } from "../src/world/collision.ts";
 import type { WorldData } from "../src/world/types.ts";
 import { box, flatWorld, loadRealWorld } from "./helpers.ts";
-import { approaches, attack, bestEscape, FULL, random, settle, solidProbe, type SolidProbe } from "./robustness.ts";
+import { gameCampus, approaches, attack, bestEscape, FULL, random, settle, solidProbe, type SolidProbe } from "./robustness.ts";
 
 const PER_BUILDING = FULL ? 24 : 2;
 const STEPS = FULL ? 480 : 240;
@@ -18,9 +18,12 @@ let world: WorldData;
 let collision: FootprintCollision;
 let probe: SolidProbe;
 beforeAll(async () => {
-  world = await loadRealWorld();
-  collision = new FootprintCollision(world);
-  probe = solidProbe(world);
+  const pack = await loadRealWorld();
+  // Landmarks stand in for their footprints, as in the game.
+  const campus = gameCampus(pack);
+  world = campus.drawn;
+  collision = new FootprintCollision(pack, campus.overrides);
+  probe = solidProbe(world, campus.tops);
 });
 
 describe("TEST-504.1 fuzz at every solid building", () => {

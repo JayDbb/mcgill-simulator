@@ -2,6 +2,8 @@
 import { FIXED_DT } from "../src/core/fixedStep.ts";
 import { closestOnSegment, pointInRings } from "../src/core/geometry2d.ts";
 import { createPlayer, PLAYER, stepPlayer, type MoveIntent, type PlayerState } from "../src/player/controller.ts";
+import { buildLandmarks, type BuiltLandmarks } from "../src/render/landmarks/build.ts";
+import { sampleTerrain } from "../src/world/terrain.ts";
 import type { FootprintCollision } from "../src/world/collision.ts";
 import type { Building, Way, WorldData } from "../src/world/types.ts";
 
@@ -28,7 +30,7 @@ interface Boxed {
 }
 
 /** Independent of the collision index under test: bounding boxes, then raw geometry. */
-export function solidProbe(world: WorldData) {
+export function solidProbe(world: WorldData, tops: ReadonlyMap<string, number> = new Map()) {
   const boxed: Boxed[] = world.buildings.filter((b) => b.solid).map((building) => {
     const box = { building, minX: Infinity, minZ: Infinity, maxX: -Infinity, maxZ: -Infinity };
     for (const ring of building.rings) {
@@ -52,19 +54,21 @@ export function solidProbe(world: WorldData) {
       }
     }
   }
-  const near = (x: number, z: number, reach: number): Boxed[] =>
+  /** `feet` leaves out landmark pieces that end below them; footprints block at any height. */
+  const near = (x: number, z: number, reach: number, feet = -Infinity): Boxed[] =>
     (buckets.get(`${Math.floor(x / SIZE)},${Math.floor(z / SIZE)}`) ?? []).filter(
-      (b) => x >= b.minX - reach && x <= b.maxX + reach && z >= b.minZ - reach && z <= b.maxZ + reach);
+      (b) => x >= b.minX - reach && x <= b.maxX + reach && z >= b.minZ - reach && z <= b.maxZ + reach &&
+        feet < (tops.get(b.building.id) ?? Infinity));
 
   return {
     /** The solid building whose footprint contains the point. */
-    inside(x: number, z: number): Building | undefined {
-      return near(x, z, 0).find((b) => pointInRings(x, z, b.building.rings))?.building;
+    inside(x: number, z: number, feet?: number): Building | undefined {
+      return near(x, z, 0, feet).find((b) => pointInRings(x, z, b.building.rings))?.building;
     },
     /** Distance to the nearest solid wall, capped at `reach` (at most 2 m). */
-    wallDistance(x: number, z: number, reach = 2): number {
+    wallDistance(x: number, z: number, reach = 2, feet?: number): number {
       let best = reach;
-      for (const { building } of near(x, z, reach)) {
+      for (const { building } of near(x, z, reach, feet)) {
         for (const ring of building.rings) {
           const n = ring.length / 2;
           for (let i = 0; i < n; i++) {
@@ -80,6 +84,38 @@ export function solidProbe(world: WorldData) {
 }
 
 export type SolidProbe = ReturnType<typeof solidProbe>;
+
+/**
+ * The campus as the game builds it: hand-built landmarks stand in for their footprints.
+ * `drawn` is the ground truth for the probe. Replaced buildings give way to the landmark
+ * prisms that stand on the ground or on a floor and block; floors and overhead pieces are
+ * left out.
+ */
+export function gameCampus(
+  world: WorldData,
+): { overrides: BuiltLandmarks; drawn: WorldData; tops: Map<string, number> } {
+  const overrides = buildLandmarks(world);
+  const tops = new Map<string, number>();
+  const grounded = overrides.solids.flatMap((solid, i): Building[] => {
+    if (solid.floor) return [];
+    const ring = solid.rings[0]!;
+    const points = Array.from({ length: ring.length / 2 }, (_, k) => [ring[k * 2]!, ring[k * 2 + 1]!] as const);
+    const centre = [0, 1].map((axis) => points.reduce((sum, p) => sum + p[axis]!, 0) / points.length) as [number, number];
+    let ground = Math.max(...points.map(([x, z]) => sampleTerrain(world.terrain, x, z)));
+    // A column on a portico stands on its floor.
+    for (const floor of overrides.solids) {
+      if (floor.floor && pointInRings(centre[0], centre[1], floor.rings)) ground = Math.max(ground, floor.top);
+    }
+    if (solid.base > ground + 0.5) return [];
+    const range = overrides.ranges.find((r) => i >= r.solidStart && i < r.solidStart + r.solidCount)!;
+    const source = world.buildings.find((b) => overrides.replaced.has(b.id))!;
+    const id = `${range.name}/${i}`;
+    tops.set(id, solid.top);
+    return [{ ...source, id, rings: solid.rings, solid: true, height: solid.top - ground }];
+  });
+  const kept = world.buildings.filter((b) => !overrides.replaced.has(b.id));
+  return { overrides, drawn: { ...world, buildings: [...kept, ...grounded] }, tops };
+}
 
 export interface Approach {
   building: string;
@@ -139,9 +175,9 @@ export function violation(state: PlayerState, collision: FootprintCollision, pro
   if (![x, y, z].every(Number.isFinite)) return "non-finite position";
   const ground = collision.terrainHeight(x, z);
   if (y < ground - 1e-6) return `${(ground - y).toFixed(3)} m below terrain`;
-  const entered = probe.inside(x, z);
+  const entered = probe.inside(x, z, y);
   if (entered) return `inside ${entered.id}`;
-  const clearance = probe.wallDistance(x, z, 0.5);
+  const clearance = probe.wallDistance(x, z, 0.5, y);
   if (clearance < PLAYER.radius - OVERLAP_TOLERANCE) return `overlaps a wall (${clearance.toFixed(3)} m)`;
   return null;
 }

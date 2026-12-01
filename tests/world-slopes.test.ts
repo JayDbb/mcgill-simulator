@@ -5,7 +5,7 @@ import { createPlayer, PLAYER, stepPlayer, teleportPlayer, type MoveIntent, type
 import { FootprintCollision, MAX_WALKABLE_SLOPE } from "../src/world/collision.ts";
 import type { WorldData } from "../src/world/types.ts";
 import { flatWorld, loadRealWorld } from "./helpers.ts";
-import { clearRuns, follow, solidProbe, type SolidProbe } from "./robustness.ts";
+import { gameCampus, clearRuns, follow, solidProbe, type SolidProbe } from "./robustness.ts";
 
 const go = (cameraYaw: number, extra: Partial<MoveIntent> = {}): MoveIntent =>
   ({ forward: 1, right: 0, sprint: false, jump: false, cameraYaw, ...extra });
@@ -80,8 +80,11 @@ describe("uphill limit on the real pack", () => {
   let collision: FootprintCollision;
   let probe: SolidProbe;
   beforeAll(async () => {
-    world = await loadRealWorld();
-    collision = new FootprintCollision(world);
+    const pack = await loadRealWorld();
+    // Landmarks stand in for their footprints, as in the game.
+    const campus = gameCampus(pack);
+    world = campus.drawn;
+    collision = new FootprintCollision(pack, campus.overrides);
     probe = solidProbe(world);
   });
 

@@ -4,7 +4,7 @@ import { PLAY_SPAWN } from "../src/ui/spawn.ts";
 import { FootprintCollision } from "../src/world/collision.ts";
 import type { WorldData } from "../src/world/types.ts";
 import { loadRealWorld } from "./helpers.ts";
-import { follow, samples, solidProbe, standable, type SolidProbe } from "./robustness.ts";
+import { gameCampus, follow, samples, solidProbe, standable, type SolidProbe } from "./robustness.ts";
 
 interface Node {
   x: number;
@@ -67,8 +67,11 @@ const trace = (previous: number[], to: number): number[] => {
 
 describe("TEST-504.2 long route over the hill and the mapped stairs", () => {
   it("tours every connected flight of stairs and the highest walkway, then returns to the spawn", async () => {
-    const world = await loadRealWorld();
-    const collision = new FootprintCollision(world);
+    const pack = await loadRealWorld();
+    // Landmarks stand in for their footprints, as in the game.
+    const campus = gameCampus(pack);
+    const world = campus.drawn;
+    const collision = new FootprintCollision(pack, campus.overrides);
     const probe = solidProbe(world);
     const nodes = wayGraph(world, probe);
 
