@@ -20,3 +20,4 @@ Smooth under latency and loss; 120 remote avatars tested.
 ## Verification
 
 - FEAT-301.2: independent reviewer APPROVE. `npm run check` pass (84 tests). Marked [Q].
+- FEAT-301.3: independent reviewer APPROVE. plausibility checks. Marked [Q].

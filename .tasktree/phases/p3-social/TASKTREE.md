@@ -24,7 +24,7 @@ p3-social/
 ├── [ ] FEAT-301 Multiplayer presence -> ../../details/p3-social/multiplayer.md
 │   ├── [ ] FEAT-301.1 Rooms, capacity, ping and reconnect
 │   ├── [Q] FEAT-301.2 Quantized binary poses {owner:justin-cursor}
-│   ├── [I] FEAT-301.3 Movement plausibility checks {owner:justin-cursor}
+│   ├── [Q] FEAT-301.3 Movement plausibility checks {owner:justin-cursor}
 │   ├── [ ] FEAT-301.4 Interpolation and interest management
 │   ├── [ ] FEAT-301.5 Avatar pooling and name labels
 │   └── [ ] FEAT-301.6 Online tab, hide players and title count
