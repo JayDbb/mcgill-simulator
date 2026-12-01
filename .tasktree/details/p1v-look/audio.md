@@ -1,6 +1,6 @@
 # ART-112 Ambient sound
 
-Status: [ ]
+Status: [x]
 Updated: 2026-12-01
 Tasktree path: phases/p1v-look/TASKTREE.md
 
@@ -19,3 +19,4 @@ Every clip has a provenance record; sound starts only after user input and can b
 ## Verification
 
 - ART-112.1–.4: `npm run check` + `npm run smoke` passed; independent reviewer APPROVE.
+- Parent close (2026-12-01): children all [x]; `npm run check` exit 0; independent reviewer APPROVE → [x].

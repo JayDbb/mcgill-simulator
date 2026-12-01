@@ -1,6 +1,6 @@
 # ART-111 Campus life
 
-Status: [ ]
+Status: [x]
 Updated: 2026-12-01
 Tasktree path: phases/p1v-look/TASKTREE.md
 
@@ -21,3 +21,4 @@ Ambient life is visible, never blocks the player and can be turned off.
 ## Verification
 
 - ART-111.1–.4: `npm run check` + `npm run smoke` passed; independent reviewer APPROVE.
+- Parent close (2026-12-01): children all [x]; `npm run check` exit 0; independent reviewer APPROVE → [x].

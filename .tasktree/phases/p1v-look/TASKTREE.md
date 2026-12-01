@@ -63,12 +63,12 @@ p1v-look/
 │   ├── [Q] ART-110.3 Area banner and time readout in the art-direction style {owner:justin-cursor}
 │   ├── [Q] ART-110.4 Attribution collapsed into an always-reachable credits control {owner:justin-cursor}
 │   └── [ ] ART-110.5 Title screen over the signature vista
-├── [I] ART-111 Campus life -> ../../details/p1v-look/campus-life.md {owner:justin-cursor}
+├── [x] ART-111 Campus life -> ../../details/p1v-look/campus-life.md {owner:justin-cursor}
 │   ├── [x] ART-111.1 Original ambient walking students on mapped paths {owner:justin-cursor}
 │   ├── [x] ART-111.2 Squirrels that move away from the player {owner:justin-cursor}
 │   ├── [x] ART-111.3 Chimney or vent steam in winter {owner:justin-cursor}
 │   └── [x] ART-111.4 Density setting tied to quality {owner:justin-cursor}
-├── [I] ART-112 Ambient sound -> ../../details/p1v-look/audio.md {owner:justin-cursor}
+├── [x] ART-112 Ambient sound -> ../../details/p1v-look/audio.md {owner:justin-cursor}
 │   ├── [x] ART-112.1 Footsteps on snow, pavement and stairs {owner:justin-cursor}
 │   ├── [x] ART-112.2 Wind and distant city bed {owner:justin-cursor}
 │   ├── [x] ART-112.3 Volume and mute settings, persisted {owner:justin-cursor}
