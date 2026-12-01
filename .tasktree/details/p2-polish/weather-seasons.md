@@ -20,3 +20,5 @@ None yet.
 ## Verification
 
 Not started.
+
+Post-push review 2026-12-01: .1-.6 approved [Q]. Gaps: footstep sound is snowy in summer and autumn (being fixed); tree species differences not checked close up; grass flattening and wind not visible in stills.

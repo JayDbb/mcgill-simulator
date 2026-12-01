@@ -5,14 +5,14 @@ Order: see the night-run waves in ../../TASKTREE.md
 
 p2-polish/
 ├── [ ] FEAT-201 Remaining landmarks -> ../../details/p2-polish/landmarks-all.md
-│   ├── [I] FEAT-201.1 Burnside Hall {owner:brik}
-│   ├── [I] FEAT-201.2 Schulich Library {owner:brik}
-│   ├── [I] FEAT-201.3 Macdonald Engineering Building {owner:brik}
-│   ├── [I] FEAT-201.4 Strathcona Anatomy and Dentistry Building {owner:brik}
-│   ├── [I] FEAT-201.5 James Administration Building {owner:brik}
-│   ├── [I] FEAT-201.6 Morrice Hall {owner:brik}
-│   ├── [I] FEAT-201.7 McIntyre Medical Sciences Building, pending boundary decision #decision {owner:brik}
-│   └── [I] FEAT-201.8 Molson Stadium, pending boundary decision #decision {owner:brik}
+│   ├── [Q] FEAT-201.1 Burnside Hall
+│   ├── [Q] FEAT-201.2 Schulich Library
+│   ├── [Q] FEAT-201.3 Macdonald Engineering Building
+│   ├── [Q] FEAT-201.4 Strathcona Anatomy and Dentistry Building
+│   ├── [Q] FEAT-201.5 James Administration Building
+│   ├── [Q] FEAT-201.6 Morrice Hall
+│   ├── [Q] FEAT-201.7 McIntyre Medical Sciences Building, pending boundary decision #decision
+│   └── [-] FEAT-201.8 Molson Stadium, pending boundary decision #decision
 ├── [ ] FEAT-202 Bicycle -> ../../details/p2-polish/bicycle.md
 │   ├── [Q] FEAT-202.1 Model and two-contact physics {owner:justin-cursor}
 │   ├── [Q] FEAT-202.2 Steering, pitch, roll and collision {owner:justin-cursor}
@@ -23,12 +23,12 @@ p2-polish/
 │   ├── [Q] FEAT-203.1 Cinematic, Poster and Ultrawide presets {owner:justin-cursor}
 │   └── [Q] FEAT-203.2 Shoulder swap and first person {owner:justin-codex}
 ├── [ ] FEAT-204 Weather, water and seasons -> ../../details/p2-polish/weather-seasons.md
-│   ├── [I] FEAT-204.1 Clear, overcast, rain and snow presets {owner:brik}
-│   ├── [I] FEAT-204.2 Water rendering {owner:brik}
-│   ├── [I] FEAT-204.3 Stars and clouds {owner:brik}
-│   ├── [I] FEAT-204.4 Maple, elm, oak and conifer archetypes {owner:brik}
-│   ├── [I] FEAT-204.5 Autumn and winter-bare variants with fixed seeds {owner:brik}
-│   └── [I] FEAT-204.6 Near and far grass, wind and density transitions {owner:brik}
+│   ├── [Q] FEAT-204.1 Clear, overcast, rain and snow presets
+│   ├── [Q] FEAT-204.2 Water rendering
+│   ├── [Q] FEAT-204.3 Stars and clouds
+│   ├── [Q] FEAT-204.4 Maple, elm, oak and conifer archetypes
+│   ├── [Q] FEAT-204.5 Autumn and winter-bare variants with fixed seeds
+│   └── [Q] FEAT-204.6 Near and far grass, wind and density transitions
 ├── [ ] FEAT-205 Character customization -> ../../details/p2-polish/character.md
 │   ├── [Q] FEAT-205.1 Skinned avatar with walk, run, jump, climb and bike animations {owner:justin-cursor}
 │   ├── [B] FEAT-205.2 Body, top, hair and clothing options {owner:justin-cursor}

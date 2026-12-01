@@ -20,3 +20,5 @@ None yet.
 ## Verification
 
 Not started.
+
+Post-push review 2026-12-01: .1-.8 approved [Q]. Loading error bugs found and being fixed. Frame rate unmeasured.

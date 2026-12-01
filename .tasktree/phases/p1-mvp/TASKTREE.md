@@ -14,14 +14,14 @@ p1-mvp/
 │   ├── [Q] DATA-101.7 Report missing or invalid geometry
 │   └── [Q] DATA-101.8 Fail CI on stale or invalid packs
 ├── [ ] FEAT-101 World loading and rendering -> ../../details/p1-mvp/world-rendering.md
-│   ├── [I] FEAT-101.1 Manifest, parallel pack streaming and progress {owner:brik}
-│   ├── [I] FEAT-101.2 Terrain and ground materials {owner:brik}
-│   ├── [I] FEAT-101.3 Roads, paths, stairs and curbs {owner:brik}
-│   ├── [I] FEAT-101.4 Generic buildings with facade atlas {owner:brik}
-│   ├── [I] FEAT-101.5 Merge and chunk geometry; frustum and distance culling {owner:brik}
-│   ├── [I] FEAT-101.6 Baseline instanced trees and ground cover {owner:brik}
-│   ├── [I] FEAT-101.7 Shader compile and warm-up {owner:brik}
-│   └── [I] FEAT-101.8 Free CPU geometry after upload where safe {owner:brik}
+│   ├── [Q] FEAT-101.1 Manifest, parallel pack streaming and progress
+│   ├── [Q] FEAT-101.2 Terrain and ground materials
+│   ├── [Q] FEAT-101.3 Roads, paths, stairs and curbs
+│   ├── [Q] FEAT-101.4 Generic buildings with facade atlas
+│   ├── [Q] FEAT-101.5 Merge and chunk geometry; frustum and distance culling
+│   ├── [Q] FEAT-101.6 Baseline instanced trees and ground cover
+│   ├── [Q] FEAT-101.7 Shader compile and warm-up
+│   └── [Q] FEAT-101.8 Free CPU geometry after upload where safe
 ├── [ ] FEAT-102 Five hero landmarks -> ../../details/p1-mvp/hero-landmarks-mvp.md
 │   ├── [Q] FEAT-102.1 Confirm the five; proposed: Roddick Gates, Arts, Redpath Museum, Library, Leacock #decision
 │   ├── [Q] FEAT-102.2 Roddick Gates
@@ -29,7 +29,7 @@ p1-mvp/
 │   ├── [Q] FEAT-102.4 Redpath Museum
 │   ├── [Q] FEAT-102.5 Redpath and McLennan library complex
 │   ├── [Q] FEAT-102.6 Leacock Building
-│   └── [I] FEAT-102.7 Lower Field, Y-Intersection and major stairs {owner:brik}
+│   └── [ ] FEAT-102.7 Lower Field, Y-Intersection and major stairs
 ├── [ ] FEAT-103 Character physics and collision -> ../../details/p1-mvp/locomotion.md
 │   ├── [Q] FEAT-103.1 WorldCollision interface and spatial indexes {owner:justin-cursor}
 │   ├── [ ] FEAT-103.2 Simplified collision meshes, walk overlay and height field
