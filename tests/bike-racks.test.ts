@@ -11,6 +11,7 @@ import {
 } from "../src/player/bikeRacks.ts";
 import { createPlayer, PLAYER, teleportPlayer } from "../src/player/controller.ts";
 import { dismountBike, mountBike } from "../src/player/ride.ts";
+import { stairTreads } from "../src/render/layers/ground/build.ts";
 import { buildLandmarks } from "../src/render/landmarks/build.ts";
 import type { PropsFile } from "../src/render/props/schema.ts";
 import { solidPosts } from "../src/render/props/scene.ts";
@@ -28,7 +29,8 @@ let bare: PropCollision;
 beforeAll(async () => {
   world = await loadRealWorld();
   const props = JSON.parse(readFileSync("public/data/props.json", "utf8")) as PropsFile;
-  const base = new FootprintCollision(world, buildLandmarks(world));
+  const landmarks = buildLandmarks(world);
+  const base = new FootprintCollision(world, { ...landmarks, treads: stairTreads(world, landmarks.solids) });
   bare = new PropCollision(base);
   bare.setPosts(solidPosts(props, base));
   campus = new PropCollision(base);

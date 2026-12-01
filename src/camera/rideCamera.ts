@@ -2,7 +2,7 @@
  * Camera feel while riding: it swings round behind the bike unless the player is looking about,
  * and the view widens a little with speed. Reduced motion keeps the follow, slower, and never widens.
  */
-import type { RideMotion } from "../player/bike.ts";
+import type { BikeMotion } from "../player/bike.ts";
 import type { OrbitCamera } from "./orbit.ts";
 
 export const RIDE_CAMERA = {
@@ -42,7 +42,7 @@ export function rideFovScale(camera: RideCamera): number {
 export function stepRideCamera(
   camera: RideCamera,
   orbit: OrbitCamera,
-  riding: { motion: RideMotion; yaw: number } | null,
+  riding: { motion: BikeMotion; yaw: number } | null,
   reducedMotion: boolean,
   dt: number,
 ): RideCamera {

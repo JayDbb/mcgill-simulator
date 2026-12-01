@@ -1,6 +1,6 @@
 import type { Bounds } from "../core/coords.ts";
 import type { Vec3, WorldCollision } from "../world/types.ts";
-import type { RideMotion } from "./bike.ts";
+import type { BikeMotion } from "./bike.ts";
 import { stepGlider } from "./glider.ts";
 import { findWebAnchor, stepWebSwing, type WebAnchor } from "./webSwing.ts";
 
@@ -95,7 +95,7 @@ export interface PlayerState {
   /** True while the player is controlling the bicycle. */
   mounted: boolean;
   /** Speed, pedal phase and lean while mounted, for the rider's pose. Absent on foot. */
-  ride?: RideMotion;
+  ride?: BikeMotion;
   /** Remaining mid-air jumps; refreshed on landing when doubleJump is enabled. */
   airJumps: number;
   /** 0..1 charge for Fun Mode charge jump (FEAT-401.7). Omitted means 0. */

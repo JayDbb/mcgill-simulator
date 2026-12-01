@@ -32,7 +32,7 @@ import {
   type CharacterSettings,
 } from "./ui/characterSettings.ts";
 import { nearestRackBike, rackPosts, takeRackBike } from "./player/bikeRacks.ts";
-import { createBike, rideMotion, stepBike, type BikeState } from "./player/bike.ts";
+import { createBike, bikeMotion, stepBike, type BikeState } from "./player/bike.ts";
 import { grassTreadUniform } from "./player/tread.ts";
 import { createPlayer, stepPlayer, teleportPlayer, type PlayerState } from "./player/controller.ts";
 import {
@@ -835,7 +835,7 @@ async function start(): Promise<void> {
         anim: "bike",
         mounted: true,
         rideAvailable: false,
-        ride: rideMotion(bike),
+        ride: bikeMotion(bike),
       };
       riding = { speed: bike.speed, drive };
       hopQueued = false;

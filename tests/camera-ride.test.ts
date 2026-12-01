@@ -2,12 +2,12 @@
 import { describe, expect, it } from "vitest";
 import { OrbitCamera } from "../src/camera/orbit.ts";
 import { createRideCamera, RIDE_CAMERA, rideFovScale, stepRideCamera, type RideCamera } from "../src/camera/rideCamera.ts";
-import { BIKE, createBike, rideMotion } from "../src/player/bike.ts";
+import { BIKE, createBike, bikeMotion } from "../src/player/bike.ts";
 import { FootprintCollision } from "../src/world/collision.ts";
 import { flatWorld } from "./helpers.ts";
 
 const bike = createBike(new FootprintCollision(flatWorld()), 0, 0, 0);
-const riding = (speed: number, yaw = 1) => ({ motion: rideMotion({ ...bike, speed }), yaw });
+const riding = (speed: number, yaw = 1) => ({ motion: bikeMotion({ ...bike, speed }), yaw });
 
 function run(
   camera: RideCamera, orbit: OrbitCamera, ride: ReturnType<typeof riding> | null, seconds: number, reduced = false,

@@ -1,7 +1,7 @@
 /** How riding feels: pedalling, braking, coasting, hills, steering and the state poses read. */
 import { describe, expect, it } from "vitest";
 import { FIXED_DT } from "../src/core/fixedStep.ts";
-import { BIKE, createBike, rideMotion, stepBike, type BikeIntent, type BikeState } from "../src/player/bike.ts";
+import { BIKE, createBike, bikeMotion, stepBike, type BikeIntent, type BikeState } from "../src/player/bike.ts";
 import { createPlayer, teleportPlayer } from "../src/player/controller.ts";
 import { dismountBike } from "../src/player/ride.ts";
 import { FootprintCollision } from "../src/world/collision.ts";
@@ -126,7 +126,7 @@ describe("bike riding feel", () => {
   it("exposes speed, pedal phase and lean for the rider's pose, and clears them off the bike", () => {
     const { world, collision, run } = setup();
     const bike = run(createBike(collision, 0, 50, 0), { ...pedal, steer: 0.5 }, 3);
-    const motion = rideMotion(bike);
+    const motion = bikeMotion(bike);
     expect(motion.speed).toBe(bike.speed);
     expect(motion.lean).toBe(bike.roll);
     expect(motion.pedaling).toBe(true);

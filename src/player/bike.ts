@@ -58,12 +58,12 @@ export interface BikeIntent {
 }
 
 /** What the rider's pose may read while mounted (`PlayerState.ride`). */
-export interface RideMotion {
+export interface BikeMotion {
   /** Metres per second; negative while walking the bike backwards. */
   speed: number;
   /** Crank angle in [0, 2π). It stands still while coasting. */
   pedalPhase: number;
-  /** Radians of roll; negative leans right. The game already leans the whole avatar by this and `pitch`. */
+  /** Radians of roll; negative leans right. The game already tilts the avatar by this and `pitch`. */
   lean: number;
   pitch: number;
   /** Handlebar position, -1..1, positive to the right. */
@@ -99,7 +99,7 @@ export interface BikeState {
   stillTime: number;
 }
 
-export function rideMotion(bike: BikeState): RideMotion {
+export function bikeMotion(bike: BikeState): BikeMotion {
   const turn = Math.PI * 2;
   return {
     speed: bike.speed,
@@ -320,9 +320,9 @@ export function stepBike(
     inWater,
     steer,
     wheelAngle: state.wheelAngle + (Math.hypot(x - from.x, z - from.z) * Math.sign(speed)) / BIKE.wheelRadius,
-    // The cranks never crawl: a push from a standstill still turns them.
-    pedalPhase: drive > 0 && mode === "ground"
-      ? state.pedalPhase + (Math.max(speed, 1.5) / BIKE.pedalTravel) * Math.PI * 2 * dt
+    // By distance, like the avatar's pedalling pose, so the cranks and the legs keep the same pace.
+    pedalPhase: drive > 0 && speed > 0 && mode === "ground"
+      ? state.pedalPhase + (Math.hypot(x - from.x, z - from.z) / BIKE.pedalTravel) * Math.PI * 2
       : state.pedalPhase,
     pedaling: drive > 0 && mode === "ground",
     braking: drive < 0 && speed > 0,
