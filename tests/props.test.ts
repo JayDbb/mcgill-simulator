@@ -1,0 +1,98 @@
+/** ART-107: the committed props, tested against the real world pack. */
+import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { beforeAll, describe, expect, it } from "vitest";
+import { closestOnSegment, pointInRings } from "../src/core/geometry2d.ts";
+import { PROP_TYPES, PROPS_SCHEMA, type PropRow, type PropsFile, type PropType } from "../src/render/props/schema.ts";
+import { arrowStep } from "../src/render/props/signs.ts";
+import { PLAY_SPAWN } from "../src/ui/spawn.ts";
+import type { Way, WorldData } from "../src/world/types.ts";
+import { PROPS_PATHS } from "../tools/pipeline/props/paths.ts";
+import { inVistaCorridor } from "../tools/pipeline/props/vista.ts";
+import { loadRealWorld } from "./helpers.ts";
+
+const file = JSON.parse(readFileSync(PROPS_PATHS.output, "utf8")) as PropsFile;
+const hand: [PropType, PropRow][] = PROP_TYPES.flatMap((type) =>
+  file.props[type].filter((row) => row[5] === 1).map((row): [PropType, PropRow] => [type, row]));
+let world: WorldData;
+
+beforeAll(async () => {
+  world = await loadRealWorld();
+});
+
+const inBuilding = (x: number, z: number): boolean => world.buildings.some((b) => b.solid && pointInRings(x, z, b.rings));
+
+function distanceTo(x: number, z: number, wanted: (way: Way) => boolean): number {
+  let best = Infinity;
+  for (const way of world.ways.filter(wanted)) {
+    const p = way.points;
+    for (let i = 0; i + 3 < p.length; i += 2) {
+      const c = closestOnSegment(x, z, p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!);
+      best = Math.min(best, Math.hypot(x - c.x, z - c.z));
+    }
+  }
+  return best;
+}
+
+describe("ART-107 props data", () => {
+  it("has the expected schema, ODbL provenance and a placement notice", () => {
+    expect(file.schema).toBe(PROPS_SCHEMA);
+    expect(file.sources[0]!.license).toContain("Open Database License");
+    expect(file.placementNotice).toMatch(/not survey data/);
+    expect(file.props.tree.length).toBeGreaterThan(1000);
+    expect(file.props.lamp.length).toBeGreaterThan(90);
+  });
+
+  it("puts no hand-placed prop or sign inside a building, on a road or on a path", () => {
+    expect(hand.length).toBeGreaterThan(20);
+    const spots = [...hand.map(([type, [x, z]]) => ({ type, x, z })), ...file.signs.map(({ x, z }) => ({ type: "sign", x, z }))];
+    for (const { type, x, z } of spots) {
+      const where = `${type} at ${x}, ${z}`;
+      expect(inBuilding(x, z), where).toBe(false);
+      // Roads are drawn 6 m wide and paths 2 m wide.
+      expect(distanceTo(x, z, (w) => w.kind === "road"), where).toBeGreaterThan(3);
+      expect(distanceTo(x, z, (w) => w.kind !== "road"), where).toBeGreaterThan(1);
+    }
+  });
+
+  it("keeps cones and barriers well away from walking lines", () => {
+    for (const [, [x, z]] of hand.filter(([type]) => type === "cone" || type === "barrier")) {
+      expect(distanceTo(x, z, (w) => w.kind !== "road")).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("puts no prop inside a building", () => {
+    for (const type of PROP_TYPES) {
+      for (const [x, z] of file.props[type]) expect(inBuilding(x, z), `${type} at ${x}, ${z}`).toBe(false);
+    }
+  });
+
+  it("leaves the Lower Field to Arts view free of trees, and nothing on the spawn point", () => {
+    expect(file.props.tree.filter(([x, z]) => inVistaCorridor(x, z))).toEqual([]);
+    for (const type of PROP_TYPES) {
+      for (const [x, z] of file.props[type]) expect(Math.hypot(x - PLAY_SPAWN.x, z - PLAY_SPAWN.z)).toBeGreaterThan(1);
+    }
+  });
+
+  it("takes sign text only from OSM names, French first", () => {
+    const osm = JSON.parse(gunzipSync(readFileSync("data/raw/osm-campus.json.gz")).toString("utf8")) as {
+      elements: { type: string; id: number; tags?: Record<string, string> }[];
+    };
+    expect(file.signs.length).toBeGreaterThan(0);
+    for (const entry of file.signs.flatMap((sign) => sign.entries)) {
+      const tags = osm.elements.find((e) => `${e.type}/${e.id}` === entry.id)!.tags!;
+      expect(entry.fr).toBe(tags["name:fr"] ?? tags.name);
+      if (entry.en !== null) expect([tags["name:en"], tags.name]).toContain(entry.en);
+    }
+  });
+
+  it("points sign arrows relative to the reader of each face", () => {
+    const sign = { x: 0, z: 0 };
+    // The front faces south, so its reader looks north.
+    const south = Math.PI;
+    expect(arrowStep(sign, south, { x: 0, z: -10 })).toBe(0);
+    expect(arrowStep(sign, south, { x: 10, z: 0 })).toBe(2);
+    expect(arrowStep(sign, south, { x: -10, z: 0 })).toBe(6);
+    expect(arrowStep(sign, 0, { x: 10, z: 0 })).toBe(6);
+  });
+});

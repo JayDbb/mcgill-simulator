@@ -38,6 +38,7 @@ import { PLAY_SPAWN, TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn
 import { TitleScreen, collisionPlayReady } from "./ui/title.ts";
 import "./ui/style.css";
 import { FootprintCollision } from "./world/collision.ts";
+import { PropCollision } from "./world/propCollision.ts";
 import { buildScene } from "./world/scene.ts";
 
 function element<T extends HTMLElement>(id: string): T {
@@ -110,7 +111,7 @@ async function start(): Promise<void> {
   avatar.visible = false;
   scene.add(avatar);
 
-  const collision = new FootprintCollision(world);
+  const collision = new PropCollision(new FootprintCollision(world));
   title.setCollision(collision);
   title.setCollisionReady(collisionPlayReady(collision, PLAY_SPAWN.x, PLAY_SPAWN.z));
   const query = new URLSearchParams(location.search);

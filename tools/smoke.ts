@@ -58,9 +58,14 @@ try {
   for (const stage of ["fetch", "decode", "terrain", "buildings", "first-frame"]) {
     check(stage in start.stages, `performance measure "${stage}" = ${start.stages[stage]?.toFixed(0)} ms`);
   }
-  // Measured at spawn: 28 with the ground and winter layers (2 for the gray base scene; the rest are
-  // ground materials, paint, curbs, stairs, steep faces, snowbank chunks, roof snow and snowfall).
-  check(start.drawCalls > 0 && start.drawCalls <= 28, `draw calls: ${start.drawCalls}, triangles: ${start.triangles}`);
+  await page.locator("body[data-props]").waitFor({ state: "attached", timeout: 30_000 });
+  const propCount = Number(await page.locator("body").getAttribute("data-props"));
+  check(propCount > 2000, `trees and street props load (${propCount})`);
+  await page.waitForTimeout(300);
+  // The gray-box limit was 19. The limit is the highest value measured with all layers
+  // (SPEC.md's Medium target is 450). Remeasure when layers are added.
+  const dressed = await snapshot();
+  check(dressed.drawCalls > 0 && dressed.drawCalls <= 80, `draw calls: ${dressed.drawCalls}, triangles: ${dressed.triangles}`);
   await page.waitForTimeout(600);
   await page.screenshot({ path: "artifacts/01-spawn.png" });
   const debug = await page.locator("#debug").innerText();
@@ -91,13 +96,17 @@ try {
   const arts = toLocal({ lat: 45.505233, lon: -73.577635 });
   let insideCount = 0;
   let last = await snapshot();
-  for (let i = 0; i < 100; i++) {
+  // A software GPU can run below the stepper's 4 fps catch-up limit, where game time lags the
+  // clock and one poll may see no frame. So allow time, and require several still polls in a row.
+  let stillPolls = 0;
+  for (let i = 0; i < 200; i++) {
     await page.waitForTimeout(500);
     const now = await snapshot();
     if (now.cameraInsideBuilding) insideCount++;
     const stopped = Math.hypot(now.position.x - last.position.x, now.position.z - last.position.z) < 0.3;
     last = now;
-    if (stopped) break;
+    stillPolls = stopped ? stillPolls + 1 : 0;
+    if (stillPolls >= 3) break;
   }
   await page.keyboard.up("KeyW");
   await page.keyboard.up("ShiftLeft");

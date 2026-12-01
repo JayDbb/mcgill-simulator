@@ -1,0 +1,76 @@
+/** Turns a props file into instanced meshes and the solid posts for collision. Needs no DOM except for signs. */
+import * as THREE from "three";
+import type { Post } from "../../world/propCollision.ts";
+import type { WorldCollision } from "../../world/types.ts";
+import { PALETTE } from "../tokens.ts";
+import {
+  barrierGeometry, benchGeometry, binGeometry, bollardGeometry, coneGeometry, hoopGeometry, lampPostGeometry,
+  lanternGeometry, postRingGeometry,
+} from "./furniture.ts";
+import { CulledInstances, placed, type Placed } from "./instances.ts";
+import { TREE_KINDS, type PropRow, type PropsFile } from "./schema.ts";
+import { SIGN_POST_OFFSET } from "./signs.ts";
+import { treeGeometry, TRUNK_RADIUS } from "./trees.ts";
+
+/** Draw distances in metres from the camera. */
+export const CULL = { treeNear: 70, treeFar: 380, lamp: 380, furniture: 150, works: 200 } as const;
+/** Different crown shapes per kind, each with its own near mesh. */
+const TREE_SHAPES = 2;
+const HOOP_SPACING = 0.75;
+
+export function propInstances(file: PropsFile, collision: WorldCollision): CulledInstances[] {
+  const lambert = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const glass = new THREE.MeshBasicMaterial({ color: PALETTE.warmLight, vertexColors: true });
+  const at = ([x, z, heading]: PropRow, scale = 1): Placed => placed(x, collision.terrainHeight(x, z), z, heading, scale);
+  const sets: CulledInstances[] = [];
+  const add = (name: string, geometry: () => THREE.BufferGeometry, items: Placed[], far: number, near = 0, material: THREE.Material = lambert): void => {
+    if (items.length) sets.push(new CulledInstances(`props-${name}`, geometry(), material, items, near, far));
+  };
+
+  TREE_KINDS.forEach((kind, k) => {
+    const rows = file.props.tree.filter((row) => row[3] === k);
+    for (let shape = 0; shape < TREE_SHAPES; shape++) {
+      const mine = rows.filter((row) => shapeOf(row) === shape).map((row) => at(row, row[4]));
+      add(`${kind}-${shape}`, () => treeGeometry(kind, 101 * (k + 1) + shape, "near"), mine, CULL.treeNear);
+    }
+    add(`${kind}-far`, () => treeGeometry(kind, 101 * (k + 1), "far"), rows.map((row) => at(row, row[4])), CULL.treeFar, CULL.treeNear);
+  });
+
+  const lamps = file.props.lamp.map((row) => at(row));
+  add("lamp-posts", lampPostGeometry, lamps, CULL.lamp);
+  add("lanterns", lanternGeometry, lamps, CULL.lamp, 0, glass);
+  add("benches", () => benchGeometry(true), file.props.bench.filter((r) => r[3] === 0).map((r) => at(r)), CULL.furniture);
+  add("backless-benches", () => benchGeometry(false), file.props.bench.filter((r) => r[3] === 1).map((r) => at(r)), CULL.furniture);
+  add("bins", binGeometry, file.props.bin.map((r) => at(r)), CULL.furniture);
+  add("post-rings", postRingGeometry, file.props.rack.filter((r) => r[3] === 0).map((r) => at(r)), CULL.furniture);
+  const hoops = file.props.rack.filter((r) => r[3] === 1).flatMap(([x, z, heading, , count]) =>
+    Array.from({ length: count }, (_, i) => {
+      // Along the rack's local x axis, which is (cos h, sin h) in the world.
+      const offset = (i - (count - 1) / 2) * HOOP_SPACING;
+      const [hx, hz] = [x + Math.cos(heading) * offset, z + Math.sin(heading) * offset];
+      return placed(hx, collision.terrainHeight(hx, hz), hz, heading);
+    }));
+  add("hoops", hoopGeometry, hoops, CULL.furniture);
+  add("bollards", bollardGeometry, file.props.bollard.map((r) => at(r)), CULL.furniture);
+  add("cones", coneGeometry, file.props.cone.map((r) => at(r)), CULL.works);
+  add("barriers", barrierGeometry, file.props.barrier.map((r) => at(r)), CULL.works);
+  return sets;
+}
+
+/** Which crown shape a tree uses: fixed by its position. */
+const shapeOf = ([x, z]: PropRow): number => Math.abs(Math.round(x * 7 + z * 13)) % TREE_SHAPES;
+
+/** Trunks and posts that block movement. Benches, bins, racks and works props do not. */
+export function solidPosts(file: PropsFile, collision: WorldCollision): Post[] {
+  const post = (x: number, z: number, radius: number, height: number): Post => {
+    const ground = collision.terrainHeight(x, z);
+    return { x, z, radius, base: ground - 1, top: ground + height };
+  };
+  return [
+    ...file.props.tree.map(([x, z, , kind, size]) => post(x, z, TRUNK_RADIUS[TREE_KINDS[kind]!] * size, 3)),
+    ...file.props.lamp.map(([x, z]) => post(x, z, 0.16, 4.5)),
+    ...file.props.bollard.map(([x, z]) => post(x, z, 0.12, 1.2)),
+    ...file.signs.flatMap(({ x, z, heading }) => [-1, 1].map((side) =>
+      post(x + Math.cos(heading) * SIGN_POST_OFFSET * side, z + Math.sin(heading) * SIGN_POST_OFFSET * side, 0.08, 2.5))),
+  ];
+}
