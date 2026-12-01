@@ -367,3 +367,7 @@ none after this commit
 - 2026-12-01T14:28Z Claiming TEST-503.1–.4 for justin-cursor [Q] sweep only.
 
 - 2026-12-01T14:31Z TEST-503.1–.4 [x]. justin-cursor [Q] sweep; no reopens; check+smoke; reviewer APPROVE. Parent left open.
+
+- 2026-12-01T14:31Z Claiming DOC-501.1–.3 handoff.
+
+- 2026-12-01T14:32Z DOC-501.1–.3 [x]. Journal line, README controls, session report. Parent left open. Ordered task list exhausted for this seat.

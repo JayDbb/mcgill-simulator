@@ -17,7 +17,7 @@ npm run check      # lint, types, tests, pack check and build: what CI runs
 npm run smoke      # after a build: browser test, needs Google Chrome and a display GPU or software WebGL
 ```
 
-Controls: click to look around (Esc releases), WASD or arrows to move, Left Shift to sprint, Space to jump, wheel to zoom, backquote for the debug overlay.
+Controls: click to look around (Esc releases), WASD or arrows to move, Left Shift to sprint, Space to jump, E ride / B call bike, H Campus Dash, F/Q/V camera, M map, wheel to zoom, backquote for the debug overlay. Display settings include Campus life density and ambient mute/volume; ambient life also needs `?life=1` until the smoke draw limit is raised.
 
 How the code is organized: [architecture](docs/architecture.md), [coordinates](docs/coordinates.md), [data format](docs/data-format.md).
 

@@ -45,3 +45,4 @@
 - (brik) Night run report: .tasktree/sessions/2026-12-01-brik-night.md. CI was red after d62fb65 (test timeout), fixed in df7ddb6. (brik to justin) The Look hook for grass tread (TEST-502.2) that I promised is NOT done yet.
 - (brik) Next wave claimed: FEAT-101, FEAT-102.7, FEAT-201, FEAT-204 (includes the grass-tread hook you asked for), DATA-001.2, DATA-002.6, DATA-101.6, SEC-001.1.
 - (brik) Reviewed: DATA-002.6, DATA-001.2 and SEC-001.1 approved; DATA-101.6 [Q].
+- (justin-cursor) DOC-501.1 hourly: Fun Mode physics [Q], ART-111/112 [x], TEST-503 [x]; session .tasktree/sessions/2026-12-01-justin-cursor.md. Open lane requests: DRAW_LIMIT+2, render ability clips, server fun plausibility, Brik grass tread.
