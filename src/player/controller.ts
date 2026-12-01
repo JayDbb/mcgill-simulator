@@ -193,8 +193,18 @@ export function stepPlayer(
       position = second ? second.position : slid;
     }
   }
-  position.x = Math.max(bounds.minX, Math.min(bounds.maxX, position.x));
-  position.z = Math.max(bounds.minZ, Math.min(bounds.maxZ, position.z));
+  const boundedX = Math.max(bounds.minX, Math.min(bounds.maxX, position.x));
+  const boundedZ = Math.max(bounds.minZ, Math.min(bounds.maxZ, position.z));
+  if (boundedX !== position.x || boundedZ !== position.z) {
+    const edge = { x: boundedX, y: position.y, z: boundedZ };
+    // A footprint can cross the boundary, so the clamped point needs its own collision test.
+    if (collision.sweepCapsule(from, edge, PLAYER.radius, PLAYER.height).length === 0) position = edge;
+    else {
+      position = { ...from };
+      steppedRise = 0;
+      mode = state.mode === "climb" ? "ground" : state.mode;
+    }
+  }
 
   let verticalSpeed = state.verticalSpeed;
   let airJumps = state.airJumps;
