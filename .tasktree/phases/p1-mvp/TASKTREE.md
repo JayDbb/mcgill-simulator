@@ -39,7 +39,7 @@ p1-mvp/
 │   ├── [ ] FEAT-103.6 Ceilings, capsule sweep and wall resolution
 │   └── [ ] FEAT-103.7 Movement states and basic placeholder animations
 ├── [ ] FEAT-104 Camera, input and controls -> ../../details/p1-mvp/camera-input.md
-│   ├── [ ] FEAT-104.1 Explore preset, orbit and wheel zoom
+│   ├── [I] FEAT-104.1 Explore preset, orbit and wheel zoom {owner:justin-codex}
 │   ├── [ ] FEAT-104.2 Camera collision with raycasts
 │   ├── [ ] FEAT-104.3 Pointer lock and context-menu handling
 │   ├── [ ] FEAT-104.4 Action-based input and MVP default bindings
