@@ -6,7 +6,7 @@ Order: see the night-run waves in ../../TASKTREE.md
 p1-mvp/
 ├── [ ] DATA-101 Full map data pipeline -> ../../details/p1-mvp/map-pipeline.md
 │   ├── [ ] DATA-101.1 Normalize footprints and multipolygons
-│   ├── [ ] DATA-101.2 Assign heights from tags, LiDAR or overrides
+│   ├── [I] DATA-101.2 Assign heights from tags, LiDAR or overrides {owner:brik}
 │   ├── [ ] DATA-101.3 Classify roofs and facade archetypes
 │   ├── [ ] DATA-101.4 Inner and outer terrain grids
 │   ├── [ ] DATA-101.5 Rasterize ground masks
