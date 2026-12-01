@@ -4,6 +4,7 @@
  */
 import { sampleTerrain } from "../../../world/terrain.ts";
 import type { TerrainGrid } from "../../../world/types.ts";
+import type { BuildingIndex } from "./lookup.ts";
 import type { MeshBuilder, Point } from "./mesh.ts";
 
 /** A convex polygon in the ground plane: [x, z] pairs. */
@@ -73,16 +74,46 @@ function normalAt(grid: TerrainGrid, x: number, z: number): Point {
   return [-dx / length, 1 / length, -dz / length];
 }
 
+/** How finely a shape is cut along the edge of occupied ground, and how finely it is searched. */
+const CUT = 0.25;
+const SEARCH = 1;
+
+/** The parts of a triangle that lie off `occupied` ground, to within about `CUT` metres. */
+export function offGround(triangle: Polygon, occupied: BuildingIndex): Polygon[] {
+  const [a, b, c] = triangle as [Polygon[number], Polygon[number], Polygon[number]];
+  const xs = [a[0], b[0], c[0]];
+  const zs = [a[1], b[1], c[1]];
+  if (!occupied.near(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs))) return [triangle];
+  const mid = (p: Polygon[number], q: Polygon[number]): Polygon[number] => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  const [ab, bc, ca] = [mid(a, b), mid(b, c), mid(c, a)];
+  const centre: Polygon[number] = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3];
+  const taken = [a, b, c, ab, bc, ca, centre].filter(([x, z]) => occupied.inside(x, z)).length;
+  const longest = Math.max(...([[a, b], [b, c], [c, a]] as const).map(([p, q]) => Math.hypot(q[0] - p[0], q[1] - p[1])));
+  if (taken === 7 && longest <= SEARCH) return [];
+  if (taken === 0 && longest <= SEARCH) return [triangle];
+  if (longest <= CUT) return occupied.inside(...centre) ? [] : [triangle];
+  const quarters: Polygon[] = [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]];
+  const kept = quarters.map((quarter) => offGround(quarter, occupied));
+  // A triangle that loses nothing stays whole.
+  return kept.every((pieces, i) => pieces.length === 1 && pieces[0] === quarters[i]) ? [triangle] : kept.flat();
+}
+
+/** Lays a shape on the terrain, leaving out any part on `occupied` ground. */
 export function drape(
   mesh: MeshBuilder, grid: TerrainGrid, polygon: Polygon, lift: number, uv: (p: Point) => [number, number],
+  occupied?: BuildingIndex,
 ): void {
   for (const piece of splitByTerrain(grid, polygon)) {
     // Seen from above (+y), front faces have negative winding in (x, z).
     if (winding(piece) > 0) piece.reverse();
-    const points = piece.map(([x, z]): Point => [x, sampleTerrain(grid, x, z) + lift, z]);
-    const normals = points.map((p) => normalAt(grid, p[0], p[2]));
-    for (let i = 1; i + 1 < points.length; i++) {
-      for (const k of [0, i, i + 1]) mesh.vertex(points[k]!, normals[k]!, ...uv(points[k]!));
+    for (let i = 1; i + 1 < piece.length; i++) {
+      const whole: Polygon = [piece[0]!, piece[i]!, piece[i + 1]!];
+      for (const triangle of occupied ? offGround(whole, occupied) : [whole]) {
+        for (const [x, z] of triangle) {
+          const point: Point = [x, sampleTerrain(grid, x, z) + lift, z];
+          mesh.vertex(point, normalAt(grid, x, z), ...uv(point));
+        }
+      }
     }
   }
 }

@@ -1,7 +1,7 @@
 /** Painted lane lines and crosswalks. Both only exist where OSM tags support them. */
 import type { TerrainGrid } from "../../../world/types.ts";
 import { drape, type Polygon } from "./drape.ts";
-import type { RibbonIndex } from "./lookup.ts";
+import type { BuildingIndex, RibbonIndex } from "./lookup.ts";
 import type { MeshBuilder } from "./mesh.ts";
 import { beside, midway, spans, type Station } from "./walk.ts";
 import type { Ribbon } from "./ways.ts";
@@ -16,6 +16,7 @@ const strip = (a: Station, b: Station, offset: number, width: number): Polygon =
 /** Lane dividers split the road evenly. A two-way road gets a yellow centre line. */
 export function laneLines(
   white: MeshBuilder, yellow: MeshBuilder, grid: TerrainGrid, road: Ribbon, index: RibbonIndex, lift: number,
+  occupied?: BuildingIndex,
 ): void {
   if (road.lanes < 2) return;
   const laneWidth = (road.halfWidth * 2) / road.lanes;
@@ -29,13 +30,15 @@ export function laneLines(
       // No paint through junctions or over crossings.
       if (index.covered(x, z, 0, (r, dx, dz) =>
         r !== road && (r.role === "crossing" || (r.role === "road" && !parallel(a, dx, dz))))) continue;
-      drape(centre ? yellow : white, grid, strip(a, b, offset, 0.14), lift, noUv);
+      drape(centre ? yellow : white, grid, strip(a, b, offset, 0.14), lift, noUv, occupied);
     }
   }
 }
 
 /** Stripes of a painted crossing, drawn only where it is over a road. Returns the pieces painted. */
-export function crosswalk(mesh: MeshBuilder, grid: TerrainGrid, crossing: Ribbon, index: RibbonIndex, lift: number): number {
+export function crosswalk(
+  mesh: MeshBuilder, grid: TerrainGrid, crossing: Ribbon, index: RibbonIndex, lift: number, occupied?: BuildingIndex,
+): number {
   if (!crossing.paint) return 0;
   let painted = 0;
   const zebra = crossing.paint === "zebra";
@@ -45,9 +48,11 @@ export function crosswalk(mesh: MeshBuilder, grid: TerrainGrid, crossing: Ribbon
     if (zebra) {
       // 0.5 m bars, 0.5 m apart, each running along the traffic direction.
       if ((a.s + 0.01) % 1 >= 0.5) continue;
-      drape(mesh, grid, strip(a, b, 0, crossing.halfWidth * 2), lift, noUv);
+      drape(mesh, grid, strip(a, b, 0, crossing.halfWidth * 2), lift, noUv, occupied);
     } else {
-      for (const side of [-1, 1]) drape(mesh, grid, strip(a, b, side * (crossing.halfWidth - 0.15), 0.25), lift, noUv);
+      for (const side of [-1, 1]) {
+        drape(mesh, grid, strip(a, b, side * (crossing.halfWidth - 0.15), 0.25), lift, noUv, occupied);
+      }
     }
     painted++;
   }

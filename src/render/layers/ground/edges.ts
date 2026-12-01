@@ -25,6 +25,20 @@ function clear(context: EdgeContext, a: Station, b: Station, side: number, offse
   }));
 }
 
+/** True when any of the strip between two offsets lies on a landmark, searched every quarter metre. */
+function onLandmark(context: EdgeContext, a: Station, b: Station, from: number, to: number): boolean {
+  const along = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.25);
+  const across = Math.ceil(Math.abs(to - from) / 0.2);
+  for (let i = 0; i <= along; i++) {
+    const t = i / Math.max(1, along);
+    const station = { ...a, x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
+    for (let k = 0; k <= across; k++) {
+      if (context.landmarks.inside(...beside(station, from + ((to - from) * k) / across))) return true;
+    }
+  }
+  return false;
+}
+
 const ground = (grid: TerrainGrid, p: Station, offset: number, height: number): Point => {
   const [x, z] = beside(p, offset);
   return [x, sampleTerrain(grid, x, z) + height, z];
@@ -73,6 +87,7 @@ export function snowbank(meshAt: (x: number, z: number) => MeshBuilder, context:
   for (const [a, b] of spans(ribbon.points, 2)) {
     for (const side of [-1, 1]) {
       if (!clear(context, a, b, side, [start + 0.05, start + size.width * 0.4, start + size.width])) continue;
+      if (onLandmark(context, a, b, side * start, side * (start + size.width))) continue;
       const g = context.grid;
       const section = (p: Station): [Point, Point, Point] => {
         const [cx, cz] = beside(p, side * (start + size.width * 0.4));

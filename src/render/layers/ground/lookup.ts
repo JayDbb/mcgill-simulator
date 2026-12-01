@@ -73,6 +73,16 @@ export class BuildingIndex {
     }
   }
 
+  /** False only if no building's cell meets this box. */
+  near(minX: number, minZ: number, maxX: number, maxZ: number): boolean {
+    for (let c = Math.floor(minX / CELL); c <= Math.floor(maxX / CELL); c++) {
+      for (let r = Math.floor(minZ / CELL); r <= Math.floor(maxZ / CELL); r++) {
+        if (this.cells.has(key(c, r))) return true;
+      }
+    }
+    return false;
+  }
+
   inside(x: number, z: number): boolean {
     return at(this.cells, x, z).some((b) => pointInRings(x, z, b.rings));
   }

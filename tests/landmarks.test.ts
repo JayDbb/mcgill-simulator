@@ -19,6 +19,8 @@ import { PROP_TYPES, type PropsFile } from "../src/render/props/schema.ts";
 import { rowFootprint } from "../src/render/props/shapes.ts";
 import { PROPS_PATHS } from "../tools/pipeline/props/paths.ts";
 import { createLandmarkSite } from "../tools/pipeline/props/landmarks.ts";
+import { buildDetails, buildSnowbanks, buildSurfaces, edgeContext, landmarkOutlines } from "../src/render/layers/ground/build.ts";
+import type { MeshBuilder } from "../src/render/layers/ground/mesh.ts";
 import { box, flatWorld, loadRealWorld } from "./helpers.ts";
 
 let world: WorldData;
@@ -268,6 +270,43 @@ describe("landmarks with the rest of the campus", () => {
       [0, 1, 2, 3, 4, 5].flatMap((i) => [0, 0, i < 3 ? KIND.roof : KIND.bare, 0]), 4));
     expect(roofSnowGeometry(new THREE.Mesh(geometry), () => 0).triangles).toBe(0);
   });
+
+  it("lays no road, path, paint or snowbank under a landmark", () => {
+    const context = edgeContext(world);
+    const details = buildDetails(world, context);
+    const meshes: [string, MeshBuilder][] = [
+      ...[...buildSurfaces(world, context)].map(([key, { mesh }]): [string, MeshBuilder] => [key, mesh]),
+      ...buildSnowbanks(world, 480, context).map((mesh, i): [string, MeshBuilder] => [`snowbank ${i}`, mesh]),
+      ["paint-white", details.white], ["paint-yellow", details.yellow], ["curbs", details.curbs],
+    ];
+    const outlines = landmarkOutlines(world);
+    const covered = (x: number, z: number): boolean => outlines.some((o) => pointInRings(x, z, o.rings));
+    /** Deeper than the cut's coarseness inside all the outlines together: stair treads are narrower than it. */
+    const under = (x: number, z: number): boolean => covered(x, z) &&
+      [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]
+        .every(([dx, dz]) => covered(x + dx! * 0.3, z + dz! * 0.3));
+    const [minX, maxX, minZ, maxZ] = [0, 1, 2, 3].map((i) => {
+      const values = outlines.flatMap((o) => Array.from(o.rings[0]!).filter((_, k) => k % 2 === (i < 2 ? 0 : 1)));
+      return i % 2 ? Math.max(...values) : Math.min(...values);
+    }) as [number, number, number, number];
+    for (const [name, mesh] of meshes) {
+      const p = mesh.positions;
+      const found: string[] = [];
+      for (let i = 0; i < p.length; i += 9) {
+        if (p[i]! < minX - 8 || p[i]! > maxX + 8 || p[i + 2]! < minZ - 8 || p[i + 2]! > maxZ + 8) continue;
+        for (let a = 0; a <= 5; a++) {
+          for (let b = 0; b <= 5 - a; b++) {
+            const at = (axis: number): number => (a * p[i + axis]! + b * p[i + 3 + axis]! + (5 - a - b) * p[i + 6 + axis]!) / 5;
+            if (under(at(0), at(2))) found.push(`${at(0).toFixed(1)}, ${at(2).toFixed(1)}`);
+          }
+        }
+      }
+      expect(found.slice(0, 5), `${name}: ${found.length} samples`).toEqual([]);
+    }
+    // The gate arch is overhead: the walk through it keeps its paving.
+    const [a, b] = [GATE_ARCS[0]![0]!, GATE_ARCS[1]![0]!];
+    expect(context.landmarks.inside((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)).toBe(false);
+  }, 60_000);
 
   it("stands no prop inside a landmark model", async () => {
     const file = JSON.parse(readFileSync(PROPS_PATHS.output, "utf8")) as PropsFile;

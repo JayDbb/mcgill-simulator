@@ -1,4 +1,5 @@
 /** All static ground geometry, built without a DOM so tests can run it on the real pack. */
+import { sampleTerrain } from "../../../world/terrain.ts";
 import type { Building, WorldData } from "../../../world/types.ts";
 import { buildLandmarks } from "../../landmarks/build.ts";
 import { drape, ribbonPolygons } from "./drape.ts";
@@ -35,8 +36,8 @@ export interface SurfaceMesh {
   mesh: MeshBuilder;
 }
 
-/** Road, sidewalk and path surfaces, one mesh per material. */
-export function buildSurfaces(world: WorldData): Map<SurfaceKey, SurfaceMesh> {
+/** Road, sidewalk and path surfaces, one mesh per material, cut away where a landmark stands. */
+export function buildSurfaces(world: WorldData, context: EdgeContext = edgeContext(world)): Map<SurfaceKey, SurfaceMesh> {
   const out = new Map<SurfaceKey, SurfaceMesh>();
   for (const ribbon of ribbonsOf(world)) {
     if (ribbon.role === "steps") continue;
@@ -47,18 +48,28 @@ export function buildSurfaces(world: WorldData): Map<SurfaceKey, SurfaceMesh> {
     }
     const uv = planarUv(TILE[ribbon.surface], ribbon.surface === "asphalt" ? 0 : GRID_ANGLE);
     for (const polygon of ribbonPolygons(ribbon.points, ribbon.halfWidth)) {
-      drape(entry.mesh, world.terrain, polygon, entry.lift, uv);
+      drape(entry.mesh, world.terrain, polygon, entry.lift, uv, context.landmarks);
     }
   }
   return out;
 }
 
-/** The prisms of hand-built landmarks, which reach past their footprints, as outlines. */
-function landmarkOutlines(world: WorldData): Building[] {
+/**
+ * The prisms of hand-built landmarks that stand on the ground, which reach past their footprints,
+ * as outlines. Pieces overhead, such as an arch over a path, take up no ground.
+ */
+export function landmarkOutlines(world: WorldData): Building[] {
   const built = buildLandmarks(world);
   built.geometry.dispose();
-  return built.solids.map((solid, i): Building =>
-    ({ id: `landmark/${i}`, rings: solid.rings, height: 0, heightSource: "default", solid: true }));
+  const underneath = (ring: Float32Array): number => {
+    let height = -Infinity;
+    for (let i = 0; i < ring.length; i += 2) height = Math.max(height, sampleTerrain(world.terrain, ring[i]!, ring[i + 1]!));
+    return height;
+  };
+  return built.solids
+    .filter((solid) => solid.floor || solid.base <= underneath(solid.rings[0]!) + 0.5)
+    .map((solid, i): Building =>
+      ({ id: `landmark/${i}`, rings: solid.rings, height: 0, heightSource: "default", solid: true }));
 }
 
 export function edgeContext(world: WorldData): EdgeContext {
@@ -83,10 +94,12 @@ export function buildDetails(world: WorldData, context: EdgeContext = edgeContex
   for (const ribbon of ribbonsOf(world)) {
     if (ribbon.role === "road") {
       curbs(kerbs, context, ribbon);
-      laneLines(white, yellow, world.terrain, ribbon, context.ribbons, LIFT.paint);
+      laneLines(white, yellow, world.terrain, ribbon, context.ribbons, LIFT.paint, context.landmarks);
       if (ribbon.lanes >= 2) counts.roadsWithLanes++;
     }
-    if (crosswalk(white, world.terrain, ribbon, context.ribbons, LIFT.paint + 0.003) > 0) counts.crossingsPainted++;
+    if (crosswalk(white, world.terrain, ribbon, context.ribbons, LIFT.paint + 0.003, context.landmarks) > 0) {
+      counts.crossingsPainted++;
+    }
     if (ribbon.role === "steps") {
       counts.stairWays++;
       counts.treads += stairs(steps, world.terrain, ribbon, (x, z) => context.landmarks.inside(x, z));

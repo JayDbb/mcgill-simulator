@@ -47,7 +47,7 @@ export const ground: LayerFactory = ({ renderer, scene, world }) => {
   };
 
   const context = edgeContext(world);
-  for (const [key, { surface, mesh }] of buildSurfaces(world)) {
+  for (const [key, { surface, mesh }] of buildSurfaces(world, context)) {
     const layer = key.startsWith("road") ? 6 : { asphalt: 2, concrete: 3, pavers: 4, wood: 5 }[surface];
     // Walkways get a faint warm lift, so they stay readable against blue snow at dusk.
     add(key, mesh, { map: texture(surface), emissive: key.startsWith("walk") ? "#1c120c" : "#000000" }, layer);
