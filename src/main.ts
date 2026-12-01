@@ -20,6 +20,7 @@ import {
   type FrameCap,
 } from "./ui/displaySettings.ts";
 import { FullMap } from "./ui/fullMap.ts";
+import { GameHud } from "./ui/hud.ts";
 import { SettingsSheet } from "./ui/settings.ts";
 import { PLAY_SPAWN, TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn.ts";
 import { TitleScreen, collisionPlayReady } from "./ui/title.ts";
@@ -44,6 +45,8 @@ export interface SimSnapshot {
   drawCalls: number;
   triangles: number;
   stages: Record<string, number>;
+  time: string;
+  weather: string;
 }
 
 declare global {
@@ -99,6 +102,7 @@ async function start(): Promise<void> {
   const input = new Input(window);
   const orbit = new OrbitCamera(PLAY_SPAWN.facing);
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
+  const gameHud = new GameHud(element("hud"));
   const fullMap = new FullMap(element("full-map"), minimap.mapBase(), world);
   const settings = new SettingsSheet(element("settings"));
   const overlay = new DebugOverlay(element("debug"));
@@ -238,15 +242,20 @@ async function start(): Promise<void> {
   });
 
   window.__sim = {
-    snapshot: () => ({
-      position: { ...current.position },
-      cameraEye: { ...eye },
-      cameraInsideBuilding: collision.solidAt(eye.x, eye.y, eye.z),
-      mode: current.mode,
-      drawCalls: renderer.info.render.calls,
-      triangles: renderer.info.render.triangles,
-      stages: stageDurations(),
-    }),
+    snapshot: () => {
+      const prefs = gameHud.preferences();
+      return {
+        position: { ...current.position },
+        cameraEye: { ...eye },
+        cameraInsideBuilding: collision.solidAt(eye.x, eye.y, eye.z),
+        mode: current.mode,
+        drawCalls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        stages: stageDurations(),
+        time: prefs.time,
+        weather: prefs.weather,
+      };
+    },
   };
 
   let last = performance.now();

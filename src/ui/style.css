@@ -198,6 +198,34 @@ html, body {
   border: 2px solid rgb(255 255 255 / 55%);
   cursor: pointer;
 }
+#hud-status {
+  top: var(--edge-top);
+  left: calc(var(--edge-left) + 12.5rem);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+}
+#hud-status label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+#hud-status select {
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  padding: 0.2rem 0.4rem;
+}
+#hud-prompts {
+  left: 50%;
+  bottom: calc(var(--edge-bottom) + 4.5rem);
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+}
 #debug { top: var(--edge-top); right: var(--edge-right); margin: 0; font: 12px/1.5 ui-monospace, monospace; pointer-events: none; }
 #help {
   left: var(--edge-left);

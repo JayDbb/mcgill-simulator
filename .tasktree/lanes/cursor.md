@@ -148,3 +148,18 @@ Phase 4 Fun Mode physics still startable: FEAT-401.2, .3, .5, .6, .7, .8, FEAT-4
 - 2026-12-01T04:58Z UX-101.8 [Q]. Remaining Codex Phase1: UX-101.6, FEAT-105.6, UX-102, TEST-101.*.
 
 - 2026-12-01T04:59Z Claimed UX-101.6.
+
+## Covering Codex final (2026-12-01T05:02Z)
+
+### [Q] shipped this cover session
+FEAT-104.5, 104.6, UX-101.3–.8, FEAT-105.1–.5, pack rebuild after NRCan terrain.
+
+### Still startable
+- FEAT-105.6 area banners
+- UX-102 a11y baseline
+- TEST-101.* (Codex children)
+- Cursor Phase4 Fun Mode leftovers (401.2/3/5–8, 402.2) + stashed 401.6
+
+### Notes
+- All shell work independently reviewed; REL-001 still gates [Q]→[x]
+- Unpushed: none after this commit

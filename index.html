@@ -79,6 +79,23 @@
     </div>
     <div id="hud" hidden>
       <canvas id="minimap" width="360" height="360" data-label="minimap" aria-label="North-up minimap"></canvas>
+      <div id="hud-status" class="panel">
+        <label for="hud-time"><span data-text="hudTime">Time</span>
+          <select id="hud-time">
+            <option value="day" data-text="timeDay">Day</option>
+            <option value="dusk" data-text="timeDusk">Dusk</option>
+            <option value="night" data-text="timeNight">Night</option>
+          </select>
+        </label>
+        <label for="hud-weather"><span data-text="hudWeather">Weather</span>
+          <select id="hud-weather">
+            <option value="clear" data-text="weatherClear">Clear</option>
+            <option value="overcast" data-text="weatherOvercast">Overcast</option>
+            <option value="snow" data-text="weatherSnow">Snow</option>
+          </select>
+        </label>
+      </div>
+      <div id="hud-prompts" class="panel" hidden role="status"></div>
       <pre id="debug" class="panel" aria-hidden="true"></pre>
       <div id="fps" class="panel" hidden aria-live="polite">—</div>
       <div id="help" class="panel" data-text="help">Click to look around, Esc settings · WASD move · Shift sprint · Space jump · wheel zoom · M map · ` debug</div>

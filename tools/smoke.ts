@@ -198,6 +198,9 @@ try {
   await page.locator("#settings").waitFor({ state: "hidden" });
   check(await page.locator("#settings").isHidden(), "Resume closes the settings sheet");
   check(await page.locator("#fps").isVisible(), "Show FPS reveals the FPS readout");
+  check(await page.locator("#hud-time").isVisible(), "HUD shows the time preset");
+  check(await page.locator("#hud-weather").isVisible(), "HUD shows the weather preset");
+  check(await page.locator("#credits").isVisible(), "map attribution remains in the credits");
 
   await page.locator("#language").selectOption("fr");
   check(await page.locator("html").getAttribute("lang") === "fr" &&
