@@ -4,15 +4,15 @@ Root index: ../../TASKTREE.md
 Order: see the night-run waves in ../../TASKTREE.md
 
 p1-mvp/
-├── [ ] DATA-101 Full map data pipeline -> ../../details/p1-mvp/map-pipeline.md
-│   ├── [ ] DATA-101.1 Normalize footprints and multipolygons
+├── [I] DATA-101 Full map data pipeline -> ../../details/p1-mvp/map-pipeline.md {owner:brik}
+│   ├── [I] DATA-101.1 Normalize footprints and multipolygons {owner:brik}
 │   ├── [I] DATA-101.2 Assign heights from tags, LiDAR or overrides {owner:brik}
-│   ├── [ ] DATA-101.3 Classify roofs and facade archetypes
-│   ├── [ ] DATA-101.4 Inner and outer terrain grids
-│   ├── [ ] DATA-101.5 Rasterize ground masks
+│   ├── [I] DATA-101.3 Classify roofs and facade archetypes {owner:brik}
+│   ├── [I] DATA-101.4 Inner and outer terrain grids {owner:brik}
+│   ├── [I] DATA-101.5 Rasterize ground masks {owner:brik}
 │   ├── [ ] DATA-101.6 Sample trees and separate canopy from ground
-│   ├── [ ] DATA-101.7 Report missing or invalid geometry
-│   └── [ ] DATA-101.8 Fail CI on stale or invalid packs
+│   ├── [I] DATA-101.7 Report missing or invalid geometry {owner:brik}
+│   └── [I] DATA-101.8 Fail CI on stale or invalid packs {owner:brik}
 ├── [ ] FEAT-101 World loading and rendering -> ../../details/p1-mvp/world-rendering.md
 │   ├── [ ] FEAT-101.1 Manifest, parallel pack streaming and progress
 │   ├── [ ] FEAT-101.2 Terrain and ground materials

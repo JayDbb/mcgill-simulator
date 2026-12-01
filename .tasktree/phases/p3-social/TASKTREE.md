@@ -4,20 +4,20 @@ Root index: ../../TASKTREE.md
 Order: see the night-run waves in ../../TASKTREE.md
 
 p3-social/
-├── [ ] SEC-301 Policy, privacy and moderation readiness -> ../../details/p3-social/policy-moderation.md
+├── [I] SEC-301 Policy, privacy and moderation readiness -> ../../details/p3-social/policy-moderation.md {owner:brik}
 │   ├── [ ] SEC-301.1 Decide scope of social features to build locally, off by default #decision
 │   ├── [?] SEC-301.3 Quebec Law 25 obligations (added; not in spec)
 │   ├── [ ] SEC-301.4 Privacy notice, terms, community policy and age rules
 │   ├── [ ] SEC-301.5 Retention schedule
 │   └── [ ] SEC-301.6 Decide opt-in or opt-out multiplayer #decision
-├── [ ] INF-301 Server foundation -> ../../details/p3-social/server.md
+├── [I] INF-301 Server foundation -> ../../details/p3-social/server.md {owner:brik}
 │   ├── [ ] INF-301.1 Shared protocol types
 │   ├── [ ] INF-301.2 HTTP API and PostgreSQL schema
 │   ├── [ ] INF-301.3 WebSocket gateway
 │   ├── [ ] INF-301.4 Presence and rate limits; Redis only if needed
 │   ├── [ ] INF-301.5 Input validation and sanitizing
 │   └── [ ] INF-301.6 Deployment config, secret handling, monitoring and backup scripts; no live deploy
-├── [ ] SEC-302 Accounts and eligibility -> ../../details/p3-social/accounts.md
+├── [I] SEC-302 Accounts and eligibility -> ../../details/p3-social/accounts.md {owner:brik}
 │   ├── [ ] SEC-302.1 Choose magic links or passkeys #decision
 │   ├── [ ] SEC-302.3 Sessions, logout and account UI
 │   └── [ ] SEC-302.4 Eligibility flag and bans
@@ -38,7 +38,7 @@ p3-social/
 │   ├── [ ] FEAT-303.2 World rendering of nearby notes
 │   ├── [ ] FEAT-303.3 Rate, count and duplicate limits
 │   └── [ ] FEAT-303.4 Report queue and expiry
-├── [ ] SEC-303 Safety and moderation tools -> ../../details/p3-social/safety-tools.md
+├── [I] SEC-303 Safety and moderation tools -> ../../details/p3-social/safety-tools.md {owner:brik}
 │   ├── [ ] SEC-303.1 Block, report and mute
 │   ├── [ ] SEC-303.2 Moderation console with reason codes
 │   └── [ ] SEC-303.3 Audit log and retention jobs
