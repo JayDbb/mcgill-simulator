@@ -780,6 +780,10 @@ body.touch-hud #hud-bike {
 .touch-snow { bottom: var(--touch-bike-bottom); }
 .touch-sled { bottom: calc(var(--touch-bike-bottom) + 4.3rem); }
 .touch-sled[hidden], .touch-snow[hidden] { display: none; }
+/* Landscape phones: the tall right column would run into the top-right buttons, so the glider takes the free slot above the second column. */
+@media (max-height: 500px) {
+  .touch-glider { right: calc(max(0.75rem, var(--edge-right)) + 4.3rem); bottom: calc(var(--touch-bike-bottom) + 8.6rem); }
+}
 /* SPEC §6.3: mobile minimap 108–132 px (desktop 160–180). */
 body.touch-hud #minimap {
   width: 132px;
