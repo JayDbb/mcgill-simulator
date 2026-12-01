@@ -59,7 +59,7 @@ p1v-look/
 │   └── [I] ART-109.4 Contact shadow and visibility against snow and dusk {owner:brik}
 ├── [ ] ART-110 HUD and menu restyle -> ../../details/p1v-look/hud-restyle.md
 │   ├── [B] ART-110.1 Hide the debug panel by default {owner:justin-cursor}
-│   ├── [I] ART-110.2 Compact controls hint that fades {owner:justin-cursor}
+│   ├── [Q] ART-110.2 Compact controls hint that fades {owner:justin-cursor}
 │   ├── [ ] ART-110.3 Area banner and time readout in the art-direction style
 │   ├── [ ] ART-110.4 Attribution collapsed into an always-reachable credits control
 │   └── [ ] ART-110.5 Title screen over the signature vista

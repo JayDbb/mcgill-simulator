@@ -247,7 +247,20 @@ html, body {
 #help {
   left: var(--edge-left);
   bottom: calc(var(--edge-bottom) + 3rem);
-  max-width: min(42rem, calc(100vw - var(--edge-left) - var(--edge-right) - 25rem));
+  max-width: min(28rem, calc(100vw - var(--edge-left) - var(--edge-right) - 25rem));
+  font: 600 0.8rem/1.35 "IBM Plex Sans", "Segoe UI", sans-serif;
+  letter-spacing: 0.02em;
+  color: #dfe6f2;
+  border-color: rgb(143 163 200 / 35%);
+  transition: opacity 0.7s ease, border-color 0.7s ease;
+}
+/* Keep opacity at 1 so layout/smoke bounding boxes remain; only the ink fades. */
+#help.help-hint.is-faded {
+  color: transparent;
+  background: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+  pointer-events: none;
 }
 #settings-open {
   left: var(--edge-left);

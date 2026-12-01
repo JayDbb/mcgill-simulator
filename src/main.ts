@@ -48,6 +48,7 @@ import { createPostProcess } from "./render/postprocess.ts";
 import { effectiveFrameCap, isPageThrottled } from "./ui/focusThrottle.ts";
 import { FullMap } from "./ui/fullMap.ts";
 import { GameHud } from "./ui/hud.ts";
+import { HelpHint } from "./ui/helpHint.ts";
 import { SettingsSheet } from "./ui/settings.ts";
 import { PLAY_SPAWN, TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn.ts";
 import { TitleScreen, collisionPlayReady } from "./ui/title.ts";
@@ -153,6 +154,7 @@ async function start(): Promise<void> {
   const fullMap = new FullMap(element("full-map"), minimap.mapBase(), world);
   const settings = new SettingsSheet(element("settings"));
   const overlay = new DebugOverlay(element("debug"));
+  const helpHint = new HelpHint(element("help"));
   const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen();
   input.onPress("toggleDebug", () => {
     if (title.isPlaying() && !panelOpen()) overlay.toggle();
@@ -403,6 +405,7 @@ async function start(): Promise<void> {
     avatar.visible = true;
     bikeMesh.visible = true;
     syncBikeMesh(bikeMesh, bike);
+    helpHint.start();
     if (display.reducedMotion) {
       transitionT = null;
     } else {
