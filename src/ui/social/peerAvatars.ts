@@ -25,14 +25,14 @@ export class PeerAvatarPool {
     this.camera = camera;
     this.labelHost = labelHost;
     this.root.name = "peer-avatars";
-    for (let i = 0; i < POOL; i++) this.slots.push(this.makeSlot());
   }
 
   sync(views: readonly RemoteView[], showLabels: boolean): void {
     for (const slot of this.slots) slot.inUse = false;
-    for (let i = 0; i < views.length && i < this.slots.length; i++) {
+    for (let i = 0; i < views.length && i < POOL; i++) {
       const view = views[i]!;
-      const slot = this.slots[i]!;
+      // Made on first use, so the scene holds no capsule bodies while nobody else is drawn.
+      const slot = (this.slots[i] ??= this.makeSlot());
       slot.inUse = true;
       slot.root.visible = true;
       slot.root.position.set(view.state.position.x, view.state.position.y, view.state.position.z);
