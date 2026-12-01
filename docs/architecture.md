@@ -75,6 +75,19 @@ Hand-built models live in `src/render/landmarks/`, one line each in `registry.ts
 - The robustness fuzzes, slope flood, long route and prop-trap tests run on the campus with landmarks (`gameCampus` in `tests/robustness.ts`).
 - Reference photographs are listed in `docs/provenance/landmark-references.json`. None is stored here. `node tools/landmark-shots.ts` takes the unlabelled recognition screenshots at the lettered `REVIEW_POSES`.
 
+## Stairs, Lower Field and the Y-intersection
+
+`treadsOf` (`ground/stairs.ts`) is the one list of stair treads: the ground layer draws it, and `stairTreads` hands it to `FootprintCollision`, which treats each top like a floor. Treads have no walls and do not change `steepUphill`, so the 45-degree limit still comes from the terrain. `?look=gray` draws and collides no treads. `tests/stair-walk.test.ts` compares the feet with the drawn mesh.
+
+Known inaccuracies, none checked on site:
+
+- Flights follow OSM `highway=steps` lines, including ones tagged indoor or on another layer. Heights come from the NRCan terrain through the 4 m grid, not from real stairs: risers, tread depths, landings and counts do not match `step_count`, and some short flights lose much of their rise ([terrain-features.md](../data/reports/terrain-features.md)). Widths without a tag are assumed to be 2.4 m, and the materials are one grey stone whatever `surface` says.
+- A tread more than one step (0.45 m) above the ground before it cannot be picked up from there, so the player walks inside it for a moment (seen on OSM ways 1272849862 and 1282008585). On the steepest treads, walking down is a very short fall.
+- The camera's rays and ground clearance, and ambient walkers, use the terrain under the treads.
+- Cheek walls stand beside two flights only (`MAJOR_STAIRS`). Their design and size are ours. No handrails are modelled.
+- Y-intersection: that this OSM fork is the place called the Y is an inference; the round paving and its size are guesses (`Y_PLAZA`). The Campus Dash "Y-Intersection" checkpoint (`src/player/dash.ts`) is about 31 m away from it, and neither position is verified. No monument or artwork there is modelled.
+- Lower Field: the lawn comes from OSM way 19912775, and paths, trees, benches and lamps from OSM. Mapped retaining walls and fences around the central campus, including the long retaining wall OSM way 143856746, are not drawn or collided; the steep terrain there only gets stone faces.
+
 ## Weather, water and seasons
 
 The HUD's time, weather and season become one `Environment` (`src/render/environment.ts`); `applyEnvironment` (`weatherLight.ts`) lights the scene and records the choice, and layers compare `environmentOf(scene)` each frame. Snowy winter dusk is the default and uses the dusk light unchanged. Snow weather outside winter is a dusting.
@@ -84,4 +97,4 @@ The HUD's time, weather and season become one `Environment` (`src/render/environ
 
 ## Not built yet
 
-Collision for mapped walls and stairs, pitched roof shapes, and water collision. `waterAt` returns `null`. Also title screen, settings, remapping, French, quality profiles and touch.
+Collision for mapped walls, pitched roof shapes, and water collision. `waterAt` returns `null`. Also title screen, settings, remapping, French, quality profiles and touch.

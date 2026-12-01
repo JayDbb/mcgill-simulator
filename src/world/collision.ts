@@ -13,6 +13,22 @@ export interface Solid {
   landable?: boolean;
 }
 
+/**
+ * The top of one drawn stair tread: level along the walk from a to b, `halfWidth` to each side.
+ * Offsets are measured as (x - ax) * tz - (z - az) * tx, where (tx, tz) is the unit direction
+ * from a to b; the height runs straight from `right` (-halfWidth) to `left` (+halfWidth).
+ * It has no walls and does not stop rays, which still meet the terrain just below.
+ */
+export interface Tread {
+  ax: number;
+  az: number;
+  bx: number;
+  bz: number;
+  halfWidth: number;
+  left: number;
+  right: number;
+}
+
 /** How far the feet may have passed a landable lid within one step and still be caught. */
 const LID_CATCH = 0.2;
 /** A capsule rests on a landable lid when it overlaps it, so this equals the player's radius. */
@@ -25,6 +41,8 @@ export const FLOOR_REACH = 0.45;
 export interface SolidOverrides {
   replaced: ReadonlySet<string>;
   solids: readonly Solid[];
+  /** Drawn stair treads, which are walked on like floors. */
+  treads?: readonly Tread[];
 }
 
 interface Edge {
@@ -94,6 +112,22 @@ export function buildingExtent(data: WorldData, building: Building): { base: num
   return { base: low - 0.5, top: high + building.height };
 }
 
+/** Rounding room at tread edges; wider would pick up the next tread before the drawn one. */
+const EDGE = 1e-6;
+
+/** The tread's height at a point over it, or null beside it. */
+export function treadHeight(tread: Tread, x: number, z: number): number | null {
+  const dx = tread.bx - tread.ax;
+  const dz = tread.bz - tread.az;
+  const length = Math.hypot(dx, dz);
+  if (length === 0) return null;
+  const along = ((x - tread.ax) * dx + (z - tread.az) * dz) / length;
+  if (along < -EDGE || along > length + EDGE) return null;
+  const offset = ((x - tread.ax) * dz - (z - tread.az) * dx) / length;
+  if (Math.abs(offset) > tread.halfWidth + EDGE) return null;
+  return tread.right + ((tread.left - tread.right) * (offset + tread.halfWidth)) / (2 * tread.halfWidth);
+}
+
 /** Whether a circle reaches into a footprint. */
 function overlaps(x: number, z: number, radius: number, rings: readonly Float32Array[]): boolean {
   if (pointInRings(x, z, rings)) return true;
@@ -109,9 +143,9 @@ function overlaps(x: number, z: number, radius: number, rings: readonly Float32A
 
 /**
  * Prism collision over building footprints with a uniform-grid edge index.
- * Floors given by landmarks can be stood on, building and landmark lids hold whoever comes
- * down on them, and overhead pieces are ceilings. Not modelled yet: mapped stairs and walls,
- * and water.
+ * Floors given by landmarks and drawn stair treads can be stood on, building and landmark lids
+ * hold whoever comes down on them, and overhead pieces are ceilings. Not modelled yet: mapped
+ * walls and water.
  */
 export class FootprintCollision implements WorldCollision {
   private readonly edges = new Map<number, Edge[]>();
@@ -119,6 +153,7 @@ export class FootprintCollision implements WorldCollision {
   private readonly floorEdges = new Map<number, Edge[]>();
   private readonly solidCells = new Map<number, Solid[]>();
   private readonly wayCells = new Map<number, WaySegment[]>();
+  private readonly treadCells = new Map<number, Tread[]>();
   private readonly data: WorldData;
 
   constructor(data: WorldData, overrides?: SolidOverrides) {
@@ -130,6 +165,11 @@ export class FootprintCollision implements WorldCollision {
         const s: WaySegment = { ax: p[i]!, az: p[i + 1]!, bx: p[i + 2]!, bz: p[i + 3]!, reach };
         this.insert(this.wayCells, s, Math.min(s.ax, s.bx) - reach, Math.min(s.az, s.bz) - reach, Math.max(s.ax, s.bx) + reach, Math.max(s.az, s.bz) + reach);
       }
+    }
+    for (const tread of overrides?.treads ?? []) {
+      const reach = tread.halfWidth;
+      this.insert(this.treadCells, tread, Math.min(tread.ax, tread.bx) - reach, Math.min(tread.az, tread.bz) - reach,
+        Math.max(tread.ax, tread.bx) + reach, Math.max(tread.az, tread.bz) + reach);
     }
     const prisms = data.buildings
       .filter((building) => building.solid && !overrides?.replaced.has(building.id))
@@ -189,11 +229,15 @@ export class FootprintCollision implements WorldCollision {
   }
 
   /**
-   * The ground, a floor within reach of `fromY`, or a landable lid at about `fromY` or below.
+   * The ground, a floor or stair tread within reach of `fromY`, or a landable lid at about `fromY` or below.
    * Without `fromY`, the highest floor.
    */
   surfaceHeight(x: number, z: number, fromY?: number): number {
     let height = this.terrainHeight(x, z);
+    for (const tread of this.treadCells.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) ?? []) {
+      const top = treadHeight(tread, x, z);
+      if (top !== null && top > height && (fromY === undefined || top <= fromY + FLOOR_REACH)) height = top;
+    }
     for (const solid of this.query(this.solidCells, x, z, LID_OVERHANG)) {
       if (solid.top <= height) continue;
       if (solid.floor) {

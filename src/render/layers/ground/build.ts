@@ -1,5 +1,6 @@
 /** All static ground geometry, built without a DOM so tests can run it on the real pack. */
 import { sampleTerrain } from "../../../world/terrain.ts";
+import type { Solid } from "../../../world/collision.ts";
 import type { Building, WorldData } from "../../../world/types.ts";
 import { buildLandmarks } from "../../landmarks/build.ts";
 import { drape, ribbonPolygons } from "./drape.ts";
@@ -7,7 +8,7 @@ import { curbs, snowbank, Y_PLAZA, type EdgeContext } from "./edges.ts";
 import { BuildingIndex, RibbonIndex } from "./lookup.ts";
 import { crosswalk, laneLines } from "./markings.ts";
 import { MeshBuilder, planarUv } from "./mesh.ts";
-import { stairs } from "./stairs.ts";
+import { stairs, treadsOf, type StairTread } from "./stairs.ts";
 import { retainingWalls } from "./walls.ts";
 import { ribbonsOf, type Role, type Surface } from "./ways.ts";
 
@@ -73,12 +74,16 @@ export function buildSurfaces(world: WorldData, context: EdgeContext = edgeConte
 export function landmarkOutlines(world: WorldData): Building[] {
   const built = buildLandmarks(world);
   built.geometry.dispose();
+  return outlinesOf(world, built.solids);
+}
+
+function outlinesOf(world: WorldData, solids: readonly Solid[]): Building[] {
   const underneath = (ring: Float32Array): number => {
     let height = -Infinity;
     for (let i = 0; i < ring.length; i += 2) height = Math.max(height, sampleTerrain(world.terrain, ring[i]!, ring[i + 1]!));
     return height;
   };
-  return built.solids
+  return solids
     .filter((solid) => solid.floor || solid.base <= underneath(solid.rings[0]!) + 0.5)
     .map((solid, i): Building =>
       ({ id: `landmark/${i}`, rings: solid.rings, height: 0, heightSource: "default", solid: true }));
@@ -92,6 +97,14 @@ export function edgeContext(world: WorldData): EdgeContext {
     buildings: new BuildingIndex([...world.buildings, ...landmarks]),
     landmarks: new BuildingIndex(landmarks),
   };
+}
+
+/** The treads that `buildDetails` draws, for collision. `solids` are the built landmarks' prisms. */
+export function stairTreads(world: WorldData, solids: readonly Solid[]): StairTread[] {
+  const landmarks = new BuildingIndex(outlinesOf(world, solids));
+  return ribbonsOf(world)
+    .filter((ribbon) => ribbon.role === "steps")
+    .flatMap((ribbon) => treadsOf(world.terrain, ribbon, (x, z) => landmarks.inside(x, z)));
 }
 
 /** Paint, curbs, stairs and steep stone faces. */

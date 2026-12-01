@@ -1,10 +1,11 @@
 /**
- * Stair treads on OSM `steps` ways. They are visual: the player walks on the terrain slope below.
+ * Stair treads on OSM `steps` ways. The mesh and the walking collision come from the same list.
  * Each tread is level along the walk at the height of the highest ground under it, so the ground
  * never pokes through. It stands above the ground by about one rise, which is STAIRS.rise on gentle
  * ways and more where the slope is too steep for that at the shortest tread.
  */
 import { sampleTerrain } from "../../../world/terrain.ts";
+import type { Tread } from "../../../world/collision.ts";
 import type { TerrainGrid } from "../../../world/types.ts";
 import { planarUv, rgb, type MeshBuilder, type Point } from "./mesh.ts";
 import { beside, spans, type Station } from "./walk.ts";
@@ -16,13 +17,18 @@ const STONE = rgb("#8d8790");
 const STONE_SIDE = rgb("#68636e");
 const NOSING = rgb("#e4e9f5");
 
-/** `hidden` is ground already taken, where no tread is drawn. */
-export function stairs(
-  mesh: MeshBuilder, grid: TerrainGrid, ribbon: Ribbon, hidden: (x: number, z: number) => boolean = () => false,
-): number {
-  const uv = planarUv(1.5);
+/** One tread: the stations at its ends and the heights of its two sides. */
+export interface StairTread extends Tread {
+  a: Station;
+  b: Station;
+}
+
+type Hidden = (x: number, z: number) => boolean;
+
+/** `hidden` is ground already taken, where there is no tread. */
+export function treadsOf(grid: TerrainGrid, ribbon: Ribbon, hidden: Hidden = () => false): StairTread[] {
   const height = (x: number, z: number): number => sampleTerrain(grid, x, z);
-  let treads = 0;
+  const treads: StairTread[] = [];
   for (let i = 0; i + 3 < ribbon.points.length; i += 2) {
     const segment = ribbon.points.subarray(i, i + 4);
     const ax = segment[0]!, az = segment[1]!, bx = segment[2]!, bz = segment[3]!;
@@ -30,37 +36,46 @@ export function stairs(
     const depth = Math.min(STAIRS.maxTread, Math.max(STAIRS.minTread, STAIRS.rise / Math.max(slope, 1e-3)));
     for (const [a, b] of spans(segment, depth)) {
       if ([a, b].some((p) => [-1, 0, 1].some((side) => hidden(...beside(p, side * ribbon.halfWidth))))) continue;
-      treads++;
-      const climbs = height(b.x, b.z) >= height(a.x, a.z);
-      const h = ribbon.halfWidth;
       // For each side, the highest ground along the tread's length.
       const level = (offset: number): number => Math.max(...[0, 0.25, 0.5, 0.75, 1].map((t) =>
         height(...beside({ ...a, x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }, offset)))) + STAIRS.lift;
-      const left = level(h);
-      const right = level(-h);
-      const top = (p: Station, offset: number): Point => {
-        const [x, z] = beside(p, offset);
-        return [x, offset > 0 ? left : right, z];
-      };
-      const foot = (p: Station, offset: number): Point => {
-        const [x, z] = beside(p, offset);
-        return [x, height(x, z) - 0.06, z];
-      };
-      // The lighter nosing strip is on the downhill edge.
-      const [low, high] = climbs ? [a, b] : [b, a];
-      const downhill = climbs ? -1 : 1;
-      const share = Math.min(0.45, STAIRS.nosing / Math.max(0.1, Math.hypot(b.x - a.x, b.z - a.z)));
-      const edge: Station = { ...low, x: low.x + (high.x - low.x) * share, z: low.z + (high.z - low.z) * share };
-      mesh.quad(top(low, h), top(edge, h), top(edge, -h), top(low, -h), [0, 1, 0], uv, NOSING);
-      mesh.quad(top(edge, h), top(high, h), top(high, -h), top(edge, -h), [0, 1, 0], uv, STONE);
-      mesh.quad(top(low, h), top(low, -h), foot(low, -h), foot(low, h), [downhill * a.tx, 0, downhill * a.tz], uv, STONE_SIDE);
-      mesh.quad(top(high, h), top(high, -h), foot(high, -h), foot(high, h),
-        [-downhill * a.tx, 0, -downhill * a.tz], uv, STONE_SIDE);
-      for (const side of [1, -1]) {
-        mesh.quad(top(a, side * h), top(b, side * h), foot(b, side * h), foot(a, side * h),
-          [side * a.tz, 0, -side * a.tx], uv, STONE_SIDE);
-      }
+      treads.push({
+        a, b, ax: a.x, az: a.z, bx: b.x, bz: b.z, halfWidth: ribbon.halfWidth,
+        left: level(ribbon.halfWidth), right: level(-ribbon.halfWidth),
+      });
     }
   }
   return treads;
+}
+
+export function stairs(mesh: MeshBuilder, grid: TerrainGrid, ribbon: Ribbon, hidden?: Hidden): number {
+  const uv = planarUv(1.5);
+  const height = (x: number, z: number): number => sampleTerrain(grid, x, z);
+  const treads = treadsOf(grid, ribbon, hidden);
+  for (const { a, b, left, right, halfWidth: h } of treads) {
+    const climbs = height(b.x, b.z) >= height(a.x, a.z);
+    const top = (p: Station, offset: number): Point => {
+      const [x, z] = beside(p, offset);
+      return [x, offset > 0 ? left : right, z];
+    };
+    const foot = (p: Station, offset: number): Point => {
+      const [x, z] = beside(p, offset);
+      return [x, height(x, z) - 0.06, z];
+    };
+    // The lighter nosing strip is on the downhill edge.
+    const [low, high] = climbs ? [a, b] : [b, a];
+    const downhill = climbs ? -1 : 1;
+    const share = Math.min(0.45, STAIRS.nosing / Math.max(0.1, Math.hypot(b.x - a.x, b.z - a.z)));
+    const edge: Station = { ...low, x: low.x + (high.x - low.x) * share, z: low.z + (high.z - low.z) * share };
+    mesh.quad(top(low, h), top(edge, h), top(edge, -h), top(low, -h), [0, 1, 0], uv, NOSING);
+    mesh.quad(top(edge, h), top(high, h), top(high, -h), top(edge, -h), [0, 1, 0], uv, STONE);
+    mesh.quad(top(low, h), top(low, -h), foot(low, -h), foot(low, h), [downhill * a.tx, 0, downhill * a.tz], uv, STONE_SIDE);
+    mesh.quad(top(high, h), top(high, -h), foot(high, -h), foot(high, h),
+      [-downhill * a.tx, 0, -downhill * a.tz], uv, STONE_SIDE);
+    for (const side of [1, -1]) {
+      mesh.quad(top(a, side * h), top(b, side * h), foot(b, side * h), foot(a, side * h),
+        [side * a.tz, 0, -side * a.tx], uv, STONE_SIDE);
+    }
+  }
+  return treads.length;
 }

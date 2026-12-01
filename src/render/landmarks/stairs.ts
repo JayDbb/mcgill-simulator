@@ -2,7 +2,7 @@
  * Stone cheek walls beside the longer outdoor stairs of the central campus (FEAT-102.7).
  *
  * Which stairs there are, and where, comes from OSM `highway=steps` ways. The treads are the
- * ground layer's, and the player walks the terrain under them. The walls, their size and their
+ * ground layer's, and the player walks on them. The walls, their size and their
  * snow caps are our own design, not a copy of any one stair: open photographs show stone and
  * iron guards beside campus stairs, but none maps which stair has which. A stretch is left
  * open wherever another mapped way, a building or another landmark needs the ground.

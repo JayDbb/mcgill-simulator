@@ -14,6 +14,7 @@ import { applyEnvironment } from "./render/weatherLight.ts";
 import { configureShadows } from "./render/lighting.ts";
 import { createLook } from "./render/look.ts";
 import { buildLandmarks } from "./render/landmarks/build.ts";
+import { stairTreads } from "./render/layers/ground/build.ts";
 import { POSES, REVIEW_POSES, type Pose } from "./render/poses.ts";
 import { FIRST_LAYERS, LAYERS } from "./render/registry.ts";
 import { releaseAfterUpload, type Released } from "./render/release.ts";
@@ -259,7 +260,9 @@ async function start(): Promise<void> {
   scene.add(steamView.root);
 
   // Collision follows what is drawn: landmark shapes, except in the gray-box comparison view.
-  const collision = new PropCollision(new FootprintCollision(world, gray ? undefined : buildLandmarks(world)));
+  const landmarks = gray ? undefined : buildLandmarks(world);
+  const collision = new PropCollision(new FootprintCollision(world,
+    landmarks && { ...landmarks, treads: stairTreads(world, landmarks.solids) }));
   title.setCollision(collision);
   title.setCollisionReady(collisionPlayReady(collision, PLAY_SPAWN.x, PLAY_SPAWN.z));
   const poseName = query.get("pose") ?? "";

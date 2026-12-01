@@ -3,6 +3,7 @@ import { FIXED_DT } from "../src/core/fixedStep.ts";
 import { closestOnSegment, pointInRings } from "../src/core/geometry2d.ts";
 import { createPlayer, PLAYER, stepPlayer, type MoveIntent, type PlayerState } from "../src/player/controller.ts";
 import { buildLandmarks, type BuiltLandmarks } from "../src/render/landmarks/build.ts";
+import { stairTreads } from "../src/render/layers/ground/build.ts";
 import { sampleTerrain } from "../src/world/terrain.ts";
 import type { FootprintCollision } from "../src/world/collision.ts";
 import type { Building, Way, WorldData } from "../src/world/types.ts";
@@ -94,7 +95,8 @@ export type SolidProbe = ReturnType<typeof solidProbe>;
 export function gameCampus(
   world: WorldData,
 ): { overrides: BuiltLandmarks; drawn: WorldData; tops: Map<string, number> } {
-  const overrides = buildLandmarks(world);
+  const built = buildLandmarks(world);
+  const overrides = { ...built, treads: stairTreads(world, built.solids) };
   const tops = new Map<string, number>();
   const grounded = overrides.solids.flatMap((solid, i): Building[] => {
     if (solid.floor) return [];
