@@ -11,6 +11,7 @@ import { REVIEW_POSES } from "../src/render/poses.ts";
 import { toLocal } from "../src/core/coords.ts";
 import { pointInRings } from "../src/core/geometry2d.ts";
 import { loadRealWorld, readManifest } from "../tests/helpers.ts";
+import { consoleProblem, expectedFailures, webglRenderer, type ExpectedError } from "./console-filter.ts";
 
 /** The highest draw-call count measured on this route; see the check below. */
 const DRAW_LIMIT = 145;
@@ -56,12 +57,13 @@ const check = (ok: boolean, what: string): void => {
   if (!ok) problems.push(what);
 };
 
-function watch(page: Page): void {
+const renderer = await webglRenderer(browser);
+console.log("renderer:", renderer);
+
+function watch(page: Page, expected: ExpectedError[] = []): void {
   page.on("console", (m) => {
-    // SwiftShader, the software GPU, logs this when screenshots and pixel checks read the canvas.
-    // Only this exact driver warning is ignored; every other warning and all errors still fail.
-    if (m.type() === "warning" && /GL Driver Message \(OpenGL, Performance, [^)]*\): GPU stall due to ReadPixels/.test(m.text())) return;
-    if (m.type() === "error" || m.type() === "warning") problems.push(`console ${m.type()}: ${m.text()}`);
+    const problem = consoleProblem({ type: m.type(), text: m.text(), url: m.location().url }, renderer, expected);
+    if (problem) problems.push(problem);
   });
   page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
 }
@@ -112,11 +114,6 @@ try {
     `Play is enabled only after the shaders are warmed up (${readyAt.stages["warm-up"]?.toFixed(0)} ms, ${readyAt.programs} programs)`);
   await page.locator("#play").click();
   await page.locator("#minimap").waitFor({ state: "visible", timeout: 30_000 });
-  console.log("renderer:", await page.evaluate(() => {
-    const gl = document.createElement("canvas").getContext("webgl2")!;
-    const info = gl.getExtension("WEBGL_debug_renderer_info");
-    return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-  }));
 
   // Wait out the title→Explore camera ease so snapshots reflect gameplay.
   await page.waitForTimeout(1000);
@@ -561,6 +558,7 @@ try {
 
   // A broken pack must surface a readable error, not a blank screen.
   const broken = await browser.newPage();
+  watch(broken, expectedFailures.corruptPack());
   await broken.route("**/world.pack.gz", (route) => route.fulfill({ body: "not a pack" }));
   await broken.goto(url);
   await broken.locator("#status[role=alert]").waitFor({ timeout: 30_000 });
@@ -568,6 +566,7 @@ try {
 
   // A missing pack names the file and the status; missing props are reported and do not block Play.
   const missing = await browser.newPage();
+  watch(missing, expectedFailures.missingPack(url));
   await missing.route("**/world.pack.gz", (route) => route.fulfill({ status: 404, body: "" }));
   await missing.goto(url);
   await missing.locator("#status[role=alert]").waitFor({ timeout: 30_000 });
@@ -575,6 +574,7 @@ try {
   check(/world\.pack\.gz \(HTTP 404\)/.test(missingText), `a missing pack shows a readable error ("${missingText}")`);
   await missing.close();
   const bare = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  watch(bare, expectedFailures.missingProps(url));
   await bare.route("**/data/props.json", (route) => route.fulfill({ status: 404, body: "" }));
   await bare.goto(url);
   await bare.waitForFunction(() => {

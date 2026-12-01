@@ -8,6 +8,7 @@ import { chromium, type Page } from "playwright-core";
 import { preview } from "vite";
 import type { SimSnapshot } from "../src/main.ts";
 import { toLocal } from "../src/core/coords.ts";
+import { consoleProblem, webglRenderer } from "./console-filter.ts";
 
 const DURATION_SECONDS = Math.max(30, Number(process.env.EXIT_ROUTE_SECONDS ?? 600));
 const SAMPLE_MS = 500;
@@ -72,12 +73,11 @@ const note = (ok: boolean, what: string): void => {
 
 try {
   mkdirSync("artifacts", { recursive: true });
+  const renderer = await webglRenderer(browser);
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.on("console", (m) => {
-    if (m.type() === "warning" && /GL Driver Message \(OpenGL, Performance, [^)]*\): GPU stall due to ReadPixels/.test(m.text())) {
-      return;
-    }
-    if (m.type() === "error" || m.type() === "warning") problems.push(`console ${m.type()}: ${m.text()}`);
+    const problem = consoleProblem({ type: m.type(), text: m.text(), url: m.location().url }, renderer);
+    if (problem) problems.push(problem);
   });
   page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
 
@@ -97,12 +97,6 @@ try {
   const canvas = page.locator("#view");
   await canvas.click();
   await page.waitForFunction(() => document.pointerLockElement === document.getElementById("view"));
-
-  const renderer = await page.evaluate(() => {
-    const gl = document.createElement("canvas").getContext("webgl2")!;
-    const info = gl.getExtension("WEBGL_debug_renderer_info");
-    return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-  });
 
   let waypointIndex = 0;
   let insideSamples = 0;

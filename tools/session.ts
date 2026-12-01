@@ -10,6 +10,7 @@ import { pointInRings } from "../src/core/geometry2d.ts";
 import { sampleTerrain } from "../src/world/terrain.ts";
 import { loadRealWorld } from "../tests/helpers.ts";
 import { random } from "../tests/robustness.ts";
+import { consoleProblem, isSwiftShaderStall, webglRenderer } from "./console-filter.ts";
 
 const minutes = Number(process.env.SESSION_MINUTES ?? 10);
 const next = random(Number(process.env.SESSION_SEED ?? 504));
@@ -21,12 +22,14 @@ const url = server.resolvedUrls!.local[0]!;
 const browser = await chromium.launch({ channel: "chrome", args: ["--ignore-gpu-blocklist"] });
 const problems: string[] = [];
 let ignored = 0;
+const renderer = await webglRenderer(browser);
 
 function watch(page: Page): void {
   page.on("console", (m) => {
-    // The one SwiftShader driver warning that tools/smoke.ts also allows; counted and reported.
-    if (m.type() === "warning" && /GL Driver Message \(OpenGL, Performance, [^)]*\): GPU stall due to ReadPixels/.test(m.text())) ignored++;
-    else if (m.type() === "error" || m.type() === "warning") problems.push(`console ${m.type()}: ${m.text()}`);
+    // The SwiftShader stall warning that tools/smoke.ts also allows; counted and reported.
+    if (isSwiftShaderStall(m.type(), m.text(), renderer)) ignored++;
+    const problem = consoleProblem({ type: m.type(), text: m.text(), url: m.location().url }, renderer);
+    if (problem) problems.push(problem);
   });
   page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
   page.on("crash", () => problems.push("page crashed"));
