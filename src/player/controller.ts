@@ -1,5 +1,6 @@
 import type { Bounds } from "../core/coords.ts";
 import type { Vec3, WorldCollision } from "../world/types.ts";
+import { findWebAnchor, stepWebSwing, type WebAnchor } from "./webSwing.ts";
 
 export const PLAYER = {
   radius: 0.35,
@@ -24,6 +25,14 @@ export const PLAYER = {
   wallRunGravity: 0.35,
   /** Horizontal kick-off speed from a wall run. */
   wallRunKick: 4.5,
+  /** Max web attach range (FEAT-401.2). */
+  webSwingMaxRange: 18,
+  /** Min distance to keep from an attach point. */
+  webSwingMinRange: 2.5,
+  /** Zip reel speed while sprinting on a web. */
+  webZipSpeed: 14,
+  /** Lateral push while swinging. */
+  webSwingPush: 5,
 } as const;
 
 /** Optional Fun Mode ability flags for stepPlayer (defaults all off). */
@@ -31,6 +40,7 @@ export interface PlayerAbilities {
   doubleJump?: boolean;
   chargeJump?: boolean;
   wallRun?: boolean;
+  webSwing?: boolean;
 }
 
 export interface MoveIntent {
@@ -42,6 +52,8 @@ export interface MoveIntent {
   jump: boolean;
   /** Fun Mode charge jump hold (SPEC §5.4 default C). */
   chargeJump?: boolean;
+  /** Fun Mode web swing hold (SPEC §5.4 default R). */
+  webSwing?: boolean;
   /** Radians. 0 faces north (-z); positive turns toward east. */
   cameraYaw: number;
 }
@@ -70,6 +82,8 @@ export interface PlayerState {
   /** Horizontal wall normal while wall-running (FEAT-401.3). */
   wallNormalX?: number;
   wallNormalZ?: number;
+  /** Active web-swing attach point (FEAT-401.2). Omitted when free. */
+  swingAnchor?: WebAnchor;
 }
 
 function clampAxis(value: number): number {
@@ -153,6 +167,7 @@ export function teleportPlayer(
     mounted: false,
     airJumps: 0,
     charge: 0,
+    swingAnchor: undefined,
   };
 }
 
@@ -238,6 +253,63 @@ export function stepPlayer(
 
   const from = state.position;
   const previousMode = state.mode;
+
+  // FEAT-401.2: web swing / zip replaces normal stepping while attached.
+  let swingAnchor = abilities.webSwing && intent.webSwing
+    ? (state.swingAnchor ?? findWebAnchor(collision, from, intent.cameraYaw) ?? undefined)
+    : undefined;
+  if (swingAnchor) {
+    const swung = stepWebSwing(
+      from,
+      state.verticalSpeed,
+      swingAnchor,
+      {
+        forward,
+        right,
+        sprint: intent.sprint,
+        cameraYaw: intent.cameraYaw,
+      },
+      dt,
+    );
+    let position = {
+      x: Math.max(bounds.minX, Math.min(bounds.maxX, swung.position.x)),
+      y: swung.position.y,
+      z: Math.max(bounds.minZ, Math.min(bounds.maxZ, swung.position.z)),
+    };
+    let verticalSpeed = swung.verticalSpeed;
+    swingAnchor = swung.anchor;
+    let mode: MoveMode = "air";
+    const [blocked] = collision.sweepCapsule(from, position, PLAYER.radius, PLAYER.height);
+    if (blocked) position = blocked.position;
+    const landing = collision.surfaceHeight(position.x, position.z, position.y);
+    if (position.y <= landing) {
+      position.y = landing;
+      verticalSpeed = 0;
+      mode = "ground";
+      swingAnchor = undefined;
+    }
+    if (intent.jump) {
+      swingAnchor = undefined;
+      verticalSpeed = Math.max(verticalSpeed, PLAYER.jumpSpeed * 0.65);
+      mode = "air";
+    }
+    return {
+      position,
+      verticalSpeed,
+      mode,
+      facing: Math.atan2(
+        swingAnchor ? swingAnchor.x - position.x : moveX,
+        swingAnchor ? -(swingAnchor.z - position.z) : -moveZ,
+      ),
+      anim: mode === "ground" ? "land" : "jump",
+      rideAvailable: state.rideAvailable,
+      mounted: false,
+      airJumps: state.airJumps,
+      charge: 0,
+      swingAnchor,
+    };
+  }
+
   let position = { x: from.x + moveX, y: from.y, z: from.z + moveZ };
   let mode: MoveMode = state.mode === "climb" ? "ground" : state.mode;
   let steppedRise = 0;
@@ -427,5 +499,6 @@ export function stepPlayer(
     charge,
     wallNormalX,
     wallNormalZ,
+    swingAnchor: undefined,
   };
 }

@@ -23,3 +23,4 @@ Each ability toggles alone; normal movement tests still pass.
 
 - FEAT-401.7 (2026-12-01): chargeJump ability + MoveIntent.chargeJump; hold/release launch. Reviewer APPROVE → [Q].
 - FEAT-401.3 (2026-12-01): wallRun ability + wallrun mode + kick-off; off by default. Reviewer APPROVE → [Q].
+- FEAT-401.2 (2026-12-01): webSwing ability + raycast attach, swing, zip; off by default. Reviewer APPROVE → [Q].

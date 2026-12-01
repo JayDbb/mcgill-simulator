@@ -331,3 +331,5 @@ none after this commit
 - 2026-12-01T13:48Z FEAT-401.3 [Q]. Wall run + kick-off physics; ability off by default; check+smoke; reviewer APPROVE.
 
 - 2026-12-01T13:50Z Claiming FEAT-401.2 web swing and zip physics.
+
+- 2026-12-01T13:55Z FEAT-401.2 [Q]. Web swing + zip physics; ability off by default; check+smoke; reviewer APPROVE.
