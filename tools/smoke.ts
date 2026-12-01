@@ -62,10 +62,10 @@ try {
   const propCount = Number(await page.locator("body").getAttribute("data-props"));
   check(propCount > 2000, `trees and street props load (${propCount})`);
   await page.waitForTimeout(300);
-  // The gray-box limit was 19. The limit is the highest value measured with all layers
+  // The gray-box limit was 19. 50 was measured here with sky, facades, ground, winter and props
   // (SPEC.md's Medium target is 450). Remeasure when layers are added.
   const dressed = await snapshot();
-  check(dressed.drawCalls > 0 && dressed.drawCalls <= 80, `draw calls: ${dressed.drawCalls}, triangles: ${dressed.triangles}`);
+  check(dressed.drawCalls > 0 && dressed.drawCalls <= 50, `draw calls: ${dressed.drawCalls}, triangles: ${dressed.triangles}`);
   await page.waitForTimeout(600);
   await page.screenshot({ path: "artifacts/01-spawn.png" });
   const debug = await page.locator("#debug").innerText();
