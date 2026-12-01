@@ -36,7 +36,7 @@ p2-polish/
 │   └── [ ] FEAT-205.4 Preview, reset, persistence and compact look code
 ├── [ ] FEAT-206 Touch controls -> ../../details/p2-polish/touch.md
 │   ├── [Q] FEAT-206.1 Stick, jump and bike buttons {owner:justin-cursor}
-│   ├── [ ] FEAT-206.2 Drag look and pinch zoom
+│   ├── [I] FEAT-206.2 Drag look and pinch zoom {owner:justin-cursor}
 │   ├── [ ] FEAT-206.3 Mobile HUD, safe areas and minimap size
 │   └── [ ] FEAT-206.4 Test mobile viewports and touch in browser emulation
 ├── [ ] FEAT-207 Campus Dash -> ../../details/p2-polish/campus-dash.md
