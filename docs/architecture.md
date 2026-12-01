@@ -99,6 +99,10 @@ The HUD's time, weather and season become one `Environment` (`src/render/environ
 
 `src/activities/` holds sledding and snowballs: winter only and offline. `sled.ts` and `snowball.ts` are pure fixed-step simulations over `WorldCollision`; `activities.ts` connects them to input and the HUD, and `main.ts` only steps, draws and resets it. Sled spots (`spots.ts`) are game spots on real terrain, not a statement that sledding is allowed there. Snowballs are never tested against people. Drawing adds at most three calls. Browser check: `npm run build && node tests/activities.browser.ts`.
 
+## Find a building
+
+`src/ui/wayfinding/` is a search over the named buildings and areas in the pack (`places.ts`, accents ignored) and a straight-line waypoint (`navigation.ts`, `wayfinding.ts`): a HUD arrow measured from the camera heading, a beacon on the minimap (an edge arrow when it is off the circle) and on the map, and the distance in metres. It clears on arrival (inside the footprint or within 15 m of it), with the O key (`clearWaypoint`) or a button; P (`findPlace`) opens the search. Both keys are remappable actions. There is no route: the pack's ways are bare polylines (no node ids, junctions along a line are not vertices, building entrances are unknown, steps are not tagged for access), so a route we could call correct cannot be built, and the UI says it is not a safety or accessibility tool. Browser check: `npm run build && node tests/wayfinding.browser.ts`.
+
 ## Not built yet
 
 Collision for mapped walls, pitched roof shapes, and water collision. `waterAt` returns `null`. Also title screen, settings, remapping, French, quality profiles and touch.

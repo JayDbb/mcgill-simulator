@@ -13,11 +13,17 @@
 }
 #wayfind > * { pointer-events: auto; position: static; }
 #wayfind button {
-  color: inherit;
+  color: var(--ui-text);
   font: inherit;
   cursor: pointer;
+  background: rgb(20 24 38 / 70%);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  padding: 0.25rem 0.6rem;
 }
-#wayfind-open { font-weight: 600; }
+#wayfind button:hover { border-color: var(--ui-link); }
+#wayfind button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+#wayfind-open { font-weight: 600; background: var(--panel-glass); }
 #wayfind-panel {
   display: grid;
   gap: 0.45rem;

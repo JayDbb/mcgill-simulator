@@ -126,8 +126,13 @@ export class Wayfinding {
 
     this.openButton.addEventListener("click", () => (this.opened ? this.close() : this.open()));
     close.addEventListener("click", () => this.close());
-    clear.addEventListener("click", () => this.clear());
-    clearGuide.addEventListener("click", () => this.clear());
+    // A focused button would swallow the game keys (see Input), so hand focus back to the page.
+    const clearAndRelease = (): void => {
+      this.clear();
+      (document.activeElement as HTMLElement | null)?.blur();
+    };
+    clear.addEventListener("click", clearAndRelease);
+    clearGuide.addEventListener("click", clearAndRelease);
     this.input.addEventListener("input", () => this.refresh());
     this.input.addEventListener("keydown", (event) => this.onInputKey(event));
     this.panel.addEventListener("keydown", (event) => {
@@ -192,7 +197,7 @@ export class Wayfinding {
     this.opened = false;
     this.panel.hidden = true;
     this.openButton.setAttribute("aria-expanded", "false");
-    this.input.blur();
+    (document.activeElement as HTMLElement | null)?.blur();
   }
 
   toggle(): void {

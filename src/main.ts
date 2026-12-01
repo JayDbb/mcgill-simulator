@@ -1024,6 +1024,8 @@ async function start(): Promise<void> {
     remotes.clear();
     peerAvatars.sync([], false);
     refreshOnlineStatus();
+    wayfinding.clear();
+    wayfinding.close();
     title.returnToMenu();
   });
   window.__sim = {
