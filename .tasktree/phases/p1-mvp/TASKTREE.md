@@ -48,7 +48,7 @@ p1-mvp/
 ├── [ ] UX-101 Title, HUD and settings -> ../../details/p1-mvp/title-hud-settings.md
 │   ├── [Q] UX-101.1 UI tokens, readable glass fallback {owner:justin-codex}
 │   ├── [I] UX-101.2 French/English string system (added; not in spec) {owner:justin-codex}
-│   ├── [ ] UX-101.3 Title scene with camera shots, loading progress and errors
+│   ├── [I] UX-101.3 Title scene with camera shots, loading progress and errors {owner:justin-codex}
 │   ├── [ ] UX-101.4 Enable Play only when collision data is ready
 │   ├── [ ] UX-101.5 Title to gameplay transition and spawn near Roddick Gates
 │   ├── [ ] UX-101.6 HUD: time, weather preset, prompts, attribution
