@@ -1,5 +1,6 @@
-/** Day / dusk / night lighting presets (FEAT-106.1, SPEC §9.2). */
+/** Day / dusk / night lighting presets (FEAT-106.1–.2, SPEC §9.2). */
 import * as THREE from "three";
+import { toLocal } from "../core/coords.ts";
 import type { TimePreset } from "../ui/hud.ts";
 import { LIGHT, PALETTE } from "./tokens.ts";
 
@@ -14,7 +15,16 @@ export interface LightingPreset {
   sunIntensity: number;
   sunDirection: readonly [number, number, number];
   exposure: number;
+  /** Warm facade PointLights (0 = off for daytime). */
+  buildingLightIntensity: number;
 }
+
+/** Landmark sites that glow after sunset (FEAT-106.2). */
+export const BUILDING_LIGHT_SITES = [
+  { lat: 45.505233, lon: -73.577635, height: 10 },
+  { lat: 45.50415, lon: -73.57745, height: 9 },
+  { lat: 45.50337, lon: -73.57468, height: 7 },
+] as const;
 
 export const LIGHTING: Record<TimePreset, LightingPreset> = {
   day: {
@@ -28,6 +38,7 @@ export const LIGHTING: Record<TimePreset, LightingPreset> = {
     sunIntensity: 1.8,
     sunDirection: [-0.6, 1, 0.5],
     exposure: 1,
+    buildingLightIntensity: 0,
   },
   dusk: {
     sky: PALETTE.skyHorizon,
@@ -40,6 +51,7 @@ export const LIGHTING: Record<TimePreset, LightingPreset> = {
     sunIntensity: LIGHT.sunIntensity,
     sunDirection: LIGHT.sunDirection,
     exposure: 1.05,
+    buildingLightIntensity: 0.7,
   },
   night: {
     sky: PALETTE.skyTop,
@@ -52,10 +64,58 @@ export const LIGHTING: Record<TimePreset, LightingPreset> = {
     sunIntensity: 0.25,
     sunDirection: [0.35, 0.25, -0.7],
     exposure: 1.15,
+    buildingLightIntensity: 1.5,
   },
 };
 
-/** Restyle the named base lights and fog from buildScene. */
+/** Enable sun shadow maps on the gray-box terrain and buildings. */
+export function configureShadows(renderer: THREE.WebGLRenderer, scene: THREE.Scene): void {
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const sun = scene.getObjectByName("sun") as THREE.DirectionalLight | undefined;
+  if (sun) {
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.04;
+    const cam = sun.shadow.camera;
+    cam.near = 1;
+    cam.far = 450;
+    cam.left = -160;
+    cam.right = 160;
+    cam.top = 160;
+    cam.bottom = -160;
+    cam.updateProjectionMatrix();
+  }
+  const terrain = scene.getObjectByName("terrain") as THREE.Mesh | undefined;
+  if (terrain) {
+    terrain.castShadow = false;
+    terrain.receiveShadow = true;
+  }
+  const buildings = scene.getObjectByName("buildings") as THREE.Mesh | undefined;
+  if (buildings) {
+    buildings.castShadow = true;
+    buildings.receiveShadow = true;
+  }
+}
+
+/** Create warm landmark PointLights once; intensity is driven by applyLighting. */
+export function ensureBuildingLights(scene: THREE.Scene): THREE.Group {
+  const existing = scene.getObjectByName("building-lights");
+  if (existing) return existing as THREE.Group;
+  const group = new THREE.Group();
+  group.name = "building-lights";
+  for (const site of BUILDING_LIGHT_SITES) {
+    const { x, z } = toLocal({ lat: site.lat, lon: site.lon });
+    const light = new THREE.PointLight(PALETTE.warmLight, 0, 45, 2);
+    light.position.set(x, site.height, z);
+    group.add(light);
+  }
+  scene.add(group);
+  return group;
+}
+
+/** Restyle the named base lights, fog, and building lights from buildScene. */
 export function applyLighting(
   scene: THREE.Scene,
   renderer: THREE.WebGLRenderer,
@@ -81,7 +141,11 @@ export function applyLighting(
   if (sun) {
     sun.color.set(lighting.sunColor);
     sun.intensity = lighting.sunIntensity;
-    sun.position.set(...lighting.sunDirection);
+    sun.position.set(...lighting.sunDirection).normalize().multiplyScalar(200);
+  }
+  const lights = ensureBuildingLights(scene);
+  for (const child of lights.children) {
+    if (child instanceof THREE.PointLight) child.intensity = lighting.buildingLightIntensity;
   }
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = lighting.exposure;

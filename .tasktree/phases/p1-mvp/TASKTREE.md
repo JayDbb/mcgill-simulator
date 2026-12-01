@@ -65,7 +65,7 @@ p1-mvp/
 │   └── [Q] FEAT-105.6 Area definitions and banners {owner:justin-cursor}
 ├── [ ] FEAT-106 Lighting and quality profiles -> ../../details/p1-mvp/lighting-quality.md
 │   ├── [Q] FEAT-106.1 Sky, sun, fog and exposure presets for day, dusk and night {owner:justin-cursor}
-│   ├── [I] FEAT-106.2 Shadows and building lights {owner:justin-cursor}
+│   ├── [Q] FEAT-106.2 Shadows and building lights {owner:justin-cursor}
 │   ├── [ ] FEAT-106.3 Post-processing on Medium and High
 │   ├── [ ] FEAT-106.4 Pixel budgets, shadow cadence and Auto selection
 │   ├── [ ] FEAT-106.5 Context-loss recovery and Low fallback

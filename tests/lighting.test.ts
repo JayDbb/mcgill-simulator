@@ -1,7 +1,13 @@
-/** FEAT-106.1: day / dusk / night lighting presets. */
+/** FEAT-106.1 / FEAT-106.2: day / dusk / night lighting, shadows, building lights. */
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { LIGHTING, applyLighting } from "../src/render/lighting.ts";
+import {
+  BUILDING_LIGHT_SITES,
+  LIGHTING,
+  applyLighting,
+  configureShadows,
+  ensureBuildingLights,
+} from "../src/render/lighting.ts";
 import { LIGHT, PALETTE } from "../src/render/tokens.ts";
 
 function litScene(): { scene: THREE.Scene; renderer: THREE.WebGLRenderer } {
@@ -12,10 +18,17 @@ function litScene(): { scene: THREE.Scene; renderer: THREE.WebGLRenderer } {
   const sun = new THREE.DirectionalLight("#ffffff", 1);
   sun.name = "sun";
   scene.add(sun);
-  // Vitest has no DOM canvas; only the exposure fields are exercised.
+  const terrain = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial());
+  terrain.name = "terrain";
+  scene.add(terrain);
+  const buildings = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial());
+  buildings.name = "buildings";
+  scene.add(buildings);
+  // Vitest has no DOM canvas; only the exposure / shadowMap fields are exercised.
   const renderer = {
     toneMapping: THREE.NoToneMapping,
     toneMappingExposure: 1,
+    shadowMap: { enabled: false, type: THREE.BasicShadowMap },
   } as THREE.WebGLRenderer;
   return { scene, renderer };
 }
@@ -50,5 +63,29 @@ describe("FEAT-106.1 lighting presets", () => {
 
     applyLighting(scene, renderer, "dusk");
     expect(sun.intensity).toBe(LIGHTING.dusk.sunIntensity);
+  });
+});
+
+describe("FEAT-106.2 shadows and building lights", () => {
+  it("enables sun shadows on buildings and receive on terrain", () => {
+    const { scene, renderer } = litScene();
+    configureShadows(renderer, scene);
+    expect(renderer.shadowMap.enabled).toBe(true);
+    const sun = scene.getObjectByName("sun") as THREE.DirectionalLight;
+    expect(sun.castShadow).toBe(true);
+    expect((scene.getObjectByName("terrain") as THREE.Mesh).receiveShadow).toBe(true);
+    expect((scene.getObjectByName("buildings") as THREE.Mesh).castShadow).toBe(true);
+  });
+
+  it("turns landmark PointLights on at night and off by day", () => {
+    const { scene, renderer } = litScene();
+    applyLighting(scene, renderer, "day");
+    const lights = ensureBuildingLights(scene);
+    expect(lights.children.length).toBe(BUILDING_LIGHT_SITES.length);
+    expect((lights.children[0] as THREE.PointLight).intensity).toBe(0);
+    applyLighting(scene, renderer, "night");
+    expect((lights.children[0] as THREE.PointLight).intensity).toBe(LIGHTING.night.buildingLightIntensity);
+    applyLighting(scene, renderer, "dusk");
+    expect((lights.children[0] as THREE.PointLight).intensity).toBe(LIGHTING.dusk.buildingLightIntensity);
   });
 });

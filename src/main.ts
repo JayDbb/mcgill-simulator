@@ -8,7 +8,7 @@ import {
 import { FIXED_DT, FixedStepper } from "./core/fixedStep.ts";
 import { stageDurations, startStage } from "./core/perf.ts";
 import { loadWorld } from "./pack/load.ts";
-import { applyLighting } from "./render/lighting.ts";
+import { applyLighting, configureShadows } from "./render/lighting.ts";
 import { createLook } from "./render/look.ts";
 import { POSES } from "./render/poses.ts";
 import { createPlayer, PLAYER, stepPlayer, teleportPlayer, type PlayerState } from "./player/controller.ts";
@@ -78,6 +78,7 @@ async function start(): Promise<void> {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   const scene = buildScene(world, renderer.capabilities.getMaxAnisotropy());
+  configureShadows(renderer, scene);
   title.setProgress(0.85, true);
   const camera = new THREE.PerspectiveCamera(EXPLORE.fov, 1, EXPLORE.near, 2000);
   const resize = (): void => {
