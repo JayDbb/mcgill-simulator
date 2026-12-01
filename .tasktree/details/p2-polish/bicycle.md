@@ -15,8 +15,8 @@ Mount, call, ride, hop and dismount work with believable slope response.
 
 ## Notes
 
-None yet.
+- FEAT-202.1 (justin-cursor): kinematic two-contact in `src/player/bike.ts`. Steering/roll/walls → FEAT-202.2.
 
 ## Verification
 
-Not started.
+- FEAT-202.1: independent reviewer APPROVE. `npm run check` pass (70 tests). Marked [Q].
