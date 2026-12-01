@@ -439,3 +439,6 @@ none after this commit
 
 - 2026-12-01T20:17Z TEST-501.2 still [Q]: latest origin/main CI (HEAD 58275d5) in_progress — Smoke not finished (no loop). Run: https://github.com/JayDbb/mcgill-simulator/actions/runs/46735314626
 - 2026-12-01T20:17Z FEAT-205.2 left [B]: no Character.setOutfit / body+top+hair mesh variants on origin/main (createCharacter still coat OutfitName only). Cannot edit src/render/. TEST-501.1 left untouched.
+
+- 2026-12-01T20:30Z TEST-501.1 [x]. Reviewed Brik a5bb4bf filter (SwiftShader+warning+anchored STALL only). `npm test -- tests/tools-console-filter.test.ts` 24/24; `npm run smoke` exit 0 (log /tmp/smoke-5011.log). Unrelated warnings still reported. Did not rewrite filter.
+- 2026-12-01T20:30Z TEST-501.2 still [Q]: once-check of https://github.com/JayDbb/mcgill-simulator/actions/runs/46735314626 — Smoke still in_progress (no loop). FEAT-205.2 left [B].

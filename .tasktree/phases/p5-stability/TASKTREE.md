@@ -5,7 +5,7 @@ Runs all night beside every other phase. Not behind REL-001.
 
 p5-stability/
 ├── [ ] TEST-501 Keep main green -> ../../details/p5-stability/main-green.md
-│   ├── [Q] TEST-501.1 Make smoke exit 0: handle the SwiftShader ReadPixels warnings narrowly without hiding other warnings
+│   ├── [x] TEST-501.1 Make smoke exit 0: handle the SwiftShader ReadPixels warnings narrowly without hiding other warnings {owner:justin-cursor}
 │   ├── [Q] TEST-501.2 Run smoke in CI {owner:justin-cursor}
 │   ├── [x] TEST-501.3 One pre-push command that runs check and smoke {owner:justin-cursor}
 │   ├── [x] TEST-501.4 After each push, confirm CI and fix or revert before pushing more {owner:justin-cursor}
