@@ -1,0 +1,43 @@
+/** UX-101.8: frame cap and Show FPS persistence. */
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  frameInterval,
+  loadDisplaySettings,
+  saveDisplaySettings,
+} from "../src/ui/displaySettings.ts";
+
+const memory = new Map<string, string>();
+
+function installStorage(): void {
+  memory.clear();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => memory.get(key) ?? null,
+      setItem: (key: string, value: string) => { memory.set(key, value); },
+      removeItem: (key: string) => { memory.delete(key); },
+    },
+  });
+}
+
+describe("UX-101.8 display settings", () => {
+  afterEach(() => {
+    memory.clear();
+  });
+
+  it("defaults to 60 fps with Show FPS off", () => {
+    installStorage();
+    expect(loadDisplaySettings()).toEqual({ frameCap: 60, showFps: false });
+    expect(frameInterval(60)).toBeCloseTo(1 / 60);
+    expect(frameInterval(0)).toBe(0);
+  });
+
+  it("persists frame cap and Show FPS", () => {
+    installStorage();
+    expect(saveDisplaySettings({ frameCap: 30, showFps: true })).toEqual({
+      frameCap: 30,
+      showFps: true,
+    });
+    expect(loadDisplaySettings()).toEqual({ frameCap: 30, showFps: true });
+  });
+});

@@ -62,12 +62,25 @@
             <input type="checkbox" id="north-up" checked />
             <span data-text="northUp">Minimap north-up</span>
           </label>
+          <label id="show-fps-control" for="show-fps">
+            <input type="checkbox" id="show-fps" />
+            <span data-text="showFps">Show FPS</span>
+          </label>
+          <label id="frame-cap-control" for="frame-cap">
+            <span data-text="frameCap">Frame cap</span>
+            <select id="frame-cap">
+              <option value="30" data-text="frameCap30">30 fps</option>
+              <option value="60" selected data-text="frameCap60">60 fps</option>
+              <option value="0" data-text="frameCapUncapped">Uncapped</option>
+            </select>
+          </label>
         </section>
       </div>
     </div>
     <div id="hud" hidden>
       <canvas id="minimap" width="360" height="360" data-label="minimap" aria-label="North-up minimap"></canvas>
       <pre id="debug" class="panel" aria-hidden="true"></pre>
+      <div id="fps" class="panel" hidden aria-live="polite">—</div>
       <div id="help" class="panel" data-text="help">Click to look around, Esc settings · WASD move · Shift sprint · Space jump · wheel zoom · M map · ` debug</div>
       <button type="button" id="settings-open" class="panel" data-text="settingsOpen" aria-label="Settings">Settings</button>
     </div>

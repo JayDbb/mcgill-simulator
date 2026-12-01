@@ -13,6 +13,12 @@ import { Input } from "./player/input.ts";
 import { Locale } from "./ui/locale.ts";
 import { Minimap } from "./ui/minimap.ts";
 import { DebugOverlay } from "./ui/overlay.ts";
+import {
+  frameInterval,
+  loadDisplaySettings,
+  saveDisplaySettings,
+  type FrameCap,
+} from "./ui/displaySettings.ts";
 import { FullMap } from "./ui/fullMap.ts";
 import { SettingsSheet } from "./ui/settings.ts";
 import { PLAY_SPAWN, TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn.ts";
@@ -118,6 +124,22 @@ async function start(): Promise<void> {
   northUpInput.addEventListener("change", () => {
     minimap.setNorthUp(northUpInput.checked);
   });
+  let display = loadDisplaySettings();
+  const showFpsInput = element<HTMLInputElement>("show-fps");
+  const frameCapSelect = element<HTMLSelectElement>("frame-cap");
+  const fpsHud = element("fps");
+  showFpsInput.checked = display.showFps;
+  frameCapSelect.value = String(display.frameCap);
+  fpsHud.hidden = !display.showFps;
+  const persistDisplay = (): void => {
+    display = saveDisplaySettings({
+      frameCap: Number(frameCapSelect.value) as FrameCap,
+      showFps: showFpsInput.checked,
+    });
+    fpsHud.hidden = !display.showFps;
+  };
+  showFpsInput.addEventListener("change", persistDisplay);
+  frameCapSelect.addEventListener("change", persistDisplay);
 
   let draggingCanvas = false;
   canvas.addEventListener("mousedown", (event) => {
@@ -229,18 +251,30 @@ async function start(): Promise<void> {
 
   let last = performance.now();
   let firstFrame = true;
+  let renderCarry = 0;
+  let fpsFrames = 0;
+  let fpsElapsed = 0;
   renderer.setAnimationLoop((now: number) => {
     const seconds = Math.max(0, (now - last) / 1000);
     last = now;
+    const interval = frameInterval(display.frameCap);
+    let shouldRender = true;
+    if (interval > 0) {
+      renderCarry += seconds;
+      shouldRender = renderCarry >= interval;
+      if (shouldRender) renderCarry %= interval;
+    }
 
     if (!title.isPlaying()) {
       const view = title.advance(seconds);
       Object.assign(eye, view.eye);
       Object.assign(titleTarget, view.target);
-      camera.position.set(view.eye.x, view.eye.y, view.eye.z);
-      camera.lookAt(view.target.x, view.target.y, view.target.z);
-      avatar.visible = false;
-      renderer.render(scene, camera);
+      if (shouldRender) {
+        camera.position.set(view.eye.x, view.eye.y, view.eye.z);
+        camera.lookAt(view.target.x, view.target.y, view.target.z);
+        avatar.visible = false;
+        renderer.render(scene, camera);
+      }
       if (firstFrame) {
         firstFrame = false;
         endFirstFrame();
@@ -250,6 +284,11 @@ async function start(): Promise<void> {
     }
 
     const alpha = stepper.advance(seconds);
+    if (transitionT !== null) {
+      transitionT = Math.min(TITLE_TRANSITION_SECONDS, transitionT + seconds);
+      if (transitionT >= TITLE_TRANSITION_SECONDS) transitionT = null;
+    }
+    if (!shouldRender) return;
     const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
     const feet = {
       x: mix(previous.position.x, current.position.x, alpha),
@@ -266,7 +305,6 @@ async function start(): Promise<void> {
     let targetY = view.target.y;
     let targetZ = view.target.z;
     if (transitionT !== null) {
-      transitionT = Math.min(TITLE_TRANSITION_SECONDS, transitionT + seconds);
       const t = easeInOutCubic(transitionT / TITLE_TRANSITION_SECONDS);
       eyeX = mix(transitionFrom.eye.x, view.eye.x, t);
       eyeY = mix(transitionFrom.eye.y, view.eye.y, t);
@@ -274,7 +312,6 @@ async function start(): Promise<void> {
       targetX = mix(transitionFrom.target.x, view.target.x, t);
       targetY = mix(transitionFrom.target.y, view.target.y, t);
       targetZ = mix(transitionFrom.target.z, view.target.z, t);
-      if (transitionT >= TITLE_TRANSITION_SECONDS) transitionT = null;
     }
     eye.x = eyeX;
     eye.y = eyeY;
@@ -292,6 +329,16 @@ async function start(): Promise<void> {
       geometries: renderer.info.memory.geometries,
       textures: renderer.info.memory.textures,
     }, current);
+
+    if (display.showFps) {
+      fpsFrames += 1;
+      fpsElapsed += seconds;
+      if (fpsElapsed >= 0.5) {
+        fpsHud.textContent = `${Math.round(fpsFrames / fpsElapsed)} fps`;
+        fpsFrames = 0;
+        fpsElapsed = 0;
+      }
+    }
   });
 
   canvas.addEventListener("webglcontextlost", () => {

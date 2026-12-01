@@ -190,9 +190,14 @@ try {
   await page.locator("[data-tab=display]").click();
   check(await page.locator("#settings-display").isVisible(), "Display tab shows camera sensitivity");
   check(await page.locator("#sensitivity").isVisible(), "Display tab includes the sensitivity slider");
+  check(await page.locator("#north-up").isVisible(), "Display tab includes minimap north-up");
+  check(await page.locator("#show-fps").isVisible(), "Display tab includes Show FPS");
+  check(await page.locator("#frame-cap").isVisible(), "Display tab includes frame cap");
+  await page.locator("#show-fps").check();
   await page.locator("#settings-resume").click();
   await page.locator("#settings").waitFor({ state: "hidden" });
   check(await page.locator("#settings").isHidden(), "Resume closes the settings sheet");
+  check(await page.locator("#fps").isVisible(), "Show FPS reveals the FPS readout");
 
   await page.locator("#language").selectOption("fr");
   check(await page.locator("html").getAttribute("lang") === "fr" &&

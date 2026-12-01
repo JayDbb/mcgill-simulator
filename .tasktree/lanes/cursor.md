@@ -144,3 +144,5 @@ Phase 4 Fun Mode physics still startable: FEAT-401.2, .3, .5, .6, .7, .8, FEAT-4
 - 2026-12-01T04:55Z Fixed broken main: npm run data:build after terrain land (pack hash).
 
 - 2026-12-01T04:56Z Claimed UX-101.8.
+
+- 2026-12-01T04:58Z UX-101.8 [Q]. Remaining Codex Phase1: UX-101.6, FEAT-105.6, UX-102, TEST-101.*.
