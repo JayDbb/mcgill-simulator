@@ -239,3 +239,5 @@ none after this commit
 - 2026-12-01T06:28Z FEAT-106.5 [Q]. Context-loss marker forces Low; restore path applies Low. Next FEAT-106.6.
 
 - 2026-12-01T06:28Z Claiming FEAT-106.6 idle/unfocused throttle.
+
+- 2026-12-01T06:29Z FEAT-106.6 [Q]. Unfocused/hidden tabs cap at 30 fps. FEAT-106 children all [Q]. Remaining Codex: PERF-101.*; Cursor Phase4 + stash 401.6; TEST-101.2 Brik.

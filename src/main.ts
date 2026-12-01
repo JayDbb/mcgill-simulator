@@ -30,6 +30,7 @@ import {
   type QualityPreset,
 } from "./ui/displaySettings.ts";
 import { createPostProcess } from "./render/postprocess.ts";
+import { effectiveFrameCap, isPageThrottled } from "./ui/focusThrottle.ts";
 import { FullMap } from "./ui/fullMap.ts";
 import { GameHud } from "./ui/hud.ts";
 import { SettingsSheet } from "./ui/settings.ts";
@@ -335,7 +336,9 @@ async function start(): Promise<void> {
   renderer.setAnimationLoop((now: number) => {
     const seconds = Math.max(0, (now - last) / 1000);
     last = now;
-    const interval = frameInterval(display.frameCap);
+    const interval = frameInterval(
+      effectiveFrameCap(display.frameCap, isPageThrottled(document.hidden, document.hasFocus())),
+    );
     let shouldRender = true;
     if (interval > 0) {
       renderCarry += seconds;
