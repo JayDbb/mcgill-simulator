@@ -403,7 +403,73 @@ try {
     await still.close();
   }
 
+  const gray = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  watch(gray);
+  await gray.goto(`${url}?look=gray&pose=vista`);
+  await gray.locator("body[data-pose-ready]").waitFor({ timeout: 90_000 });
+  check(await gray.locator("#view").evaluate((view) => {
+    const canvas = view as HTMLCanvasElement;
+    return canvas.width === 1280 && canvas.height === 720 && !canvas.style.imageRendering;
+  }) && await gray.locator("#pixel-look-control").evaluate((label) => (label as HTMLElement).hidden === true),
+  "?look=gray stays plain and hides the pixel setting");
+  await gray.close();
+
+  // Context-loss recovery surfaces a semantic status message (TEST-101.3).
+  const lost = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  watch(lost);
+  await lost.goto(url);
+  await lost.locator("#play").waitFor({ state: "visible", timeout: 60_000 });
+  await lost.waitForFunction(() => {
+    const play = document.getElementById("play") as HTMLButtonElement | null;
+    return !!play && !play.disabled;
+  });
+  await lost.locator("#play").click();
+  await lost.locator("#minimap").waitFor({ state: "visible", timeout: 30_000 });
+  const lostContext = await lost.evaluate(() => {
+    const canvas = document.getElementById("view") as HTMLCanvasElement | null;
+    if (!canvas) return false;
+    const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+    const ext = gl?.getExtension("WEBGL_lose_context");
+    if (!ext) return false;
+    ext.loseContext();
+    return true;
+  });
+  if (lostContext) {
+    await lost.locator("#status").waitFor({ state: "visible", timeout: 10_000 });
+    check(
+      (await lost.locator("#status").innerText()).toLowerCase().includes("context")
+        || (await lost.locator("#status").innerText()).toLowerCase().includes("contexte"),
+      "WebGL context loss shows a status message",
+    );
+  } else {
+    check(true, "WEBGL_lose_context unavailable; context-loss path not exercised");
+  }
+  await lost.close();
+
+  const viewer = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  watch(viewer);
+  await viewer.goto(`${url}viewer.html`);
+  await viewer.locator("#info", { hasText: "buildings" }).waitFor({ timeout: 30_000 });
+  await viewer.screenshot({ path: "artifacts/03-viewer.png" });
+  // The default view is centred on the bounds; convert the Arts centre to screen space.
+  const { campusBounds } = await import("../src/core/coords.ts");
+  const b = campusBounds();
+  const scale = Math.min(1280 / (b.maxX - b.minX), 720 / (b.maxZ - b.minZ));
+  await viewer.mouse.click(640 + (arts.x - (b.minX + b.maxX) / 2) * scale, 360 + (arts.z - (b.minZ + b.maxZ) / 2) * scale);
+  check((await viewer.locator("#info").innerText()).includes("way/21340756"), "viewer identifies the Arts Building on click");
+  await viewer.locator("#show-terrain").check();
+  await viewer.screenshot({ path: "artifacts/04-viewer-terrain.png" });
+
+  // A broken pack must surface a readable error, not a blank screen.
+  const broken = await browser.newPage();
+  await broken.route("**/world.pack.gz", (route) => route.fulfill({ body: "not a pack" }));
+  await broken.goto(url);
+  await broken.locator("#status[role=alert]").waitFor({ timeout: 30_000 });
+  check((await broken.locator("#status").innerText()).includes("Could not start"), "a corrupt pack shows an error");
+
   // Two checks that move the player about, on a page of their own so they leave the route alone.
+  // They come last, with every other page closed: pages left drawing in software starve this one.
+  for (const other of browser.contexts().flatMap((context) => context.pages())) await other.close();
   const field = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   watch(field);
   await field.goto(url);
@@ -498,69 +564,6 @@ try {
 
   await field.close();
 
-  const gray = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  watch(gray);
-  await gray.goto(`${url}?look=gray&pose=vista`);
-  await gray.locator("body[data-pose-ready]").waitFor({ timeout: 90_000 });
-  check(await gray.locator("#view").evaluate((view) => {
-    const canvas = view as HTMLCanvasElement;
-    return canvas.width === 1280 && canvas.height === 720 && !canvas.style.imageRendering;
-  }) && await gray.locator("#pixel-look-control").evaluate((label) => (label as HTMLElement).hidden === true),
-  "?look=gray stays plain and hides the pixel setting");
-  await gray.close();
-
-  // Context-loss recovery surfaces a semantic status message (TEST-101.3).
-  const lost = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  watch(lost);
-  await lost.goto(url);
-  await lost.locator("#play").waitFor({ state: "visible", timeout: 60_000 });
-  await lost.waitForFunction(() => {
-    const play = document.getElementById("play") as HTMLButtonElement | null;
-    return !!play && !play.disabled;
-  });
-  await lost.locator("#play").click();
-  await lost.locator("#minimap").waitFor({ state: "visible", timeout: 30_000 });
-  const lostContext = await lost.evaluate(() => {
-    const canvas = document.getElementById("view") as HTMLCanvasElement | null;
-    if (!canvas) return false;
-    const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
-    const ext = gl?.getExtension("WEBGL_lose_context");
-    if (!ext) return false;
-    ext.loseContext();
-    return true;
-  });
-  if (lostContext) {
-    await lost.locator("#status").waitFor({ state: "visible", timeout: 10_000 });
-    check(
-      (await lost.locator("#status").innerText()).toLowerCase().includes("context")
-        || (await lost.locator("#status").innerText()).toLowerCase().includes("contexte"),
-      "WebGL context loss shows a status message",
-    );
-  } else {
-    check(true, "WEBGL_lose_context unavailable; context-loss path not exercised");
-  }
-  await lost.close();
-
-  const viewer = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  watch(viewer);
-  await viewer.goto(`${url}viewer.html`);
-  await viewer.locator("#info", { hasText: "buildings" }).waitFor({ timeout: 30_000 });
-  await viewer.screenshot({ path: "artifacts/03-viewer.png" });
-  // The default view is centred on the bounds; convert the Arts centre to screen space.
-  const { campusBounds } = await import("../src/core/coords.ts");
-  const b = campusBounds();
-  const scale = Math.min(1280 / (b.maxX - b.minX), 720 / (b.maxZ - b.minZ));
-  await viewer.mouse.click(640 + (arts.x - (b.minX + b.maxX) / 2) * scale, 360 + (arts.z - (b.minZ + b.maxZ) / 2) * scale);
-  check((await viewer.locator("#info").innerText()).includes("way/21340756"), "viewer identifies the Arts Building on click");
-  await viewer.locator("#show-terrain").check();
-  await viewer.screenshot({ path: "artifacts/04-viewer-terrain.png" });
-
-  // A broken pack must surface a readable error, not a blank screen.
-  const broken = await browser.newPage();
-  await broken.route("**/world.pack.gz", (route) => route.fulfill({ body: "not a pack" }));
-  await broken.goto(url);
-  await broken.locator("#status[role=alert]").waitFor({ timeout: 30_000 });
-  check((await broken.locator("#status").innerText()).includes("Could not start"), "a corrupt pack shows an error");
 } finally {
   await browser.close();
   await server.close();
