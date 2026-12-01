@@ -43,6 +43,63 @@ html, body {
 
 .panel :focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 #status { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);
+  background: rgb(12 14 18 / 55%);
+}
+.sheet[hidden] { display: none !important; }
+.sheet-panel {
+  display: grid;
+  gap: 0.75rem;
+  width: min(960px, 100%);
+  padding: 0.85rem;
+  background: var(--panel-solid);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+}
+@supports (backdrop-filter: blur(12px)) {
+  .sheet-panel {
+    background: var(--panel-glass);
+    backdrop-filter: blur(12px);
+  }
+}
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.sheet-header h2 {
+  margin: 0;
+  font: 600 1.1rem/1.2 system-ui, sans-serif;
+  letter-spacing: 0.04em;
+}
+#full-map-close {
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  background: transparent;
+  padding: 0.35rem 0.8rem;
+}
+#full-map-close:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+#full-map-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(72vh, 640px);
+  border-radius: calc(var(--panel-radius) - 2px);
+  cursor: grab;
+  touch-action: none;
+  background: var(--ui-background);
+}
+#full-map-canvas:active { cursor: grabbing; }
 #title {
   position: fixed;
   inset: 0;
@@ -105,7 +162,16 @@ html, body {
   width: 0%;
   background: var(--ui-notice);
 }
-#minimap { position: fixed; top: var(--edge-top); left: var(--edge-left); width: 180px; height: 180px; border-radius: 50%; border: 2px solid rgb(255 255 255 / 55%); }
+#minimap {
+  position: fixed;
+  top: var(--edge-top);
+  left: var(--edge-left);
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 55%);
+  cursor: pointer;
+}
 #debug { top: var(--edge-top); right: var(--edge-right); margin: 0; font: 12px/1.5 ui-monospace, monospace; pointer-events: none; }
 #help {
   left: var(--edge-left);

@@ -1,7 +1,15 @@
-export type Action = "forward" | "back" | "left" | "right" | "sprint" | "jump" | "toggleDebug";
+export type Action =
+  | "forward"
+  | "back"
+  | "left"
+  | "right"
+  | "sprint"
+  | "jump"
+  | "toggleDebug"
+  | "toggleMap";
 
 export const ACTIONS: readonly Action[] = [
-  "forward", "back", "left", "right", "sprint", "jump", "toggleDebug",
+  "forward", "back", "left", "right", "sprint", "jump", "toggleDebug", "toggleMap",
 ] as const;
 
 /** Defaults from SPEC.md section 6.1. */
@@ -13,6 +21,7 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   sprint: ["ShiftLeft"],
   jump: ["Space"],
   toggleDebug: ["Backquote"],
+  toggleMap: ["KeyM"],
 };
 
 /**

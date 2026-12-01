@@ -13,6 +13,7 @@ import { Input } from "./player/input.ts";
 import { Locale } from "./ui/locale.ts";
 import { Minimap } from "./ui/minimap.ts";
 import { DebugOverlay } from "./ui/overlay.ts";
+import { FullMap } from "./ui/fullMap.ts";
 import { PLAY_SPAWN, TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn.ts";
 import { TitleScreen, collisionPlayReady } from "./ui/title.ts";
 import "./ui/style.css";
@@ -91,9 +92,10 @@ async function start(): Promise<void> {
   const input = new Input(window);
   const orbit = new OrbitCamera(PLAY_SPAWN.facing);
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
+  const fullMap = new FullMap(element("full-map"), minimap.mapBase());
   const overlay = new DebugOverlay(element("debug"));
   input.onPress("toggleDebug", () => {
-    if (title.isPlaying()) overlay.toggle();
+    if (title.isPlaying() && !fullMap.isOpen()) overlay.toggle();
   });
   element<HTMLButtonElement>("reset-keys").addEventListener("click", () => {
     input.resetBindings();
@@ -111,7 +113,7 @@ async function start(): Promise<void> {
 
   let draggingCanvas = false;
   canvas.addEventListener("mousedown", (event) => {
-    if (!title.isPlaying()) return;
+    if (!title.isPlaying() || fullMap.isOpen()) return;
     if (event.button === 0) draggingCanvas = true;
   });
   window.addEventListener("mouseup", (event) => {
@@ -119,7 +121,7 @@ async function start(): Promise<void> {
   });
   window.addEventListener("blur", () => { draggingCanvas = false; });
   canvas.addEventListener("click", async () => {
-    if (!title.isPlaying()) return;
+    if (!title.isPlaying() || fullMap.isOpen()) return;
     if (document.pointerLockElement || !canvas.requestPointerLock) return;
     try {
       await canvas.requestPointerLock();
@@ -128,13 +130,13 @@ async function start(): Promise<void> {
     }
   });
   window.addEventListener("mousemove", (event) => {
-    if (!title.isPlaying()) return;
+    if (!title.isPlaying() || fullMap.isOpen()) return;
     if (document.pointerLockElement === canvas || (draggingCanvas && (event.buttons & 1))) {
       orbit.rotate(event.movementX, event.movementY, lookSensitivity);
     }
   });
   canvas.addEventListener("wheel", (event) => {
-    if (!title.isPlaying()) return;
+    if (!title.isPlaying() || fullMap.isOpen()) return;
     event.preventDefault();
     orbit.scroll(event.deltaY);
   }, { passive: false });
@@ -150,12 +152,19 @@ async function start(): Promise<void> {
     eye: { x: 0, y: 0, z: 0 },
     target: { x: 0, y: 0, z: 0 },
   };
+  const openMap = (): void => {
+    if (!title.isPlaying() || transitionT !== null) return;
+    if (document.pointerLockElement) document.exitPointerLock();
+    fullMap.toggle(current.position.x, current.position.z, current.facing);
+  };
+  input.onPress("toggleMap", openMap);
+  element<HTMLCanvasElement>("minimap").addEventListener("click", openMap);
   // Queued so a tap shorter than one simulation step still jumps.
   input.onPress("jump", () => {
-    if (title.isPlaying() && transitionT === null) jumpQueued = true;
+    if (title.isPlaying() && transitionT === null && !fullMap.isOpen()) jumpQueued = true;
   });
   const stepper = new FixedStepper(() => {
-    if (transitionT !== null) return;
+    if (transitionT !== null || fullMap.isOpen()) return;
     previous = current;
     current = stepPlayer(current, {
       forward: input.axis("forward", "back"),

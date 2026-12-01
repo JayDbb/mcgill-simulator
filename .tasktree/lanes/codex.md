@@ -45,3 +45,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - 2026-12-01T04:37Z FEAT-105.1 [Q]. MapBaseRaster + ImageBitmap warm; minimap shares it. Review APPROVE.
 
 - 2026-12-01T04:38Z Taking over FEAT-105.3 (Codex claimed, no implementation).
+
+- 2026-12-01T04:40Z FEAT-105.3 [Q]. Full map pan/zoom 1–8× via MapBaseRaster; M/minimap/Close/Esc. Review APPROVE.
