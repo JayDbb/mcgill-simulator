@@ -17,10 +17,14 @@ export class DebugOverlay {
 
   constructor(element: HTMLElement) {
     this.element = element;
+    // ART-110.1: start hidden so default play stays quiet.
+    this.element.hidden = true;
+    this.element.setAttribute("aria-hidden", "true");
   }
 
   toggle(): void {
     this.element.hidden = !this.element.hidden;
+    this.element.setAttribute("aria-hidden", this.element.hidden ? "true" : "false");
   }
 
   frame(seconds: number, stats: RenderStats, player: PlayerState): void {
