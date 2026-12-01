@@ -371,3 +371,5 @@ none after this commit
 - 2026-12-01T14:31Z Claiming DOC-501.1–.3 handoff.
 
 - 2026-12-01T14:32Z DOC-501.1–.3 [x]. Journal line, README controls, session report. Parent left open. Ordered task list exhausted for this seat.
+
+- 2026-12-01T15:05Z Claiming parent closes: TEST-503, ART-111, ART-112 (children already [x]).
