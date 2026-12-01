@@ -23,7 +23,7 @@ import { hashToken, sessionUser } from "./auth.ts";
 import type { Config } from "./config.ts";
 import { RateLimiter, RATES, TokenBucket } from "./rateLimit.ts";
 import type { Storage, User } from "./storage/types.ts";
-import { RealtimeSocial } from "./realtimeSocial.ts";
+import { TagArena } from "./tag.ts";
 import { clientControl, clientPose } from "./validate.ts";
 
 export const AUTH_TIMEOUT_MS = 5000;
@@ -91,7 +91,7 @@ export class Gateway {
   private readonly deps: GatewayDeps;
   private readonly bounds = campusBounds();
   private readonly heartbeat: NodeJS.Timeout;
-  private readonly social = new RealtimeSocial();
+  private readonly tags = new TagArena();
   private nextId = 1;
 
   constructor(deps: GatewayDeps) {
@@ -199,8 +199,70 @@ export class Gateway {
       peer.history = [];
       return;
     }
-    this.social.handle(control, peer, this.joined(), now, (to, message) => this.send(to as Peer, message), (from, to) =>
-      this.sees(from as Peer, to as Peer));
+    if (control.t === "say" || control.t === "g") {
+      const message = { t: control.t, from: peer.id, name: peer.name, text: control.text } as const;
+      if (control.t === "g") {
+        for (const other of this.joined()) {
+          if (other.room === peer.room && this.sees(peer, other)) this.send(other, message);
+        }
+        this.send(peer, message);
+      } else {
+        const here = peer.history.at(-1)?.state.position;
+        for (const other of this.roommates(peer)) {
+          const there = other.history.at(-1)?.state.position;
+          if (here && there && Math.hypot(here.x - there.x, here.z - there.z) > 40) continue;
+          this.send(other, message);
+        }
+      }
+      return;
+    }
+    if (control.t === "tagask") {
+      const target = this.peersById(control.to);
+      if (!target || target.room !== peer.room || !this.sees(peer, target)) {
+        return this.send(peer, { t: "error", code: "bad-message" });
+      }
+      const fromPos = peer.history.at(-1)?.state.position ?? { x: 0, z: 0 };
+      const toPos = target.history.at(-1)?.state.position ?? { x: 0, z: 0 };
+      const result = this.tags.ask(
+        peer.room,
+        { id: peer.id, publicId: peer.publicId, name: peer.name, x: fromPos.x, z: fromPos.z, itMs: 0, immuneUntil: 0 },
+        target.id,
+        toPos,
+        now,
+      );
+      if (!result.ok) return this.send(peer, { t: "error", code: "bad-message" });
+      this.send(target, { t: "tagask", from: peer.id, name: peer.name, fun: false });
+      return;
+    }
+    if (control.t === "tagyes" || control.t === "tagno") {
+      const pos = peer.history.at(-1)?.state.position ?? { x: 0, z: 0 };
+      const result = this.tags.answer(
+        peer.room,
+        peer.id,
+        control.t === "tagyes",
+        control.t === "tagyes"
+          ? { id: peer.id, publicId: peer.publicId, name: peer.name, x: pos.x, z: pos.z, itMs: 0, immuneUntil: 0 }
+          : null,
+        now,
+      );
+      if (!result.ok) return this.send(peer, { t: "error", code: "bad-message" });
+      if (result.game.phase === "countdown" && result.game.itId != null) {
+        for (const other of this.joined().filter((p) => p.room === peer.room)) {
+          this.send(other, { t: "tagstart", it: result.game.itId, endsAt: result.game.phaseEndsAt });
+        }
+      }
+      return;
+    }
+    if (control.t === "tagquit") {
+      this.tags.quit(peer.room, peer.id);
+      return;
+    }
+    this.send(peer, { t: "error", code: "bad-message" });
+  }
+
+  private peersById(id: number): Peer | undefined {
+    for (const peer of this.peers) if (peer.state === "joined" && peer.id === id) return peer;
+    return undefined;
   }
 
   private async hello(peer: Peer, token: string, room: string): Promise<void> {
