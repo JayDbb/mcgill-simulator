@@ -13,7 +13,7 @@ import { Input } from "./player/input.ts";
 import { Locale } from "./ui/locale.ts";
 import { Minimap } from "./ui/minimap.ts";
 import { DebugOverlay } from "./ui/overlay.ts";
-import { TitleScreen } from "./ui/title.ts";
+import { TitleScreen, collisionPlayReady } from "./ui/title.ts";
 import "./ui/style.css";
 import { FootprintCollision } from "./world/collision.ts";
 import { buildScene } from "./world/scene.ts";
@@ -89,6 +89,7 @@ async function start(): Promise<void> {
   scene.add(avatar);
 
   const collision = new FootprintCollision(world);
+  title.setCollisionReady(collisionPlayReady(collision, SPAWN.x, SPAWN.z));
   const input = new Input(window);
   const orbit = new OrbitCamera(SPAWN.facing);
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
@@ -195,7 +196,7 @@ async function start(): Promise<void> {
       if (firstFrame) {
         firstFrame = false;
         endFirstFrame();
-        title.setReady(true);
+        title.setContentReady(true);
       }
       return;
     }

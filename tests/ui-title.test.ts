@@ -1,6 +1,9 @@
-/** UX-101.3: title shots and camera blending. */
+/** UX-101.3 / UX-101.4: title shots, blending, collision Play gate. */
 import { describe, expect, it } from "vitest";
-import { TITLE_SHOTS, sampleTitleView } from "../src/ui/title.ts";
+import { TITLE_SHOTS, collisionPlayReady, sampleTitleView } from "../src/ui/title.ts";
+import { FootprintCollision } from "../src/world/collision.ts";
+import { flatWorld } from "./helpers.ts";
+import type { WorldCollision } from "../src/world/types.ts";
 
 describe("UX-101.3 title scene", () => {
   it("defines McGill landmark camera shots", () => {
@@ -27,5 +30,32 @@ describe("UX-101.3 title scene", () => {
     expect(advanced.nextIndex).toBe(1);
     expect(advanced.captionChanged).toBe(true);
     expect(advanced.eye).toEqual(TITLE_SHOTS[1]!.eye);
+  });
+});
+
+describe("UX-101.4 Play collision gate", () => {
+  it("accepts FootprintCollision at the Lower Field spawn", () => {
+    const collision = new FootprintCollision(flatWorld());
+    expect(collisionPlayReady(collision, 0, 0)).toBe(true);
+  });
+
+  it("rejects collision that throws or returns non-finite heights", () => {
+    const broken: WorldCollision = {
+      terrainHeight: () => Number.NaN,
+      surfaceHeight: () => 0,
+      ceiling: () => null,
+      sweepCapsule: () => [],
+      raycast: () => null,
+      waterAt: () => null,
+    };
+    expect(collisionPlayReady(broken, 0, 0)).toBe(false);
+    const throws: WorldCollision = {
+      ...broken,
+      terrainHeight: () => {
+        throw new Error("missing");
+      },
+      surfaceHeight: () => 0,
+    };
+    expect(collisionPlayReady(throws, 0, 0)).toBe(false);
   });
 });

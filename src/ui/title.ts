@@ -1,4 +1,5 @@
 import { toLocal } from "../core/coords.ts";
+import type { WorldCollision } from "../world/types.ts";
 
 export type TitleCaption =
   | "captionLowerField"
@@ -48,6 +49,24 @@ function lerp(a: number, b: number, t: number): number {
 function smoothstep(t: number): number {
   const x = Math.min(1, Math.max(0, t));
   return x * x * (3 - 2 * x);
+}
+
+/**
+ * Collision is play-ready when spawn height queries are finite.
+ * Decorative warming may continue after Play (SPEC §4.1).
+ */
+export function collisionPlayReady(
+  collision: WorldCollision,
+  spawnX: number,
+  spawnZ: number,
+): boolean {
+  try {
+    const terrain = collision.terrainHeight(spawnX, spawnZ);
+    const surface = collision.surfaceHeight(spawnX, spawnZ);
+    return Number.isFinite(terrain) && Number.isFinite(surface);
+  } catch {
+    return false;
+  }
 }
 
 /** Pure camera sample for title-shot blending (testable without a DOM). */
@@ -103,7 +122,8 @@ export class TitleScreen {
   private readonly setCaption: (key: TitleCaption) => void;
   private index = 0;
   private elapsed = 0;
-  private ready = false;
+  private collisionReady = false;
+  private contentReady = false;
   private playing = false;
   private onPlay: (() => void) | null = null;
 
@@ -151,10 +171,24 @@ export class TitleScreen {
     this.progress.hidden = !loading && value >= 1;
   }
 
-  setReady(ready: boolean): void {
-    this.ready = ready;
-    this.play.disabled = !ready;
-    if (ready) this.setProgress(1, false);
+  setCollisionReady(ready: boolean): void {
+    this.collisionReady = ready;
+    this.syncPlayEnabled();
+  }
+
+  setContentReady(ready: boolean): void {
+    this.contentReady = ready;
+    this.syncPlayEnabled();
+  }
+
+  isPlayEnabled(): boolean {
+    return this.collisionReady && this.contentReady;
+  }
+
+  private syncPlayEnabled(): void {
+    const enabled = this.isPlayEnabled();
+    this.play.disabled = !enabled;
+    if (enabled) this.setProgress(1, false);
   }
 
   isPlaying(): boolean {
@@ -175,7 +209,7 @@ export class TitleScreen {
   }
 
   private tryPlay(): void {
-    if (!this.ready || this.playing) return;
+    if (!this.isPlayEnabled() || this.playing) return;
     this.playing = true;
     this.hide();
     this.onPlay?.();
