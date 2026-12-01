@@ -4,3 +4,6 @@ artifacts/
 *.log
 .env*
 .claude/settings.local.json
+
+JUSTIN-CURSOR.md
+JUSTIN-CODEX.md
