@@ -8,7 +8,7 @@
     "Projected WGS84 to the local metric frame and rounded to 1 cm",
     "Stitched multipolygon members into rings; removed duplicate points",
     "Excluded underground and roof-only buildings, and indoor, tunnel and unbuilt ways",
-    "Heights from the height tag, else building:levels x 3.5 m, else 10 m",
+    "Heights by priority: override, height tag, HRDEM surface minus terrain (see the DSM source), building:levels x 3.5 m, 10 m",
     "Applied data/overrides.json"
   ]
 }
