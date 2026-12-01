@@ -13,7 +13,7 @@ describe("FEAT-301.6 online settings", () => {
   });
 
   it("formats a live title count and hides failed or disabled status", () => {
-    const t = (_key: "onlineCount"): string => "{n} online";
+    const t = (): string => "{n} online";
     const live: TitleOnlineSnapshot = { enabled: true, online: 12 };
     expect(formatOnlineCount(live, t)).toBe("12 online");
     expect(formatOnlineCount(null, t)).toBeNull();

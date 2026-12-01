@@ -72,6 +72,8 @@ export class RemotePoseBuffer {
     this.tracks.clear();
   }
 
+  // Samples are timed by `lastPoseAt`; callers still pass their clock.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   ingest(peers: Iterable<MpPeer>, bounds: Bounds, _now: number): void {
     const live = new Set<number>();
     for (const peer of peers) {
