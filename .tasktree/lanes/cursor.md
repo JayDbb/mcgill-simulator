@@ -311,3 +311,5 @@ none after this commit
 - 2026-12-01T12:34Z Claiming FEAT-206.4 mobile viewport / touch emulation checks.
 
 - 2026-12-01T12:35Z FEAT-206.4 [Q]. Mobile emulation: touch-hud + 108px minimap; screenshot artifacts/feat-206-4-mobile.png.
+
+- 2026-12-01T12:36Z Claiming UX-201.2 high contrast / non-colour cues.

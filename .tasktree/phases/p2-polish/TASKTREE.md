@@ -46,7 +46,7 @@ p2-polish/
 │   └── [Q] FEAT-207.4 Results and local history {owner:justin-cursor}
 ├── [ ] UX-201 Accessibility and QA pass -> ../../details/p2-polish/a11y-qa.md
 │   ├── [ ] UX-201.1 Searchable non-3D campus directory and map
-│   ├── [ ] UX-201.2 High contrast and non-colour cues
+│   ├── [I] UX-201.2 High contrast and non-colour cues {owner:justin-cursor}
 │   ├── [ ] UX-201.3 Review French text
 │   ├── [ ] UX-201.4 Fixed-pose screenshot tests per quality level
 │   └── [ ] UX-201.5 Repeated menu/play memory test on the available machine
