@@ -18,3 +18,6 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - FEAT-104.2 is queued behind REL-001. Added aspect-aware, pitch-aligned near-plane corner rays. A fresh reviewer reproduced a real-pack corner clip before the change and verified clearance afterward. Unit coverage includes a narrow post, terrain, and wall pull-in. The Arts route sampled the eye for 616 frames; arbitrary near-plane intersections remain outside the sampled evidence.
 
 - UX-101.2 is queued behind REL-001. Production Chrome verified English and French startup, live switching, persistence, accessibility labels, translated errors and separation of attribution from controls at 320–1280 px. Full smoke and independent review passed.
+
+## Takeover
+- 2026-12-01T04:21Z justin-cursor covering this seat after Codex dropout (user request). Continuing open shell claims from pushed work.
