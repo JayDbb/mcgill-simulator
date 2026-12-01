@@ -7,7 +7,7 @@
  * iron guards beside campus stairs, but none maps which stair has which. A stretch is left
  * open wherever another mapped way, a building or another landmark needs the ground.
  */
-import { closestOnSegment, pointInRings } from "../../core/geometry2d.ts";
+import { closestOnSegment, pointInRingsBounded } from "../../core/geometry2d.ts";
 import { KIND } from "../facades/geometry.ts";
 import { ribbonOf, ribbonsOf } from "../layers/ground/ways.ts";
 import { ccw, MIN_BARRIER, type Kit, type P2, type Paint } from "./kit.ts";
@@ -27,8 +27,8 @@ function taken(kit: Kit, own: string, points: readonly P2[], ribbons: ReturnType
   const around = points.flatMap(([x, z]): P2[] =>
     [[x, z], [x + 0.9, z], [x - 0.9, z], [x, z + 0.9], [x, z - 0.9]]);
   const wedged = around.some(([x, z]) =>
-    kit.world.buildings.some((building) => pointInRings(x, z, building.rings)) ||
-    kit.solids.slice(0, earlier).some((solid) => pointInRings(x, z, solid.rings)));
+    kit.world.buildings.some((building) => pointInRingsBounded(x, z, building.rings)) ||
+    kit.solids.slice(0, earlier).some((solid) => pointInRingsBounded(x, z, solid.rings)));
   return wedged || points.some(([x, z]) =>
     ribbons.some((ribbon) => {
       if (ribbon.id === own) return false;

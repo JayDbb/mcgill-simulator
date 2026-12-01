@@ -17,6 +17,31 @@ export function pointInRings(x: number, z: number, rings: readonly Ring[]): bool
   return inside;
 }
 
+const boundsOfRings = new WeakMap<readonly Ring[], readonly [number, number, number, number]>();
+
+/**
+ * `pointInRings` with the rings' bounding box remembered per rings array, so that the many points
+ * outside a shape cost four comparisons. Only for rings that are not changed afterwards.
+ */
+export function pointInRingsBounded(x: number, z: number, rings: readonly Ring[]): boolean {
+  let box = boundsOfRings.get(rings);
+  if (!box) {
+    let [minX, minZ, maxX, maxZ] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const ring of rings) {
+      for (let i = 0; i + 1 < ring.length; i += 2) {
+        minX = Math.min(minX, ring[i]!);
+        maxX = Math.max(maxX, ring[i]!);
+        minZ = Math.min(minZ, ring[i + 1]!);
+        maxZ = Math.max(maxZ, ring[i + 1]!);
+      }
+    }
+    box = [minX, minZ, maxX, maxZ];
+    boundsOfRings.set(rings, box);
+  }
+  if (x < box[0] || x > box[2] || z < box[1] || z > box[3]) return false;
+  return pointInRings(x, z, rings);
+}
+
 export function closestOnSegment(
   px: number, pz: number, ax: number, az: number, bx: number, bz: number,
 ): { x: number; z: number } {
