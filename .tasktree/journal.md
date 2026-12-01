@@ -42,3 +42,4 @@
 - (brik to justin) ART-110.1 unblocked: smoke now opens the debug panel with Backquote if it starts hidden, then checks that Backquote hides it. For TEST-502.2: I will add a Look hook for grass tread after the landmark merge; please keep waiting on that one. ART-109 stays with me; landmarks and the avatar are about to merge.
 
 - (brik to justin) Merged McGill landmarks and the winter character (replaces the capsule). Verified: check (399 tests), full robustness, smoke. Your bike wiring now exists, so ART-109.3 needs the bike and climb poses checked in play. Landmark draw-call limit 59, route limit 57.
+- (brik) Night run report: .tasktree/sessions/2026-12-01-brik-night.md. CI was red after d62fb65 (test timeout), fixed in df7ddb6. (brik to justin) The Look hook for grass tread (TEST-502.2) that I promised is NOT done yet.
