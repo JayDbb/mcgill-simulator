@@ -2,10 +2,10 @@
   "schema": 1,
   "pack": {
     "file": "world.pack.gz",
-    "bytes": 317127,
-    "sha256": "0ba2d770270f7ddea438265a4d5a28123666dcff087e3fa071b1457e9c43d674",
-    "decodedBytes": 582704,
-    "decodedSha256": "7ef4de242ca6b38cdc81462406892d6d13d334a4a93a7545b0c6e10499ca05d7"
+    "bytes": 318341,
+    "sha256": "f1ad56eae5d54b848fc5667a3a0e7a2b88a8c84e594eedba9b49cfe1316427f5",
+    "decodedBytes": 587744,
+    "decodedSha256": "3123903538ffb537fc921f41e33cf31d1feada336f5cf43b5f9f037b33e76971"
   },
   "origin": {
     "lat": 45.50376,
@@ -50,6 +50,18 @@
         "Heights made relative to the source height at the project origin, stored as float32"
       ],
       "sourceRevision": "ETag \"3cfb3d4f157a43c2ec0d3c2b8be9579b-1153\", modified Tue, 26 May 2026 16:35:26 GMT; window sha256 85bd04e66b77ea051da19646229b5eb9d1d3679715512d35c62a020b1025268b"
+    },
+    {
+      "sourceName": "NRCan High Resolution Digital Elevation Model (HRDEM) Mosaic, 1 m DSM, item 9_2-mosaic-1m",
+      "sourceUrl": "https://open.canada.ca/data/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b",
+      "license": "Open Government Licence - Canada 2.0; https://open.canada.ca/en/open-government-licence-canada; attribution: Contains information licensed under the Open Government Licence - Canada.",
+      "retrievedAt": "2026-12-01T05:23:26.403Z",
+      "transformations": [
+        "Extracted with HTTP range requests the same pixels of the 1 m DSM (EPSG:3979, CGVD2013) as the terrain extract",
+        "Elevations rounded to whole centimetres and stored as uint16",
+        "Per building footprint: percentile 75 of DSM minus DTM over roof pixels away from walls, rounded to 0.1 m (tools/pipeline/terrain/surface.ts)"
+      ],
+      "sourceRevision": "ETag \"166bd0c9e98d53f060f6c0ac09cb87ab-1209\", modified Tue, 26 May 2026 16:35:26 GMT; window sha256 (uint16 cm) 9c5284e0a342115425e0e89814bd3b6d5c3393429b7ae7bc23a96c27faf7e1b0"
     }
   ]
 }

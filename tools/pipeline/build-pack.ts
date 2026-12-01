@@ -3,9 +3,10 @@ import { gzipSync } from "node:zlib";
 import { validateWorld, REQUIRED_BUILDINGS } from "../../src/pack/validate.ts";
 import { encodeWorld } from "../../src/pack/worldPack.ts";
 import { buildPack } from "./build.ts";
+import { heightsReport } from "./heightsReport.ts";
 import { PATHS } from "./paths.ts";
 
-const { world, report, decoded, compressed, manifest } = buildPack();
+const { world, report, decoded, compressed, manifest, heights } = buildPack();
 const errors = validateWorld(world, manifest);
 if (errors.length) {
   console.error(errors.join("\n"));
@@ -76,4 +77,5 @@ mkdirSync(PATHS.packDir, { recursive: true });
 writeFileSync(PATHS.pack, compressed);
 writeFileSync(PATHS.manifest, `${JSON.stringify(manifest, null, 2)}\n`);
 writeFileSync(PATHS.report, markdown);
+writeFileSync(PATHS.heightsReport, heightsReport(heights));
 console.log(markdown);

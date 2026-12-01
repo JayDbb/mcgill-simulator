@@ -25,7 +25,7 @@ export interface Report {
 }
 
 export const DEFAULT_HEIGHT = 10;
-const LEVEL_HEIGHT = 3.5;
+export const LEVEL_HEIGHT = 3.5;
 
 const same = (a: OsmPoint, b: OsmPoint): boolean => a.lat === b.lat && a.lon === b.lon;
 const round = (v: number): number => Math.round(v * 100) / 100;
@@ -85,17 +85,29 @@ function ringsOf(element: OsmElement): Float32Array[] | null {
   return rings.every((r) => r !== null) ? (rings as Float32Array[]) : null;
 }
 
+/** The `height` tag in metres, or null when missing or in a form that is not read. */
+export function taggedHeight(tags: Record<string, string>): number | null {
+  const tagged = /^\s*(\d+(?:\.\d+)?)\s*(m)?\s*$/.exec(tags.height ?? "");
+  return tagged && Number(tagged[1]) > 0 ? Number(tagged[1]) : null;
+}
+
+/** A height guessed from `building:levels`, or null. */
+export function levelsHeight(tags: Record<string, string>): number | null {
+  const levels = Number(tags["building:levels"]);
+  return Number.isFinite(levels) && levels > 0 ? levels * LEVEL_HEIGHT : null;
+}
+
 /** Priority: override, height tag, surface model, levels tag, default (data/reports/building-heights.md). */
 export function heightOf(
   tags: Record<string, string>,
   { override, surface }: { override?: number | undefined; surface?: number | null } = {},
 ): { height: number; source: HeightSource } {
   if (override !== undefined) return { height: override, source: "override" };
-  const tagged = /^\s*(\d+(?:\.\d+)?)\s*(m)?\s*$/.exec(tags.height ?? "");
-  if (tagged && Number(tagged[1]) > 0) return { height: Number(tagged[1]), source: "height-tag" };
+  const tagged = taggedHeight(tags);
+  if (tagged !== null) return { height: tagged, source: "height-tag" };
   if (surface !== undefined && surface !== null) return { height: surface, source: "surface-model" };
-  const levels = Number(tags["building:levels"]);
-  if (Number.isFinite(levels) && levels > 0) return { height: levels * LEVEL_HEIGHT, source: "levels-tag" };
+  const levels = levelsHeight(tags);
+  if (levels !== null) return { height: levels, source: "levels-tag" };
   return { height: DEFAULT_HEIGHT, source: "default" };
 }
 

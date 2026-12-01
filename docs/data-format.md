@@ -6,11 +6,12 @@
 |---|---|
 | `npm run data:fetch` | Downloads a new OSM extract into `data/raw/`. Needs network. Only for refreshing data |
 | `npm run data:fetch-terrain` | Downloads the campus window of the elevation model into `data/raw/`. Needs network |
+| `npm run data:fetch-surface` | Downloads the surface model over the terrain extract's pixels into `data/raw/`. Needs network |
 | `npm run data:check-heights` | Compares terrain with approved checkpoints and appends to a report. Refuses to run without an approved `data/checkpoints.json`, which does not exist yet |
-| `npm run data:build` | Builds the pack and `data/reports/osm-quality.md` from the committed inputs, offline |
+| `npm run data:build` | Builds the pack, `data/reports/osm-quality.md` and `data/reports/building-heights.md` from the committed inputs, offline |
 | `npm run data:check` | Validates the committed pack and fails if it differs from a fresh build |
 
-Inputs: `data/raw/osm-campus.json.gz`, `data/raw/hrdem-campus.tpk.gz`, `data/overrides.json`, `docs/provenance/*.json` and the pipeline code.
+Inputs: `data/raw/osm-campus.json.gz`, `data/raw/hrdem-campus.tpk.gz`, `data/raw/hrdem-campus-dsm.tpk.gz` (surface elevations in whole centimetres, u16, 65535 for missing), `data/overrides.json`, `docs/provenance/*.json` and the pipeline code.
 
 ## TPK1 container
 

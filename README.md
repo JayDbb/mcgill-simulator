@@ -27,13 +27,14 @@ How the code is organized: [architecture](docs/architecture.md), [coordinates](d
 |---|---|---|
 | Buildings, ways, green areas | [OpenStreetMap](https://www.openstreetmap.org/copyright) via Overpass; extract in `data/raw/` | ODbL 1.0, © OpenStreetMap contributors |
 | Terrain | [NRCan HRDEM mosaic](https://open.canada.ca/data/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b), 1 m DTM; campus window in `data/raw/` | [Open Government Licence – Canada 2.0](https://open.canada.ca/en/open-government-licence-canada). Contains information licensed under the Open Government Licence – Canada. |
+| Most building heights | The same mosaic, 1 m DSM minus DTM; campus window in `data/raw/` | [Open Government Licence – Canada 2.0](https://open.canada.ca/en/open-government-licence-canada). Contains information licensed under the Open Government Licence – Canada. |
 
 The extract and the pack derived from it are OpenStreetMap data under ODbL. Provenance is in `docs/provenance/` and the pack manifest. Rebuild the pack with `npm run data:build`; see [data format](docs/data-format.md). The project code has no license yet.
 
 ## Known inaccuracies
 
 - Terrain height accuracy is unverified: no openly licensed survey reference has been found (`DATA-002.2`). On the 4 m grid, stairs, terraces and retaining walls are smoothed into slopes.
-- Most building heights are a 10 m default, including the Arts Building. See the [quality report](data/reports/osm-quality.md).
+- Building heights are unverified. Most are one percentile of a federal surface model over the OSM footprint, which can include trees or miss towers and later construction. Some, including the Leacock Building, are still a 10 m default. See the [height report](data/reports/building-heights.md).
 - Buildings are flat-roofed blocks with no entrances, arches or passages, so some real walkways are blocked.
 - Roddick Gates is drawn on the map only, with no 3D model or collision.
 - Walls, fences, trees, stairs and water are not modelled. You can walk through anything that is not a building.
