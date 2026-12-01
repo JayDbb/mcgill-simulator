@@ -9,43 +9,43 @@ p1v-look/
 │   ├── [ ] ART-101.2 Collect openly licensed Montreal and campus reference photos with provenance records
 │   ├── [ ] ART-101.3 Fix five camera poses and save before screenshots
 │   └── [ ] ART-101.4 Confirm or change the proposed style and default season #decision
-├── [I] ART-102 Pixel rendering pipeline -> ../../details/p1v-look/pixel-pipeline.md {owner:brik}
-│   ├── [ ] ART-102.1 Low internal resolution with nearest-neighbour upscale
+├── [ ] ART-102 Pixel rendering pipeline -> ../../details/p1v-look/pixel-pipeline.md
+│   ├── [x] ART-102.1 Low internal resolution with nearest-neighbour upscale
 │   ├── [ ] ART-102.2 Stable pixels while the camera moves
-│   ├── [ ] ART-102.3 Colour grading and limited palette with optional ordered dithering
-│   ├── [ ] ART-102.4 Display setting to switch the pixel look off
+│   ├── [x] ART-102.3 Colour grading and limited palette with optional ordered dithering
+│   ├── [x] ART-102.4 Display setting to switch the pixel look off
 │   └── [ ] ART-102.5 Measure frame times at 720p and 1080p
-├── [I] ART-103 Sky and atmosphere -> ../../details/p1v-look/sky-atmosphere.md {owner:brik}
-│   ├── [ ] ART-103.1 Blue-hour sky gradient and sun position
-│   ├── [ ] ART-103.2 Original pixel clouds that drift slowly
-│   ├── [ ] ART-103.3 Distance haze matched to the sky
-│   ├── [ ] ART-103.4 Mount Royal backdrop with its lit cross, from openly licensed or original data
-│   └── [ ] ART-103.5 Distant downtown skyline silhouette with lit windows
-├── [I] ART-104 Winter ground and snowfall -> ../../details/p1v-look/winter.md {owner:brik}
-│   ├── [ ] ART-104.1 Snow cover on lawns and roofs
-│   ├── [ ] ART-104.2 Cleared walkways with snowbanks along edges
-│   ├── [ ] ART-104.3 Light falling snow with a reduced-motion switch
-│   └── [ ] ART-104.4 Footprints behind the player that fade
-├── [I] ART-105 Crisp ground, streets and paths -> ../../details/p1v-look/crisp-ground.md {owner:brik}
-│   ├── [ ] ART-105.1 Tiled or splatted ground materials with close-range detail
-│   ├── [ ] ART-105.2 Road, sidewalk and path meshes that follow the terrain
-│   ├── [ ] ART-105.3 Curbs, lane lines and crosswalks
-│   ├── [ ] ART-105.4 Stair meshes on mapped steps
-│   └── [ ] ART-105.5 Retaining walls where the terrain is steep
-├── [I] ART-106 Montreal facade kit -> ../../details/p1v-look/facade-kit.md {owner:brik}
-│   ├── [ ] ART-106.1 Greystone limestone, red brick and concrete facade materials
-│   ├── [ ] ART-106.2 Windows, doors and cornices on a shared atlas
-│   ├── [ ] ART-106.3 Seeded warm lit windows at dusk
-│   ├── [ ] ART-106.4 Verdigris copper, slate and flat roof types
-│   └── [ ] ART-106.5 Per-building style from OSM tags and an override file
-├── [I] ART-107 Street furniture and campus props -> ../../details/p1v-look/props.md {owner:brik}
-│   ├── [ ] ART-107.1 Fetch OSM trees, street lamps, benches, bins and bike racks; record how complete they are
-│   ├── [ ] ART-107.2 Hand-placement file for gaps
-│   ├── [ ] ART-107.3 Lamp posts with warm light pools at dusk
-│   ├── [ ] ART-107.4 Benches, bins, bike racks and bollards
-│   ├── [ ] ART-107.5 Bilingual wayfinding signs, French first, with no logos
-│   ├── [ ] ART-107.6 Orange construction cones and barriers as Montreal detail
-│   └── [ ] ART-107.7 Instancing and distance culling
+├── [x] ART-103 Sky and atmosphere -> ../../details/p1v-look/sky-atmosphere.md
+│   ├── [x] ART-103.1 Blue-hour sky gradient and sun position
+│   ├── [x] ART-103.2 Original pixel clouds that drift slowly
+│   ├── [x] ART-103.3 Distance haze matched to the sky
+│   ├── [x] ART-103.4 Mount Royal backdrop with its lit cross, from openly licensed or original data
+│   └── [x] ART-103.5 Distant downtown skyline silhouette with lit windows
+├── [x] ART-104 Winter ground and snowfall -> ../../details/p1v-look/winter.md
+│   ├── [x] ART-104.1 Snow cover on lawns and roofs
+│   ├── [x] ART-104.2 Cleared walkways with snowbanks along edges
+│   ├── [x] ART-104.3 Light falling snow with a reduced-motion switch
+│   └── [x] ART-104.4 Footprints behind the player that fade
+├── [x] ART-105 Crisp ground, streets and paths -> ../../details/p1v-look/crisp-ground.md
+│   ├── [x] ART-105.1 Tiled or splatted ground materials with close-range detail
+│   ├── [x] ART-105.2 Road, sidewalk and path meshes that follow the terrain
+│   ├── [x] ART-105.3 Curbs, lane lines and crosswalks
+│   ├── [x] ART-105.4 Stair meshes on mapped steps
+│   └── [x] ART-105.5 Retaining walls where the terrain is steep
+├── [x] ART-106 Montreal facade kit -> ../../details/p1v-look/facade-kit.md
+│   ├── [x] ART-106.1 Greystone limestone, red brick and concrete facade materials
+│   ├── [x] ART-106.2 Windows, doors and cornices on a shared atlas
+│   ├── [x] ART-106.3 Seeded warm lit windows at dusk
+│   ├── [x] ART-106.4 Verdigris copper, slate and flat roof types
+│   └── [x] ART-106.5 Per-building style from OSM tags and an override file
+├── [x] ART-107 Street furniture and campus props -> ../../details/p1v-look/props.md
+│   ├── [x] ART-107.1 Fetch OSM trees, street lamps, benches, bins and bike racks; record how complete they are
+│   ├── [x] ART-107.2 Hand-placement file for gaps
+│   ├── [x] ART-107.3 Lamp posts with warm light pools at dusk
+│   ├── [x] ART-107.4 Benches, bins, bike racks and bollards
+│   ├── [x] ART-107.5 Bilingual wayfinding signs, French first, with no logos
+│   ├── [x] ART-107.6 Orange construction cones and barriers as Montreal detail
+│   └── [x] ART-107.7 Instancing and distance culling
 ├── [ ] ART-108 Signature vista: Lower Field to Arts -> ../../details/p1v-look/signature-vista.md
 │   ├── [ ] ART-108.1 Arts Building shape with copper roofs, cupola and portico
 │   ├── [ ] ART-108.2 Arts windows, entrance and steps lit at dusk

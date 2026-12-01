@@ -18,4 +18,4 @@ None yet.
 
 ## Verification
 
-Not started.
+Reviewer approved .1, .3 and .4. Open: .2 (no moving-camera stability evidence) and .5 (timings predate the combined scene).
