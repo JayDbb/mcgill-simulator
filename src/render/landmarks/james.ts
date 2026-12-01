@@ -1,0 +1,107 @@
+/**
+ * The James Administration Building (FEAT-201.5), modelled by hand: a plain flat-roofed
+ * block of grey ashlar in five rows of small-paned windows, paired window frames under
+ * hoods, a bay of triple windows standing out over the door under a curved gable, and a
+ * heavy parapet.
+ *
+ * Plan: the OSM outline of way/21340759. One openly licensed photograph shows the front
+ * square on (docs/provenance/landmark-references.json); taking the south end of the
+ * outline as that front, the other sides and all heights are guesses. The arms, the
+ * name over the door, signs and the scaffold are left out.
+ */
+import { KIND } from "../facades/geometry.ts";
+import { ccw, edgeWall, onWall, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
+import type { Landmark } from "./landmark.ts";
+import { eachWall, opening } from "./stonework.ts";
+
+export const JAMES_HEIGHT = { belt: 6.4, parapet: 22.6 } as const;
+/** The two ends of the front, in an order that makes the wall face outward. */
+const FRONT: readonly [P2, P2] = [[25.4, -297.7], [1.5, -287.1]];
+
+const WALL: Paint = { surface: "greystone", color: "#dcd9cf" };
+const BASE: Paint = { surface: "greystone", color: "#bdb9ae" };
+const TRIM: Paint = { surface: "smooth", color: "#bfb9a9" };
+const SHADE: Paint = { surface: "smooth", color: "#6c675c", kind: KIND.bare };
+const DECK: Paint = { surface: "flat" };
+const FRAME = "#c8ccc4";
+const ROWS = [[0.5, 1.9], [3.2, 5.6], [7.6, 10.2], [11.4, 13.9], [15.2, 17.4], [19, 20.8]] as const;
+
+function plain(kit: Kit, wall: Wall, length: number): void {
+  const count = Math.max(1, Math.floor(length / 3.2));
+  for (let i = 0; i < count; i++) {
+    const u = ((i + 0.5) * length) / count;
+    for (const [y0, y1] of ROWS) opening(kit, wall, u, y0, y1, 1.6, { lit: 0.35, frame: FRAME });
+  }
+}
+
+function front(kit: Kit): void {
+  const wall = edgeWall(FRONT[0], FRONT[1]);
+  const length = wall.length;
+  const mid = length / 2;
+  const step = (length - 0.8) / 8;
+  const column = (i: number): number => 0.4 + (i + 0.5) * step;
+  for (let i = 0; i < 8; i++) {
+    const u = column(i);
+    ROWS.forEach(([y0, y1], row) => {
+      const central = i === 3 || i === 4;
+      if (central && row <= 3) return;
+      if (opening(kit, wall, u, y0, y1, 1.65, { lit: 0.4, frame: FRAME })) {
+        kit.slab(wall, u - 1, u + 1, y0 - 0.2, y0, 0.22, TRIM);
+      }
+    });
+  }
+  // A tall stone frame with a hood round each pair of windows beside the middle.
+  for (const first of [1, 5]) {
+    const [u0, u1] = [column(first) - 1.15, column(first + 1) + 1.15];
+    for (const u of [u0, (u0 + u1) / 2, u1]) kit.slab(wall, u - 0.2, u + 0.2, 7.2, 14.2, 0.24, TRIM);
+    kit.slab(wall, u0 - 0.2, u1 + 0.2, 10.45, 11.15, 0.12, SHADE);
+    kit.slab(wall, u0 - 0.35, u1 + 0.35, 14.2, 14.65, 0.55, TRIM);
+  }
+  // The bay over the door: two storeys of triple windows, corbelled out.
+  const bay = ccw([onWall(wall, mid - 3.5, -0.1), onWall(wall, mid + 3.5, -0.1), onWall(wall, mid + 2.7, 1),
+    onWall(wall, mid - 2.7, 1)]);
+  kit.prism(bay, 6.2, 15.3, WALL, TRIM, SHADE);
+  kit.solid(bay, 6.2, 15.3);
+  const face: Wall = { ...wall, origin: onWall(wall, 0, 1) };
+  for (const [y0, y1] of [[7.5, 10.6], [11.7, 14.2]] as const) {
+    for (const du of [-1.55, 0, 1.55]) kit.window(face, mid + du, y0, y1, 1.3, { lit: 0.65, surround: null, frame: FRAME });
+  }
+  kit.slab(face, mid - 2.85, mid + 2.85, 6.2, 6.6, 0.35, TRIM);
+  kit.slab(face, mid - 2.95, mid + 2.95, 14.7, 15.3, 0.35, TRIM);
+  kit.halfDisc(face, mid, 15.3, 1.3, 0.02, TRIM, 10);
+  kit.disc(face, mid, 15.75, 0.5, 0.08, SHADE);
+  // The door between two low stone piers, under a pair of scrolls reduced to discs.
+  kit.slab(wall, mid - 5.2, mid + 5.2, 4.7, 5.4, 0.9, TRIM);
+  opening(kit, wall, mid, 0.4, 3.9, 2.4, { lit: 0.95, opening: "portal" });
+  for (const side of [-1, 1]) {
+    kit.disc(face, mid + side * 1.35, 5.9, 0.62, -0.25, TRIM, 12);
+    const pier = ccw([onWall(wall, mid + side * 1.9, 0), onWall(wall, mid + side * 5, 0),
+      onWall(wall, mid + side * 5, 0.8), onWall(wall, mid + side * 1.9, 0.8)]);
+    kit.mass(pier, 4.7, BASE, TRIM);
+    opening(kit, { ...wall, origin: onWall(wall, 0, 0.8) }, mid + side * 3.4, 0.9, 3.7, 1.5, { lit: 0.5, frame: FRAME });
+  }
+}
+
+export const james: Landmark = {
+  name: "james-administration",
+  replaces: ["way/21340759"],
+  build(kit) {
+    kit.frame("james-administration", [0.843, -0.538]);
+    const outline = kit.outline(kit.world.buildings.find((b) => b.id === "way/21340759")!);
+    kit.datum = kit.ground([13.5, -291]);
+    const { belt, parapet } = JAMES_HEIGHT;
+    kit.walls(outline, "ground", belt, BASE);
+    kit.walls(outline, belt, parapet, WALL);
+    kit.cap(outline, parapet - 0.5, DECK);
+    kit.solid(outline, "ground", parapet - 0.5);
+    eachWall(outline, (wall) => {
+      kit.slab(wall, 0, wall.length, belt - 0.2, belt + 0.2, 0.28, TRIM);
+      kit.slab(wall, 0, wall.length, parapet - 1.3, parapet - 0.85, 0.5, TRIM);
+      kit.slab(wall, 0, wall.length, parapet - 0.25, parapet + 0.1, 0.25, TRIM);
+      // The front is drawn as one wall of its own.
+      const onFront = wall.out[1] > 0.8 && wall.origin[1] < -286;
+      if (wall.length >= 3.5 && !onFront) plain(kit, wall, wall.length);
+    });
+    front(kit);
+  },
+};
