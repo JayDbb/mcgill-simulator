@@ -46,7 +46,7 @@ p1v-look/
 │   ├── [ ] ART-107.5 Bilingual wayfinding signs, French first, with no logos
 │   ├── [ ] ART-107.6 Orange construction cones and barriers as Montreal detail
 │   └── [ ] ART-107.7 Instancing and distance culling
-├── [B] ART-108 Signature vista: Lower Field to Arts -> ../../details/p1v-look/signature-vista.md
+├── [ ] ART-108 Signature vista: Lower Field to Arts -> ../../details/p1v-look/signature-vista.md
 │   ├── [ ] ART-108.1 Arts Building shape with copper roofs, cupola and portico
 │   ├── [ ] ART-108.2 Arts windows, entrance and steps lit at dusk
 │   ├── [ ] ART-108.3 Lower Field lawn, paths and tree lines in this view
@@ -73,7 +73,7 @@ p1v-look/
 │   ├── [ ] ART-112.2 Wind and distant city bed
 │   ├── [ ] ART-112.3 Volume and mute settings, persisted
 │   └── [ ] ART-112.4 Provenance records for every clip
-├── [B] ART-113 LOD2 geometry for landmarks -> ../../details/p1v-look/lod2-import.md
+├── [ ] ART-113 LOD2 geometry for landmarks -> ../../details/p1v-look/lod2-import.md
 │   ├── [ ] ART-113.1 Render three LOD2 landmarks and compare with photos
 │   ├── [ ] ART-113.2 Convert chosen models to the local frame and datum
 │   ├── [ ] ART-113.3 Merge split or shared model objects per building

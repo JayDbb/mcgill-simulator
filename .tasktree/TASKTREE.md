@@ -79,5 +79,4 @@ Owners and takeover rules: ../BRIK.md, ../JUSTIN.md and ../AGENT.md. Work ahead 
 ## Open Blockers
 
 - DATA-002.2: no openly licensed survey checkpoints (OPS-900.5). It blocks DATA-002, REL-001.1 and the Phase 0 gate.
-- OPS-900.6: landmark-specific modelling (ART-108, ART-113, FEAT-102, FEAT-201) is paused for a person.
 - Open risk: SEC-001 name and trademark use.

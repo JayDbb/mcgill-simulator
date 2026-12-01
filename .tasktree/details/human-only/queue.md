@@ -21,3 +21,7 @@ OPS-800 in the root index is only the pointer to this file; add items under OPS-
 ## Verification
 
 Not started.
+
+### OPS-900.6 decided, 2026-12-01
+
+The project owner (BrikHMP18) decided that landmark modelling may proceed without restriction, after being told that McGill's visual identity guide restricts AI representations of its buildings and landmarks (applicability unclear) and that the repository appears public. This is the owner's decision, not permission from McGill. Unchanged: no McGill logos, crests or flags, the unofficial-project disclaimer, and licence and provenance records for data and references. SEC-001, the name and any public release are still open.

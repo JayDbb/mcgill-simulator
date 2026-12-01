@@ -1,6 +1,6 @@
 # ART-108 Signature vista: Lower Field to Arts
 
-Status: [B]
+Status: [ ]
 Updated: 2026-12-01
 Tasktree path: phases/p1v-look/TASKTREE.md
 
@@ -23,3 +23,5 @@ Not started.
 ### Blocked, 2026-12-01
 
 Landmark-specific modelling is paused until a person decides OPS-900.6. See details/decisions/naming-rights.md. Generic OSM-based buildings and styles continue.
+
+Unblocked 2026-12-01 by the project owner's decision (OPS-900.6).

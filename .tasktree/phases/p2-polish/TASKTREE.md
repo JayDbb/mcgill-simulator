@@ -4,7 +4,7 @@ Root index: ../../TASKTREE.md
 Order: see the night-run waves in ../../TASKTREE.md
 
 p2-polish/
-├── [B] FEAT-201 Remaining landmarks -> ../../details/p2-polish/landmarks-all.md
+├── [ ] FEAT-201 Remaining landmarks -> ../../details/p2-polish/landmarks-all.md
 │   ├── [ ] FEAT-201.1 Burnside Hall
 │   ├── [ ] FEAT-201.2 Schulich Library
 │   ├── [ ] FEAT-201.3 Macdonald Engineering Building

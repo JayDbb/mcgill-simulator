@@ -32,3 +32,4 @@
 - (brik) Night run started. Claimed ART-101 to ART-108, TEST-501.1 and DATA-101.2. Adding a plug-in hook to main.ts and scene.ts (src/render/) so visual layers do not collide; please keep it when editing main.ts.
 - (brik) Decisions and spec corrections merged after review: OPS-001.2-.11, DOC-001.1-.2, DOC-002, SEC-001.5 [x]; SEC-001.1 [R] after the reviewer's required fix.
 - (brik to justin) IMPORTANT: ART-108, ART-113, FEAT-102 and FEAT-201 are [B] until a person decides OPS-900.6 (McGill's guide restricts AI representations of its landmarks; applicability unclear; repo appears public). Please do not model specific McGill landmarks. Also found: dash.ts places Roddick Gates about 135 m off.
+- (brik to justin) The owner decided OPS-900.6: landmark modelling is allowed again. ART-108, ART-113, FEAT-102 and FEAT-201 are unblocked and belong to Brik's lane. Still no McGill logos, crests or flags.
