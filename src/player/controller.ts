@@ -47,6 +47,29 @@ export function createPlayer(collision: WorldCollision, x: number, z: number, fa
   return { position: { x, y: collision.surfaceHeight(x, z), z }, verticalSpeed: 0, mode: "ground", facing };
 }
 
+/**
+ * Snap to a walkable destination for map teleport (FEAT-105.5).
+ * Returns the original state when the point is out of bounds, lacks headroom, or sits under a solid (inside a footprint).
+ */
+export function teleportPlayer(
+  state: PlayerState,
+  x: number,
+  z: number,
+  collision: WorldCollision,
+  bounds: Bounds,
+): PlayerState {
+  if (x < bounds.minX || x > bounds.maxX || z < bounds.minZ || z > bounds.maxZ) return state;
+  const y = collision.surfaceHeight(x, z);
+  if (!hasHeadroom(collision, x, z, y, 0)) return state;
+  // A roof (or other hit) above the walkable surface means the xz sits under solid geometry.
+  const fromSky = collision.raycast({ x, y: y + 50, z }, { x: 0, y: -1, z: 0 }, 50);
+  if (fromSky && fromSky.point.y > y + 0.1) return state;
+  const feet = { x, y, z };
+  const [overlap] = collision.sweepCapsule(feet, feet, PLAYER.radius, PLAYER.height);
+  if (overlap && Math.hypot(overlap.position.x - x, overlap.position.z - z) > 1e-3) return state;
+  return { position: { x, y, z }, verticalSpeed: 0, mode: "ground", facing: state.facing };
+}
+
 /** True when the raised capsule fits under any ceiling along the vertical span. */
 function hasHeadroom(collision: WorldCollision, x: number, z: number, feet: number, rise: number): boolean {
   const top = feet + PLAYER.height + rise;
