@@ -251,3 +251,5 @@ none after this commit
 - 2026-12-01T06:46Z Claiming PERF-101.2 (stages already in tree; verifying).
 
 - 2026-12-01T06:47Z PERF-101.2 [Q]. Five MVP stages marked. Next PERF-101.3 overlay metrics / Cursor Phase4.
+
+- 2026-12-01T11:42Z Claiming TEST-502.6 Roddick Gates dash coordinate fix.
