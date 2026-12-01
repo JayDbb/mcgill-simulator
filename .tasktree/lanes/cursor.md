@@ -323,3 +323,5 @@ none after this commit
 - 2026-12-01T12:48Z Claiming FEAT-401.7 charge jump (physics).
 
 - 2026-12-01T12:50Z FEAT-401.7 [Q]. Charge jump physics; ability off by default; check+smoke; reviewer APPROVE.
+
+- 2026-12-01T13:02Z Claiming FEAT-401.3 wall run physics.
