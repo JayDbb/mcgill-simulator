@@ -699,7 +699,7 @@ async function start(): Promise<void> {
       }
       return;
     }
-    const result = mountBike(current, bike);
+    const result = mountBike(current, bike, collision);
     if (result) {
       current = result.player;
       previous = result.player;

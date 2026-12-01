@@ -15,6 +15,8 @@ function part(geo: THREE.BufferGeometry, x: number, y: number, z: number, ry = 0
 export function createBikeMesh(): THREE.Group {
   const root = new THREE.Group();
   root.name = "bike";
+  // Heading first, then pitch about the axle and lean about the frame.
+  root.rotation.order = "YXZ";
   const parts = [
     part(new THREE.BoxGeometry(0.35, 0.12, 1.15), 0, 0.55, 0),
     part(new THREE.BoxGeometry(0.22, 0.08, 0.35), 0, 0.78, 0.15),
