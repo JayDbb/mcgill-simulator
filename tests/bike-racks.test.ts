@@ -9,7 +9,7 @@ import { bikeFits, stepBike } from "../src/player/bike.ts";
 import {
   nearestRackBike, RACK, RACK_SLOTS, RACK_STATIONS, rackPosts, stationPoint, takeRackBike,
 } from "../src/player/bikeRacks.ts";
-import { createPlayer, PLAYER } from "../src/player/controller.ts";
+import { createPlayer, PLAYER, teleportPlayer } from "../src/player/controller.ts";
 import { dismountBike, mountBike } from "../src/player/ride.ts";
 import { buildLandmarks } from "../src/render/landmarks/build.ts";
 import type { PropsFile } from "../src/render/props/schema.ts";
@@ -89,6 +89,15 @@ describe("bike racks", () => {
       const off = dismountBike(mounted.player, mounted.bike, campus)!;
       const feet = off.player.position;
       expect(campus.sweepCapsule(feet, feet, PLAYER.radius, PLAYER.height), slot.id).toHaveLength(0);
+    }
+  });
+
+  it("are on ground that connects to the rest of the campus, never in a closed pocket", () => {
+    // Teleport refuses ground that is walled in, so it must accept the spot behind every rack.
+    for (const station of RACK_STATIONS) {
+      const { x, z } = stationPoint(station, 0, -2);
+      const from = createPlayer(campus, PLAY_SPAWN.x, PLAY_SPAWN.z);
+      expect(teleportPlayer(from, x, z, campus, world.bounds), station.id).not.toBe(from);
     }
   });
 

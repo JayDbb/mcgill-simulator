@@ -54,7 +54,7 @@ import {
   toPlayerAbilities,
   type FunSettings,
 } from "./ui/funSettings.ts";
-import { callBike, dismountBike, mountBike, withRideAvailability } from "./player/ride.ts";
+import { callBike, dismountBike, mountBike, parkBike, withRideAvailability } from "./player/ride.ts";
 import { blendBike, createBikeMesh, syncBikeMesh } from "./life/bikeMesh.ts";
 import { createBikeRackView } from "./life/bikeRackView.ts";
 import { createDashView } from "./life/dashView.ts";
@@ -691,6 +691,8 @@ async function start(): Promise<void> {
   fullMap.onTeleportRequest((x, z) => {
     const next = teleportPlayer(current, x, z, collision, world.bounds);
     if (next === current) return false;
+    // A bike teleported away from stays where it was, upright and still.
+    if (current.mounted) bike = previousBike = parkBike(bike);
     current = next;
     previous = next;
     mp.sendTeleport();
@@ -974,6 +976,8 @@ async function start(): Promise<void> {
     place: (x, z, cameraYaw) => {
       const next = teleportPlayer(current, x, z, collision, world.bounds);
       if (next === current) return false;
+    // A bike teleported away from stays where it was, upright and still.
+    if (current.mounted) bike = previousBike = parkBike(bike);
       current = next;
       previous = next;
       orbit.yaw = cameraYaw;

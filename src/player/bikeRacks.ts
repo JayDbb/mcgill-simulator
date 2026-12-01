@@ -18,7 +18,7 @@ export interface RackStation {
 
 /** Local metres, each beside a mapped path; tests check the spots against the real campus. */
 export const RACK_STATIONS: readonly RackStation[] = [
-  { id: "library", x: -64.4, z: 48.9, heading: 2.178 },
+  { id: "library", x: -105, z: 58.4, heading: 0.597 },
   { id: "arts", x: -159.5, z: -148.7, heading: -1.335 },
   { id: "leacock", x: -191.8, z: -85.4, heading: 0.641 },
   { id: "burnside", x: 58.5, z: -95.2, heading: 0.636 },

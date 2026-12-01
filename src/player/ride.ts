@@ -18,7 +18,7 @@ function reachable(collision: WorldCollision, from: Vec3, to: Vec3, radius: numb
 }
 
 /** The bike left standing: upright, still, with nobody pushing it. */
-function parked(bike: BikeState): BikeState {
+export function parkBike(bike: BikeState): BikeState {
   return {
     ...bike, speed: 0, verticalSpeed: 0, mode: "ground", roll: 0, steer: 0,
     pedaling: false, braking: false, sprinting: false, stillTime: 0,
@@ -46,7 +46,7 @@ export function mountBike(
       rideAvailable: false,
       anim: "bike",
     },
-    bike: parked(bike),
+    bike: parkBike(bike),
   };
 }
 
@@ -88,7 +88,7 @@ export function dismountBike(
       anim: "idle",
       ride: undefined,
     },
-    bike: parked(bike),
+    bike: parkBike(bike),
   };
 }
 
