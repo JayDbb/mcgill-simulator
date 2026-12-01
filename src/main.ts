@@ -113,6 +113,11 @@ async function start(): Promise<void> {
     sensitivityInput.value = String(multiplier);
     lookSensitivity = effectiveSensitivity(multiplier);
   });
+  const northUpInput = element<HTMLInputElement>("north-up");
+  northUpInput.checked = minimap.isNorthUp();
+  northUpInput.addEventListener("change", () => {
+    minimap.setNorthUp(northUpInput.checked);
+  });
 
   let draggingCanvas = false;
   canvas.addEventListener("mousedown", (event) => {

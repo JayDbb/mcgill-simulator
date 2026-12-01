@@ -109,3 +109,34 @@ Phase 4 Fun Mode physics still startable: FEAT-401.2, .3, .5, .6, .7, .8, FEAT-4
 - 2026-12-01T04:51Z FEAT-105.5 [Q]. Next remaining Codex Phase1: FEAT-105.2/.6, UX-101.6/.8, UX-102, TEST-101.*.
 
 - 2026-12-01T04:52Z Claimed FEAT-105.2.
+
+## Covering Codex report (2026-12-01T04:54Z)
+
+### Completed [Q] this session (Codex shell cover)
+- FEAT-104.5 remapping/Reset Keys/persistence
+- FEAT-104.6 camera sensitivity
+- UX-101.3 title scene
+- UX-101.4 Play collision gate
+- UX-101.5 Roddick spawn + title ease
+- UX-101.7 settings Controls/Display
+- FEAT-105.1 map base raster
+- FEAT-105.2 heading-up/north-up minimap
+- FEAT-105.3 full map pan/zoom
+- FEAT-105.4 markers/place names
+- FEAT-105.5 teleport
+
+### Still startable (Codex Phase 1+)
+- UX-101.6 HUD time/weather/prompts
+- UX-101.8 frame cap / Show FPS (north-up done in 105.2)
+- FEAT-105.6 area banners
+- UX-102 a11y baseline
+- TEST-101.* binding/offline checks
+- Wire remaining Display options
+
+### Blocked / waiting
+- REL-001 gate keeps Phase1 at [Q]
+- FEAT-105.5 used existing teleportPlayer on main
+- Brik surfaceHeight tops still open for Cursor physics
+
+### Unpushed
+- none after this commit

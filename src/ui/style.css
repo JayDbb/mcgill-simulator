@@ -253,6 +253,18 @@ html, body {
   width: 100%;
   accent-color: var(--ui-focus);
 }
+#north-up-control {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 1rem;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#north-up-control input {
+  accent-color: var(--ui-focus);
+}
 #credits {
   right: var(--edge-right);
   bottom: var(--edge-bottom);

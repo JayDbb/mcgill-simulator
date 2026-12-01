@@ -4,13 +4,15 @@ import { MAP_STYLE } from "./mapDraw.ts";
 
 /** Metres across the visible circle. */
 const SPAN = 220;
+const STORAGE_KEY = "mcgill.minimap.v1";
 
-/** North-up debug minimap. The base map is drawn once; frames only copy and add the marker. */
+/** Circular minimap with north-up or heading-up orientation (FEAT-105.2). */
 export class Minimap {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly base: MapBaseRaster;
   private last = "";
   private readonly canvas: HTMLCanvasElement;
+  private northUp = loadNorthUp();
 
   constructor(canvas: HTMLCanvasElement, world: WorldData, base?: MapBaseRaster) {
     this.canvas = canvas;
@@ -26,8 +28,19 @@ export class Minimap {
     return this.base;
   }
 
+  isNorthUp(): boolean {
+    return this.northUp;
+  }
+
+  setNorthUp(northUp: boolean): void {
+    if (this.northUp === northUp) return;
+    this.northUp = northUp;
+    this.last = "";
+    saveNorthUp(northUp);
+  }
+
   update(x: number, z: number, facing: number): void {
-    const signature = `${x.toFixed(1)},${z.toFixed(1)},${facing.toFixed(2)}`;
+    const signature = `${x.toFixed(1)},${z.toFixed(1)},${facing.toFixed(2)},${this.northUp ? "n" : "h"}`;
     if (signature === this.last) return;
     this.last = signature;
 
@@ -36,17 +49,23 @@ export class Minimap {
     const scale = size / (SPAN * base.frame.pixelsPerMetre);
     const px = (x - base.frame.minX) * base.frame.pixelsPerMetre;
     const pz = (z - base.frame.minZ) * base.frame.pixelsPerMetre;
+    const mapRotation = this.northUp ? 0 : -facing;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+    ctx.clip();
     ctx.fillStyle = MAP_STYLE.background;
     ctx.fillRect(0, 0, size, size);
-    ctx.save();
     ctx.translate(size / 2, size / 2);
+    ctx.rotate(mapRotation);
     ctx.scale(scale, scale);
     ctx.drawImage(base.source(), -px, -pz);
     ctx.restore();
 
     ctx.save();
     ctx.translate(size / 2, size / 2);
-    ctx.rotate(facing);
+    if (this.northUp) ctx.rotate(facing);
     ctx.beginPath();
     ctx.moveTo(0, -11);
     ctx.lineTo(7, 8);
@@ -59,5 +78,24 @@ export class Minimap {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
+  }
+}
+
+function loadNorthUp(): boolean {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === null) return true;
+    const parsed = JSON.parse(raw) as { northUp?: unknown };
+    return parsed.northUp !== false;
+  } catch {
+    return true;
+  }
+}
+
+function saveNorthUp(northUp: boolean): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ northUp }));
+  } catch {
+    // Orientation still applies for the session.
   }
 }

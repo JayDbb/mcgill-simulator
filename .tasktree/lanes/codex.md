@@ -61,3 +61,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - 2026-12-01T04:51Z FEAT-105.5 [Q]. Teleport button/Enter → teleportPlayer; smoke moved 211 m. Review APPROVE.
 
 - 2026-12-01T04:52Z Claiming FEAT-105.2 heading-up/north-up minimap.
+
+- 2026-12-01T04:54Z FEAT-105.2 [Q]. Circular clip, north-up default, heading-up rotate, Display toggle persists. Review APPROVE.
