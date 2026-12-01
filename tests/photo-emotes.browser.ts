@@ -84,7 +84,7 @@ try {
   const start = await snapshot(page);
   assert.equal(start.photo, false);
   await shot(page, "0-game");
-  await page.keyboard.press("KeyI");
+  await page.keyboard.press("KeyY");
   const opened = await until(page, "photo mode", (s) => s.photo);
   await page.waitForTimeout(400);
   assert.equal(await page.locator("#minimap").isVisible(), false, "the HUD is hidden");
@@ -146,7 +146,7 @@ try {
     const placed = await page.evaluate(([px, pz]) => window.__sim!.place(px!, pz!, 0), [x, z]);
     if (!placed) continue;
     await page.waitForTimeout(500);
-    await page.keyboard.press("KeyI");
+    await page.keyboard.press("KeyY");
     await until(page, "open again", (s) => s.photo);
     for (const [hold, ms] of [["ArrowDown", 900], ["KeyE", 2200], ["Minus", 2500], ["ArrowRight", 700], ["ArrowUp", 1500], ["KeyQ", 3500]] as const) {
       await page.keyboard.down(hold);
@@ -164,7 +164,7 @@ try {
   await until(page, "closed", (s) => !s.photo);
   await goLawn(page);
   await page.waitForTimeout(500);
-  await page.keyboard.press("KeyI");
+  await page.keyboard.press("KeyY");
   await until(page, "open for scene", (s) => s.photo);
 
   // Time and weather, the HUD's own controls.
@@ -237,9 +237,9 @@ try {
   step("Escape leaves photo mode (no settings sheet), the HUD returns, the player walks");
 
   // P again, then P closes it.
-  await page.keyboard.press("KeyI");
+  await page.keyboard.press("KeyY");
   await until(page, "reopened", (s) => s.photo);
-  await page.keyboard.press("KeyI");
+  await page.keyboard.press("KeyY");
   await until(page, "closed by I", (s) => !s.photo);
   step("I toggles");
 
@@ -299,7 +299,7 @@ try {
   await page.waitForTimeout(700);
   await page.keyboard.up("KeyW");
   // Photo mode for the view back at it: swing round and up over the walker's shoulder.
-  await page.keyboard.press("KeyI");
+  await page.keyboard.press("KeyY");
   await until(page, "photo for the imprint", (s) => s.photo);
   await page.keyboard.down("ArrowLeft");
   await page.waitForTimeout(2300);
@@ -333,7 +333,7 @@ try {
   // Emote keys do nothing in photo mode, and photo mode cannot start while something else is open.
   await page.keyboard.press("KeyM");
   await page.locator("#full-map-canvas").waitFor();
-  await page.keyboard.press("KeyI");
+  await page.keyboard.press("KeyY");
   await page.waitForTimeout(300);
   assert.equal((await snapshot(page)).photo, false, "no photo mode over the map");
   await page.keyboard.press("Escape");
@@ -342,7 +342,7 @@ try {
   // French.
   await page.selectOption("#language", "fr");
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await page.keyboard.press("KeyI");
+  await page.keyboard.press("KeyY");
   await until(page, "photo in French", (s) => s.photo);
   assert.equal(await page.locator("#photo-save").innerText(), "Enregistrer la photo");
   await shot(page, "10-french");
