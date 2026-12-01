@@ -1,9 +1,11 @@
 /** Trees, lamps, street furniture, signs and works props from data/props.json. */
 import { PropCollision } from "../../world/propCollision.ts";
+import { environmentOf, type Environment } from "../environment.ts";
+import type * as THREE from "three";
 import type { LayerFactory } from "../layer.ts";
-import type { CulledInstances } from "../props/instances.ts";
 import { lampHalos, lightPools } from "../props/lampLight.ts";
-import { propInstances, solidPosts } from "../props/scene.ts";
+import { dryable } from "../props/dry.ts";
+import { propInstances, solidPosts, type PropSets } from "../props/scene.ts";
 import { PROPS_SCHEMA, type PropsFile } from "../props/schema.ts";
 import { signMeshes } from "../props/signs.ts";
 
@@ -11,7 +13,10 @@ import { signMeshes } from "../props/signs.ts";
 const RECULL_DISTANCE = 6;
 
 export const props: LayerFactory = ({ renderer, scene, camera, collision }) => {
-  let sets: CulledInstances[] = [];
+  let dressed: PropSets | null = null;
+  let shown: Environment | null = null;
+  /** The sign frames have their own material, with the same snow to paint out. */
+  const signBare = { value: 0 };
   let culledAt: { x: number; z: number } | null = null;
 
   const load = async (): Promise<void> => {
@@ -19,13 +24,17 @@ export const props: LayerFactory = ({ renderer, scene, camera, collision }) => {
     if (!response.ok) throw new Error(`Could not load data/props.json (${response.status})`);
     const file = (await response.json()) as PropsFile;
     if (file.schema !== PROPS_SCHEMA) throw new Error(`Unsupported props schema ${file.schema}`);
-    sets = propInstances(file, collision);
+    dressed = propInstances(file, collision);
     culledAt = null;
+    shown = null;
+    const signs = signMeshes(file.signs, collision, renderer.capabilities.getMaxAnisotropy());
+    const frames = signs.find((object) => object.name === "props-sign-frames") as THREE.Mesh | undefined;
+    if (frames) dryable(frames.material as THREE.MeshLambertMaterial, signBare);
     scene.add(
-      ...sets.map((set) => set.mesh),
+      ...dressed.sets.map((set) => set.mesh),
       lightPools(file.props.lamp, collision),
       lampHalos(file.props.lamp, collision),
-      ...signMeshes(file.signs, collision, renderer.capabilities.getMaxAnisotropy()),
+      ...signs,
     );
     // Solid only where the props are also drawn.
     if (collision instanceof PropCollision) collision.setPosts(solidPosts(file, collision));
@@ -36,10 +45,20 @@ export const props: LayerFactory = ({ renderer, scene, camera, collision }) => {
 
   return {
     update() {
+      if (!dressed) return;
+      const environment = environmentOf(scene);
+      if (environment !== shown) {
+        shown = environment;
+        const bare = environment.snowCover === 0;
+        signBare.value = bare ? 1 : 0;
+        // A dusting leaves snow on the props, but the trees take the season's shape.
+        dressed.dress(environment.season, bare);
+        document.body.dataset.treeSeason = environment.season;
+      }
       const { x, z } = camera.position;
-      if (!sets.length || (culledAt && Math.hypot(x - culledAt.x, z - culledAt.z) < RECULL_DISTANCE)) return;
+      if (culledAt && Math.hypot(x - culledAt.x, z - culledAt.z) < RECULL_DISTANCE) return;
       culledAt = { x, z };
-      for (const set of sets) set.cull(x, z);
+      for (const set of dressed.sets) set.cull(x, z);
     },
   };
 };

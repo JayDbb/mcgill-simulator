@@ -3,13 +3,16 @@ import type { LayerFactory } from "./layer.ts";
 import { duskLight } from "./layers/duskLight.ts";
 import { facades } from "./layers/facades.ts";
 import { footprints } from "./layers/footprints.ts";
+import { grass } from "./layers/grass.ts";
 import { ground } from "./layers/ground.ts";
 import { pixel } from "./layers/pixel.ts";
 import { props } from "./layers/props.ts";
+import { rain } from "./layers/rain.ts";
 import { roofSnow } from "./layers/roofSnow.ts";
 import { sky } from "./layers/sky.ts";
 import { snowbanks } from "./layers/snowbanks.ts";
 import { snowfall } from "./layers/snowfall.ts";
+import { water } from "./layers/water.ts";
 
 export const LAYERS: readonly LayerFactory[] = [
   duskLight,
@@ -20,7 +23,10 @@ export const LAYERS: readonly LayerFactory[] = [
   // After the building shapes, so snow caps sit on the final roofs.
   roofSnow,
   props,
+  water,
+  grass,
   snowfall,
+  rain,
   footprints,
   // Takes over drawing, so it comes after everything it has to draw.
   pixel,

@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { sampleTerrain } from "../../world/terrain.ts";
 import type { TerrainGrid } from "../../world/types.ts";
+import { environmentOf } from "../environment.ts";
 import type { LayerFactory } from "../layer.ts";
 import { LIFT } from "./ground/build.ts";
 import { RibbonIndex } from "./ground/lookup.ts";
@@ -117,7 +118,10 @@ export const footprints: LayerFactory = ({ scene, camera, world, collision }) =>
     update({ dt, focus }) {
       const following = camera.position.distanceTo(target.set(focus.x, focus.y, focus.z)) < FOLLOW_DISTANCE;
       const onGround = following && Math.abs(focus.y - collision.terrainHeight(focus.x, focus.z)) < 0.06;
-      trail.step(focus, onGround, dt);
+      const snowy = environmentOf(scene).snowCover > 0;
+      // Prints need snow: without it the trail is cleared and starts again.
+      if (!snowy) trail.prints.length = 0;
+      trail.step(focus, snowy && onGround, dt);
       writePrints(trail.prints, world.terrain, (print) =>
         // Prints are fainter on cleared paving, where only a dusting lies.
         walkways.covered(print.x, print.z, 0, () => true)

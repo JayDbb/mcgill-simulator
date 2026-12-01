@@ -60,6 +60,13 @@ Hand-built models live in `src/render/landmarks/`, one line each in `registry.ts
 - The robustness fuzzes, slope flood, long route and prop-trap tests run on the campus with landmarks (`gameCampus` in `tests/robustness.ts`).
 - Reference photographs are listed in `docs/provenance/landmark-references.json`. None is stored here. `node tools/landmark-shots.ts` takes the unlabelled recognition screenshots at the lettered `REVIEW_POSES`.
 
+## Weather, water and seasons
+
+The HUD's time, weather and season become one `Environment` (`src/render/environment.ts`); `applyEnvironment` (`weatherLight.ts`) lights the scene and records the choice, and layers compare `environmentOf(scene)` each frame. Snowy winter dusk is the default and uses the dusk light unchanged. Snow weather outside winter is a dusting.
+
+- Water comes only from `data/water.json`, built by `npm run water:build` from a committed OSM extract; a test checks that it is current. It is visual only: `waterAt` still returns `null`.
+- Grass is drawn where the pack maps green areas, in seasons without snow. `Look.setTreadSamples(samples)` takes ground contacts as `[x, z, strength, ...]`, as `grassTreadUniform` packs them; call it before `Look.update`. A layer that wants them implements `setTreadSamples` and copies what it keeps.
+
 ## Not built yet
 
-Walls, stairs, step-up, climbing, ceilings, standing on roofs and water. `ceiling` and `waterAt` return `null`. Also title screen, settings, remapping, French, quality profiles and touch.
+Walls, stairs, step-up, climbing, ceilings, standing on roofs and water collision. `ceiling` and `waterAt` return `null`. Also title screen, settings, remapping, French, quality profiles and touch.

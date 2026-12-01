@@ -3,6 +3,7 @@
  * while reduced motion is on; that setting starts from `prefers-reduced-motion` (ui/displaySettings).
  */
 import * as THREE from "three";
+import { environmentOf } from "../environment.ts";
 import type { LayerFactory } from "../layer.ts";
 import { PALETTE } from "../tokens.ts";
 
@@ -68,7 +69,7 @@ void main() {
   return {
     update({ elapsed }) {
       uniforms.time.value = elapsed;
-      points.visible = !reducedMotion(document.documentElement);
+      points.visible = environmentOf(scene).precipitation === "snow" && !reducedMotion(document.documentElement);
     },
   };
 };

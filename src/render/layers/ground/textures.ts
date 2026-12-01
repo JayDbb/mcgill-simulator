@@ -32,6 +32,10 @@ function paint(pixel: (x: number, y: number, grain: number) => string): THREE.Da
   for (let y = 0; y < TEXTURE_SIZE; y++) {
     for (let x = 0; x < TEXTURE_SIZE; x++) data.set([...hex(pixel(x, y, hash(x, y, 7))), 255], (y * TEXTURE_SIZE + x) * 4);
   }
+  return tiled(data);
+}
+
+function tiled(data: Uint8Array<ArrayBuffer>): THREE.DataTexture {
   const texture = new THREE.DataTexture(data, TEXTURE_SIZE, TEXTURE_SIZE);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
@@ -110,4 +114,46 @@ export const TEXTURES = {
     const base = tone < 0.33 ? "#8d8a86" : tone < 0.66 ? "#807d7d" : "#97928c";
     return grain < 0.12 ? "#6f6c6d" : base;
   }),
+  /** Mown summer lawn: muted, so that paths stay the lighter thing. */
+  lawn: () => paint((x, y, grain) => {
+    if (grain > 0.99) return "#8d9a58";
+    const v = band(x, y, 111) + (grain - 0.5) * 0.35;
+    return v < 0.38 ? "#3c5634" : v < 0.52 ? "#456138" : v < 0.68 ? "#4e6c3e" : "#587544";
+  }),
+  /** Autumn lawn: tired grass under scattered maple and elm leaves. */
+  leaves: () => paint((x, y, grain) => {
+    // Leaves two texels wide, thicker in some drifts than others.
+    const leaf = hash(x >> 1, y >> 1, 131);
+    if (leaf > 0.985 - noise(x, y, 16, 132) * 0.2) {
+      const tone = hash(x >> 1, y >> 1, 133);
+      return tone < 0.35 ? "#a0482c" : tone < 0.65 ? "#b96b2b" : tone < 0.85 ? "#bd9238" : "#73402a";
+    }
+    const v = band(x, y, 121) + (grain - 0.5) * 0.35;
+    return v < 0.38 ? "#4c502f" : v < 0.52 ? "#585a33" : v < 0.68 ? "#646337" : "#716b3b";
+  }),
+  /** Ground OSM does not map as green, once the snow is gone: dull gravel and city grit. */
+  soil: () => paint((x, y, grain) => {
+    if (grain > 0.982) return "#8c877e";
+    const v = band(x, y, 141) + (grain - 0.5) * 0.3;
+    return v < 0.38 ? "#4f4c4a" : v < 0.52 ? "#575450" : v < 0.68 ? "#5f5b56" : "#67625c";
+  }),
 } as const;
+
+/** The snow caught in each walking surface's texture, and what lies there without it. */
+export const SNOW_SPECKS: Record<string, string> = {
+  "#d5dcea": "#aba29a", "#b4b5c2": "#a69a93", "#c3ccdf": "#8a7d77", "#dfe6f2": "#97928c",
+  "#8b93a8": "#55575f", "#5d6376": "#3a3c47",
+};
+
+/** A copy of a texture with every snow speck painted out. */
+export function withoutSnow(texture: THREE.DataTexture): THREE.DataTexture {
+  const data = Uint8Array.from(texture.image.data as Uint8Array);
+  const swaps = new Map(Object.entries(SNOW_SPECKS).map(([from, to]) => [Number.parseInt(from.slice(1), 16), hex(to)]));
+  for (let i = 0; i < data.length; i += 4) {
+    const swap = swaps.get((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+    if (swap) data.set(swap, i);
+  }
+  const copy = tiled(data);
+  copy.anisotropy = texture.anisotropy;
+  return copy;
+}

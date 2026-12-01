@@ -7,6 +7,12 @@ export interface Look {
   render(): void;
   /** True while a layer draws the frame itself, so no other post stack may replace `render`. */
   ownsFrame(): boolean;
+  /**
+   * Ground contacts for this frame as [x, z, strength, ...] in local metres, strength 0..1, as
+   * `grassTreadUniform` in player/tread.ts packs them. Zero-strength entries are ignored. Call it
+   * before `update`. Layers copy what they keep, so the array may be reused.
+   */
+  setTreadSamples(samples: Float32Array): void;
   resize(width: number, height: number, pixelRatio?: number): void;
 }
 
@@ -27,6 +33,9 @@ export function createLook(context: LookContext, factories: readonly LayerFactor
     },
     ownsFrame() {
       return drawers[0]?.active?.() ?? drawers.length > 0;
+    },
+    setTreadSamples(samples) {
+      for (const layer of layers) layer.setTreadSamples?.(samples);
     },
     resize(width, height, pixelRatio) {
       for (const layer of layers) layer.resize?.(width, height, pixelRatio);

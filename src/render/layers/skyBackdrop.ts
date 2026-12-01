@@ -169,11 +169,23 @@ const hazed = (hex: string, amount: number): THREE.Color =>
 /** Air thins with height: the foot melts into the horizon and the crest stays dark. */
 const mountainHaze = (y: number): number => 0.86 - 0.68 * smooth((y - 20) / 250);
 
-const FOREST = ["#202945", "#2a3452", "#354162"] as const;
-const SNOW_PATCH = ["#47567f", "#5c6f9b"] as const;
+export interface BackdropPalette {
+  /** Three tones of forest. */
+  forest: readonly [string, string, string];
+  /** Two tones of the clearings: snow in winter, open slope otherwise. */
+  clearing: readonly [string, string];
+  apron: string;
+}
 
-function mountainAndApron(build: Builder, ring: Spoke[]): void {
-  const apron = hazed("#4d5a80", 0.7);
+/** Winter is the base; autumn and summer recolour the same shapes (FEAT-204.5). */
+export const BACKDROP_PALETTES: Record<"winter" | "autumn" | "summer", BackdropPalette> = {
+  winter: { forest: ["#202945", "#2a3452", "#354162"], clearing: ["#47567f", "#5c6f9b"], apron: "#4d5a80" },
+  autumn: { forest: ["#35293a", "#6a3a32", "#8a5528"], clearing: ["#9a7030", "#554640"], apron: "#4f4850" },
+  summer: { forest: ["#1b3134", "#243f39", "#2f4d3d"], clearing: ["#3d5a42", "#4b6848"], apron: "#415260" },
+};
+
+function mountainAndApron(build: Builder, ring: Spoke[], palette: BackdropPalette): void {
+  const apron = hazed(palette.apron, 0.7);
   for (let i = 1; i < ring.length; i++) {
     const a = ring[i - 1]!;
     const b = ring[i]!;
@@ -198,7 +210,7 @@ function mountainAndApron(build: Builder, ring: Spoke[]): void {
         const open = valueNoise(cx / 85, cy / 26, BACKDROP_SEED + 3) * 0.75 +
           valueNoise(cx / 23 + cz / 29, cy / 11, BACKDROP_SEED + 4) * 0.25;
         const tone = valueNoise(cx / 41 + cz / 37, cy / 19, BACKDROP_SEED + 5);
-        const hex = open > 0.68 ? SNOW_PATCH[tone > 0.55 ? 1 : 0] : FOREST[Math.min(2, Math.floor(tone * 3))]!;
+        const hex = open > 0.68 ? palette.clearing[tone > 0.55 ? 1 : 0] : palette.forest[Math.min(2, Math.floor(tone * 3))]!;
         build.triangle(x, y, z, hazed(hex, mountainHaze(cy)));
       }
     }
@@ -208,12 +220,12 @@ function mountainAndApron(build: Builder, ring: Spoke[]): void {
       return [x + s.nx * 40, y - 45 * s.mountain - 1, z + s.nz * 40];
     };
     const top = slopePoint(a, 1);
-    build.quad(top, slopePoint(b, 1), behind(b), behind(a), hazed(FOREST[0], mountainHaze(top[1])));
+    build.quad(top, slopePoint(b, 1), behind(b), behind(a), hazed(palette.forest[0], mountainHaze(top[1])));
   }
 }
 
 /** Single-triangle conifers on the slopes, plus a denser row that roughens the crest. */
-function trees(build: Builder, ring: Spoke[], random: () => number): void {
+function trees(build: Builder, ring: Spoke[], random: () => number, palette: BackdropPalette): void {
   const forested = ring.map((_, i) => i).filter((i) => i > 0 && ring[i]!.mountain > 0.35);
   const plant = (v: number, scale: number, index: number): void => {
     const a = ring[index - 1]!;
@@ -230,7 +242,7 @@ function trees(build: Builder, ring: Spoke[], random: () => number): void {
     const tx = -b.nz * half;
     const tz = b.nx * half;
     build.triangle([x - tx, y, z - tz], [x + tx, y, z + tz], [x, y + tall, z],
-      hazed(FOREST[random() > 0.6 ? 1 : 0], mountainHaze(y) - 0.03));
+      hazed(palette.forest[random() > 0.6 ? 1 : 0], mountainHaze(y) - 0.03));
   };
   for (let n = 0; n < 6200; n++) {
     plant(0.08 + random() * 0.9, 1, forested[Math.floor(random() * forested.length)]!);
@@ -408,12 +420,12 @@ function skyline(build: Builder, rect: Rect, random: () => number): void {
   }
 }
 
-export function backdrop(input: BackdropInput): BackdropData {
+export function backdrop(input: BackdropInput, palette: BackdropPalette = BACKDROP_PALETTES.winter): BackdropData {
   const build = new Builder();
   const random = seeded(BACKDROP_SEED);
   const ring = spokes(input);
-  mountainAndApron(build, ring);
-  trees(build, ring, random);
+  mountainAndApron(build, ring, palette);
+  trees(build, ring, random, palette);
   const cross = summitCross(build, ring);
   skyline(build, input.rect, random);
   return {

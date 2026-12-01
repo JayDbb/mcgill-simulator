@@ -27,6 +27,8 @@ export interface Layer {
   update?(frame: FrameInfo): void;
   /** At most one layer may take over drawing, such as the pixel pipeline. */
   render?(): void;
+  /** Ground contacts as [x, z, strength, ...]; see `Look.setTreadSamples`. */
+  setTreadSamples?(samples: Float32Array): void;
   /** For the layer with `render`: false while it is switched off, so other post effects may draw. */
   active?(): boolean;
   /** `pixelRatio` is what the quality setting asks for; a layer that overrides it restores this. */

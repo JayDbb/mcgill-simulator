@@ -73,11 +73,12 @@ const typeOf = (tags: Record<string, string>): PropType | "tree_row" | null => {
 
 function treeVariant(tags: Record<string, string>, seed: number): { kind: number; tagged: boolean } {
   if (tags.leaf_type === "needleleaved") return { kind: TREE_KINDS.indexOf("spruce"), tagged: true };
-  // Species are not mapped here. Broadleaved trees become maple or elm by hash; untagged
+  // Species are not mapped here. Broadleaved trees become maple, elm or oak by hash; untagged
   // trees get an occasional spruce for winter colour. Both choices are invented.
   const roll = seed % 100;
-  if (tags.leaf_type === "broadleaved") return { kind: roll < 62 ? 0 : 1, tagged: false };
-  return { kind: roll < 55 ? 0 : roll < 90 ? 1 : 2, tagged: false };
+  const broadleaved = (maple: number, elm: number): number => TREE_KINDS.indexOf(roll < maple ? "maple" : roll < elm ? "elm" : "oak");
+  if (tags.leaf_type === "broadleaved") return { kind: broadleaved(46, 74), tagged: false };
+  return { kind: roll < 90 ? broadleaved(42, 66) : TREE_KINDS.indexOf("spruce"), tagged: false };
 }
 
 /** Real mapped furniture may sit close to a way, but not in the middle of a road or inside a building. */
@@ -232,7 +233,7 @@ export function buildProps() {
 
   const handVariant = (type: PropType, name: string | undefined, seed: number): { variant: number; size: number } => {
     if (type !== "tree") return { variant: 0, size: 1 };
-    const variant = name ? TREE_KINDS.indexOf(name as (typeof TREE_KINDS)[number]) : seed % 3;
+    const variant = name ? TREE_KINDS.indexOf(name as (typeof TREE_KINDS)[number]) : seed % TREE_KINDS.length;
     if (variant < 0) throw new Error(`Unknown tree kind ${name}`);
     return { variant, size: round(0.8 + ((seed >>> 8) % 41) / 100) };
   };

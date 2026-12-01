@@ -2,6 +2,8 @@
 import * as THREE from "three";
 import type { Post } from "../../world/propCollision.ts";
 import type { WorldCollision } from "../../world/types.ts";
+import type { Season } from "../../ui/hud.ts";
+import { dryable } from "./dry.ts";
 import { PALETTE } from "../tokens.ts";
 import {
   barrierGeometry, benchGeometry, binGeometry, bollardGeometry, coneGeometry, hoopGeometry, lampPostGeometry,
@@ -18,8 +20,18 @@ export const CULL = { treeNear: 70, treeFar: 380, lamp: 380, furniture: 150, wor
 /** Different crown shapes per kind, each with its own near mesh. */
 const TREE_SHAPES = 2;
 
-export function propInstances(file: PropsFile, collision: WorldCollision): CulledInstances[] {
+export interface PropSets {
+  sets: CulledInstances[];
+  /** Changes the trees to a season's shapes, and takes the snow off props when `bare`. */
+  dress(season: Season, bare: boolean): void;
+}
+
+export function propInstances(file: PropsFile, collision: WorldCollision): PropSets {
   const lambert = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const bareUniform = { value: 0 };
+  dryable(lambert, bareUniform);
+  /** Each tree set with the shapes it has worn so far, built on first use. */
+  const trees: { set: CulledInstances; shape: (season: Season) => THREE.BufferGeometry; worn: Map<Season, THREE.BufferGeometry> }[] = [];
   const glass = new THREE.MeshBasicMaterial({ color: PALETTE.warmLight, vertexColors: true });
   const at = ([x, z, heading]: PropRow, scale = 1): Placed => placed(x, collision.terrainHeight(x, z), z, heading, scale);
   const onSlope = ([x, z, heading]: PropRow, halfX: number, halfZ: number): Placed =>
@@ -31,11 +43,20 @@ export function propInstances(file: PropsFile, collision: WorldCollision): Culle
 
   TREE_KINDS.forEach((kind, k) => {
     const rows = file.props.tree.filter((row) => row[3] === k);
+    const addTree = (
+      name: string, seed: number, detail: "near" | "far", items: Placed[], far: number, near = 0,
+    ): void => {
+      if (!items.length) return;
+      const shape = (season: Season): THREE.BufferGeometry => treeGeometry(kind, seed, detail, season);
+      const winter = shape("winter");
+      add(name, () => winter, items, far, near);
+      trees.push({ set: sets.at(-1)!, shape, worn: new Map([["winter", winter]]) });
+    };
     for (let shape = 0; shape < TREE_SHAPES; shape++) {
       const mine = rows.filter((row) => shapeOf(row) === shape).map((row) => at(row, row[4]));
-      add(`${kind}-${shape}`, () => treeGeometry(kind, 101 * (k + 1) + shape, "near"), mine, CULL.treeNear);
+      addTree(`${kind}-${shape}`, 101 * (k + 1) + shape, "near", mine, CULL.treeNear);
     }
-    add(`${kind}-far`, () => treeGeometry(kind, 101 * (k + 1), "far"), rows.map((row) => at(row, row[4])), CULL.treeFar, CULL.treeNear);
+    addTree(`${kind}-far`, 101 * (k + 1), "far", rows.map((row) => at(row, row[4])), CULL.treeFar, CULL.treeNear);
   });
 
   const lamps = file.props.lamp.map((row) => at(row));
@@ -56,7 +77,17 @@ export function propInstances(file: PropsFile, collision: WorldCollision): Culle
   add("bollards", bollardGeometry, file.props.bollard.map((r) => at(r)), CULL.furniture);
   add("cones", coneGeometry, file.props.cone.map((r) => at(r)), CULL.works);
   add("barriers", barrierGeometry, file.props.barrier.map((r) => onSlope(r, 0.78, 0.28)), CULL.works);
-  return sets;
+  return {
+    sets,
+    dress(season, bare) {
+      bareUniform.value = bare ? 1 : 0;
+      for (const { set, shape, worn } of trees) {
+        let geometry = worn.get(season);
+        if (!geometry) worn.set(season, (geometry = shape(season)));
+        set.setGeometry(geometry);
+      }
+    },
+  };
 }
 
 /** Which crown shape a tree uses: fixed by its position. */

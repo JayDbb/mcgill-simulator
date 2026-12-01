@@ -1,21 +1,28 @@
 const STORAGE_KEY = "mcgill.hud.v1";
 
 export type TimePreset = "day" | "dusk" | "night";
-export type WeatherPreset = "clear" | "overcast" | "snow";
+export type WeatherPreset = "clear" | "overcast" | "rain" | "snow";
+export type Season = "winter" | "autumn" | "summer";
 
 export interface HudPreferences {
   time: TimePreset;
   weather: WeatherPreset;
+  season: Season;
 }
 
-const DEFAULTS: HudPreferences = { time: "dusk", weather: "clear" };
+// "snow" is the winter look the game has always opened with: light snowfall at dusk.
+const DEFAULTS: HudPreferences = { time: "dusk", weather: "snow", season: "winter" };
 
 function isTime(value: unknown): value is TimePreset {
   return value === "day" || value === "dusk" || value === "night";
 }
 
 function isWeather(value: unknown): value is WeatherPreset {
-  return value === "clear" || value === "overcast" || value === "snow";
+  return value === "clear" || value === "overcast" || value === "rain" || value === "snow";
+}
+
+function isSeason(value: unknown): value is Season {
+  return value === "winter" || value === "autumn" || value === "summer";
 }
 
 export function loadHudPreferences(): HudPreferences {
@@ -26,6 +33,7 @@ export function loadHudPreferences(): HudPreferences {
     return {
       time: isTime(parsed.time) ? parsed.time : DEFAULTS.time,
       weather: isWeather(parsed.weather) ? parsed.weather : DEFAULTS.weather,
+      season: isSeason(parsed.season) ? parsed.season : DEFAULTS.season,
     };
   } catch {
     return { ...DEFAULTS };
@@ -36,6 +44,7 @@ export function saveHudPreferences(prefs: HudPreferences): HudPreferences {
   const next: HudPreferences = {
     time: isTime(prefs.time) ? prefs.time : DEFAULTS.time,
     weather: isWeather(prefs.weather) ? prefs.weather : DEFAULTS.weather,
+    season: isSeason(prefs.season) ? prefs.season : DEFAULTS.season,
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -49,6 +58,7 @@ export function saveHudPreferences(prefs: HudPreferences): HudPreferences {
 export class GameHud {
   private readonly timeSelect: HTMLSelectElement;
   private readonly weatherSelect: HTMLSelectElement;
+  private readonly seasonSelect: HTMLSelectElement;
   private readonly prompts: HTMLElement;
   private readonly dash: HTMLElement | null;
   private prefs: HudPreferences;
@@ -57,14 +67,17 @@ export class GameHud {
   constructor(root: HTMLElement) {
     this.timeSelect = root.querySelector("#hud-time") as HTMLSelectElement;
     this.weatherSelect = root.querySelector("#hud-weather") as HTMLSelectElement;
+    this.seasonSelect = root.querySelector("#hud-season") as HTMLSelectElement;
     this.prompts = root.querySelector("#hud-prompts") as HTMLElement;
     this.dash = root.querySelector("#hud-dash");
-    if (!this.timeSelect || !this.weatherSelect || !this.prompts) {
+    if (!this.timeSelect || !this.weatherSelect || !this.seasonSelect || !this.prompts) {
       throw new Error("HUD controls are missing");
     }
     this.prefs = loadHudPreferences();
     this.timeSelect.value = this.prefs.time;
     this.weatherSelect.value = this.prefs.weather;
+    this.seasonSelect.value = this.prefs.season;
+    this.seasonSelect.addEventListener("change", () => this.persist());
     this.timeSelect.addEventListener("change", () => this.persist());
     this.weatherSelect.addEventListener("change", () => this.persist());
     this.setPrompt("");
@@ -75,7 +88,7 @@ export class GameHud {
     return { ...this.prefs };
   }
 
-  /** Notify when the player changes time or weather. */
+  /** Notify when the player changes time, weather or season. */
   onPreferencesChange(handler: (prefs: HudPreferences) => void): void {
     this.onChange = handler;
   }
@@ -96,6 +109,7 @@ export class GameHud {
     this.prefs = saveHudPreferences({
       time: this.timeSelect.value as TimePreset,
       weather: this.weatherSelect.value as WeatherPreset,
+      season: this.seasonSelect.value as Season,
     });
     this.onChange?.(this.preferences());
   }

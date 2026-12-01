@@ -9,7 +9,8 @@ import { FIXED_DT, FixedStepper } from "./core/fixedStep.ts";
 import { stageDurations, startStage } from "./core/perf.ts";
 import { loadWorld } from "./pack/load.ts";
 import { drawFrame } from "./render/frame.ts";
-import { applyLighting, configureShadows } from "./render/lighting.ts";
+import { applyEnvironment } from "./render/weatherLight.ts";
+import { configureShadows } from "./render/lighting.ts";
 import { createLook } from "./render/look.ts";
 import { buildLandmarks } from "./render/landmarks/build.ts";
 import { POSES, REVIEW_POSES } from "./render/poses.ts";
@@ -24,6 +25,7 @@ import {
   type CharacterSettings,
 } from "./ui/characterSettings.ts";
 import { createBike, stepBike, type BikeState } from "./player/bike.ts";
+import { grassTreadUniform } from "./player/tread.ts";
 import { createPlayer, stepPlayer, teleportPlayer, type PlayerState } from "./player/controller.ts";
 import {
   createDashState,
@@ -120,6 +122,7 @@ export interface SimSnapshot {
   stages: Record<string, number>;
   time: string;
   weather: string;
+  season: string;
   avatar: AvatarSnapshot;
 }
 
@@ -226,9 +229,12 @@ async function start(): Promise<void> {
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
   const hud = element("hud");
   const gameHud = new GameHud(hud);
-  // The HUD time preset, dusk by default, wins over the look layers (FEAT-106.1).
-  applyLighting(scene, renderer, gameHud.preferences().time);
-  gameHud.onPreferencesChange((prefs) => applyLighting(scene, renderer, prefs.time));
+  // The HUD presets, snowy winter dusk by default, win over the look layers (FEAT-106.1, FEAT-204).
+  applyEnvironment(scene, renderer, gameHud.preferences());
+  gameHud.onPreferencesChange((prefs) => {
+    applyEnvironment(scene, renderer, prefs);
+    renderer.shadowMap.needsUpdate = true;
+  });
   const areaBanner = new AreaBanner(element("area-banner"), world);
   const fullMap = new FullMap(element("full-map"), minimap.mapBase(), world, locale);
   const settings = new SettingsSheet(element("settings"));
@@ -756,6 +762,7 @@ async function start(): Promise<void> {
         stages: stageDurations(),
         time: prefs.time,
         weather: prefs.weather,
+        season: prefs.season,
         avatar: character.snapshot(),
       };
     },
@@ -885,6 +892,8 @@ async function start(): Promise<void> {
     // The avatar would fill the screen when the camera is pulled right up to it.
     avatar.visible = !avatarHidden && !orbit.firstPerson &&
       Math.hypot(eyeX - targetX, eyeY - targetY, eyeZ - targetZ) > 0.9;
+    // Feet and bike wheels press the grass down (FEAT-204.6).
+    look.setTreadSamples(grassTreadUniform(current, current.mounted ? bike : null));
     look.update(seconds, feet);
     renderFrame();
 

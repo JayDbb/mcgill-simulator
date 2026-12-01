@@ -29,6 +29,11 @@ export class CulledInstances {
     this.mesh.visible = false;
   }
 
+  /** Swaps the shape every instance is drawn with; the instances stay where they are. */
+  setGeometry(geometry: THREE.BufferGeometry): void {
+    this.mesh.geometry = geometry;
+  }
+
   cull(x: number, z: number): void {
     const near = this.near * this.near;
     const far = this.far * this.far;

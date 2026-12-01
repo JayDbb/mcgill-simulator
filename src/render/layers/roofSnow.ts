@@ -4,6 +4,7 @@
  * it after any layer that reshapes the buildings.
  */
 import * as THREE from "three";
+import { environmentOf } from "../environment.ts";
 import { KIND } from "../facades/geometry.ts";
 import type { LayerFactory, LookContext } from "../layer.ts";
 import { MeshBuilder, planarUv, rgb, type Point } from "./ground/mesh.ts";
@@ -127,6 +128,11 @@ export const roofSnow: LayerFactory = ({ scene, collision }) => {
     // Like the roofs under it.
     mesh.receiveShadow = true;
     scene.add(mesh);
+    return {
+      update() {
+        mesh.visible = environmentOf(scene).snowCover > 0;
+      },
+    };
   }
   return {};
 };

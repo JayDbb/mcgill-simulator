@@ -7,7 +7,8 @@ export const PROPS_SCHEMA = 1;
 export const PROP_TYPES = ["tree", "lamp", "bench", "bin", "rack", "bollard", "cone", "barrier"] as const;
 export type PropType = (typeof PROP_TYPES)[number];
 
-export const TREE_KINDS = ["maple", "elm", "spruce"] as const;
+/** Appended to, never reordered: rows in props.json hold indices. "spruce" is the conifer. */
+export const TREE_KINDS = ["maple", "elm", "spruce", "oak"] as const;
 export type TreeKind = (typeof TREE_KINDS)[number];
 
 /** 0: a feature mapped in OpenStreetMap. 1: artistic placement from data/props-placement.json. */

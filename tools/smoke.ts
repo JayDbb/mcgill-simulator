@@ -13,9 +13,9 @@ import { pointInRings } from "../src/core/geometry2d.ts";
 import { loadRealWorld } from "../tests/helpers.ts";
 
 /** The highest draw-call count measured on this route; see the check below. */
-const DRAW_LIMIT = 57;
+const DRAW_LIMIT = 62;
 /** The same, for the views beside the five landmarks; see the check below. */
-const LANDMARK_DRAW_LIMIT = 59;
+const LANDMARK_DRAW_LIMIT = 64;
 /**
  * Where each landmark is viewed from: the ground under its review cameras, and the spot where a
  * one-off survey of a grid around it (9 to 15 m apart, eight directions) counted the most calls.
@@ -36,6 +36,10 @@ const LANDMARK_VIEWS = {
   mcintyre: { poses: ["o"], worst: { x: -494, z: 150, yaw: 5.6 } },
   grounds: { poses: ["p", "q"], worst: { x: -55, z: -70, yaw: 5.6 } },
 } as const;
+/** The widest open lawn near the Lower Field: over 20 m clear of paths, buildings and water. */
+const OPEN_LAWN = { x: -104, z: -50, yaw: 5.6 };
+/** The highest count measured in the weather and season views below and on the bike after them. */
+const SEASON_DRAW_LIMIT = 58;
 /** Open ground on the Lower Field, well clear of anything that could pull the camera in. */
 const OPEN_SPOT = { x: -87, z: -84 };
 /** About a third of what the figure covers at this camera distance (22000 pixels when measured). */
@@ -240,6 +244,8 @@ try {
   // player is and looks (chunks in view, prop sets within draw distance, footprints showing), and
   // frame timing changes the frames drawn and where the walk ends, so peaks may differ between
   // machines or runs. It covers this route only, not the whole campus. Remeasure when layers are added.
+  // FEAT-204 remeasured it: 62 in winter, 5 more for the oak (two near shapes and one far), the
+  // water and the fountain rims.
   const draws = await page.evaluate(() => (window as unknown as { __draws: number[] }).__draws);
   const peak = Math.max(...draws);
   check(Math.min(...draws) > 0 && peak <= DRAW_LIMIT, `draw calls: peak ${peak} of ${draws.length} frames, limit ${DRAW_LIMIT}`);
@@ -535,7 +541,9 @@ try {
   // spot beside it the camera turns through eight directions, and through five around the worst
   // surveyed one. Walking, the survey (a hardware GPU) counted up to 59 near the Arts Building
   // and the gates, two more than on the smoke route: arts 59, gates 59, libraries 58, museum 57,
-  // leacock 55. LANDMARK_DRAW_LIMIT is that peak. These are samples, not the whole campus.
+  // leacock 55. These are samples, not the whole campus. With FEAT-204's five winter draws (oak,
+  // water, rims) SwiftShader counted arts 63, gates 64, museum 62, leacock 59, libraries 62, and
+  // LANDMARK_DRAW_LIMIT is that peak.
   const nearLandmarks: Record<string, number> = {};
   let placed = 0;
   let views = 0;
@@ -570,6 +578,89 @@ try {
   const nearPeak = Math.max(...Object.values(nearLandmarks));
   const measured = Object.entries(nearLandmarks).map(([landmark, most]) => `${landmark} ${most}`).join(", ");
   check(nearPeak > 0 && nearPeak <= LANDMARK_DRAW_LIMIT, `draw calls near landmarks: ${measured}; limit ${LANDMARK_DRAW_LIMIT}`);
+
+  // FEAT-204: each weather and season from the HUD, then grass under feet and bike wheels.
+  // Reduced motion holds the clouds, wind and falling snow, so differences come from the choice.
+  // It also hides rain and snowfall, which unit tests cover.
+  check(await standAt(OPEN_LAWN.x, OPEN_LAWN.z, OPEN_LAWN.yaw), "the player can be placed on open lawn");
+  const seasonDraws: number[] = [];
+  const pictures: Buffer[] = [];
+  const choose = async (season: string, weather: string): Promise<void> => {
+    await field.locator("#hud-season").selectOption(season);
+    await field.locator("#hud-weather").selectOption(weather);
+    await field.waitForFunction(([s, w]) => {
+      const now = window.__sim!.snapshot();
+      return now.season === s && now.weather === w && document.body.dataset.treeSeason === s;
+    }, [season, weather] as const, { timeout: 30_000 });
+  };
+  /** The most draw calls over a run of frames, which covers the ones that redraw the sun's shadows. */
+  const frameMost = (): Promise<number> => field.evaluate(() => new Promise<number>((done) => {
+    let frame = 0;
+    let most = 0;
+    const read = (): void => {
+      most = Math.max(most, window.__sim!.snapshot().drawCalls);
+      if (++frame < 12) requestAnimationFrame(read);
+      else done(most);
+    };
+    requestAnimationFrame(read);
+  }));
+  /** Settles on the choice, then records its draw calls and picture. */
+  const view = async (season: string, weather: string): Promise<Buffer> => {
+    await choose(season, weather);
+    await field.waitForTimeout(1500);
+    seasonDraws.push((await frameMost()));
+    return field.screenshot({ path: `artifacts/07-${season}-${weather}.png` });
+  };
+  await field.evaluate(() => document.documentElement.classList.add("reduced-motion"));
+  for (const weather of ["clear", "overcast", "rain", "snow"]) pictures.push(await view("winter", weather));
+  for (const season of ["autumn", "summer"]) pictures.push(await view(season, "clear"));
+  pictures.push(await view("summer", "rain"), await view("autumn", "snow"));
+  const least = await field.evaluate(async (data) => {
+    const frames = await Promise.all(data.map(async (png) => {
+      const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+      const context = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true })!;
+      context.drawImage(image, 0, 0);
+      // The 3D view between the HUD strip and the bottom panels.
+      return context.getImageData(0, 100, image.width, 480).data;
+    }));
+    let least = Infinity;
+    for (let a = 0; a < frames.length; a++) {
+      for (let b = a + 1; b < frames.length; b++) {
+        let count = 0;
+        for (let i = 0; i < frames[a]!.length; i += 4) {
+          if ([0, 1, 2].some((k) => Math.abs(frames[a]![i + k]! - frames[b]![i + k]!) > 8)) count++;
+        }
+        least = Math.min(least, count);
+      }
+    }
+    return least;
+  }, pictures.map((buffer) => buffer.toString("base64")));
+  check(least > 40_000, `the eight weather and season views all differ (at least ${least} pixels between any two)`);
+  await field.evaluate(() => document.documentElement.classList.remove("reduced-motion"));
+  await choose("summer", "clear");
+  await field.waitForFunction(() => document.body.dataset.tread === "0", undefined, { timeout: 60_000, polling: 250 });
+  const grassCounts = (await field.locator("body").getAttribute("data-grass"))?.split(",").map(Number) ?? [];
+  check(grassCounts.length === 2 && grassCounts.every((count) => count > 1000),
+    `near and far grass are drawn on the lawn (${grassCounts.join(" and ")} clumps)`);
+  const trodden = (): Promise<boolean> => field.waitForFunction(() => Number(document.body.dataset.tread) > 1, undefined,
+    { timeout: 30_000, polling: "raf" }).then(() => true, () => false);
+  await field.keyboard.down("KeyA");
+  check(await trodden(), "walking presses the grass");
+  await field.keyboard.up("KeyA");
+  await field.waitForFunction(() => document.body.dataset.tread === "0", undefined, { timeout: 60_000, polling: 250 });
+  check(true, "pressed grass springs back");
+  await field.keyboard.press("KeyB");
+  await field.waitForTimeout(500);
+  await field.keyboard.press("KeyE");
+  const mounted = await field.waitForFunction(() => window.__sim!.snapshot().mounted, undefined, { timeout: 15_000 })
+    .then(() => true, () => false);
+  await field.keyboard.down("KeyW");
+  check(mounted && await trodden(), "bike wheels press the grass");
+  await field.screenshot({ path: "artifacts/08-bike-grass.png" });
+  await field.keyboard.up("KeyW");
+  seasonDraws.push(await frameMost());
+  const seasonPeak = Math.max(...seasonDraws);
+  check(seasonPeak <= SEASON_DRAW_LIMIT, `draw calls over weathers and seasons: ${seasonDraws.join(" ")}; limit ${SEASON_DRAW_LIMIT}`);
 
   await field.close();
 

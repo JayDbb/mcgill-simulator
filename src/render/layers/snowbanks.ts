@@ -1,5 +1,6 @@
 /** ART-104.2: ploughed snow along the edges of cleared walkways and streets. Cosmetic only. */
 import * as THREE from "three";
+import { environmentOf } from "../environment.ts";
 import type { LayerFactory } from "../layer.ts";
 import { buildSnowbanks } from "./ground/build.ts";
 import { SNOW_GLOW } from "./ground/terrainMaterial.ts";
@@ -15,5 +16,10 @@ export const snowbanks: LayerFactory = ({ scene, world }) => {
     group.add(mesh);
   }
   scene.add(group);
-  return {};
+  return {
+    update() {
+      // Ploughed banks are a winter thing; a first dusting leaves none.
+      group.visible = environmentOf(scene).season === "winter";
+    },
+  };
 };

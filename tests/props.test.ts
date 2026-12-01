@@ -102,7 +102,7 @@ describe("ART-107 props data", () => {
 
   it("seats benches, barriers and bike hoops on sloping ground", () => {
     const collision = new FootprintCollision(world);
-    const sets = propInstances(file, collision);
+    const { sets } = propInstances(file, collision);
     const feet: Record<string, [number, number][]> = {
       "props-benches": [[-0.72, -0.17], [0.72, -0.17], [-0.72, 0.17], [0.72, 0.17]],
       "props-backless-benches": [[-0.72, -0.17], [0.72, -0.17], [-0.72, 0.17], [0.72, 0.17]],
