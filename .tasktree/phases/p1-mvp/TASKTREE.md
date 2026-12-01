@@ -55,7 +55,7 @@ p1-mvp/
 │   ├── [I] UX-101.7 Settings sheet: Controls and Display tabs {owner:justin-codex}
 │   └── [ ] UX-101.8 Frame cap, Show FPS and minimap orientation
 ├── [ ] FEAT-105 Minimap, full map and areas -> ../../details/p1-mvp/map-areas.md
-│   ├── [I] FEAT-105.1 Cached map base raster {owner:justin-codex}
+│   ├── [I] FEAT-105.1 Cached map base raster {owner:justin-cursor}
 │   ├── [ ] FEAT-105.2 Circular minimap with heading-up and north-up
 │   ├── [I] FEAT-105.3 Full map with pan and 1x-8x zoom {owner:justin-codex}
 │   ├── [ ] FEAT-105.4 Marker and place names
