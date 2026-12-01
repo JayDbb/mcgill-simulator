@@ -22,7 +22,9 @@ import {
   loadDisplaySettings,
   saveDisplaySettings,
   type FrameCap,
+  type QualityPreset,
 } from "./ui/displaySettings.ts";
+import { createPostProcess } from "./render/postprocess.ts";
 import { FullMap } from "./ui/fullMap.ts";
 import { GameHud } from "./ui/hud.ts";
 import { SettingsSheet } from "./ui/settings.ts";
@@ -108,9 +110,6 @@ async function start(): Promise<void> {
   const query = new URLSearchParams(location.search);
   const pose = POSES[query.get("pose") ?? ""];
   const look = createLook({ renderer, scene, camera, world, collision }, query.get("look") === "gray" ? [] : undefined);
-  const resizeLook = (): void => look.resize(window.innerWidth, window.innerHeight);
-  window.addEventListener("resize", resizeLook);
-  resizeLook();
   const input = new Input(window);
   const orbit = new OrbitCamera(PLAY_SPAWN.facing);
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
@@ -147,11 +146,22 @@ async function start(): Promise<void> {
   let display = loadDisplaySettings();
   const showFpsInput = element<HTMLInputElement>("show-fps");
   const frameCapSelect = element<HTMLSelectElement>("frame-cap");
+  const qualitySelect = element<HTMLSelectElement>("quality");
   const fpsHud = element("fps");
   const reducedMotionInput = element<HTMLInputElement>("reduced-motion");
+  const post = createPostProcess(renderer, scene, camera, display.quality);
+  const resizeLook = (): void => {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    look.resize(width, height);
+    post.resize(width, height);
+  };
+  window.addEventListener("resize", resizeLook);
+  resizeLook();
   showFpsInput.checked = display.showFps;
   reducedMotionInput.checked = display.reducedMotion;
   frameCapSelect.value = String(display.frameCap);
+  qualitySelect.value = display.quality;
   fpsHud.hidden = !display.showFps;
   document.documentElement.classList.toggle("reduced-motion", display.reducedMotion);
   const persistDisplay = (): void => {
@@ -159,13 +169,20 @@ async function start(): Promise<void> {
       frameCap: Number(frameCapSelect.value) as FrameCap,
       showFps: showFpsInput.checked,
       reducedMotion: reducedMotionInput.checked,
+      quality: qualitySelect.value as QualityPreset,
     });
     fpsHud.hidden = !display.showFps;
     document.documentElement.classList.toggle("reduced-motion", display.reducedMotion);
+    post.setQuality(display.quality);
   };
   showFpsInput.addEventListener("change", persistDisplay);
   reducedMotionInput.addEventListener("change", persistDisplay);
   frameCapSelect.addEventListener("change", persistDisplay);
+  qualitySelect.addEventListener("change", persistDisplay);
+  const drawFrame = (): void => {
+    if (post.enabled()) post.render();
+    else look.render();
+  };
 
   let draggingCanvas = false;
   canvas.addEventListener("mousedown", (event) => {
@@ -308,7 +325,7 @@ async function start(): Promise<void> {
       camera.lookAt(...place(pose.target));
       const [x, y, z] = place(pose.target);
       look.update(seconds, { x, y, z });
-      look.render();
+      drawFrame();
       if (firstFrame) {
         firstFrame = false;
         endFirstFrame();
@@ -326,7 +343,7 @@ async function start(): Promise<void> {
         camera.lookAt(view.target.x, view.target.y, view.target.z);
         avatar.visible = false;
         look.update(seconds, view.target);
-        look.render();
+        drawFrame();
       }
       if (firstFrame) {
         firstFrame = false;
@@ -374,7 +391,7 @@ async function start(): Promise<void> {
     // The avatar would fill the screen when the camera is pulled right up to it.
     avatar.visible = Math.hypot(eyeX - targetX, eyeY - targetY, eyeZ - targetZ) > 0.9;
     look.update(seconds, feet);
-    look.render();
+    drawFrame();
 
     minimap.update(feet.x, feet.z, current.facing);
     areaBanner.update(feet.x, feet.z, now);

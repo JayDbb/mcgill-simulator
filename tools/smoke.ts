@@ -200,6 +200,7 @@ try {
   check(await page.locator("#show-fps").isVisible(), "Display tab includes Show FPS");
   check(await page.locator("#reduced-motion").isVisible(), "Display tab includes Reduced motion");
   check(await page.locator("#frame-cap").isVisible(), "Display tab includes frame cap");
+  check(await page.locator("#quality").isVisible(), "Display tab includes quality");
   await page.locator("#show-fps").check();
   await page.locator("#settings-resume").click();
   await page.locator("#settings").waitFor({ state: "hidden" });

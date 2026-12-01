@@ -25,23 +25,30 @@ describe("UX-101.8 display settings", () => {
     memory.clear();
   });
 
-  it("defaults to 60 fps with Show FPS off", () => {
+  it("defaults to 60 fps with Show FPS off and medium quality", () => {
     installStorage();
     const loaded = loadDisplaySettings();
     expect(loaded.frameCap).toBe(60);
     expect(loaded.showFps).toBe(false);
+    expect(loaded.quality).toBe("medium");
     expect(typeof loaded.reducedMotion).toBe("boolean");
     expect(frameInterval(60)).toBeCloseTo(1 / 60);
     expect(frameInterval(0)).toBe(0);
   });
 
-  it("persists frame cap, Show FPS and reduced motion", () => {
+  it("persists frame cap, Show FPS, reduced motion and quality", () => {
     installStorage();
-    expect(saveDisplaySettings({ frameCap: 30, showFps: true, reducedMotion: true })).toEqual({
+    expect(saveDisplaySettings({ frameCap: 30, showFps: true, reducedMotion: true, quality: "high" })).toEqual({
       frameCap: 30,
       showFps: true,
       reducedMotion: true,
+      quality: "high",
     });
-    expect(loadDisplaySettings()).toEqual({ frameCap: 30, showFps: true, reducedMotion: true });
+    expect(loadDisplaySettings()).toEqual({
+      frameCap: 30,
+      showFps: true,
+      reducedMotion: true,
+      quality: "high",
+    });
   });
 });
