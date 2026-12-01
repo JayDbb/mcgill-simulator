@@ -29,6 +29,24 @@
         <div id="title-progress-bar"></div>
       </div>
     </div>
+    <main id="directory" hidden>
+      <header class="directory-header">
+        <h1 data-text="directoryTitle">Campus directory</h1>
+        <a href="./" data-text="directoryBack">Back to the title screen</a>
+      </header>
+      <div class="directory-layout">
+        <section class="directory-search">
+          <label for="directory-query" data-text="directorySearch">Find a campus place</label>
+          <input type="search" id="directory-query" autocomplete="off" />
+          <p id="directory-empty" role="status" data-text="directoryEmpty" hidden>No matching campus places.</p>
+          <ul id="directory-results"></ul>
+        </section>
+        <figure class="directory-map">
+          <canvas id="directory-canvas" data-label="directoryMap" aria-label="North-up map of campus"></canvas>
+          <figcaption id="directory-selection" aria-live="polite" data-text="directoryMap">North-up map of campus</figcaption>
+        </figure>
+      </div>
+    </main>
     <div id="full-map" class="sheet" hidden>
       <div class="sheet-panel">
         <header class="sheet-header">
@@ -152,6 +170,7 @@
           <a data-text="contributors" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>
           (ODbL)
         </div>
+        <a id="directory-open" href="?view=directory" data-text="directoryTitle">Campus directory</a>
         <button type="button" id="credits-toggle" aria-expanded="false" aria-controls="credits-details" data-text="creditsOpen">Credits</button>
         <label for="language" data-text="language">Language</label>
         <select id="language">

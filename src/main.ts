@@ -45,6 +45,7 @@ import { createAmbientAudio, type FootSurface } from "./audio/ambient.ts";
 import { Locale } from "./ui/locale.ts";
 import { Minimap } from "./ui/minimap.ts";
 import { DebugOverlay } from "./ui/overlay.ts";
+import { CampusDirectory } from "./ui/campusDirectory.ts";
 import { AreaBanner } from "./ui/areas.ts";
 import {
   consumeContextLossFallback,
@@ -120,9 +121,19 @@ declare global {
 }
 
 async function start(): Promise<void> {
-  const endFirstFrame = startStage("first-frame");
   const status = element("status");
   const canvas = element<HTMLCanvasElement>("view");
+  new CreditsPanel(element("credits-details"), element<HTMLButtonElement>("credits-toggle"), locale);
+  const query = new URLSearchParams(location.search);
+  if (query.get("view") === "directory") {
+    canvas.hidden = true;
+    document.documentElement.classList.add("directory-view");
+    const { world } = await loadWorld();
+    new CampusDirectory(element("directory"), world, locale);
+    status.hidden = true;
+    return;
+  }
+  const endFirstFrame = startStage("first-frame");
   const title = new TitleScreen(element("title"), element("credits"), (key) => {
     locale.setText(element("title-caption"), key);
   });
@@ -161,7 +172,6 @@ async function start(): Promise<void> {
   const steamView = createSteamView();
   scene.add(steamView.root);
 
-  const query = new URLSearchParams(location.search);
   const gray = query.get("look") === "gray";
   // Collision follows what is drawn: landmark shapes, except in the gray-box comparison view.
   const collision = new PropCollision(new FootprintCollision(world, gray ? undefined : buildLandmarks(world)));
@@ -194,12 +204,6 @@ async function start(): Promise<void> {
   const settings = new SettingsSheet(element("settings"));
   const overlay = new DebugOverlay(element("debug"));
   const helpHint = new HelpHint(element("help"));
-  const creditsPanel = new CreditsPanel(
-    element("credits-details"),
-    element<HTMLButtonElement>("credits-toggle"),
-    locale,
-  );
-  void creditsPanel;
   const touchControls = new TouchControls(input);
   const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen();
   input.onPress("toggleDebug", () => {

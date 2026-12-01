@@ -30,6 +30,92 @@ html, body {
 [hidden] { display: none !important; }
 #view { display: block; width: 100vw; height: 100vh; }
 
+.directory-view,
+.directory-view body {
+  height: auto;
+  min-height: 100%;
+  overflow: auto;
+}
+.directory-view #credits {
+  position: static;
+  width: fit-content;
+  margin: 1.5rem var(--edge-right) var(--edge-bottom) auto;
+}
+.directory-view #directory-open { display: none; }
+#directory {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--edge-top) var(--edge-right) 0 var(--edge-left);
+}
+.directory-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1.25rem;
+}
+.directory-header h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.5rem); }
+.directory-header a { color: var(--ui-link); }
+.directory-layout {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 1rem;
+}
+.directory-search,
+.directory-map {
+  min-width: 0;
+  margin: 0;
+  padding: 0.85rem;
+  background: var(--panel-solid);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+}
+.directory-search label { display: block; margin-bottom: 0.45rem; font-weight: 600; }
+#directory-query {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  padding: 0.65rem;
+  background: var(--ui-background);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+}
+#directory-results {
+  list-style: none;
+  padding: 0 0.2rem 0 0;
+  margin: 0.75rem 0 0;
+  max-height: 55vh;
+  overflow: auto;
+}
+#directory-results button {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.65rem;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--panel-border);
+  border-inline-start: 3px solid transparent;
+  cursor: pointer;
+}
+#directory-results button:hover,
+#directory-results button[aria-pressed="true"] { background: var(--ui-background); }
+#directory-results button[aria-pressed="true"] { border-inline-start-color: var(--ui-notice); }
+#directory-results small { color: var(--ui-link); }
+#directory-canvas { display: block; width: 100%; height: auto; }
+#directory-selection { margin-top: 0.5rem; }
+#directory :focus-visible { outline: 2px solid var(--ui-notice); outline-offset: -2px; }
+@media (max-width: 36rem) {
+  .directory-layout { grid-template-columns: minmax(0, 1fr); }
+  #directory-results { max-height: 13rem; }
+}
+
 .panel {
   position: fixed;
   background: var(--panel-solid);
