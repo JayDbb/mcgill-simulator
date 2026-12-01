@@ -86,4 +86,4 @@ p1-mvp/
     ├── [ ] TEST-101.2 Golden tests: pack hashes, rings, heights, map raster, collision proxies
     ├── [Q] TEST-101.3 Browser tests: menu flow, pointer lock, keyboard, quality, context loss {owner:justin-cursor}
     ├── [Q] TEST-101.4 Static hosting and CDN config, verified with a local production build {owner:justin-cursor}
-    └── [ ] TEST-101.6 Run exit route and record evidence
+    └── [I] TEST-101.6 Run exit route and record evidence {owner:justin-cursor}
