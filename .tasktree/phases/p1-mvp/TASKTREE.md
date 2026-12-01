@@ -58,7 +58,7 @@ p1-mvp/
 │   ├── [Q] FEAT-105.1 Cached map base raster {owner:justin-cursor}
 │   ├── [ ] FEAT-105.2 Circular minimap with heading-up and north-up
 │   ├── [Q] FEAT-105.3 Full map with pan and 1x-8x zoom {owner:justin-cursor}
-│   ├── [ ] FEAT-105.4 Marker and place names
+│   ├── [I] FEAT-105.4 Marker and place names {owner:justin-cursor}
 │   ├── [ ] FEAT-105.5 Teleport snaps to walkable surface and resets velocity
 │   └── [ ] FEAT-105.6 Area definitions and banners
 ├── [ ] FEAT-106 Lighting and quality profiles -> ../../details/p1-mvp/lighting-quality.md
