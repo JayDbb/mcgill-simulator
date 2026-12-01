@@ -1,0 +1,23 @@
+/** Montreal facade kit (ART-106): restyles the merged "buildings" mesh. Still one draw call. */
+import type * as THREE from "three";
+import overrides from "../../../data/facade-overrides.json" with { type: "json" };
+import tags from "../../../data/facade-osm-tags.json" with { type: "json" };
+import { buildFacadeGeometry } from "../facades/geometry.ts";
+import { facadeAtlas, facadeMaterial } from "../facades/material.ts";
+import type { FacadeOverride, OsmStyleTags } from "../facades/style.ts";
+import type { LayerFactory } from "../layer.ts";
+
+export const FACADE_TAGS = tags as Record<string, OsmStyleTags>;
+// tests/facades.test.ts checks every entry against the allowed values.
+export const FACADE_OVERRIDES = overrides as unknown as Record<string, FacadeOverride>;
+
+export const facades: LayerFactory = ({ renderer, scene, world }) => {
+  const mesh = scene.getObjectByName("buildings") as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
+  const { geometry } = buildFacadeGeometry(world, { tags: FACADE_TAGS, overrides: FACADE_OVERRIDES });
+  mesh.geometry.dispose();
+  mesh.material.dispose();
+  // The same object keeps its name and any references held elsewhere.
+  mesh.geometry = geometry;
+  mesh.material = facadeMaterial(facadeAtlas(renderer.capabilities.getMaxAnisotropy()));
+  return {};
+};
