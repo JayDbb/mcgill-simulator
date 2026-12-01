@@ -86,7 +86,16 @@ Known inaccuracies, none checked on site:
 - The camera's rays and ground clearance, and ambient walkers, use the terrain under the treads.
 - Cheek walls stand beside two flights only (`MAJOR_STAIRS`). Their design and size are ours. No handrails are modelled.
 - Y-intersection: that this OSM fork is the place called the Y is an inference; the round paving and its size are guesses (`Y_PLAZA`). The Campus Dash "Y-Intersection" checkpoint (`src/player/dash.ts`) is about 31 m away from it, and neither position is verified. No monument or artwork there is modelled.
-- Lower Field: the lawn comes from OSM way 19912775, and paths, trees, benches and lamps from OSM. Mapped retaining walls and fences around the central campus, including the long retaining wall OSM way 143856746, are not drawn or collided; the steep terrain there only gets stone faces.
+- Lower Field: the lawn comes from OSM way 19912775, and paths, trees, benches and lamps from OSM. Mapped walls, fences and railings are drawn and collided; see Walls, fences and railings below.
+
+## Walls, fences and railings
+
+OSM `barrier=wall|retaining_wall|city_wall|fence|guard_rail|handrail` ways, plus rails on both sides (or the tagged side) of `highway=steps` with a `handrail` tag, come from `data/raw/walls/` (its own Overpass query, `npm run data:fetch-walls`) through `tools/pipeline/barriers.ts` into the optional `barriers` of `WorldData`. The build cuts openings within 1.2 m of mapped paths and steps, 1.5 m of roads and 1.6 m around gate-type barriers, drops the parts inside buildings and underground, and records each height as `tag` or `default` (`data/reports/barriers.md`).
+
+- `src/world/barriers.ts` cuts each run into pieces of at most 2 m that stand on their own stretch of terrain. `FootprintCollision` makes each piece a thin prism and `src/render/layers/barriers.ts` draws the same pieces, so the drawing and the blocking cannot differ. Walls are boxes; fences and railings are rails and posts inside the same footprint. Snow caps sit on top in winter and under a dusting: two draw calls in all.
+- Masonry (wall, retaining wall) is landable and blocks rays; fences and railings let rays and the camera through. None counts as a building for `solidAt`. `new FootprintCollision(world, overrides, { barriers: false })` leaves them out, as the gray-box view does.
+- Thickness and heights are ours (OSM maps only the centre line): the defaults are in `tools/pipeline/barriers.ts` and `src/world/barriers.ts`. A retaining wall stands a 0.4 m coping above its high side or its tagged height above its low side. `handrail=yes` does not say which sides, so both get a rail. None of this was checked on site.
+- Openings come from mapped ways and gates only. A fence with no mapped gap blocks for real: the 140 m fence OSM way 1275026254 across the Lower Field adds about 45 m to the walk from the spawn to the Arts steps. `tests/barriers-routes.test.ts` checks that the spawn still reaches every Campus Dash checkpoint.
 
 ## Weather, water and seasons
 
@@ -105,4 +114,4 @@ The HUD's time, weather and season become one `Environment` (`src/render/environ
 
 ## Not built yet
 
-Collision for mapped walls, pitched roof shapes, and water collision. `waterAt` returns `null`. Also title screen, settings, remapping, French, quality profiles and touch.
+Pitched roof shapes and water collision. `waterAt` returns `null`. Also title screen, settings, remapping, French, quality profiles and touch.

@@ -7,18 +7,19 @@
 | `npm run data:fetch` | Downloads a new OSM extract into `data/raw/`. Needs network. Only for refreshing data |
 | `npm run data:fetch-terrain` | Downloads the campus window of the elevation model into `data/raw/`. Needs network |
 | `npm run data:fetch-surface` | Downloads the surface model over the terrain extract's pixels into `data/raw/`. Needs network |
+| `npm run data:fetch-walls` | Downloads walls, fences, railings, gates and steps with handrails into `data/raw/walls/`. Needs network |
 | `npm run data:fetch-outer` | Downloads the wider elevation window for the outer terrain and stores 8 m block means. Needs network |
 | `npm run data:check-heights` | Compares terrain with approved checkpoints and appends to a report. Refuses to run without an approved `data/checkpoints.json`, which does not exist yet |
 | `npm run data:build` | The one build command. From the committed inputs, offline: the world and outer terrain packs, the manifest, and the reports `osm-quality.md`, `building-heights.md` and `geometry-review.md` in `data/reports/`. Writes nothing if the result is invalid |
 | `npm run data:check` | The CI gate, part of `npm run check`. See [CI gate](#ci-gate) |
 
-Inputs: `data/raw/osm-campus.json.gz`, `data/raw/hrdem-campus.tpk.gz`, `data/raw/hrdem-campus-dsm.tpk.gz` (surface elevations in whole centimetres, u16, 65535 for missing), `data/raw/hrdem-outer.tpk.gz` (terrain elevations in the same encoding, 8 m pixels), `data/overrides.json`, `docs/provenance/*.json` and the pipeline code.
+Inputs: `data/raw/osm-campus.json.gz`, `data/raw/hrdem-campus.tpk.gz`, `data/raw/hrdem-campus-dsm.tpk.gz` (surface elevations in whole centimetres, u16, 65535 for missing), `data/raw/hrdem-outer.tpk.gz` (terrain elevations in the same encoding, 8 m pixels), `data/raw/walls/osm-walls.json.gz`, `data/overrides.json`, `docs/provenance/*.json` and the pipeline code.
 
 ## Packs
 
 | File | Contents |
 |---|---|
-| `world.pack.gz` | `WorldData` (`src/world/types.ts`): inner terrain, buildings, ways, areas |
+| `world.pack.gz` | `WorldData` (`src/world/types.ts`): inner terrain, buildings, ways, areas, and optional barriers (meta `barriers`, arrays `barrierLengths` and `barrierCoords`; a pack without them still decodes, so the schema stays 2) |
 | `terrain-outer.pack.gz` | The coarse grid around the campus (`docs/coordinates.md`). Same container: meta is a `TerrainGrid` without heights, plus `schema`; one `terrainHeights` f32 array. `openOuter` in `src/pack/outerPack.ts` verifies and decodes it. The app does not load or draw it yet |
 
 ## Footprint normalization

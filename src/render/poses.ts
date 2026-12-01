@@ -59,6 +59,10 @@ export const REVIEW_POSES: Record<string, Pose> = {
   o: { eye: { x: -494, z: 150, height: 8 }, target: { x: -545, z: 80, height: 28 } },
   /** The Y-intersection, looking toward the Arts Building. */
   p: { eye: { x: -55, z: -70, height: 14 }, target: { x: -95, z: -115, height: 0 } },
+  /** The long mapped retaining wall below the Lower Field. */
+  r: { eye: { x: -62, z: 26, height: 3 }, target: { x: -46, z: 12, height: 2 } },
+  /** The mapped fence that runs across the Lower Field toward the gates. */
+  t: { eye: { x: 46, z: 40, height: 2.2 }, target: { x: 30, z: 26, height: 1.5 } },
   /** The stairs on the Lower Field side of the Arts Building. */
   q: { eye: { x: -148, z: -108, height: 5 }, target: { x: -170, z: -118, height: 5 } },
 };
