@@ -1,0 +1,201 @@
+{
+  "sourceName": "Wikimedia Commons photographs used as Montreal and campus mood references (ART-101.2)",
+  "sourceUrl": "https://commons.wikimedia.org/",
+  "license": "Per file, listed below",
+  "retrievedAt": "2026-12-01",
+  "transformations": [
+    "Title, author, licence, date and sha1 read from the Commons API (imageinfo, extmetadata); dateTaken is the uploader's text, shortened to its date where it carried more",
+    "Viewed 500 px renditions outside the repository to confirm what each file shows",
+    "No photograph, crop, texture, colour sample or tracing is stored in the repository or the app",
+    "The palette in docs/art-direction.md predates this list and was not sampled from these files"
+  ],
+  "gaps": [
+    "No snowy blue-hour photograph of the McGill campus was found in these searches",
+    "No autumn photograph of the campus, no bilingual wayfinding sign and no close view of a verdigris roof was selected",
+    "Searches stopped after the Commons API returned HTTP 429, so 'not found' is not proof that none exists",
+    "Licences are as declared on Commons; authorship and rights in what the photos depict were not independently checked"
+  ],
+  "files": [
+    {
+      "theme": "campus-winter",
+      "title": "File:McGill University, Winter.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:McGill_University,_Winter.jpg",
+      "author": "Guilhermeduartegarcia",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "dateTaken": "2013-02-09",
+      "sourceRevision": "sha1 e8c9fd94bb7782a0ad0ee743ff8634d22d5f8e36",
+      "use": "Arts Building in snow: grey stone against shaded snow, green copper cupola, bare trees",
+      "caution": "Also listed in landmark-references.json. Shows a flag: not to be reproduced."
+    },
+    {
+      "theme": "campus-and-mountain",
+      "title": "File:Redpath Museum and Lower Field, McGill University, July 18, 2024.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Redpath_Museum_and_Lower_Field,_McGill_University,_July_18,_2024.jpg",
+      "author": "D. Benjamin Miller",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "dateTaken": "2024-07-18",
+      "sourceRevision": "sha1 ff5a5787020293e1cd6dd2048314f9335e02098a",
+      "use": "Lower Field with Mount Royal rising behind the buildings (summer)",
+      "caution": "Also listed in landmark-references.json. Shows banners: not to be reproduced."
+    },
+    {
+      "theme": "mount-royal-winter",
+      "title": "File:Stairs on Mount Royal in winter.JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:Stairs_on_Mount_Royal_in_winter.JPG",
+      "author": "Jami430",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "dateTaken": "2015-03-08",
+      "sourceRevision": "sha1 cf5e4a698d316036bee4ea78646b4eb81fd68dd7",
+      "use": "Snow-covered slope, bare trunks and timber stairs",
+      "caution": "Shows distant people."
+    },
+    {
+      "theme": "mount-royal-cross",
+      "title": "File:Croix du mont Royal lit up at dusk, Montreal.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Croix_du_mont_Royal_lit_up_at_dusk,_Montreal.jpg",
+      "author": "Z3lvs",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "dateTaken": "2023-07-21",
+      "sourceRevision": "sha1 38e7649ea7bbf6653a3eb2939f2e934cfb18ba27",
+      "use": "The lit cross against a blue dusk sky (summer foliage)"
+    },
+    {
+      "theme": "downtown-skyline",
+      "title": "File:Montreal Skyline winter panorama Jan 2006.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Montreal_Skyline_winter_panorama_Jan_2006.jpg",
+      "author": "Diliff",
+      "license": "CC BY 2.5",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+      "dateTaken": "2006-01 (from the title)",
+      "sourceRevision": "sha1 ca01dd46449d1eaa6d6244d2e9b400626cd92b94",
+      "use": "Downtown silhouette from Mount Royal in winter, clear low sun"
+    },
+    {
+      "theme": "downtown-skyline",
+      "title": "File:Montreal skyline winter 2010b.JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:Montreal_skyline_winter_2010b.JPG",
+      "author": "chensiyuan",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "dateTaken": "1 March 2010 (according to Exif data)",
+      "sourceRevision": "sha1 a885b8955f9d0822688f565ee1e2cf4331a6d35f",
+      "use": "The same direction under grey winter haze"
+    },
+    {
+      "theme": "downtown-skyline",
+      "title": "File:View of Montreal in winter from Mount Royal.JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:View_of_Montreal_in_winter_from_Mount_Royal.JPG",
+      "author": "Jami430",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "dateTaken": "2015-03-08",
+      "sourceRevision": "sha1 dd7db6eed9d9582e06724f0747ffd7bc11454374",
+      "use": "Snow-covered roofs and towers in cold light"
+    },
+    {
+      "theme": "winter-clothing",
+      "title": "File:Kondiaronk Belvedere, Montreal city, Canada.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Kondiaronk_Belvedere,_Montreal_city,_Canada.jpg",
+      "author": "Wilfredor",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "dateTaken": "2022-12-27",
+      "sourceRevision": "sha1 fb165c8eecf40ea4b24c664147ee04e55f70ecbb",
+      "use": "Winter coats and toques against snow and the skyline",
+      "caution": "Shows identifiable people: clothing shapes only, never a likeness."
+    },
+    {
+      "theme": "cold-outside-warm-inside",
+      "title": "File:Rue Ontario at night in the snow, Montreal.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Rue_Ontario_at_night_in_the_snow,_Montreal.jpg",
+      "author": "Wilfredor",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "dateTaken": "2022-12-26",
+      "sourceRevision": "sha1 9acffae23a9ec6e7e2c9bc963ece507f635fdeeb",
+      "use": "Blue snow at night against warm and bright artificial light",
+      "caution": "Shows business signs and logos: not to be reproduced."
+    },
+    {
+      "theme": "greystone",
+      "title": "File:Greystone row houses on Avenue des Pins Ouest at night, Montreal.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Greystone_row_houses_on_Avenue_des_Pins_Ouest_at_night,_Montreal.jpg",
+      "author": "Z3lvs",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "dateTaken": "2023-07-21",
+      "sourceRevision": "sha1 367fd2ffe8348e536a352d18f97a83eacfbb8666",
+      "use": "Grey limestone fronts, dark mansard roofs and lit windows at night (no snow)"
+    },
+    {
+      "theme": "greystone",
+      "title": "File:Victorian greystone houses on Avenue des Pins Ouest at night, Montreal.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Victorian_greystone_houses_on_Avenue_des_Pins_Ouest_at_night,_Montreal.jpg",
+      "author": "Z3lvs",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "dateTaken": "2023-07-21",
+      "sourceRevision": "sha1 68f0d47cac25d61f5849f3371a5c9fee804afec0",
+      "use": "Gables, window rhythm and stone tones on the same street (no snow)"
+    },
+    {
+      "theme": "snowbanks-and-brick",
+      "title": "File:Déneigement rue st-hubert, 5 mars, 2007.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:D%C3%A9neigement_rue_st-hubert,_5_mars,_2007.jpg",
+      "author": "No machine-readable author provided. Dondon83~commonswiki assumed (based on copyright claims).",
+      "license": "Public domain",
+      "dateTaken": "16 April 2007 (original upload date)",
+      "sourceRevision": "sha1 1199781b8c5199783d3642db63b5b09321d92cc2",
+      "use": "Plowed snowbank between a wet road and a sidewalk; brick and stone row houses with outside stairs"
+    },
+    {
+      "theme": "cleared-paths",
+      "title": "File:Sidewalk plow (5026439).jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Sidewalk_plow_(5026439).jpg",
+      "author": "Robbie Sproule from Montreal, Canada",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "dateTaken": "2005-02-13",
+      "sourceRevision": "sha1 ff56ce2ceee63638d4548db50b14e38e874cedaa",
+      "use": "A sidewalk plow clearing a snowy path",
+      "caution": "Shows a parked car: no maker's marks."
+    },
+    {
+      "theme": "construction-cone",
+      "title": "File:Montreal construction, 2014.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Montreal_construction,_2014.jpg",
+      "author": "Daynarama",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "dateTaken": "2014-08-29",
+      "sourceRevision": "sha1 d52ffd4ebc4547babb2ef3c0dd8ba28029a38796",
+      "use": "An orange cone and barrier tape at a dug-up sidewalk beside red brick (summer)"
+    },
+    {
+      "theme": "bike-rack",
+      "title": "File:Supports a velos 01.JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:Supports_a_velos_01.JPG",
+      "author": "Jeangagnon",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "dateTaken": "2014-05-05",
+      "sourceRevision": "sha1 17508480503886e6779be2dbd17ece2082cd5aa3",
+      "use": "A row of ring bike racks on a Montreal sidewalk",
+      "caution": "Shows partial figures of people."
+    },
+    {
+      "theme": "squirrel",
+      "title": "File:Squirrel-midwinter.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Squirrel-midwinter.jpg",
+      "author": "User: (WT-shared) Minor traveler at wts wikivoyage",
+      "license": "Public domain",
+      "dateTaken": "7 February 2012 (original upload date)",
+      "sourceRevision": "sha1 bde67d470de729c7cd88dbb9d3b1ac160b578eb6",
+      "use": "A grey squirrel in snow"
+    }
+  ]
+}
