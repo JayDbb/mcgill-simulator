@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ARTS_POLE } from "../src/render/landmarks/arts.ts";
 import { buildLandmarks } from "../src/render/landmarks/build.ts";
 import { FLAG_TRIANGLES, flagGeometry, makeMcgillFlag } from "../src/render/layers/mcgillFlag.ts";
-import { EMBLEM, SHOW_MCGILL_FLAG, emblemPixels, flagLift } from "../src/render/mcgillFlag.ts";
+import { CROWN_AT, EMBLEM, FLAG, MARTLET_AT, SHOW_MCGILL_FLAG, emblemPixels, flagLift } from "../src/render/mcgillFlag.ts";
 import type { WorldData } from "../src/world/types.ts";
 import { box, flatWorld, loadRealWorld } from "./helpers.ts";
 
@@ -69,11 +69,20 @@ describe("McGill flag cloth", () => {
     const px = emblemPixels();
     expect(px.length).toBe(EMBLEM.width * EMBLEM.height * 4);
     const red = (x: number, yFromTop: number): boolean => px[((EMBLEM.height - 1 - yFromTop) * EMBLEM.width + x) * 4 + 1]! < 100;
-    expect(red(3, 0)).toBe(true);
-    expect(red(3, 22)).toBe(false);
-    expect(red(8, 12)).toBe(true);
-    expect(red(20, 14)).toBe(true);
-    expect(red(14, 14)).toBe(false);
+    expect(red(1, 0)).toBe(true);
+    expect(red(1, 25)).toBe(false);
+    // The zigzag: the chief reaches deeper at a tooth tip than in a notch.
+    const depth = (x: number): number => { let y = 0; while (red(x, y)) y++; return y; };
+    expect(depth(9)).toBeGreaterThan(depth(12));
+    // Three martlets, two over one, each red at its body.
+    for (const [x, y] of MARTLET_AT) expect(red(x + 4, y + 1)).toBe(true);
+    expect(MARTLET_AT.map(([, y]) => y)).toEqual([13, 13, 22]);
+    expect(red(24, 14)).toBe(false);
+    // The crown is a tiny off-white mark on the red.
+    expect(red(CROWN_AT[0] + 2, CROWN_AT[1] + 1)).toBe(false);
+    expect(red(CROWN_AT[0] - 1, CROWN_AT[1] + 1)).toBe(true);
+    expect(FLAG.width / FLAG.height).toBeCloseTo(1.6, 2);
+    expect(EMBLEM.width / EMBLEM.height).toBeCloseTo(1.6, 2);
   });
 
   it("flies in a strong dry wind, hangs when calm or wet", () => {

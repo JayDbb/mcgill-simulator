@@ -6,23 +6,31 @@
  * for authorisation. To remove the flag, set `SHOW_MCGILL_FLAG` to false: the layer adds no mesh and the
  * halyard and finial on the pole are not built.
  *
- * The emblem is an original simplification made for this game, not McGill's artwork: a white banner
- * with a red chief whose lower edge zigzags (standing in for the dancetty line of the arms) over a row
- * of three red martlets, each a few pixels of bird. It leaves out the open book, the crowns and the
- * motto. Colours follow the public description: red and white.
+ * The design is an original simplification made for this game, not McGill's artwork, drawn from the
+ * owner's reference photograph (described in the decision file; the photo is not stored): an
+ * off-white cloth about 1.6:1 fly to hoist, a red chief whose lower edge is a white zigzag (the
+ * dancetty line of the arms) with a tiny crown mark near the hoist, over three red martlets, two
+ * above one. It leaves out the open book, the second crown and the motto.
  */
 export const SHOW_MCGILL_FLAG = true;
 
-/** Cloth size in metres and the grid it is drawn on. */
-export const FLAG = { width: 2.24, height: 1.4, segmentsX: 16, segmentsY: 4 } as const;
+/** Cloth size in metres (fly by hoist, 1.6:1) and the grid it is drawn on. */
+export const FLAG = { width: 2.8, height: 1.75, segmentsX: 20, segmentsY: 4 } as const;
 
-/** Red close to McGill's printed red (PMS 485), and white. */
-export const FLAG_COLORS = { red: [218, 41, 28], white: [244, 244, 240] } as const;
+/** Red close to McGill's printed red (PMS 485), and an off-white field. */
+export const FLAG_COLORS = { red: [218, 41, 28], white: [240, 236, 226] } as const;
 
-/** The emblem texture: 40 by 25 texels. */
-export const EMBLEM = { width: 40, height: 25 } as const;
+/** The emblem texture: 48 by 30 texels, the same 1.6:1 as the cloth, about 6 cm a texel. */
+export const EMBLEM = { width: 48, height: 30 } as const;
 
-const MARTLET = ["##..#..##", ".#######.", "..#####..", "...###...", "....#...."];
+const MARTLET = ["##..#..##", ".#######.", "..#####..", "...###...", "...#.#...", "..#...#.."];
+const CROWN = ["#.#.#", "#####", "#####"];
+/** Top-left texel (from the top) of each martlet: two over one. */
+export const MARTLET_AT: readonly (readonly [number, number])[] = [[11, 13], [28, 13], [19, 22]];
+/** Top-left texel of the crown, on the chief near the hoist. */
+export const CROWN_AT = [3, 2] as const;
+/** Rows of the chief above its zigzag edge, and the depth of the zigzag teeth (period 6 texels). */
+export const CHIEF = { base: 6, tooth: 3, period: 6 } as const;
 
 /** RGBA texels, bottom row first (the order a texture reads them). */
 export function emblemPixels(): Uint8Array {
@@ -32,15 +40,16 @@ export function emblemPixels(): Uint8Array {
     out.set([r!, g!, b!, 255], ((height - 1 - y) * width + x) * 4);
   };
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) put(x, y, FLAG_COLORS.white);
-  // The chief: red, its lower edge a zigzag of teeth two texels deep.
+  // The chief: red, its lower edge a zigzag of teeth.
   for (let x = 0; x < width; x++) {
-    const phase = x % 8;
-    const tooth = phase < 4 ? phase : 8 - phase;
-    for (let y = 0; y < 5 + Math.round(tooth / 2); y++) put(x, y, FLAG_COLORS.red);
+    const phase = x % CHIEF.period;
+    const tooth = Math.min(phase, CHIEF.period - phase);
+    for (let y = 0; y < CHIEF.base + tooth; y++) put(x, y, FLAG_COLORS.red);
   }
-  for (const centre of [8, 20, 32]) {
-    MARTLET.forEach((row, j) => [...row].forEach((c, i) => c === "#" && put(centre - 4 + i, 12 + j, FLAG_COLORS.red)));
-  }
+  const stamp = (shape: readonly string[], [x0, y0]: readonly [number, number], color: readonly number[]): void =>
+    shape.forEach((row, j) => [...row].forEach((c, i) => c === "#" && put(x0 + i, y0 + j, color)));
+  stamp(CROWN, CROWN_AT, FLAG_COLORS.white);
+  for (const at of MARTLET_AT) stamp(MARTLET, at, FLAG_COLORS.red);
   return out;
 }
 

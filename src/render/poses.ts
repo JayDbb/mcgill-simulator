@@ -27,6 +27,8 @@ export const POSES: Record<string, Pose> = {
  * before-and-after set above. Names are letters so that screenshot file names give nothing away.
  */
 export const REVIEW_POSES: Record<string, Pose> = {
+  /** The Arts Building flag: from the Lower Field side, looking up at the cupola and its pole. */
+  flag: { eye: { x: -156, z: -159, height: 22 }, target: { x: -163, z: -164, height: 33 } },
   /** Arts: front, from the drive. */
   a: { eye: { x: -123, z: -135, height: 3 }, target: { x: -163, z: -164.5, height: 11 } },
   /** Arts: oblique from the south. */

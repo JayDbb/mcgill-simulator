@@ -64,7 +64,7 @@ float flagZ(float x) {
 `;
 
 function clothMaterial(uniforms: Uniforms, texture: THREE.Texture): THREE.MeshLambertMaterial {
-  const material = new THREE.MeshLambertMaterial({ map: texture, side: THREE.DoubleSide, emissive: "#0a0a0c" });
+  const material = new THREE.MeshLambertMaterial({ map: texture, side: THREE.DoubleSide, emissive: "#363638" });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader

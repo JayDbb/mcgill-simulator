@@ -39,6 +39,22 @@ lower edge zigzags (a simplification of the dancetty line) over a row of three r
 5 by 9 texel bird. The book, crowns and motto are left out. Red is near PMS 485, which is a public
 colour value, not artwork.
 
+### Refinement (reference photograph)
+
+The owner supplied a reference photograph of the real flag: a stock photo of **unknown licence**. It is
+**not stored in the repo and was not copied, traced or committed**; only the owner's textual
+description of it was used: a wide cloth about 1.6:1 fly to hoist, hung on the pole at its hoist
+edge, off-white field, a red chief along the top whose lower edge is a white zigzag (dancetty), a
+small crown-like mark on the red near the hoist, and three red martlets two over one. (Red at the
+lower fly corner in the photo is the cloth folding, treated as shading, not design.)
+
+The cloth was redrawn to that description as an original simplification: a 48 by 30 texel canvas
+(1.6:1, nearest filtering), a 6 to 9 texel deep zigzag chief, a 5 by 3 texel off-white crown mark,
+and three 9 by 6 texel martlets (2 over 1) made of our own pixel shapes. It is now 2.8 m fly by
+1.75 m hoist (a plausible size for that pole, readable from the main approach) with the halyard
+toggles moved to match. The review pose `flag` (`REVIEW_POSES` in `src/render/poses.ts`) looks up at
+the cupola from the lawn. Still one mesh, one draw call, wind and wet hang, reduced motion, one switch.
+
 Code: `src/render/mcgillFlag.ts` (the switch, colours, emblem), `src/render/layers/mcgillFlag.ts`
 (cloth), halyard and finial in `src/render/landmarks/arts.ts`.
 

@@ -201,7 +201,7 @@ function cupola(kit: Kit): void {
     // and a small ball at the head of the pole. The cloth itself is drawn by layers/mcgillFlag.ts.
     const rope: Paint = { surface: "smooth", color: "#d8d0bc", kind: KIND.bare };
     kit.prism(ngon(s + 0.14, d, 0.016, 4), 29.3, ARTS_POLE.top - 0.3, rope);
-    for (const y of [ARTS_POLE.top - 0.4, ARTS_POLE.top - 1.8]) kit.prism(ngon(s + 0.11, d, 0.045, 4), y, y + 0.1, IRON);
+    for (const y of [ARTS_POLE.top - 0.4, ARTS_POLE.top - 2.05]) kit.prism(ngon(s + 0.11, d, 0.045, 4), y, y + 0.1, IRON);
     kit.prism(ngon(s, d, 0.14, 6), ARTS_POLE.top, ARTS_POLE.top + 0.26, GREEN_TRIM);
   }
 }
