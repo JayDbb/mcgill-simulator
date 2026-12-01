@@ -85,3 +85,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - 2026-12-01T05:11Z Claiming UX-102.2 keyboard map/menu alternatives.
 
 - 2026-12-01T05:12Z UX-102.2 [Q]. Map arrow pan +/- zoom. Review APPROVE.
+
+- 2026-12-01T05:13Z Claiming UX-102.3 live regions.

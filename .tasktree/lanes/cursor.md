@@ -175,3 +175,5 @@ FEAT-104.5, 104.6, UX-101.3–.8, FEAT-105.1–.5, pack rebuild after NRCan terr
 - 2026-12-01T05:11Z Claimed UX-102.2.
 
 - 2026-12-01T05:12Z UX-102.2 [Q]. Remaining: UX-102.3/.4, TEST-101.*.
+
+- 2026-12-01T05:13Z Claimed UX-102.3.
