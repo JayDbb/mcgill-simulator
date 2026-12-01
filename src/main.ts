@@ -1,5 +1,10 @@
 import * as THREE from "three";
 import { EXPLORE, OrbitCamera } from "./camera/orbit.ts";
+import {
+  effectiveSensitivity,
+  loadSensitivityMultiplier,
+  saveSensitivityMultiplier,
+} from "./camera/sensitivity.ts";
 import { FIXED_DT, FixedStepper } from "./core/fixedStep.ts";
 import { stageDurations, startStage } from "./core/perf.ts";
 import { loadWorld } from "./pack/load.ts";
@@ -84,6 +89,16 @@ async function start(): Promise<void> {
     input.resetBindings();
   });
 
+  const sensitivityInput = element<HTMLInputElement>("sensitivity");
+  let multiplier = loadSensitivityMultiplier();
+  sensitivityInput.value = String(multiplier);
+  let lookSensitivity = effectiveSensitivity(multiplier);
+  sensitivityInput.addEventListener("input", () => {
+    multiplier = saveSensitivityMultiplier(Number(sensitivityInput.value));
+    sensitivityInput.value = String(multiplier);
+    lookSensitivity = effectiveSensitivity(multiplier);
+  });
+
   let draggingCanvas = false;
   canvas.addEventListener("mousedown", (event) => {
     if (event.button === 0) draggingCanvas = true;
@@ -102,7 +117,7 @@ async function start(): Promise<void> {
   });
   window.addEventListener("mousemove", (event) => {
     if (document.pointerLockElement === canvas || (draggingCanvas && (event.buttons & 1))) {
-      orbit.rotate(event.movementX, event.movementY);
+      orbit.rotate(event.movementX, event.movementY, lookSensitivity);
     }
   });
   canvas.addEventListener("wheel", (event) => {

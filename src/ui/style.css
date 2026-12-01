@@ -57,6 +57,20 @@ html, body {
   cursor: pointer;
   font: inherit;
 }
+#sensitivity-control {
+  left: calc(var(--edge-left) + 8.5rem);
+  bottom: var(--edge-bottom);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+}
+#sensitivity-control input {
+  width: 8rem;
+  accent-color: var(--ui-focus);
+}
 #credits {
   right: var(--edge-right);
   bottom: var(--edge-bottom);

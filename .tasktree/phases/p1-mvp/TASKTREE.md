@@ -44,7 +44,7 @@ p1-mvp/
 │   ├── [Q] FEAT-104.3 Pointer lock and context-menu handling {owner:justin-codex}
 │   ├── [Q] FEAT-104.4 Action-based input and MVP default bindings {owner:justin-codex}
 │   ├── [Q] FEAT-104.5 Remapping, allowed overlaps, Reset Keys, persistence {owner:justin-cursor}
-│   └── [I] FEAT-104.6 Camera sensitivity setting {owner:justin-cursor}
+│   └── [Q] FEAT-104.6 Camera sensitivity setting {owner:justin-cursor}
 ├── [ ] UX-101 Title, HUD and settings -> ../../details/p1-mvp/title-hud-settings.md
 │   ├── [Q] UX-101.1 UI tokens, readable glass fallback {owner:justin-codex}
 │   ├── [Q] UX-101.2 French/English string system (added; not in spec) {owner:justin-codex}

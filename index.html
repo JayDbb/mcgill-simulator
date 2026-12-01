@@ -14,6 +14,10 @@
       <pre id="debug" class="panel" aria-hidden="true"></pre>
       <div id="help" class="panel" data-text="help">Click to look around, Esc to release · WASD move · Shift sprint · Space jump · wheel zoom · ` debug</div>
       <button type="button" id="reset-keys" class="panel" data-text="resetKeys">Reset Keys</button>
+      <label id="sensitivity-control" class="panel" for="sensitivity">
+        <span data-text="sensitivity">Camera sensitivity</span>
+        <input type="range" id="sensitivity" min="0.25" max="3" step="0.05" value="1" />
+      </label>
     </div>
     <footer id="credits" class="panel">
       <div id="terrain-notice" data-text="terrainNotice" hidden>Terrain is a stand-in, not real elevation.</div>

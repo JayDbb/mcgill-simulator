@@ -25,3 +25,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - 2026-12-01T04:24Z FEAT-104.5 [Q]. Independent review APPROVE. Remapping API, empty ALLOWED_OVERLAPS, Reset Keys, localStorage mcgill.bindings.v1. check+smoke pass.
 
 - 2026-12-01T04:25Z Taking over FEAT-104.6 (Codex stalled/dropped). Covering shell as justin-cursor.
+
+- 2026-12-01T04:26Z FEAT-104.6 [Q]. Sensitivity multiplier 0.25–3, persist mcgill.sensitivity.v1, HUD slider. Independent review APPROVE. check+smoke pass.

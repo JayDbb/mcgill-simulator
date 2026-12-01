@@ -1,4 +1,5 @@
 import type { Vec3, WorldCollision } from "../world/types.ts";
+import { BASE_SENSITIVITY } from "./sensitivity.ts";
 
 /** "Explore" preset from SPEC.md section 5.3. */
 export const EXPLORE = { fov: 55, distance: 4.6, minZoom: 0.55, maxZoom: 4, near: 0.1 } as const;
@@ -22,7 +23,7 @@ export class OrbitCamera {
     this.yaw = yaw;
   }
 
-  rotate(dx: number, dy: number, sensitivity = 0.0025): void {
+  rotate(dx: number, dy: number, sensitivity = BASE_SENSITIVITY): void {
     this.yaw += dx * sensitivity;
     this.pitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, this.pitch + dy * sensitivity));
   }
