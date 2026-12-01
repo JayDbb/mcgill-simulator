@@ -303,3 +303,5 @@ none after this commit
 - 2026-12-01T12:21Z Claiming FEAT-206.2 drag look and pinch zoom.
 
 - 2026-12-01T12:24Z FEAT-206.2 [Q]. Drag look + pinch zoom; check+smoke; reviewer APPROVE.
+
+- 2026-12-01T12:30Z Claiming FEAT-206.3 mobile HUD / safe areas / minimap size.
