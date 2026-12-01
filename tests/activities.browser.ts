@@ -183,6 +183,40 @@ try {
   step("touch buttons sit, stand, pack and throw");
   await phone.close();
 
+  // The prompt must not sit on top of the help line, the credits, the settings button or the touch buttons.
+  const SIZES = [[390, 844, true], [360, 640, true], [844, 390, true], [390, 844, false], [800, 600, false], [1280, 720, false]] as const;
+  for (const [width, height, hasTouch] of SIZES) {
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch, isMobile: hasTouch, locale: "en-CA" });
+    const small = await context.newPage();
+    await play(small);
+    for (const language of ["en", "fr"]) {
+      await small.selectOption("#language", language);
+      await goTo(small, 0);
+      const text = await prompt(small);
+      assert.match(text, /sled|luge/i);
+      const boxes = await small.evaluate(() => {
+        const rect = (q: string): { q: string; l: number; t: number; r: number; b: number } | null => {
+          const el = document.querySelector<HTMLElement>(q);
+          const r = el?.getBoundingClientRect();
+          return el && r && r.width > 0 && getComputedStyle(el).visibility !== "hidden"
+            ? { q, l: r.left, t: r.top, r: r.right, b: r.bottom } : null;
+        };
+        return {
+          prompt: rect("#hud-prompts"),
+          others: ["#help", "#credits", "#settings-open", "#minimap", "#hud-status", "#area-banner", ".touch-stick", ".touch-jump",
+            ".touch-bike", ".touch-sled", ".touch-snow", ".touch-chat"].map(rect).filter((b) => b !== null),
+        };
+      });
+      const p = boxes.prompt!;
+      assert.ok(p.l >= 0 && p.r <= width && p.t >= 0 && p.b <= height, `${width}x${height} ${language}: prompt is off screen`);
+      const hits = boxes.others.filter((b) => b.l < p.r - 1 && b.r > p.l + 1 && b.t < p.b - 1 && b.b > p.t + 1).map((b) => b.q);
+      await shot(small, `layout-${width}x${height}${hasTouch ? "-touch" : ""}-${language}`);
+      assert.deepEqual(hits, [], `${width}x${height} ${language}: the prompt covers ${hits.join(", ")}`);
+    }
+    await context.close();
+  }
+  step("the prompt keeps clear of help, credits, settings and touch buttons at phone, tablet and desktop sizes");
+
   assert.deepEqual(problems, []);
   step("no page or console errors");
 } finally {

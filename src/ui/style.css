@@ -420,9 +420,28 @@ html, body {
   left: 50%;
   bottom: calc(var(--edge-bottom) + 4.5rem);
   transform: translateX(-50%);
+  /* Without this a centred box may only be half the screen wide, so a long line wraps for nothing. */
+  width: max-content;
+  max-width: min(26rem, calc(100vw - var(--edge-left) - var(--edge-right)));
   text-align: center;
   white-space: pre-line;
   pointer-events: none;
+}
+/* Narrower than a wide desktop the help line and the credits reach under the prompt: lift it above both. */
+@media (max-width: 1180px) {
+  #hud-prompts { bottom: calc(var(--edge-bottom) + 11rem); }
+}
+/* On a phone the bottom is full (credits, settings, thumbs): the prompt takes the free band below the status row. */
+@media (max-width: 700px) {
+  #hud-prompts {
+    top: calc(var(--edge-top) + 17.5rem);
+    bottom: auto;
+    max-width: min(18rem, calc(100vw - 9rem));
+  }
+}
+/* A phone on its side has no room under the status row: stay above the bottom corners instead. */
+@media (max-width: 700px) and (max-height: 500px) {
+  #hud-prompts { top: auto; bottom: calc(var(--edge-bottom) + 11rem); max-width: min(26rem, 60vw); }
 }
 #hud-bike {
   left: 50%;
