@@ -2,7 +2,7 @@
 
 Task status lives in [.tasktree/](.tasktree/TASKTREE.md), not here. Shared rules are in [AGENT.md](AGENT.md). The other lane is [Brik's](BRIK.md).
 
-> **In progress, do not start:** Brik's lane is building the project skeleton now: `INF-001`, `FEAT-001`, `DATA-002`, `DATA-003` and `DATA-001.6`. Run `git pull` and wait for this note to be replaced.
+> **The skeleton is pushed. Do not rebuild it.** Run `git pull`, `npm ci`, `npm run dev`, and read [docs/architecture.md](docs/architecture.md). It covers a first version of `INF-001`, `FEAT-001`, `DATA-003`, `DATA-001.6` and parts of `DATA-002`. Brik's lane is still verifying it and will then update the task marks, so leave those IDs to Brik for now. Build your tasks (camera, movement, map, interface) on top. **Terrain is stand-in data.** The contract between lanes is `src/world/types.ts`.
 
 ## Your tasks
 
@@ -18,9 +18,9 @@ Each ID includes its subtasks. Work in phase order.
 
 ## Start with
 
-1. `INF-001`: create the app skeleton and push it first, so only one person creates `package.json` and the config.
-2. Agree the shared interfaces with Brik: coordinates, first data format and `WorldCollision` (`SPEC.md` §5.1).
-3. Build `FEAT-001` with stand-in terrain until Brik's real data arrives.
+1. Run the skeleton and read `docs/architecture.md`.
+2. Start your Phase 1 tasks, such as `FEAT-103` or `FEAT-104`, as work ahead: mark them `[Q]` until the Phase 0 gate passes.
+3. Tell Brik in the journal before changing `src/world/types.ts` or other shared files.
 
 ## Your folders (proposed)
 
