@@ -15,10 +15,10 @@ import type { Landmark } from "./landmark.ts";
 
 export const LEACOCK_HEIGHT = { lobby: 4.2, storey: 3.5, storeys: 6, eave: 26.4, mansard: 31, low: 11 } as const;
 
-const TOWER: readonly P2[] = [[-72.7, -216.2], [-72.7, -179.4], [-50.6, -179.4], [-50.6, -216.2]];
-/** The window bay that stands out from the south-east end, above the ground storey. */
-export const LEACOCK_BAY: readonly P2[] = [
-  [-66.6, -179.7], [-66.6, -179.4], [-65.5, -178], [-57.1, -178], [-56, -179.4], [-56, -179.7],
+/** The window bay on the south-east end, part of the tower's outline. */
+export const LEACOCK_BAY: readonly P2[] = [[-65.2, -179.4], [-64.7, -178.2], [-58.4, -178.2], [-57.3, -179.4]];
+const TOWER: readonly P2[] = [
+  [-72.7, -216.2], [-72.7, -179.4], ...LEACOCK_BAY, [-50.6, -179.4], [-50.6, -216.2],
 ];
 const NORTH: readonly P2[] = [
   [-72.7, -216.2], [-58.3, -216.2], [-53.2, -221.6], [-15.6, -222], [-16.1, -261.8], [-25.3, -255], [-45.3, -239.4],
@@ -71,34 +71,33 @@ function grid(kit: Kit, wall: Wall, length: number, skip: (u: number) => boolean
   }
 }
 
-/** The projecting bay: wide glass in cream frames, standing out over the ground storey. */
+/** The projecting bay: wide glass in cream frames, in place of the narrow grid. */
 function windowBay(kit: Kit): void {
-  const { lobby, storey, storeys } = LEACOCK_HEIGHT;
+  const { lobby, storey, storeys, eave } = LEACOCK_HEIGHT;
   const top = lobby + storey * storeys + 0.4;
-  const bay = ccw(LEACOCK_BAY);
-  kit.prism(bay, lobby, top, GLASS_WALL, DECK, PRECAST);
-  kit.solid(bay, lobby, top);
-  bay.forEach((a, i) => {
-    const wall = edgeWall(a, bay[(i + 1) % bay.length]!);
-    if (wall.length < 1) return;
+  for (let i = 0; i + 1 < LEACOCK_BAY.length; i++) {
+    // The outline runs from low s to high s, which is the winding that faces out here.
+    const wall = edgeWall(LEACOCK_BAY[i]!, LEACOCK_BAY[i + 1]!);
     const count = wall.length > 4 ? 5 : 1;
     const width = wall.length / count;
     for (let k = 0; k < storeys; k++) {
       const y = lobby + k * storey;
       for (let c = 0; c < count; c++) {
-        kit.window(wall, (c + 0.5) * width, y + 0.55, y + storey - 0.2, width - 0.18,
-          { lit: 0.55, surround: null, frame: FRAME });
+        const u = (c + 0.5) * width;
+        if (kit.ground([wall.origin[0] + wall.along[0] * u, wall.origin[1] + wall.along[1] * u]) < y + 0.3) {
+          kit.window(wall, u, y + 0.55, y + storey - 0.2, width - 0.18, { lit: 0.55, surround: null, frame: FRAME });
+        }
       }
     }
     for (let k = 0; k <= storeys; k++) {
-      kit.slab(wall, 0, wall.length, Math.max(lobby, lobby + k * storey - 0.2), Math.min(top, lobby + k * storey + 0.42),
-        0.3, FIN);
+      kit.slab(wall, 0, wall.length, lobby + k * storey - 0.2, Math.min(top, lobby + k * storey + 0.42), 0.3, FIN);
     }
     for (let c = 0; c <= count; c++) {
       const u = Math.min(wall.length - 0.07, Math.max(0.07, c * width));
-      kit.slab(wall, u - 0.07, u + 0.07, lobby, top, 0.34, FIN);
+      kit.slab(wall, u - 0.07, u + 0.07, lobby - 0.2, top, 0.36, FIN);
     }
-  });
+    kit.slab(wall, 0, wall.length, top, eave, 0.22, PRECAST);
+  }
 }
 
 /** The steep copper roof storey, set back from the walls. */
@@ -145,6 +144,7 @@ export const leacock: Landmark = {
     kit.mass(tower, eave, GLASS_WALL, DECK);
     tower.forEach((a, i) => {
       const wall = edgeWall(a, tower[(i + 1) % tower.length]!);
+      if (wall.length < 3 || (LEACOCK_BAY.includes(a) && LEACOCK_BAY.includes(tower[(i + 1) % tower.length]!))) return;
       // The bay takes the place of the grid on the south-east end.
       grid(kit, wall, wall.length, (u) => {
         const s = wall.origin[0] + wall.along[0] * u;

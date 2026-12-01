@@ -5,6 +5,7 @@ import { leacock } from "./leacock.ts";
 import { libraries } from "./libraries.ts";
 import type { Landmark } from "./landmark.ts";
 import { museum } from "./museum.ts";
+import { stairWalls } from "./stairs.ts";
 
 export const LANDMARKS: readonly Landmark[] = [
   arts,
@@ -12,4 +13,6 @@ export const LANDMARKS: readonly Landmark[] = [
   museum,
   libraries,
   leacock,
+  // Last: its walls give way to anything already standing.
+  ...stairWalls,
 ];

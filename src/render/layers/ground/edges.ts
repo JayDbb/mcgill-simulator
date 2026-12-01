@@ -78,6 +78,15 @@ const BANK_BACK = rgb("#cdd8ec");
 
 export const BANK = { path: { width: 0.55, height: 0.22 }, road: { width: 0.85, height: 0.32 } } as const;
 
+/**
+ * The Y-intersection (FEAT-102.7): where the avenue from the gates splits below the Arts
+ * Building, at the node shared by OSM way/13502754, way/1296208356 and way/1296208357.
+ * That this fork is the place people call the Y is an inference from McGill's own wording,
+ * "where the main road splits"; its round cleared paving and its size are our guesses. No
+ * artwork there is reproduced.
+ */
+export const Y_PLAZA = { x: -75.5, z: -99, radius: 8.5, way: "way/13502754" } as const;
+
 /** A low ridge of ploughed snow just outside a cleared surface. */
 export function snowbank(meshAt: (x: number, z: number) => MeshBuilder, context: EdgeContext, ribbon: Ribbon): void {
   if (ribbon.role === "steps" || ribbon.role === "crossing") return;
@@ -88,6 +97,10 @@ export function snowbank(meshAt: (x: number, z: number) => MeshBuilder, context:
     for (const side of [-1, 1]) {
       if (!clear(context, a, b, side, [start + 0.05, start + size.width * 0.4, start + size.width])) continue;
       if (onLandmark(context, a, b, side * start, side * (start + size.width))) continue;
+      if ([a, b].some((p) => {
+        const [x, z] = beside(p, side * (start + size.width / 2));
+        return Math.hypot(x - Y_PLAZA.x, z - Y_PLAZA.z) < Y_PLAZA.radius + 0.5;
+      })) continue;
       const g = context.grid;
       const section = (p: Station): [Point, Point, Point] => {
         const [cx, cz] = beside(p, side * (start + size.width * 0.4));

@@ -3,7 +3,7 @@ import { sampleTerrain } from "../../../world/terrain.ts";
 import type { Building, WorldData } from "../../../world/types.ts";
 import { buildLandmarks } from "../../landmarks/build.ts";
 import { drape, ribbonPolygons } from "./drape.ts";
-import { curbs, snowbank, type EdgeContext } from "./edges.ts";
+import { curbs, snowbank, Y_PLAZA, type EdgeContext } from "./edges.ts";
 import { BuildingIndex, RibbonIndex } from "./lookup.ts";
 import { crosswalk, laneLines } from "./markings.ts";
 import { MeshBuilder, planarUv } from "./mesh.ts";
@@ -49,6 +49,18 @@ export function buildSurfaces(world: WorldData, context: EdgeContext = edgeConte
     const uv = planarUv(TILE[ribbon.surface], ribbon.surface === "asphalt" ? 0 : GRID_ANGLE);
     for (const polygon of ribbonPolygons(ribbon.points, ribbon.halfWidth)) {
       drape(entry.mesh, world.terrain, polygon, entry.lift, uv, context.landmarks);
+    }
+  }
+  if (world.ways.some((way) => way.id === Y_PLAZA.way)) {
+    let entry = out.get("road-pavers");
+    if (!entry) out.set("road-pavers", (entry = { surface: "pavers", lift: LIFT.roadOther, mesh: new MeshBuilder() }));
+    const rim = (i: number): [number, number] => [
+      Y_PLAZA.x + Math.cos((i / 24) * Math.PI * 2) * Y_PLAZA.radius,
+      Y_PLAZA.z + Math.sin((i / 24) * Math.PI * 2) * Y_PLAZA.radius,
+    ];
+    for (let i = 0; i < 24; i++) {
+      drape(entry.mesh, world.terrain, [[Y_PLAZA.x, Y_PLAZA.z], rim(i), rim(i + 1)], entry.lift,
+        planarUv(TILE.pavers, GRID_ANGLE), context.landmarks);
     }
   }
   return out;
