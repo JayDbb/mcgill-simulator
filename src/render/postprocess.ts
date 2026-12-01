@@ -5,13 +5,13 @@ import { FXAAPass } from "three/examples/jsm/postprocessing/FXAAPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import type { QualityPreset } from "../ui/displaySettings.ts";
+import type { QualityLevel } from "../ui/displaySettings.ts";
 import { qualityUsesPostProcess } from "../ui/displaySettings.ts";
 
 export interface PostProcess {
   render(): void;
   resize(width: number, height: number): void;
-  setQuality(quality: QualityPreset): void;
+  setQuality(quality: QualityLevel): void;
   enabled(): boolean;
 }
 
@@ -19,7 +19,7 @@ export function createPostProcess(
   renderer: THREE.WebGLRenderer,
   scene: THREE.Scene,
   camera: THREE.PerspectiveCamera,
-  quality: QualityPreset,
+  quality: QualityLevel,
 ): PostProcess {
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));

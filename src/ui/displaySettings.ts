@@ -1,5 +1,6 @@
 export type FrameCap = 30 | 60 | 0;
-export type QualityPreset = "low" | "medium" | "high";
+export type QualityLevel = "low" | "medium" | "high";
+export type QualityPreset = QualityLevel | "auto";
 
 const STORAGE_KEY = "mcgill.display.v1";
 
@@ -14,8 +15,13 @@ const DEFAULTS: DisplaySettings = {
   frameCap: 60,
   showFps: false,
   reducedMotion: prefersReducedMotion(),
-  quality: "medium",
+  quality: "auto",
 };
+
+export interface DeviceHints {
+  deviceMemory?: number;
+  hardwareConcurrency?: number;
+}
 
 function prefersReducedMotion(): boolean {
   try {
@@ -30,7 +36,7 @@ function isFrameCap(value: unknown): value is FrameCap {
 }
 
 function isQuality(value: unknown): value is QualityPreset {
-  return value === "low" || value === "medium" || value === "high";
+  return value === "low" || value === "medium" || value === "high" || value === "auto";
 }
 
 export function loadDisplaySettings(): DisplaySettings {
@@ -69,7 +75,34 @@ export function frameInterval(cap: FrameCap): number {
   return cap === 0 ? 0 : 1 / cap;
 }
 
+/**
+ * Auto picks Low when memory≤4 or cores≤4; High when both are generous; else Medium
+ * (SPEC §9.3 / FEAT-106.4).
+ */
+export function resolveQuality(quality: QualityPreset, hints: DeviceHints = {}): QualityLevel {
+  if (quality !== "auto") return quality;
+  const memory = hints.deviceMemory ?? 8;
+  const cores = hints.hardwareConcurrency ?? 8;
+  if (memory <= 4 || cores <= 4) return "low";
+  if (memory >= 8 && cores >= 8) return "high";
+  return "medium";
+}
+
+/** Cap devicePixelRatio by quality (FEAT-106.4 pixel budgets). */
+export function pixelRatioForQuality(quality: QualityLevel, deviceRatio: number): number {
+  if (quality === "low") return Math.min(deviceRatio, 1);
+  if (quality === "medium") return Math.min(deviceRatio, 1.5);
+  return Math.min(deviceRatio, 2);
+}
+
+/** Rendered frames between shadow-map updates (1 = every frame). */
+export function shadowCadenceForQuality(quality: QualityLevel): number {
+  if (quality === "low") return 4;
+  if (quality === "medium") return 2;
+  return 1;
+}
+
 /** Post-processing runs on Medium and High (FEAT-106.3). */
-export function qualityUsesPostProcess(quality: QualityPreset): boolean {
+export function qualityUsesPostProcess(quality: QualityLevel): boolean {
   return quality === "medium" || quality === "high";
 }

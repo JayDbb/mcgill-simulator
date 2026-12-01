@@ -25,12 +25,12 @@ describe("UX-101.8 display settings", () => {
     memory.clear();
   });
 
-  it("defaults to 60 fps with Show FPS off and medium quality", () => {
+  it("defaults to 60 fps with Show FPS off and Auto quality", () => {
     installStorage();
     const loaded = loadDisplaySettings();
     expect(loaded.frameCap).toBe(60);
     expect(loaded.showFps).toBe(false);
-    expect(loaded.quality).toBe("medium");
+    expect(loaded.quality).toBe("auto");
     expect(typeof loaded.reducedMotion).toBe("boolean");
     expect(frameInterval(60)).toBeCloseTo(1 / 60);
     expect(frameInterval(0)).toBe(0);

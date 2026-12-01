@@ -20,7 +20,10 @@ import { AreaBanner } from "./ui/areas.ts";
 import {
   frameInterval,
   loadDisplaySettings,
+  pixelRatioForQuality,
+  resolveQuality,
   saveDisplaySettings,
+  shadowCadenceForQuality,
   type FrameCap,
   type QualityPreset,
 } from "./ui/displaySettings.ts";
@@ -78,9 +81,9 @@ async function start(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 0));
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   const scene = buildScene(world, renderer.capabilities.getMaxAnisotropy());
   configureShadows(renderer, scene);
+  renderer.shadowMap.autoUpdate = false;
   title.setProgress(0.85, true);
   const camera = new THREE.PerspectiveCamera(EXPLORE.fov, 1, EXPLORE.near, 2000);
   const resize = (): void => {
@@ -144,20 +147,36 @@ async function start(): Promise<void> {
     minimap.setNorthUp(northUpInput.checked);
   });
   let display = loadDisplaySettings();
+  const deviceHints = {
+    deviceMemory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+    hardwareConcurrency: navigator.hardwareConcurrency,
+  };
+  let resolvedQuality = resolveQuality(display.quality, deviceHints);
+  let shadowCadence = shadowCadenceForQuality(resolvedQuality);
+  let shadowFrame = 0;
   const showFpsInput = element<HTMLInputElement>("show-fps");
   const frameCapSelect = element<HTMLSelectElement>("frame-cap");
   const qualitySelect = element<HTMLSelectElement>("quality");
   const fpsHud = element("fps");
   const reducedMotionInput = element<HTMLInputElement>("reduced-motion");
-  const post = createPostProcess(renderer, scene, camera, display.quality);
+  const post = createPostProcess(renderer, scene, camera, resolvedQuality);
   const resizeLook = (): void => {
     const width = window.innerWidth;
     const height = window.innerHeight;
     look.resize(width, height);
     post.resize(width, height);
   };
+  const applyQuality = (): void => {
+    resolvedQuality = resolveQuality(display.quality, deviceHints);
+    shadowCadence = shadowCadenceForQuality(resolvedQuality);
+    shadowFrame = 0;
+    renderer.setPixelRatio(pixelRatioForQuality(resolvedQuality, window.devicePixelRatio || 1));
+    resize();
+    post.setQuality(resolvedQuality);
+    resizeLook();
+  };
   window.addEventListener("resize", resizeLook);
-  resizeLook();
+  applyQuality();
   showFpsInput.checked = display.showFps;
   reducedMotionInput.checked = display.reducedMotion;
   frameCapSelect.value = String(display.frameCap);
@@ -173,13 +192,15 @@ async function start(): Promise<void> {
     });
     fpsHud.hidden = !display.showFps;
     document.documentElement.classList.toggle("reduced-motion", display.reducedMotion);
-    post.setQuality(display.quality);
+    applyQuality();
   };
   showFpsInput.addEventListener("change", persistDisplay);
   reducedMotionInput.addEventListener("change", persistDisplay);
   frameCapSelect.addEventListener("change", persistDisplay);
   qualitySelect.addEventListener("change", persistDisplay);
   const drawFrame = (): void => {
+    if (shadowFrame % shadowCadence === 0) renderer.shadowMap.needsUpdate = true;
+    shadowFrame += 1;
     if (post.enabled()) post.render();
     else look.render();
   };
