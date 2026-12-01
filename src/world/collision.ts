@@ -291,6 +291,7 @@ export class FootprintCollision implements WorldCollision {
    */
   private depenetrate(
     x: number, z: number, feet: number, radius: number, height: number, side: { x: number; z: number },
+    ignore?: ReadonlySet<Solid>,
   ): { x: number; z: number; nx: number; nz: number; hit: boolean; resolved: boolean } {
     let hit = false;
     let nx = 0;
@@ -299,7 +300,7 @@ export class FootprintCollision implements WorldCollision {
       let deepest = 0;
       let push: { x: number; z: number; nx: number; nz: number } | null = null;
       for (const edge of this.query(this.edges, x, z, radius)) {
-        if (feet >= edge.solid.top || feet + height <= edge.solid.base) continue;
+        if (feet >= edge.solid.top || feet + height <= edge.solid.base || ignore?.has(edge.solid)) continue;
         const c = closestOnSegment(x, z, edge.ax, edge.az, edge.bx, edge.bz);
         const dx = x - c.x;
         const dz = z - c.z;
@@ -325,6 +326,31 @@ export class FootprintCollision implements WorldCollision {
 
   /** Returns the first contact along the motion, or an empty list when the path is clear. */
   sweepCapsule(from: Vec3, to: Vec3, radius: number, height: number): SweepHit[] {
+    const hits = this.sweep(from, to, radius, height);
+    const [first] = hits;
+    // Starting inside a thin barrier that backs onto a building leaves no way out by pushing, so the barrier
+    // the capsule already overlaps lets it walk out; it is solid again from the first step that clears it.
+    if (first && first.t * Math.hypot(to.x - from.x, to.z - from.z) <= radius * 0.5 + 1e-9 &&
+      first.position.x === from.x && first.position.z === from.z) {
+      const inside = this.barriersAround(from, radius, height);
+      if (inside.size) return this.sweep(from, to, radius, height, inside);
+    }
+    return hits;
+  }
+
+  /** Mapped barriers that the capsule at `at` overlaps. */
+  private barriersAround(at: Vec3, radius: number, height: number): Set<Solid> {
+    const found = new Set<Solid>();
+    for (const edge of this.query(this.edges, at.x, at.z, radius)) {
+      const { solid } = edge;
+      if (!solid.barrier || at.y >= solid.top || at.y + height <= solid.base) continue;
+      const c = closestOnSegment(at.x, at.z, edge.ax, edge.az, edge.bx, edge.bz);
+      if (Math.hypot(at.x - c.x, at.z - c.z) < radius - SKIN || pointInRings(at.x, at.z, solid.rings)) found.add(solid);
+    }
+    return found;
+  }
+
+  private sweep(from: Vec3, to: Vec3, radius: number, height: number, ignore?: ReadonlySet<Solid>): SweepHit[] {
     const length = Math.hypot(to.x - from.x, to.z - from.z);
     // Steps shorter than the radius cannot jump across a wall.
     const steps = Math.max(1, Math.ceil(length / (radius * 0.5)));
@@ -334,7 +360,7 @@ export class FootprintCollision implements WorldCollision {
       const x = from.x + (to.x - from.x) * t;
       const z = from.z + (to.z - from.z) * t;
       const y = from.y + (to.y - from.y) * t;
-      const result = this.depenetrate(x, z, y, radius, height, previous);
+      const result = this.depenetrate(x, z, y, radius, height, previous, ignore);
       if (result.hit) {
         // In a wedge that cannot be resolved, stay at the last free position.
         const position = result.resolved ? { x: result.x, y, z: result.z } : { x: previous.x, y, z: previous.z };
