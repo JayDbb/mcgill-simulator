@@ -37,4 +37,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   d: { eye: { x: 62, z: 6, height: 2.4 }, target: { x: 45, z: -4, height: 3.2 } },
   /** Redpath Museum: front. */
   e: { eye: { x: -99, z: -40, height: 3 }, target: { x: -147, z: -75, height: 11 } },
+  /** Leacock: from the east. */
+  f: { eye: { x: -146, z: -46, height: 17 }, target: { x: -199, z: -82, height: 15 } },
 };

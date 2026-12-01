@@ -95,7 +95,8 @@ function pavilion(kit: Kit): void {
     const [ls, ld] = [(a + b) / 2, PAVILION_FRONT + 2];
     kit.prism(ngon(ls, ld, 0.09, 6), 2.1, 3.9, IRON);
     kit.prism(ngon(ls, ld, 0.34, 8), 3.9, 4.5, LAMP, LAMP, LAMP);
-    kit.solid(ngon(ls, ld, 0.34, 8), 2.1, 4.5);
+    kit.solid(ngon(ls, ld, 0.12, 6), 2.1, 3.9);
+    kit.solid(ngon(ls, ld, 0.34, 8), 3.9, 4.5);
   }
 }
 

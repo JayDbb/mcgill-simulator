@@ -138,7 +138,8 @@ describe("landmark collision matches what is drawn", () => {
         const from = { x: centre.x + Math.cos(angle) * reach, y: 0, z: centre.z + Math.sin(angle) * reach };
         const length = Math.hypot(centre.x - from.x, centre.z - from.z);
         const direction = { x: (centre.x - from.x) / length, y: 0, z: (centre.z - from.z) / length };
-        for (const lift of [0.4, 1.4]) {
+        // Higher rays too: on a slope the low ones mostly end on the hillside.
+        for (const lift of [0.4, 1.4, 4.6, 9.3]) {
           from.y = range.datum + lift;
           const solid = own.raycast(from, direction, reach * 2);
           // The ray may stop on the hillside first; only wall hits are compared.

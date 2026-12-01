@@ -78,6 +78,20 @@
       "page": "https://commons.wikimedia.org/wiki/File:Redpath_Museum,_August_1,_2022.jpg",
       "author": "D. Benjamin Miller",
       "license": "Public domain"
+    },
+    {
+      "landmark": "leacock",
+      "title": "File:Stephen Leacock Building.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Stephen_Leacock_Building.jpg",
+      "author": "ArildV",
+      "license": "CC BY-SA 4.0"
+    },
+    {
+      "landmark": "leacock",
+      "title": "File:Leacock Building.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Leacock_Building.jpg",
+      "author": "Jonahrapp",
+      "license": "CC BY 4.0"
     }
   ]
 }

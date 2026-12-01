@@ -42,6 +42,8 @@ export interface WindowSpec {
   surround?: string | null;
   hood?: "flat" | "pediment";
   opening?: "pane" | "portal";
+  /** Tints the frame, such as dark metal on a modern building. */
+  frame?: string;
 }
 
 const WALL_STEP = 4;
@@ -270,7 +272,8 @@ export class Kit {
     const roll = unit(this.seed, `window ${this.windows++}`);
     const share = spec.lit ?? 0.5;
     const strength = roll < share ? 0.6 + 0.5 * ((roll / share) % 0.37) * 2.7 : 0.03;
-    const face: Face = { ...this.face({ surface: "smooth", kind: KIND.pane, lit: strength }), opening: openingLayer(spec.opening ?? "pane") };
+    const paint: Paint = { surface: "smooth", kind: KIND.pane, lit: strength, ...(spec.frame ? { color: spec.frame } : {}) };
+    const face: Face = { ...this.face(paint), opening: openingLayer(spec.opening ?? "pane") };
     const at = (side: number, y: number, tu: number, tv: number): Corner => {
       const [s, d] = onWall(wall, u + side * half, 0.14);
       return this.corner([s, y, d], tu, tv);

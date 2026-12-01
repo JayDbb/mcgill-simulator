@@ -227,7 +227,8 @@ function portico(kit: Kit): void {
     const [ls, ld] = [(a + b) / 2, PORTICO_FRONT + 2.2];
     kit.prism(ngon(ls, ld, 0.09, 6), 2.15, 4.7, IRON);
     kit.prism(ngon(ls, ld, 0.34, 8), 4.7, 5.3, LAMP, LAMP, LAMP);
-    kit.solid(ngon(ls, ld, 0.34, 8), 2.15, 5.3);
+    kit.solid(ngon(ls, ld, 0.12, 6), 2.15, 4.7);
+    kit.solid(ngon(ls, ld, 0.34, 8), 4.7, 5.3);
   }
 }
 
