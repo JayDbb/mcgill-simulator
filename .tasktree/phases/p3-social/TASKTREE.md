@@ -23,7 +23,7 @@ p3-social/
 │   └── [ ] SEC-302.4 Eligibility flag and bans
 ├── [ ] FEAT-301 Multiplayer presence -> ../../details/p3-social/multiplayer.md
 │   ├── [ ] FEAT-301.1 Rooms, capacity, ping and reconnect
-│   ├── [ ] FEAT-301.2 Quantized binary poses
+│   ├── [I] FEAT-301.2 Quantized binary poses {owner:justin-cursor}
 │   ├── [ ] FEAT-301.3 Movement plausibility checks
 │   ├── [ ] FEAT-301.4 Interpolation and interest management
 │   ├── [ ] FEAT-301.5 Avatar pooling and name labels
