@@ -1,4 +1,5 @@
 import { closestOnSegment, pointInRings } from "../core/geometry2d.ts";
+import { barrierPieces, isMasonry, pieceRing } from "./barriers.ts";
 import { sampleTerrain, terrainGradient } from "./terrain.ts";
 import type { Building, RayHit, SweepHit, Vec3, WaterBody, WayKind, WorldCollision, WorldData, TerrainGrid } from "./types.ts";
 
@@ -11,6 +12,10 @@ export interface Solid {
   floor?: boolean;
   /** Its lid holds whoever comes down on it, so a low wall cannot be sunk into from above. */
   landable?: boolean;
+  /** A mapped wall, fence or railing: blocks the player but is not a building, so `solidAt` ignores it. */
+  barrier?: boolean;
+  /** Rays and the camera pass through it: thin open barriers, so the view does not jump around them. */
+  passRays?: boolean;
 }
 
 /**
@@ -144,8 +149,8 @@ function overlaps(x: number, z: number, radius: number, rings: readonly Float32A
 /**
  * Prism collision over building footprints with a uniform-grid edge index.
  * Floors given by landmarks and drawn stair treads can be stood on, building and landmark lids
- * hold whoever comes down on them, and overhead pieces are ceilings. Not modelled yet: mapped
- * walls and water.
+ * hold whoever comes down on them, and overhead pieces are ceilings. Mapped walls, fences and
+ * railings are thin prisms from `barrierPieces`. Not modelled yet: water.
  */
 export class FootprintCollision implements WorldCollision {
   private readonly edges = new Map<number, Edge[]>();
@@ -156,7 +161,8 @@ export class FootprintCollision implements WorldCollision {
   private readonly treadCells = new Map<number, Tread[]>();
   private readonly data: WorldData;
 
-  constructor(data: WorldData, overrides?: SolidOverrides) {
+  /** `options.barriers: false` leaves out mapped walls and fences, as in the gray-box view, which draws none. */
+  constructor(data: WorldData, overrides?: SolidOverrides, options: { barriers?: boolean } = {}) {
     this.data = data;
     for (const way of data.ways) {
       const reach = WAY_CORRIDOR[way.kind];
@@ -174,7 +180,12 @@ export class FootprintCollision implements WorldCollision {
     const prisms = data.buildings
       .filter((building) => building.solid && !overrides?.replaced.has(building.id))
       .map((building): Solid => ({ rings: building.rings, ...buildingExtent(data, building), landable: true }));
-    for (const solid of [...prisms, ...(overrides?.solids ?? [])]) {
+    // The same pieces the barriers layer draws.
+    const barriers = options.barriers === false ? [] : barrierPieces(data).map((piece): Solid => ({
+      rings: [pieceRing(piece)], base: piece.base, top: piece.top, barrier: true,
+      ...(isMasonry(piece.kind) ? { landable: true } : { passRays: true }),
+    }));
+    for (const solid of [...prisms, ...(overrides?.solids ?? []), ...barriers]) {
       const box = { minX: Infinity, minZ: Infinity, maxX: -Infinity, maxZ: -Infinity };
       for (const ring of solid.rings) {
         const n = ring.length / 2;
@@ -269,7 +280,7 @@ export class FootprintCollision implements WorldCollision {
   /** The solid whose footprint contains the point at this height, if any. */
   solidAt(x: number, y: number, z: number): boolean {
     for (const solid of this.query(this.solidCells, x, z, 0)) {
-      if (y >= solid.base && y <= solid.top && pointInRings(x, z, solid.rings)) return true;
+      if (!solid.barrier && y >= solid.base && y <= solid.top && pointInRings(x, z, solid.rings)) return true;
     }
     return false;
   }
@@ -351,11 +362,12 @@ export class FootprintCollision implements WorldCollision {
       const s = ((edge.ax - origin.x) * direction.z - (edge.az - origin.z) * direction.x) / denom;
       if (t < 0 || t > maxDistance || s < 0 || s > 1) continue;
       const y = origin.y + direction.y * t;
-      if (y >= edge.solid.base && y <= edge.solid.top) best = Math.min(best, t);
+      if (!edge.solid.passRays && y >= edge.solid.base && y <= edge.solid.top) best = Math.min(best, t);
     }
 
     if (direction.y !== 0) {
       for (const solid of this.query(this.solidCells, midX, midZ, reach)) {
+        if (solid.passRays) continue;
         // Lids from above; from below, the underside of a piece that hangs in the air.
         const t = ((direction.y < 0 ? solid.top : solid.base) - origin.y) / direction.y;
         if (t >= 0 && t <= maxDistance && t < best &&

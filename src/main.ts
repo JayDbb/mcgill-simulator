@@ -271,7 +271,9 @@ async function start(): Promise<void> {
   // Collision follows what is drawn: landmark shapes, except in the gray-box comparison view.
   const landmarks = gray ? undefined : buildLandmarks(world);
   const collision = new PropCollision(new FootprintCollision(world,
-    landmarks && { ...landmarks, treads: stairTreads(world, landmarks.solids) }));
+    landmarks && { ...landmarks, treads: stairTreads(world, landmarks.solids) },
+    // Mapped walls and fences are drawn by the barriers layer, which the gray-box view does not run.
+    { barriers: !gray }));
   // The gray-box comparison view has no street furniture.
   const racks = gray ? null : createBikeRackView(collision);
   if (racks) {
