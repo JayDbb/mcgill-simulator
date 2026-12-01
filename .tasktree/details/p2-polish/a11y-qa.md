@@ -15,8 +15,9 @@ Accessibility checklist and visual checks pass with evidence on the available ma
 
 ## Notes
 
-None yet.
+- UX-201.1/.3/.4 [Q] (justin-codex). UX-201.2 [Q] (justin-cursor).
+- UX-201.5 (2026-12-01): main-menu return + `tests/ui-menu-memory.browser.ts` (20 cycles); check+smoke; reviewer APPROVE → [Q].
 
 ## Verification
 
-Not started.
+- UX-201.5: `npm run check`, `npm run smoke`, `node tests/ui-menu-memory.browser.ts` — passed; independent reviewer APPROVE.

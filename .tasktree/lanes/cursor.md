@@ -383,3 +383,5 @@ none after this commit
 - 2026-12-01T15:09Z Stop: TEST-503/ART-111/ART-112 [x], FEAT-401.6 [Q] pushed (bcaed6f). Codex fields: none open. TEST-502.2 blocked on FEAT-204.6 [I] brik grass-tread hook. No further justin-cursor tasks startable in this seat.
 
 - 2026-12-01T16:13Z Codex usage-limited; taking over remaining Codex list as justin-cursor. First: finish uncommitted UX-201.5 (do not discard).
+
+- 2026-12-01T16:18Z UX-201.5 [Q]. Main-menu return + menu/play memory browser test (20 cycles); check+smoke; reviewer APPROVE. Claiming ART-110 parent close.

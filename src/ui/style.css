@@ -398,7 +398,8 @@ html, body {
   color: rgb(247 241 229 / 82%);
 }
 #settings-controls #reset-keys,
-#settings-resume {
+#settings-resume,
+#settings-main-menu {
   color: inherit;
   cursor: pointer;
   font: inherit;
@@ -406,6 +407,10 @@ html, body {
   border-radius: var(--panel-radius);
   background: transparent;
   padding: 0.45rem 0.85rem;
+}
+.settings-footer {
+  border-top: 1px solid var(--panel-border);
+  padding-top: 0.75rem;
 }
 #sensitivity-control {
   display: grid;

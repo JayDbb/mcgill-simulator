@@ -21,6 +21,7 @@ export class TouchControls {
   private readonly lookPointers = new Map<number, { x: number; y: number }>();
   private pinchStart = 0;
   private lookBound = false;
+  private cancelBikeHold: () => void;
 
   constructor(input: Input, locale: Locale, host: HTMLElement = document.body) {
     this.input = input;
@@ -83,6 +84,11 @@ export class TouchControls {
     hold("jump", jump);
     let callTimer: number | null = null;
     let called = false;
+    this.cancelBikeHold = () => {
+      if (callTimer !== null) window.clearTimeout(callTimer);
+      callTimer = null;
+      called = true;
+    };
     bike.addEventListener("pointerdown", (event) => {
       event.preventDefault();
       called = false;
@@ -119,7 +125,11 @@ export class TouchControls {
     this.input.setVirtualAxis("left", 0);
     this.input.setVirtualAxis("right", 0);
     this.input.setVirtualDown("jump", false);
+    this.stickId = null;
+    this.knob.style.transform = "translate(-50%, -50%)";
+    this.cancelBikeHold();
     this.lookPointers.clear();
+    this.pinchStart = 0;
   }
 
   /** FEAT-206.2: one-finger drag looks; two-finger pinch zooms. */

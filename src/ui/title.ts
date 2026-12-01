@@ -247,6 +247,15 @@ export class TitleScreen {
     this.root.hidden = true;
   }
 
+  returnToMenu(): void {
+    this.playing = false;
+    this.index = 0;
+    this.elapsed = 0;
+    this.setCaption(this.shots[0]!.caption);
+    this.show();
+    this.play.focus();
+  }
+
   setProgress(fraction: number, loading: boolean): void {
     const value = Math.min(1, Math.max(0, fraction));
     this.bar.style.width = `${(value * 100).toFixed(1)}%`;

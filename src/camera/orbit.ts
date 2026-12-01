@@ -41,6 +41,7 @@ const MIN_PROBE_Y = 0.15;
 const GROUND_CLEARANCE = 0.15;
 const SHOULDER_OFFSET = 0.55;
 const FIRST_PERSON_FORWARD = 0.12;
+const EXPLORE_PITCH = 0.25;
 
 function clearDistance(
   collision: WorldCollision,
@@ -76,7 +77,7 @@ export class OrbitCamera {
   /** Same convention as MoveIntent.cameraYaw. */
   yaw: number;
   /** Radians above the horizon. */
-  pitch = 0.25;
+  pitch = EXPLORE_PITCH;
   zoom = 1;
   /** Index into VIEW_PRESETS. */
   presetIndex = 0;
@@ -86,6 +87,14 @@ export class OrbitCamera {
 
   constructor(yaw = 0) {
     this.yaw = yaw;
+  }
+
+  reset(yaw: number): void {
+    this.setPreset("explore");
+    this.yaw = yaw;
+    this.pitch = EXPLORE_PITCH;
+    this.shoulder = 0;
+    this.firstPerson = false;
   }
 
   preset(): ViewPreset {

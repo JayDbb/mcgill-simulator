@@ -101,6 +101,7 @@ export interface SimSnapshot {
   firstPerson: boolean;
   drawCalls: number;
   triangles: number;
+  rendererMemory: { geometries: number; textures: number };
   stages: Record<string, number>;
   time: string;
   weather: string;
@@ -189,7 +190,7 @@ async function start(): Promise<void> {
   avatar.visible = false;
   scene.add(avatar);
   const look = createLook({ renderer, scene, camera, world, collision }, gray ? [] : undefined);
-  const ambientAudio = createAmbientAudio();
+  let ambientAudio = createAmbientAudio();
   let ambient: AmbientState = createAmbientState(
     ambientPaths,
     "off",
@@ -200,7 +201,8 @@ async function start(): Promise<void> {
   const input = new Input(window);
   const orbit = new OrbitCamera(PLAY_SPAWN.facing);
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
-  const gameHud = new GameHud(element("hud"));
+  const hud = element("hud");
+  const gameHud = new GameHud(hud);
   // The HUD time preset, dusk by default, wins over the look layers (FEAT-106.1).
   applyLighting(scene, renderer, gameHud.preferences().time);
   gameHud.onPreferencesChange((prefs) => applyLighting(scene, renderer, prefs.time));
@@ -531,7 +533,7 @@ async function start(): Promise<void> {
   });
 
   title.onStart(() => {
-    element("hud").hidden = false;
+    hud.hidden = false;
     element("terrain-notice").hidden = !manifest.terrainSynthetic;
     avatar.visible = true;
     bikeMesh.visible = true;
@@ -551,6 +553,37 @@ async function start(): Promise<void> {
   });
 
   let avatarHidden = false;
+  element("settings-main-menu").addEventListener("click", () => {
+    settings.hide();
+    hud.hidden = true;
+    helpHint.stop();
+    touchControls.stop();
+    const audioSettings = ambientAudio.settings();
+    ambientAudio.dispose();
+    ambientAudio = createAmbientAudio();
+    ambientAudio.setSettings(audioSettings);
+    input.clearHeld();
+    draggingCanvas = false;
+    jumpQueued = false;
+    hopQueued = false;
+    transitionT = null;
+
+    current = createPlayer(collision, PLAY_SPAWN.x, PLAY_SPAWN.z, PLAY_SPAWN.facing);
+    previous = current;
+    bike = createBike(collision, PLAY_SPAWN.x + 2.5, PLAY_SPAWN.z + 1.5, PLAY_SPAWN.facing);
+    dash = createDashState();
+    dashRecorded = false;
+    dashView.sync(dash, (x, z) => collision.terrainHeight(x, z));
+    gameHud.setDash("");
+    orbit.reset(PLAY_SPAWN.facing);
+    camera.fov = EXPLORE.fov;
+    camera.updateProjectionMatrix();
+    character.step(current, FIXED_DT);
+    avatarHidden = false;
+    avatar.visible = false;
+    bikeMesh.visible = false;
+    title.returnToMenu();
+  });
   window.__sim = {
     hideAvatar: (hidden) => {
       avatarHidden = hidden;
@@ -583,6 +616,10 @@ async function start(): Promise<void> {
         firstPerson: orbit.firstPerson,
         drawCalls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
+        rendererMemory: {
+          geometries: renderer.info.memory.geometries,
+          textures: renderer.info.memory.textures,
+        },
         stages: stageDurations(),
         time: prefs.time,
         weather: prefs.weather,

@@ -123,6 +123,12 @@ export class Input {
     this.pressHandlers.set(action, handler);
   }
 
+  clearHeld(): void {
+    this.down.clear();
+    this.virtualDown.clear();
+    this.virtualAxis.clear();
+  }
+
   /** Fire a bound press handler (touch HUD). */
   triggerPress(action: Action): void {
     this.pressHandlers.get(action)?.();
