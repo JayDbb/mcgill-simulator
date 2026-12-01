@@ -271,3 +271,5 @@ none after this commit
 - 2026-12-01T11:57Z Claiming TEST-502.5 Phase 3 wait note for poseCodec/plausibility.
 
 - 2026-12-01T11:58Z TEST-502.5 [Q]. Phase 3 wait recorded in multiplayer.md and integration.md.
+
+- 2026-12-01T11:59Z ART-110.1 [B]: smoke expects #debug visible then Backquote hides it; cannot edit tools/smoke.ts. Needs TEST-501 smoke update (open with Backquote, then assert hide). Claiming ART-110.2.
