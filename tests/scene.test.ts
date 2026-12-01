@@ -71,4 +71,30 @@ describe("rendered buildings match collision", () => {
     expect(checked).toBeGreaterThan(10_000);
     expect(mismatched).toEqual([]);
   }, 60_000);
+
+  // A wall facing the wrong way is culled, so it is invisible from where the player stands.
+  it("faces every wall out of the solid, including courtyard walls", async () => {
+    const world = await loadRealWorld();
+    const wrong = new Map<string, number>();
+    let walls = 0;
+    for (const building of world.buildings.filter((b) => b.solid)) {
+      const geometry = buildingGeometry(world, building);
+      const positions = geometry.getAttribute("position").array;
+      const normals = geometry.getAttribute("normal").array;
+      for (let i = 0; i < positions.length; i += 9) {
+        if (Math.abs(normals[i + 1]!) > 0.5) continue;
+        const x = (positions[i]! + positions[i + 3]! + positions[i + 6]!) / 3;
+        const z = (positions[i + 2]! + positions[i + 5]! + positions[i + 8]!) / 3;
+        const front = pointInRings(x + normals[i]! * 0.05, z + normals[i + 2]! * 0.05, building.rings);
+        const behind = pointInRings(x - normals[i]! * 0.05, z - normals[i + 2]! * 0.05, building.rings);
+        // Shared walls between adjacent parts have solid or air on both sides.
+        if (front === behind) continue;
+        walls++;
+        if (front) wrong.set(building.id, (wrong.get(building.id) ?? 0) + 1);
+      }
+      geometry.dispose();
+    }
+    expect(walls).toBeGreaterThan(5_000);
+    expect(Object.fromEntries(wrong)).toEqual({});
+  }, 60_000);
 });

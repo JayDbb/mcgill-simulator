@@ -45,7 +45,11 @@ function toShapes(rings: Float32Array[]): THREE.Shape[] {
     // Shape space is (x, -z) so that the extrusion axis becomes world +y after rotation.
     Array.from({ length: ring.length / 2 }, (_, i) => new THREE.Vector2(ring[i * 2]!, -ring[i * 2 + 1]!));
   return groupRings(rings).map(({ outer, holes }) => {
-    const shape = new THREE.Shape(points(outer));
+    const contour = points(outer);
+    // ExtrudeGeometry only fixes hole winding when it also has to reverse the outline,
+    // so always hand it an outline that needs reversing.
+    if (THREE.ShapeUtils.isClockWise(contour)) contour.reverse();
+    const shape = new THREE.Shape(contour);
     shape.holes = holes.map((hole) => new THREE.Path(points(hole)));
     return shape;
   });
