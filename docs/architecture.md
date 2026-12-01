@@ -35,6 +35,17 @@ Ground steeper than `MAX_WALKABLE_SLOPE` (45 degrees) cannot be walked, jumped o
 
 `npm test` runs a sample of the world and camera fuzzes; `npm run test:robustness` runs them in full, and `npm run session` drives the built app in Chrome for ten minutes.
 
+## Server (local only)
+
+`server/` is a separate Node program for the social features in `SPEC.md` §13. Node 24 runs its TypeScript directly; its only runtime dependency is `ws`. Nothing deploys it, and the game client does not call it, so exploring works without it.
+
+- Start with `npm run server` (listens on `127.0.0.1:8787`). Social features are off unless `SERVER_SOCIAL_ENABLED=true`; see `server/env.example`. Moderator and operator commands: `npm run server:cli`.
+- `src/net/protocol.ts` holds the wire types for both sides. The server reuses `src/player/poseCodec.ts`, `src/player/plausibility.ts` and `src/core/coords.ts`: changing them changes the server.
+- Storage sits behind `server/storage/types.ts`. Only the `node:sqlite` implementation exists. `schema.postgres.sql` has never been run.
+- Presence and rate limits are held in memory, so it is one process. Redis is not needed at this scale.
+- It speaks plain HTTP on loopback. A real deployment would need TLS, a proxy-aware client address, a real mailer and the work listed in `docs/policy/`, which holds **drafts** only.
+- Tests: `tests/server-*.test.ts`, part of `npm test`.
+
 ## Not built yet
 
 Walls, stairs, step-up, climbing, ceilings, standing on roofs and water. `ceiling` and `waterAt` return `null`. Also title screen, settings, remapping, French, quality profiles and touch.

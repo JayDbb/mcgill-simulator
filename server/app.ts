@@ -1,0 +1,75 @@
+/** Assembles the HTTP server, gateway and retention job. */
+import { createServer, type Server } from "node:http";
+import { createApi } from "./api.ts";
+import { pruneBackups } from "./backup.ts";
+import type { Config } from "./config.ts";
+import { Gateway, type GatewayDeps } from "./gateway.ts";
+import type { Mailer } from "./mailer.ts";
+import { RETENTION, RETENTION_INTERVAL_MS } from "./retention.ts";
+import type { Storage } from "./storage/types.ts";
+
+export interface AppOptions extends Pick<GatewayDeps, "authTimeoutMs" | "heartbeatMs"> {
+  config: Config;
+  storage: Storage;
+  mailer: Mailer;
+  now?: () => number;
+}
+
+export interface App {
+  server: Server;
+  gateway: Gateway;
+  runRetention(): Promise<void>;
+  /** Resolves with the bound port. */
+  listen(): Promise<number>;
+  close(): Promise<void>;
+}
+
+export function createApp(options: AppOptions): App {
+  const { config, storage, mailer } = options;
+  const now = options.now ?? Date.now;
+  const gateway = new Gateway({ ...options, now });
+  const api = createApi({ config, storage, mailer, gateway, now, secret: config.secret, publicUrl: config.publicUrl });
+  const server = createServer({ maxHeaderSize: 8192, requestTimeout: 10_000, headersTimeout: 5000 }, (req, res) => {
+    api.handle(req, res).catch((error: unknown) => {
+      console.error("response failed:", (error as Error).message);
+      res.destroy();
+    });
+  });
+  server.maxConnections = config.maxConnections + 100;
+  server.on("upgrade", (request, socket, head) => gateway.upgrade(request, socket, head));
+
+  // Runs with social features off too, so data from an earlier run still expires.
+  const runRetention = async (): Promise<void> => {
+    await storage.runRetention(now(), RETENTION);
+    pruneBackups(config.backupDir, now());
+    api.prune();
+    await gateway.revalidate();
+  };
+  let timer: NodeJS.Timeout | undefined;
+
+  return {
+    server,
+    gateway,
+    runRetention,
+    async listen() {
+      await runRetention();
+      timer = setInterval(() => {
+        runRetention().catch((error: unknown) => console.error("retention failed:", (error as Error).message));
+      }, RETENTION_INTERVAL_MS);
+      timer.unref();
+      await new Promise<void>((resolve, reject) => {
+        server.once("error", reject);
+        server.listen(config.port, config.host, resolve);
+      });
+      const address = server.address();
+      return typeof address === "object" && address ? address.port : config.port;
+    },
+    async close() {
+      clearInterval(timer);
+      gateway.close();
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await storage.close();
+    },
+  };
+}

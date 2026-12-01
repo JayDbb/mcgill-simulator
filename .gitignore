@@ -1,6 +1,8 @@
 node_modules/
 dist/
 artifacts/
+# Local social database and backups.
+server/data/
 *.log
 .env*
 .claude/settings.local.json

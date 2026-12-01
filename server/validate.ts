@@ -1,0 +1,108 @@
+/** Input validation and sanitizing (INF-301.5). Everything from a client is `unknown` until it passes here. */
+import type { Bounds } from "../src/core/coords.ts";
+import { LIMITS, PUBLIC_ID_PATTERN, ROOM_PATTERN, type ClientControl } from "../src/net/protocol.ts";
+import type { PlayerState } from "../src/player/controller.ts";
+import { decodePose, POSE_BYTES } from "../src/player/poseCodec.ts";
+
+export class InputError extends Error {
+  readonly code: string;
+  constructor(code: string) {
+    super(code);
+    this.code = code;
+  }
+}
+
+const fail = (code: string): never => {
+  throw new InputError(code);
+};
+
+/** A plain object with only the allowed keys. */
+export function record(value: unknown, allowed: readonly string[]): Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return fail("invalid-body");
+  if (Object.keys(value).some((key) => !allowed.includes(key))) return fail("unknown-field");
+  return value as Record<string, unknown>;
+}
+
+export function oneOf<T extends string>(value: unknown, options: readonly T[], code: string): T {
+  return options.includes(value as T) ? (value as T) : fail(code);
+}
+
+export function integerIn(value: unknown, min: number, max: number, code: string): number {
+  return Number.isInteger(value) && (value as number) >= min && (value as number) <= max ? (value as number) : fail(code);
+}
+
+export function publicId(value: unknown): string {
+  return typeof value === "string" && PUBLIC_ID_PATTERN.test(value) ? value : fail("invalid-id");
+}
+
+/** 32 random bytes in base64url. */
+export function secretToken(value: unknown): string {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value) ? value : fail("invalid-token");
+}
+
+/** Deliberately strict. It rejects spaces and control characters, which could inject mail headers. */
+export function email(value: unknown): string {
+  if (typeof value !== "string" || value.length > 254) return fail("invalid-email");
+  const normal = value.toLowerCase();
+  return /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(normal) ? normal : fail("invalid-email");
+}
+
+const RESERVED_NAMES = ["admin", "administrator", "moderator", "mod", "staff", "system", "server", "official", "mcgill"];
+
+/** Letters, numbers and simple punctuation, so a name cannot carry markup, control or invisible characters. */
+export function displayName(value: unknown): string {
+  if (typeof value !== "string" || value.length > LIMITS.displayNameMax * 4) return fail("invalid-name");
+  const name = value.normalize("NFKC").replace(/ +/g, " ").trim();
+  const length = [...name].length;
+  if (length < LIMITS.displayNameMin || length > LIMITS.displayNameMax) return fail("invalid-name");
+  if (!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} _.'-]*$/u.test(name)) return fail("invalid-name");
+  // Stacked accents, and characters that render as blank space.
+  if (/\p{M}{3,}/u.test(name) || /\p{Default_Ignorable_Code_Point}/u.test(name)) return fail("invalid-name");
+  const words = name.toLowerCase().split(/[ _.'-]+/);
+  if (words.some((word) => RESERVED_NAMES.includes(word))) return fail("reserved-name");
+  return name;
+}
+
+/**
+ * Free text for reports and moderator notes. Control and format characters are removed
+ * (except newlines), which also stops terminal escape sequences in the console.
+ * It is plain text: whatever shows it must not treat it as HTML.
+ */
+export function freeText(value: unknown, max: number = LIMITS.reportDetailMax): string {
+  if (value === undefined) return "";
+  if (typeof value !== "string" || value.length > max * 2) return fail("invalid-text");
+  const text = value.normalize("NFC").replace(/[^\P{C}\n]/gu, "").trim();
+  return [...text].length <= max ? text : fail("invalid-text");
+}
+
+export function clientControl(text: string): ClientControl {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return fail("bad-message");
+  }
+  const kind = (parsed as { t?: unknown } | null)?.t;
+  if (kind === "ping" || kind === "teleport") {
+    record(parsed, ["t"]);
+    return { t: kind };
+  }
+  if (kind !== "hello") return fail("bad-message");
+  const m = record(parsed, ["t", "v", "token", "room"]);
+  if (typeof m.room !== "string" || !ROOM_PATTERN.test(m.room)) return fail("bad-message");
+  return { t: "hello", v: integerIn(m.v, 0, 1000, "bad-message"), token: secretToken(m.token), room: m.room };
+}
+
+/**
+ * A binary pose from a client, or null if it is not a canonical poseCodec frame.
+ * decodePose accepts longer buffers and unknown codes, so the server checks those itself,
+ * which leaves no spare bytes to relay hidden data through.
+ */
+export function clientPose(bytes: Uint8Array, bounds: Bounds): PlayerState | null {
+  if (bytes.byteLength !== POSE_BYTES) return null;
+  const flags = bytes[8]!;
+  const spare = [9, 12, 13, 14, 15].some((i) => bytes[i] !== 0);
+  // Mode codes 0..2 and animation codes 0..7 exist.
+  if (spare || (flags & 0b11) > 2 || ((flags >> 2) & 0b1111) > 7) return null;
+  return decodePose(bytes, bounds);
+}

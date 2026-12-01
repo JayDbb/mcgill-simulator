@@ -1,0 +1,362 @@
+/** HTTP API (INF-301.2): accounts, safety tools and moderation. */
+import { timingSafeEqual } from "node:crypto";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import {
+  MAX_HTTP_BODY_BYTES,
+  MODERATION_REASONS,
+  POLICY_VERSION,
+  PROTOCOL_VERSION,
+  REPORT_REASONS,
+  type Me,
+  type MpStatus,
+} from "../src/net/protocol.ts";
+import { finishSignIn, hashEmail, hashToken, sessionUser, startSignIn, type AuthDeps } from "./auth.ts";
+import type { Config } from "./config.ts";
+import type { Gateway } from "./gateway.ts";
+import { RateLimiter, RATES, type Rate } from "./rateLimit.ts";
+import type { Ban, ListKind, NewAudit, User } from "./storage/types.ts";
+import * as v from "./validate.ts";
+
+class HttpError extends Error {
+  readonly status: number;
+  readonly code: string;
+  constructor(status: number, code: string) {
+    super(code);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+interface Reply {
+  status: number;
+  body: unknown;
+}
+
+const ok = (body: unknown = { ok: true }, status = 200): Reply => ({ status, body });
+
+async function readJson(request: IncomingMessage): Promise<unknown> {
+  // Requiring this type makes a cross-site browser request need a preflight, which is never granted.
+  if (!/^application\/json\s*(;|$)/i.test(request.headers["content-type"] ?? "")) {
+    throw new HttpError(415, "json-required");
+  }
+  if (Number(request.headers["content-length"] ?? 0) > MAX_HTTP_BODY_BYTES) throw new HttpError(413, "too-large");
+  const chunks: Buffer[] = [];
+  let size = 0;
+  // Leaving the loop early must not destroy the socket, or the client never sees the 413.
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    size += (chunk as Buffer).length;
+    if (size > MAX_HTTP_BODY_BYTES) throw new HttpError(413, "too-large");
+    chunks.push(chunk as Buffer);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    throw new HttpError(400, "invalid-json");
+  }
+}
+
+const publicUser = (u: User): Me => ({
+  publicId: u.publicId,
+  displayName: u.displayName,
+  role: u.role,
+  mcgillEligibility: u.mcgillEligibility,
+  presenceOptIn: u.presenceOptIn,
+});
+
+/** Listed field by field, so the email hash is never sent. */
+const publicBan = (b: Ban): Omit<Ban, "emailHash"> => ({
+  id: b.id,
+  userPublicId: b.userPublicId,
+  reasonCode: b.reasonCode,
+  createdAt: b.createdAt,
+  expiresAt: b.expiresAt,
+  liftedAt: b.liftedAt,
+});
+
+function bearer(request: IncomingMessage): string | null {
+  return /^Bearer ([A-Za-z0-9_-]{1,128})$/.exec(request.headers.authorization ?? "")?.[1] ?? null;
+}
+
+export interface ApiDeps extends AuthDeps {
+  config: Config;
+  gateway: Gateway;
+}
+
+export function createApi(deps: ApiDeps) {
+  const { storage, config, gateway, now } = deps;
+  const limiter = (rate: Rate): RateLimiter => new RateLimiter(rate, now);
+  const limits = {
+    http: limiter(RATES.httpPerIp),
+    startIp: limiter(RATES.authStartPerIp),
+    startEmail: limiter(RATES.authStartPerEmail),
+    verify: limiter(RATES.authVerifyPerIp),
+    mutation: limiter(RATES.mutationPerUser),
+    report: limiter(RATES.reportPerUser),
+  };
+  const responses = new Map<number, number>();
+
+  const limit = (l: RateLimiter, key: string): void => {
+    if (!l.take(key)) throw new HttpError(429, "rate-limited");
+  };
+
+  async function signedIn(request: IncomingMessage): Promise<{ user: User; tokenHash: string }> {
+    const token = bearer(request);
+    const tokenHash = token ? hashToken(token) : "";
+    const user = token ? await sessionUser(deps, tokenHash) : null;
+    if (!user) throw new HttpError(401, "unauthorized");
+    if (request.method !== "GET") limit(limits.mutation, user.publicId);
+    return { user, tokenHash };
+  }
+
+  async function existingUser(id: string): Promise<User> {
+    const user = await storage.userByPublicId(v.publicId(id));
+    if (!user) throw new HttpError(404, "no-such-user");
+    return user;
+  }
+
+  const changed = (publicId: string): Promise<void> => gateway.revalidate((id) => id === publicId);
+
+  async function moderation(request: IncomingMessage, url: URL): Promise<Reply> {
+    const { user: moderator } = await signedIn(request);
+    if (moderator.role !== "moderator") throw new HttpError(403, "forbidden");
+    const method = request.method;
+    const path = url.pathname;
+    const audit = (
+      action: NewAudit["action"],
+      targetPublicId: string | null,
+      body: Record<string, unknown>,
+      reportId: number | null = null,
+    ): NewAudit => ({
+      at: now(),
+      actor: moderator.publicId,
+      action,
+      targetPublicId,
+      reasonCode: v.oneOf(body.reasonCode, MODERATION_REASONS, "invalid-reason"),
+      reportId,
+      note: v.freeText(body.note),
+    });
+    const query = (name: string, fallback: number, max: number): number => {
+      const raw = url.searchParams.get(name);
+      return raw === null ? fallback : v.integerIn(Number(raw), 0, max, "invalid-query");
+    };
+    let match: RegExpExecArray | null;
+
+    if (method === "GET" && path === "/api/mod/reports") {
+      const status = v.oneOf(url.searchParams.get("status") ?? "open", ["open", "actioned", "dismissed"] as const, "invalid-query");
+      return ok({ reports: await storage.reports(status, query("limit", 50, 200), query("after", 0, Number.MAX_SAFE_INTEGER)) });
+    }
+    if (method === "GET" && path === "/api/mod/audit") {
+      const wanted = url.searchParams.get("target");
+      return ok({
+        events: await storage.auditEvents({
+          targetPublicId: wanted === null ? undefined : v.publicId(wanted),
+          beforeId: query("before", Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER),
+          limit: query("limit", 50, 200),
+        }),
+      });
+    }
+    if (method === "POST" && (match = /^\/api\/mod\/reports\/(\d{1,15})\/resolve$/.exec(path))) {
+      const id = Number(match[1]);
+      const body = v.record(await readJson(request), ["status", "reasonCode", "note"]);
+      const status = v.oneOf(body.status, ["actioned", "dismissed"] as const, "invalid-status");
+      if (!(await storage.resolveReport(id, status, now(), audit("resolve-report", null, body, id)))) {
+        throw new HttpError(404, "no-open-report");
+      }
+      return ok();
+    }
+    if (method === "GET" && (match = /^\/api\/mod\/users\/([^/]+)$/.exec(path))) {
+      const user = await existingUser(match[1]!);
+      return ok({ user: publicUser(user), restrictions: (await storage.restrictionsFor(user.publicId)).map(publicBan) });
+    }
+    if (method === "POST" && (match = /^\/api\/mod\/users\/([^/]+)\/ban$/.exec(path))) {
+      const user = await existingUser(match[1]!);
+      if (user.role === "moderator") throw new HttpError(403, "cannot-ban-moderator");
+      const body = v.record(await readJson(request), ["reasonCode", "note", "durationHours", "reportId"]);
+      // null means no end date. The field is required so that is never an accident.
+      const hours = body.durationHours === null ? null : v.integerIn(body.durationHours, 1, 24 * 365, "invalid-duration");
+      const reportId = body.reportId === undefined ? null : v.integerIn(body.reportId, 1, Number.MAX_SAFE_INTEGER, "invalid-id");
+      const event = audit("ban", user.publicId, body, reportId);
+      await storage.ban(
+        {
+          emailHash: user.emailHash,
+          userPublicId: user.publicId,
+          reasonCode: event.reasonCode!,
+          createdAt: event.at,
+          expiresAt: hours === null ? null : event.at + hours * 3_600_000,
+        },
+        event,
+      );
+      await changed(user.publicId);
+      return ok();
+    }
+    if (method === "DELETE" && (match = /^\/api\/mod\/users\/([^/]+)\/ban$/.exec(path))) {
+      // Works after the account is deleted, because the ban row remains.
+      const id = v.publicId(match[1]);
+      const body = v.record(await readJson(request), ["reasonCode", "note"]);
+      if (!(await storage.unban(id, now(), audit("unban", id, body)))) throw new HttpError(404, "not-banned");
+      return ok();
+    }
+    if (method === "POST" && (match = /^\/api\/mod\/users\/([^/]+)\/reset-name$/.exec(path))) {
+      const user = await existingUser(match[1]!);
+      const body = v.record(await readJson(request), ["reasonCode", "note"]);
+      await storage.setDisplayName(user.publicId, `Visitor ${user.publicId.slice(0, 6)}`, audit("reset-name", user.publicId, body));
+      await changed(user.publicId);
+      return ok();
+    }
+    throw new HttpError(404, "not-found");
+  }
+
+  async function route(request: IncomingMessage, ip: string): Promise<Reply> {
+    const url = new URL(request.url ?? "/", "http://server.invalid");
+    const path = url.pathname;
+    const method = request.method;
+
+    // Health and status answer whether or not social features are on.
+    if (method === "GET" && path === "/api/health") {
+      await storage.ping();
+      return ok({ ok: true, social: config.socialEnabled });
+    }
+    if (method === "GET" && path === "/api/mp/status") {
+      const status: MpStatus = { enabled: config.socialEnabled, online: gateway.online(), protocol: PROTOCOL_VERSION };
+      return ok(status);
+    }
+    if (method === "GET" && path === "/api/metrics" && config.metricsToken) {
+      const given = Buffer.from(bearer(request) ?? "");
+      const wanted = Buffer.from(config.metricsToken);
+      if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) throw new HttpError(401, "unauthorized");
+      return ok({ online: gateway.online(), uptimeSeconds: Math.round(process.uptime()), responses: Object.fromEntries(responses) });
+    }
+    if (!config.socialEnabled) throw new HttpError(503, "social-disabled");
+
+    const origin = request.headers.origin;
+    if (origin !== undefined && !config.allowedOrigins.includes(origin)) throw new HttpError(403, "bad-origin");
+
+    if (method === "POST" && path === "/api/auth/start") {
+      limit(limits.startIp, ip);
+      const body = v.record(await readJson(request), ["email", "ageAtLeast14", "policyVersion"]);
+      const email = v.email(body.email);
+      // Self-declared. It is not age verification (docs/policy/age-rules.md).
+      if (body.ageAtLeast14 !== true) throw new HttpError(403, "age-requirement");
+      if (body.policyVersion !== POLICY_VERSION) throw new HttpError(409, "policy-version");
+      limit(limits.startEmail, hashEmail(config.secret, email));
+      await startSignIn(deps, email);
+      return ok({ ok: true }, 202);
+    }
+    if (method === "POST" && path === "/api/auth/verify") {
+      limit(limits.verify, ip);
+      const body = v.record(await readJson(request), ["token"]);
+      const result = await finishSignIn(deps, v.secretToken(body.token));
+      if (!result) throw new HttpError(401, "invalid-link");
+      return ok({ token: result.session, user: publicUser(result.user) });
+    }
+
+    // Everything past this point needs a session, including unknown paths.
+    if (path.startsWith("/api/mod/")) return moderation(request, url);
+    const { user, tokenHash } = await signedIn(request);
+
+    if (method === "POST" && path === "/api/auth/logout") {
+      await storage.deleteSession(tokenHash);
+      await changed(user.publicId);
+      return ok();
+    }
+    if (method === "POST" && path === "/api/auth/logout-all") {
+      await storage.deleteUserSessions(user.id);
+      await changed(user.publicId);
+      return ok();
+    }
+    if (path === "/api/me" && method === "GET") return ok({ user: publicUser(user) });
+    if (path === "/api/me" && method === "PATCH") {
+      const body = v.record(await readJson(request), ["displayName", "presenceOptIn"]);
+      if (body.presenceOptIn !== undefined && typeof body.presenceOptIn !== "boolean") {
+        throw new HttpError(400, "invalid-body");
+      }
+      await storage.updateProfile(user.id, {
+        displayName: body.displayName === undefined ? undefined : v.displayName(body.displayName),
+        presenceOptIn: body.presenceOptIn,
+      });
+      await changed(user.publicId);
+      return ok({ user: publicUser((await storage.userByPublicId(user.publicId))!) });
+    }
+    if (path === "/api/me" && method === "DELETE") {
+      await storage.deleteUser(user.id);
+      await changed(user.publicId);
+      return ok();
+    }
+    if (path === "/api/me/export" && method === "GET") {
+      const { policyVersion, ageAttestedAt, createdAt, lastSeenAt } = user;
+      return ok({
+        account: { ...publicUser(user), policyVersion, ageAttestedAt, createdAt, lastSeenAt },
+        blocks: await storage.listed("block", user.id),
+        mutes: await storage.listed("mute", user.id),
+        reportsFiled: await storage.reportsBy(user.publicId),
+        restrictions: (await storage.restrictionsFor(user.publicId)).map(publicBan),
+      });
+    }
+    const list = /^\/api\/me\/(block|mute)s(?:\/([^/]+))?$/.exec(path);
+    if (list) {
+      const kind = list[1] as ListKind;
+      if (!list[2]) {
+        if (method === "GET") return ok({ users: await storage.listed(kind, user.id) });
+      } else if (method === "PUT" || method === "DELETE") {
+        const other = await existingUser(list[2]);
+        if (other.id === user.id) throw new HttpError(400, "not-yourself");
+        if (method === "DELETE") await storage.unsetListed(kind, user.id, other.id);
+        else if ((await storage.setListed(kind, user.id, other.id, now())) === "full") throw new HttpError(409, "list-full");
+        if (kind === "block") await gateway.refreshBlocks();
+        return ok();
+      }
+    }
+    if (path === "/api/reports" && method === "POST") {
+      const body = v.record(await readJson(request), ["targetPublicId", "reasonCode", "detail"]);
+      const other = await existingUser(v.publicId(body.targetPublicId));
+      if (other.id === user.id) throw new HttpError(400, "not-yourself");
+      const reasonCode = v.oneOf(body.reasonCode, REPORT_REASONS, "invalid-reason");
+      const detail = v.freeText(body.detail);
+      limit(limits.report, user.publicId);
+      const { id, created } = await storage.addReport({
+        reporterPublicId: user.publicId,
+        targetPublicId: other.publicId,
+        targetName: other.displayName,
+        reasonCode,
+        detail,
+        createdAt: now(),
+      });
+      return ok({ id }, created ? 201 : 200);
+    }
+    throw new HttpError(404, "not-found");
+  }
+
+  return {
+    async handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
+      let reply: Reply;
+      try {
+        const ip = request.socket.remoteAddress ?? "unknown";
+        // Forwarding headers are not trusted: any client can set them.
+        limit(limits.http, ip);
+        reply = await route(request, ip);
+      } catch (error) {
+        if (error instanceof HttpError) reply = { status: error.status, body: { error: error.code } };
+        else if (error instanceof v.InputError) reply = { status: 400, body: { error: error.code } };
+        else {
+          // Only the message is logged; requests can hold tokens and email addresses.
+          console.error("request failed:", (error as Error).message);
+          reply = { status: 500, body: { error: "server-error" } };
+        }
+      }
+      responses.set(reply.status, (responses.get(reply.status) ?? 0) + 1);
+      response.writeHead(reply.status, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+        // An unread body (too large or refused early) must not be read as the next request.
+        ...(request.complete ? {} : { Connection: "close" }),
+      });
+      response.end(JSON.stringify(reply.body));
+      if (!request.complete) request.resume();
+    },
+    prune(): void {
+      for (const l of Object.values(limits)) l.prune();
+    },
+  };
+}

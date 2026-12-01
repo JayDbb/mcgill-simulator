@@ -1,0 +1,104 @@
+/**
+ * Wire types shared by the server (`server/`) and a future client (INF-301.1).
+ * Only what the server implements is listed. Chat, notes, leaderboard and tag
+ * messages belong to FEAT-302..305 and are added with those features.
+ * Types and constants only, so Node can import this file directly.
+ */
+export const PROTOCOL_VERSION = 1;
+
+/** Version of the draft policies (docs/policy/) a person acknowledges at sign-up. */
+export const POLICY_VERSION = "draft-2026-12-01";
+
+export const WS_PATH = "/api/mp/ws";
+
+/** Largest WebSocket message the server accepts, in bytes. */
+export const MAX_WS_MESSAGE_BYTES = 1024;
+
+/** Largest HTTP request body the server accepts, in bytes. */
+export const MAX_HTTP_BODY_BYTES = 4096;
+
+export const LIMITS = {
+  displayNameMin: 2,
+  displayNameMax: 24,
+  reportDetailMax: 500,
+} as const;
+
+export const ROOM_PATTERN = /^[a-z0-9-]{1,32}$/;
+/** Account identifiers are random and carry no personal information. */
+export const PUBLIC_ID_PATTERN = /^[A-Za-z0-9_-]{22}$/;
+
+/** Server to client pose frame: u32 little-endian peer id, then the sender's POSE_BYTES from poseCodec. */
+export const PEER_ID_BYTES = 4;
+
+export const REPORT_REASONS = [
+  "harassment",
+  "hate",
+  "sexual",
+  "threat",
+  "impersonation",
+  "cheating",
+  "spam",
+  "other",
+] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+/** Reason codes a moderator must give with every action. */
+export const MODERATION_REASONS = [...REPORT_REASONS, "no-violation", "appeal-upheld", "mistake"] as const;
+export type ModerationReason = (typeof MODERATION_REASONS)[number];
+
+export type ClientControl =
+  /** Must be the first message. The token travels here, never in the URL. */
+  | { t: "hello"; v: number; token: string; room: string }
+  | { t: "ping" }
+  /** Sent before the first pose after a map teleport. Rate limited. */
+  | { t: "teleport" };
+
+export interface PeerInfo {
+  /** Short id, valid for one connection. */
+  id: number;
+  publicId: string;
+  name: string;
+}
+
+export type WsErrorCode =
+  | "bad-message"
+  | "unauthorized"
+  | "presence-off"
+  | "room-full"
+  | "rate-limited"
+  | "implausible-movement"
+  | "teleport-too-soon";
+
+export type ServerControl =
+  | { t: "welcome"; v: number; id: number; room: string; peers: PeerInfo[] }
+  /** Also sent again for a known id when that peer's name changes. */
+  | { t: "join"; peer: PeerInfo }
+  | { t: "leave"; id: number }
+  | { t: "pong" }
+  | { t: "error"; code: WsErrorCode };
+
+export const WS_CLOSE = {
+  unauthorized: 4001,
+  revoked: 4003,
+  policy: 4008,
+  replaced: 4009,
+  roomFull: 4010,
+  presenceOff: 4011,
+  authTimeout: 4012,
+} as const;
+
+export interface MpStatus {
+  enabled: boolean;
+  online: number;
+  protocol: number;
+}
+
+export interface Me {
+  publicId: string;
+  displayName: string;
+  role: "user" | "moderator";
+  /** Kept apart from identity. Nothing can set "verified" yet (SEC-302.4). */
+  mcgillEligibility: "unverified" | "verified";
+  /** Opt-in (SEC-301.6): false until the person turns it on. */
+  presenceOptIn: boolean;
+}
