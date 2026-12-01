@@ -117,6 +117,7 @@ import { nearestTagTarget } from "./ui/social/tagClient.ts";
 import { loadOnlineSettings, saveOnlineSettings } from "./ui/onlineSettings.ts";
 import { fetchTitleOnline, formatOnlineCount } from "./ui/titleOnline.ts";
 import { TouchControls } from "./ui/touchControls.ts";
+import { Share, readSharedStart } from "./ui/share/share.ts";
 import { PLAY_SPAWN, TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn.ts";
 import { TitleScreen, collisionPlayReady } from "./ui/title.ts";
 import "./ui/style.css";
@@ -390,7 +391,7 @@ async function start(): Promise<void> {
     setWaypoint: (place) => wayfinding.set(place),
   });
   // passport: end
-  const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen() || passport.isOpen();
+  const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen() || passport.isOpen() || share.isOpen();
   const syncPresence = (): void => {
     const token = social.sessionToken();
     const want = title.isPlaying() && social.presenceOptIn() && Boolean(token) && Boolean(social.serverUrl());
@@ -723,6 +724,29 @@ async function start(): Promise<void> {
   let previous = current;
   let bike: BikeState = createBike(collision, PLAY_SPAWN.x + 2.5, PLAY_SPAWN.z + 1.5, PLAY_SPAWN.facing);
   let previousBike = bike;
+  // --- Share this place (src/ui/share/): a link starts the player at a shared spot. ---
+  const share = new Share({
+    hud,
+    locale,
+    input,
+    view: () => ({ x: current.position.x, z: current.position.z, yaw: orbit.yaw, ...gameHud.preferences() }),
+    canAct: () => title.isPlaying() && transitionT === null && !(fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen() || passport.isOpen()),
+    beforeOpen: () => {
+      if (fullMap.isOpen()) fullMap.hide();
+      if (settings.isOpen()) settings.hide();
+      if (wayfinding.isOpen()) wayfinding.close();
+      if (document.pointerLockElement) document.exitPointerLock();
+    },
+  });
+  const sharedStart = pose ? null : readSharedStart({ hud, collision, bounds: world.bounds, spawn: PLAY_SPAWN }, query);
+  if (sharedStart) {
+    const s = sharedStart.start;
+    current = previous = createPlayer(collision, s.x, s.z, s.facing);
+    bike = previousBike = createBike(collision, s.x + 2.5, s.z + 1.5, s.facing);
+    orbit.reset(s.facing);
+    share.flashWhenVisible(sharedStart.note);
+  }
+  // --- end Share this place ---
   /** The rack slot the player's bike came from, which stands empty. */
   let takenSlot: string | null = null;
   /** The rack bike E would take: only when it is nearer than the player's own bike. */
