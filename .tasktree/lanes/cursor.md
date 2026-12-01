@@ -225,3 +225,5 @@ none after this commit
 - 2026-12-01T06:21Z Claiming FEAT-106.2 shadows and building lights.
 
 - 2026-12-01T06:22Z FEAT-106.2 [Q]. Sun shadows + landmark PointLights by time. Next FEAT-106.3.
+
+- 2026-12-01T06:22Z Claiming FEAT-106.3 post-processing Medium/High.
