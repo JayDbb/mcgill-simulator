@@ -13,8 +13,10 @@ import { applyLighting, configureShadows } from "./render/lighting.ts";
 import { createLook } from "./render/look.ts";
 import { buildLandmarks } from "./render/landmarks/build.ts";
 import { POSES, REVIEW_POSES } from "./render/poses.ts";
+import { loadOutfit } from "./render/character/colorways.ts";
+import { createCharacter, type AvatarSnapshot } from "./render/character/character.ts";
 import { createBike, stepBike, type BikeState } from "./player/bike.ts";
-import { createPlayer, PLAYER, stepPlayer, teleportPlayer, type PlayerState } from "./player/controller.ts";
+import { createPlayer, stepPlayer, teleportPlayer, type PlayerState } from "./player/controller.ts";
 import {
   createDashState,
   dashPointsFromCheckpoints,
@@ -60,6 +62,9 @@ import { FootprintCollision } from "./world/collision.ts";
 import { PropCollision } from "./world/propCollision.ts";
 import { buildScene } from "./world/scene.ts";
 
+/** How far the riding pose is raised so that the hips rest on the saddle of the bike mesh. */
+const RIDER_LIFT = 0.1;
+
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
   if (!found) throw new Error(`Missing #${id}`);
@@ -85,6 +90,7 @@ export interface SimSnapshot {
   stages: Record<string, number>;
   time: string;
   weather: string;
+  avatar: AvatarSnapshot;
 }
 
 declare global {
@@ -123,18 +129,6 @@ async function start(): Promise<void> {
   window.addEventListener("resize", resize);
   resize();
 
-  const avatar = new THREE.Group();
-  const body = new THREE.Mesh(
-    new THREE.CapsuleGeometry(PLAYER.radius, PLAYER.height - PLAYER.radius * 2),
-    new THREE.MeshLambertMaterial({ color: "#ed1b2f" }),
-  );
-  body.position.y = PLAYER.height / 2;
-  // A nose, so the facing direction is visible.
-  const nose = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.2), new THREE.MeshLambertMaterial({ color: "#fff" }));
-  nose.position.set(0, PLAYER.height - 0.35, -PLAYER.radius);
-  avatar.add(body, nose);
-  avatar.visible = false;
-  scene.add(avatar);
   const bikeMesh = createBikeMesh();
   bikeMesh.visible = false;
   scene.add(bikeMesh);
@@ -150,6 +144,10 @@ async function start(): Promise<void> {
   title.setCollisionReady(collisionPlayReady(collision, PLAY_SPAWN.x, PLAY_SPAWN.z));
   const poseName = query.get("pose") ?? "";
   const pose = POSES[poseName] ?? REVIEW_POSES[poseName];
+  const character = createCharacter(collision, loadOutfit(query.get("coat")));
+  const avatar = character.object;
+  avatar.visible = false;
+  scene.add(avatar);
   const look = createLook({ renderer, scene, camera, world, collision }, gray ? [] : undefined);
   const input = new Input(window);
   const orbit = new OrbitCamera(PLAY_SPAWN.facing);
@@ -439,6 +437,7 @@ async function start(): Promise<void> {
       });
       dashRecorded = true;
     }
+    character.step(current, FIXED_DT);
   });
 
   title.onStart(() => {
@@ -482,6 +481,7 @@ async function start(): Promise<void> {
         stages: stageDurations(),
         time: prefs.time,
         weather: prefs.weather,
+        avatar: character.snapshot(),
       };
     },
   };
@@ -552,12 +552,9 @@ async function start(): Promise<void> {
       y: mix(previous.position.y, current.position.y, alpha),
       z: mix(previous.position.z, current.position.z, alpha),
     };
-    avatar.position.set(feet.x, feet.y, feet.z);
-    avatar.rotation.y = -current.facing;
-    if (current.mounted) {
-      // Rider sits on the frame; capsule stays as a stand-in until ART-109.
-      avatar.position.y = feet.y + 0.35;
-    }
+    // The riding pose is lifted onto the saddle; the contact shadow stays on the ground.
+    const seat = current.mounted ? RIDER_LIFT : 0;
+    character.update({ x: feet.x, y: feet.y + seat, z: feet.z }, current.facing, alpha);
     syncBikeMesh(bikeMesh, bike);
     dashView.sync(dash, (x, z) => collision.terrainHeight(x, z));
     if (current.mounted) gameHud.setPrompt(locale.t("dismountPrompt"));
