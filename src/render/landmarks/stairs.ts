@@ -13,8 +13,8 @@ import { ribbonOf, ribbonsOf } from "../layers/ground/ways.ts";
 import { ccw, MIN_BARRIER, type Kit, type P2, type Paint } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
 
-/** Flights over 12 m between the Lower Field and the buildings around it. Shorter ones keep treads alone. */
-export const MAJOR_STAIRS = ["way/1218387348", "way/143876303", "way/1320189732"] as const;
+/** Flights over 12 m beside the Arts Building and Leacock with room for walls. The rest keep treads alone. */
+export const MAJOR_STAIRS = ["way/1218387348", "way/143876303"] as const;
 export const CHEEK = { width: 0.58, gap: 0.12, piece: 1.3 } as const;
 
 const STONE: Paint = { surface: "greystone", color: "#d9d4c8" };
@@ -22,9 +22,13 @@ const CAP: Paint = { surface: "smooth", color: "#dfe6f2", kind: KIND.bare };
 
 /** Whether any point of a piece of wall would stand where someone else needs the ground. */
 function taken(kit: Kit, own: string, points: readonly P2[], ribbons: ReturnType<typeof ribbonsOf>, earlier: number): boolean {
-  return points.some(([x, z]) =>
+  // Nothing solid may be so close that the player could be wedged in the gap.
+  const around = points.flatMap(([x, z]): P2[] =>
+    [[x, z], [x + 0.9, z], [x - 0.9, z], [x, z + 0.9], [x, z - 0.9]]);
+  const wedged = around.some(([x, z]) =>
     kit.world.buildings.some((building) => pointInRings(x, z, building.rings)) ||
-    kit.solids.slice(0, earlier).some((solid) => pointInRings(x, z, solid.rings)) ||
+    kit.solids.slice(0, earlier).some((solid) => pointInRings(x, z, solid.rings)));
+  return wedged || points.some(([x, z]) =>
     ribbons.some((ribbon) => {
       if (ribbon.id === own) return false;
       const p = ribbon.points;

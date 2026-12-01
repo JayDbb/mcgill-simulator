@@ -9,7 +9,7 @@
  * is a guess. The sculpture, the neighbouring buildings and all lettering are left out.
  */
 import { KIND } from "../facades/geometry.ts";
-import type { Paint } from "./kit.ts";
+import type { P2, Paint } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening } from "./stonework.ts";
 
@@ -24,6 +24,36 @@ const LOUVRE: Paint = { surface: "smooth", color: "#4b4038", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
 const FRAME = "#707882";
 
+/**
+ * Where OSM way/1434436114 runs through the narrow neck of the outline: the ground storeys
+ * stop on either side of it and the floors above bridge across. Each pair of corners closes
+ * one of the two ground parts.
+ */
+const PASSAGE: readonly (readonly [P2, P2])[] = [
+  [[-519.9, 85.4], [-522, 100.8]],
+  [[-517.2, 105.3], [-513.2, 92.1]],
+];
+
+/** The two ground parts of the outline, and the neck between them that bridges the passage. */
+function split(outline: readonly P2[]): { parts: P2[][]; neck: P2[] } {
+  const index = ([s, d]: P2): number => {
+    const distances = outline.map((p) => Math.hypot(p[0] - s, p[1] - d));
+    return distances.indexOf(Math.min(...distances));
+  };
+  /** The corners from one to another, going round the outline. */
+  const run = (from: P2, to: P2): P2[] => {
+    const corners: P2[] = [];
+    for (let i = index(from); corners.length <= outline.length; i = (i + 1) % outline.length) {
+      corners.push(outline[i]!);
+      if (i === index(to)) break;
+    }
+    return corners;
+  };
+  const [[a, b], [c, d]] = PASSAGE as [readonly [P2, P2], readonly [P2, P2]];
+  // Each ground part runs from the second corner of its chord round to the first.
+  return { parts: [run(b, a), run(d, c)], neck: [...run(a, d), ...run(c, b)] };
+}
+
 export const mcintyre: Landmark = {
   name: "mcintyre",
   replaces: ["way/1434436103"],
@@ -33,10 +63,24 @@ export const mcintyre: Landmark = {
     // The ground along the Pine side, where the tower stands lowest.
     kit.datum = kit.ground([-515, 91]);
     const { base, storey, storeys, roof } = MCINTYRE_HEIGHT;
-    kit.walls(outline, "ground", base, GLASS);
+    const { parts, neck } = split(outline);
+    for (const part of parts) {
+      kit.walls(part, "ground", base, GLASS);
+      kit.solid(part, "ground", roof);
+      eachWall(part, (wall) => {
+        const columns = Math.max(1, Math.round(wall.length / 2.6));
+        const width = wall.length / columns;
+        for (let i = 0; i < columns; i++) {
+          for (const y of [0.8, 5]) {
+            opening(kit, wall, (i + 0.5) * width, y, y + 3.2, Math.max(0.5, width - 0.25), { lit: 0.6, frame: FRAME });
+          }
+        }
+      });
+    }
+    kit.cap(neck, base, PANEL, -1);
+    kit.solid(neck, base, roof);
     kit.walls(outline, base, roof, PANEL);
     kit.cap(outline, roof, DECK);
-    kit.solid(outline, "ground", roof);
     let run = 0;
     eachWall(outline, (wall) => {
       const { length } = wall;
@@ -44,7 +88,6 @@ export const mcintyre: Landmark = {
       const width = length / columns;
       for (let i = 0; i < columns; i++) {
         const u = (i + 0.5) * width;
-        for (const y of [0.8, 5]) opening(kit, wall, u, y, y + 3.2, Math.max(0.5, width - 0.25), { lit: 0.6, frame: FRAME });
         for (let k = 0; k < storeys; k++) {
           const y = base + k * storey;
           opening(kit, wall, u, y + 1.4, y + 3.1, Math.max(0.5, width - 0.14), { lit: 0.38, frame: FRAME });
@@ -53,7 +96,7 @@ export const mcintyre: Landmark = {
       }
       for (let k = 0; k <= storeys; k++) {
         const y = base + k * storey;
-        if (Math.max(kit.ground(wall.origin), -99) > y - 0.5) continue;
+        if (kit.ground(wall.origin) > y - 0.5) continue;
         if (k < storeys) {
           kit.slab(wall, 0, length, y + 3.2, y + 3.32, 0.55, SHADE);
           kit.slab(wall, 0, length, y + 3.32, y + 3.42, 0.52, SNOW);
@@ -65,7 +108,7 @@ export const mcintyre: Landmark = {
       run += length;
       if (run >= 7) {
         run = 0;
-        kit.slab(wall, 0, Math.min(0.7, length), Math.min(base, kit.ground(wall.origin) - 0.3), roof + 0.6, 0.65, RIB);
+        kit.slab(wall, 0, Math.min(0.7, length), base - 0.5, roof + 0.6, 0.65, RIB);
       }
     });
   },
