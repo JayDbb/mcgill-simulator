@@ -31,9 +31,9 @@ p2-polish/
 │   └── [I] FEAT-204.6 Near and far grass, wind and density transitions {owner:brik}
 ├── [ ] FEAT-205 Character customization -> ../../details/p2-polish/character.md
 │   ├── [Q] FEAT-205.1 Skinned avatar with walk, run, jump, climb and bike animations {owner:justin-cursor}
-│   ├── [ ] FEAT-205.2 Body, top, hair and clothing options
-│   ├── [ ] FEAT-205.3 Name up to 24 characters
-│   └── [ ] FEAT-205.4 Preview, reset, persistence and compact look code
+│   ├── [I] FEAT-205.2 Body, top, hair and clothing options {owner:justin-cursor}
+│   ├── [I] FEAT-205.3 Name up to 24 characters {owner:justin-cursor}
+│   └── [I] FEAT-205.4 Preview, reset, persistence and compact look code {owner:justin-cursor}
 ├── [ ] FEAT-206 Touch controls -> ../../details/p2-polish/touch.md
 │   ├── [Q] FEAT-206.1 Stick, jump and bike buttons {owner:justin-cursor}
 │   ├── [Q] FEAT-206.2 Drag look and pinch zoom {owner:justin-cursor}
