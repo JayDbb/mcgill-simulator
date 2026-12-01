@@ -20,9 +20,65 @@ export interface Shimmer {
   flickering: number;
 }
 
-export function shimmer(frames: readonly Float32Array[]): Shimmer {
+/**
+ * Pixels of the first frame that sit on an edge: a neighbour to the right or below differs by more
+ * than `threshold` out of 255. Windows, twigs, lamps, roof lines and the treeline are all edges, so
+ * scoring only these pixels says how much edges swim without the flat sky and walls diluting it.
+ */
+export function edgeMask(luma: Float32Array, width: number, threshold = 24): Uint8Array {
+  const mask = new Uint8Array(luma.length);
+  const height = luma.length / width;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      const right = x + 1 < width ? Math.abs(luma[i]! - luma[i + 1]!) : 0;
+      const below = y + 1 < height ? Math.abs(luma[i]! - luma[i + width]!) : 0;
+      if (right > threshold || below > threshold) {
+        mask[i] = 1;
+        if (x + 1 < width && right > threshold) mask[i + 1] = 1;
+        if (y + 1 < height && below > threshold) mask[i + width] = 1;
+      }
+    }
+  }
+  return mask;
+}
+
+/** Pixels that flickered at least once, as 0/1 per pixel, for drawing where the shimmer is. */
+export function flickerMap(frames: readonly Float32Array[]): Uint16Array {
+  const map = new Uint16Array(frames[0]!.length);
+  scan(frames, undefined, (i) => void map[i]!++);
+  return map;
+}
+
+/** Calls `onFlicker(pixel)` for every visible step that is undone within WITHIN frames. */
+function scan(frames: readonly Float32Array[], mask: Uint8Array | undefined, onFlicker: (i: number) => void): void {
+  const size = frames[0]!.length;
+  for (let t = 1; t + WITHIN < frames.length; t++) {
+    for (let i = 0; i < size; i++) {
+      if (mask && !mask[i]) continue;
+      const step = frames[t]![i]! - frames[t - 1]![i]!;
+      if (Math.abs(step) <= VISIBLE) continue;
+      for (let later = t + 1; later <= t + WITHIN; later++) {
+        const back = frames[later]![i]! - frames[later - 1]![i]!;
+        if (back * step < 0 && Math.abs(back) > VISIBLE) {
+          onFlicker(i);
+          break;
+        }
+      }
+    }
+  }
+}
+
+/** With a mask, only the pixels it marks are scored, and the shares are of those pixels. */
+export function shimmer(frames: readonly Float32Array[], mask?: Uint8Array): Shimmer {
   if (frames.length < WITHIN + 2) throw new Error(`At least ${WITHIN + 2} frames are needed`);
   const size = frames[0]!.length;
+  let counted = size;
+  if (mask) {
+    counted = 0;
+    for (let i = 0; i < size; i++) counted += mask[i]!;
+    if (counted === 0) return { meanChange: 0, changing: 0, flickering: 0 };
+  }
   let sum = 0;
   let changing = 0;
   let flickering = 0;
@@ -34,6 +90,7 @@ export function shimmer(frames: readonly Float32Array[]): Shimmer {
     // The last frames have too little after them to say whether a step is undone.
     const followed = t + WITHIN < frames.length;
     for (let i = 0; i < size; i++) {
+      if (mask && !mask[i]) continue;
       const step = current[i]! - previous[i]!;
       const strength = Math.abs(step);
       sum += strength;
@@ -51,9 +108,9 @@ export function shimmer(frames: readonly Float32Array[]): Shimmer {
     steps++;
     if (followed) judged++;
   }
-  const percent = (count: number, over: number): number => Math.round((count / (over * size)) * 1e5) / 1e3;
+  const percent = (count: number, over: number): number => Math.round((count / (over * counted)) * 1e5) / 1e3;
   return {
-    meanChange: Math.round((sum / (steps * size)) * 1000) / 1000,
+    meanChange: Math.round((sum / (steps * counted)) * 1000) / 1000,
     changing: percent(changing, steps),
     flickering: percent(flickering, judged),
   };

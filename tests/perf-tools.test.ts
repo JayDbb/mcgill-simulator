@@ -2,7 +2,8 @@
 import { crc32, deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { readPng } from "../tools/perf/png.ts";
-import { shimmer } from "../tools/perf/shimmer.ts";
+import { annotatedCrop } from "../tools/perf/pngwrite.ts";
+import { edgeMask, flickerMap, shimmer } from "../tools/perf/shimmer.ts";
 import { along, summary } from "../tools/perf/stats.ts";
 
 /** Frames of a one-row picture: `at(frame)` gives the brightness of each pixel. */
@@ -85,5 +86,29 @@ describe("route and summaries", () => {
   it("summarises samples", () => {
     expect(summary([])).toBeNull();
     expect(summary(Array.from({ length: 101 }, (_, i) => i))).toMatchObject({ median: 50, p95: 95, p99: 99, max: 100, mean: 50 });
+  });
+});
+
+describe("edge scoring (ART-102.2)", () => {
+  it("marks both sides of an edge and nothing in flat areas", () => {
+    const mask = edgeMask(Float32Array.from([0, 0, 0, 200, 200, 200]), 6);
+    expect([...mask]).toEqual([0, 0, 1, 1, 0, 0]);
+  });
+
+  it("scores only the masked pixels, as shares of those pixels", () => {
+    // Pixel 0 pops on and off; pixel 1 is still. Scored alone, pixel 0 flickers in half the frames.
+    const frames = film(12, (t) => [t % 2 ? 200 : 0, 0]);
+    expect(shimmer(frames, Uint8Array.from([0, 1])).flickering).toBe(0);
+    expect(shimmer(frames, Uint8Array.from([1, 0])).flickering).toBe(100);
+    expect(shimmer(frames, Uint8Array.from([0, 0]))).toEqual({ meanChange: 0, changing: 0, flickering: 0 });
+  });
+
+  it("maps where flicker happened and draws it into a readable crop", () => {
+    const frames = film(12, (t) => [t % 2 ? 200 : 0, 0, 90, 90]);
+    const map = flickerMap(frames);
+    expect(map[0]).toBeGreaterThan(0);
+    expect(map[1]).toBe(0);
+    const png = readPng(annotatedCrop(Float32Array.from([0, 0, 90, 90]), 4, { x: 0, y: 0, w: 4, h: 1 }, 2, map));
+    expect([png.width, png.height]).toEqual([8, 2]);
   });
 });

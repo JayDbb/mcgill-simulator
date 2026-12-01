@@ -77,18 +77,47 @@ Intel, 720p, High, 231 s at 12 m/s, from the first version of the tool on the un
 
 ## Camera-move stability (ART-102.2)
 
-NVIDIA, 1280x720 screenshots, High, `vista` pose only, 60 consecutive frames per row, Reduced motion on. The turn is 0.1 art pixel per frame; the sidestep is 0.01 m per frame. These are pixel values, not timings. The tool was stopped later in the same run; the saved frames of this pose were complete and were scored afterwards with `tools/perf/shimmer.ts`.
+**Rerun 2026-12-01 with a saved still-camera control.** Intel GPU (ANGLE, Mesa ARL), on `origin/main` `4f2a460` (the later Low-profile change leaves High as it was), headless Chrome with `--use-angle=gl`, no window, 1280x720 screenshots (credits bar cropped), High, Reduced motion on (snow and clouds held), five poses (`vista`, `gates`, `path`, `mountain`, `downtown`), pixel look on and off, 60 consecutive frames per row. Moves: **still** (the control: the camera never moves), **turn** (0.1 art pixel per frame, at 360 lines) and **sidestep** (0.01 m per frame). The camera depends only on the frame number. Machine load average was 4-28 during the runs (`uptime` at start 10.5; recorded per row in the JSON); frame content does not depend on load, and a 30-frame and a 40-frame repeat of the same rows gave the same numbers to the last digit. The tool is `npm run perf:pan` (`MOVES`, `LOOKS`, `POSES`, `QUALITIES`, `FRAMES`, `STILL`, `TAG` and `EXTRA` select a part; `TAG=x` writes to `data/reports/shimmer-x/`). NVIDIA, Low and Medium were not rerun.
 
-| Move | Look | Mean change /255 | Pixels stepping by more than 16, % per frame | Pixels flickering (step undone within 3 frames), % per frame |
-|---|---|---:|---:|---:|
-| turn | on | 0.841 | 1.837 | 0.538 |
-| turn | off | 0.962 | 1.527 | 0.500 |
-| sidestep | on | 0.300 | 0.631 | 0.196 |
-| sidestep | off | 0.371 | 0.496 | 0.163 |
+Saved for a reviewer in `data/reports/shimmer/`: `intel-metrics.json` (every row, with the number of visibly changed pixels in each frame pair, so the control can be checked frame by frame) and 20 annotated crops, `intel-<pose>-<look>-<move>.png`. A crop is 128x72 pixels of frame 0 enlarged 4 times, with a yellow frame; **red marks a pixel that flickered at least once in the 60 frames**. It is the block of the turn with the most flicker, and the still crop is the same block, which stays free of red. Pixels that never flickered keep their grey. In the densest blocks red covers nearly everything, so read the crops for where, not how much. Raw frames are not committed (`artifacts/perf/pan/` has those of `vista`, on this machine only).
 
-- With the look on, the mean change is lower, but 20-27% more pixels make visible steps and 8-20% more flicker. On this pose the look does **not** reduce shimmer by these measures.
-- **The still-camera control was not saved**, so the part that is not caused by camera movement (for example drifting cloud) is unknown. Other poses, Low and Intel are unmeasured.
-- A person should still watch, while turning and walking slowly on a real screen: window grids and mullions on the large facades, bare tree twigs, lamp posts and lamps, roof edges against the sky, the cross and treeline on Mount Royal, stars, and distant paths and curbs. Also watch with snow falling and in summer grass, which these captures leave out. A score cannot say whether crawling is objectionable.
+**Noise floor (the control): zero.** In all 10 still rows (5 poses, look on and off) not one pixel changed between any two frames: mean change 0, stepping 0 %, flickering 0 %. The renderer is deterministic for a fixed camera, so with Reduced motion on nothing but camera movement changes the picture, and everything below is real movement-caused change. (A control that is exactly zero cannot show how noisy a real display or a different GPU is; see the human list.)
+
+Means over the five poses (percent of pixels per frame; "edge" scores only pixels beside a luma step over 24 in frame 0, 7-19 % of the picture):
+
+| Move | Look | Mean change /255 | Stepping by more than 16, % | Flickering (step undone within 3 frames), % | Edge stepping, % | Edge flickering, % |
+|---|---|---:|---:|---:|---:|---:|
+| still (control) | on | 0 | 0 | 0 | 0 | 0 |
+| still (control) | off | 0 | 0 | 0 | 0 | 0 |
+| turn | on | 1.027 | 2.354 | 0.594 | 8.09 | 2.32 |
+| turn | off | 1.231 | 2.024 | 0.564 | 7.33 | 2.33 |
+| sidestep | on | 0.496 | 1.103 | 0.248 | 4.00 | 1.02 |
+| sidestep | off | 0.591 | 0.915 | 0.200 | 3.56 | 0.95 |
+
+Per-pose rows are in `intel-metrics.json`. The turn flicker per pose, look on / off: vista 0.50 / 0.50, gates 0.54 / 0.63, path 0.71 / 0.59, mountain 0.53 / 0.46, downtown 0.70 / 0.65 (percent of all pixels).
+
+**How much is real.** All of it is above the control, but that is trivial: a moving picture changes. What is not trivial is the flicker: at 0.1 art pixel per frame an edge that is simply crossing a pixel steps once and stays, so a step that is undone within 3 frames (0.3 pixel of travel) is crawling. By that measure 0.5-0.7 % of all pixels per frame, and 2.3 % of edge pixels, crawl during the turn, and 0.2-0.25 % (1 % of edge pixels) during the slow sidestep. That is real, but whether it is *visible* is not settled by a score: a reviewer must look (below). **Findings against the earlier claim:** the pixel look is **not** worse; it is about the same. Flicker with the look on against off: turn means 0.594 against 0.564 % (+5 %), sidestep means 0.248 against 0.200 % (+24 %), and by pose from 13 % lower (`gates` turn) to 19 % higher (`path` turn), so the look neither clearly helps nor clearly hurts, and the earlier one-pose reading ("20-27 % more stepping, 8-20 % more flicker") does not generalise. Stepping is counted per screen pixel and the look draws each art pixel 2x2 screen pixels, so look-on counts are inflated 4 times per art pixel against look-off for the same real change; compare the two looks only roughly. The look does lower the mean change (1.03 against 1.23).
+
+**Where it comes from.** The flicker is not spread over the picture. In the `vista` frames over 95 % of the flicker is in screen rows 240-420, the buildings, trees and treeline; none is in the flat snow (rows 480+) or the sky. Hiding parts of the scene in the page (a temporary hook, removed again) on `downtown` and `path`, turn, look on, 30 frames:
+
+| Hidden | downtown flicker % | path flicker % |
+|---|---:|---:|
+| nothing | 0.697 | 0.695 |
+| all trees (props-maple, elm, spruce, oak) | 0.229 | 0.578 |
+| all props (trees, lamps, benches, signs) | 0.170 | 0.567 |
+| buildings and roof snow | 0.931 (the mountain behind shows) | 0.359 |
+| ground, paths, curbs, stairs, snowbanks | 0.746 | 0.720 |
+| sky and backdrop | 0.697 | 0.695 |
+| window openings off (shader switch) | 0.666 | 0.691 |
+| wall texture flat (shader switch) | 0.732 | 0.489 |
+
+So: bare trees (twigs 2-10 cm thick, far thinner than an art pixel beyond 20 m, drawn with 4 samples) are about two thirds of the flicker on `downtown`; on `path` the buildings (roof edges, wall courses) are about half and trees little. Ground, sky and the window lights are not the cause (the window grid itself added nothing; they step as edges, not flicker). The camera is not snapped and has no sub-pixel jitter, shadows are static (fixed sun camera) and the pass changes nothing with time, so none of those is the cause; edges from depth are simply thinner than the sampling.
+
+**A fix was tried and reverted.** A vertex-shader widening of every limb thinner than one art pixel to one pixel (a `radial` attribute in the prop kit, tests written first) lowered the turn flicker with the look on from 0.594 to 0.531 % (-11 %; `downtown` 0.696 to 0.577, `path` 0.705 to 0.667), left the look off unchanged (0.564 to 0.569 %) and the control at zero (rows in `data/reports/shimmer-widen-try/intel-metrics.json`, one crop). The screenshot showed the distant crowns visibly darker and heavier. A change to the look for an 11 % gain in a score that is not shown to be visible was not worth keeping, so it is **not in the code**. Not tried: a distance LOD that drops the finest twigs, coarser far trees, 8 samples (the MSAA step at this contrast is above the 16-level threshold even then), an art decision to give distant crowns a flat silhouette. These are for whoever owns the look.
+
+**Verdict: ART-102.2 stays open on the numbers.** The control is saved and zero; flicker during a turn is real and measured, concentrated in trees and building edges, and not made worse by the pixel look; nothing was fixed. It cannot be approved or rejected from a score.
+
+- A person should still watch, on a real screen at normal size, turning and walking slowly: bare tree twigs near and far (the main source), roof edges against the sky and the treeline of Mount Royal, lamp posts and lamps, window grids and mullions on the large facades, distant paths and curbs. Also with snow falling and rain, in summer grass, on Low and Medium, on NVIDIA and a phone, and with a display scale other than 1: none of these were captured here (Reduced motion holds snow and clouds). A real display adds its own scaling and pacing, which the zero control cannot show. Dithering stays off by default and was not measured.
 
 ## SPEC 12.3 budgets
 
@@ -114,11 +143,11 @@ NVIDIA, 1280x720 screenshots, High, `vista` pose only, 60 consecutive frames per
 
 ## Not measured
 
-The route on NVIDIA; any route at 1080p, Medium or Low; the 10-minute route and its warnings and memory; moving-camera frame times without contention; headless runs of the final tools; the GPU cost breakdown; any Low improvement; chunk culling on against off; the still-camera control and the other pan poses; the new overlay lines and the frame-cap fix in a browser; the balanced or performance power profiles; phones, other browsers and device scale factors other than 1; `npm run smoke` on this change.
+The route on NVIDIA; any route at 1080p, Medium or Low; the 10-minute route and its warnings and memory; moving-camera frame times without contention; headless runs of the final tools; the GPU cost breakdown; any Low improvement; chunk culling on against off; the pan capture on NVIDIA, Low and Medium; the new overlay lines and the frame-cap fix in a browser; the balanced or performance power profiles; phones, other browsers and device scale factors other than 1; `npm run smoke` on this change.
 
 ## Independent check, 2026-12-01
 
-An independent reviewer re-ran `perf-report load` headless on the Intel GPU: play-ready 7.80-7.91 s, longest load task 4.25-4.28 s. The developer overlay shows fps, p95, draws, heap, quality, shadow cadence and chunks in a browser. Route, views and pan parts of the tools were not re-run, and ART-102.2 stays blocked because its still-camera control was not saved.
+An independent reviewer re-ran `perf-report load` headless on the Intel GPU: play-ready 7.80-7.91 s, longest load task 4.25-4.28 s. The developer overlay shows fps, p95, draws, heap, quality, shadow cadence and chunks in a browser. Route, views and pan parts of the tools were not re-run then. The pan part was rerun later the same day with a saved still-camera control (see Camera-move stability).
 
 ## Load and Low fixes, 2026-12-01 (PERF-101.5, PERF-501.3)
 
