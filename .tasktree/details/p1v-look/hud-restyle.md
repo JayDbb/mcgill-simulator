@@ -14,8 +14,11 @@ Default play shows no debug panel; HUD is readable in English and French at 720p
 
 ## Notes
 
-None yet.
+- ART-110.1 [B]: smoke expects `#debug` visible then Backquote hides; needs a smoke update under TEST-501 before hide-by-default can land.
+- ART-110.2: compact EN/FR help via `HelpHint`; ink fades after 5 s idle.
+- ART-110.3: Heure bleue CSS tokens; area banner left accent bar + uppercase; HUD time/weather readout restyled.
 
 ## Verification
 
-Not started.
+- ART-110.2: check + smoke + reviewer APPROVE → [Q].
+
