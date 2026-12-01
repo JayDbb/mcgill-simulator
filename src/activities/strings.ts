@@ -1,0 +1,36 @@
+/** Text for the winter activities, merged into the locale tables (src/ui/locale.ts). */
+export const activityEnglish = {
+  sledSit: "{key} · sit on the sled",
+  sledNotice: "Game spot only: not permission to sled here.",
+  sledReady: "{push} push off · {left} {right} steer · {brake} brake · {key} stand up",
+  sledSliding: "{left} {right} steer · {brake} brake · {key} stop and stand up",
+  sledStopping: "Stopping…",
+  sledRun: "Run {distance} m · top {speed} km/h",
+  sledWall: "Soft stop against an obstacle",
+  sledEdge: "Stopped at the edge of the map",
+  sledCliff: "Stopped: too steep ahead",
+  sledAgain: "{push} push · {key} stand up",
+  sledPin: "Sled spot",
+  snowPacking: "Packing a snowball…",
+  snowReady: "{key} · throw the snowball (aim with the camera)",
+  touchSled: "Sled",
+  touchSnow: "Snow",
+};
+
+export const activityFrench: typeof activityEnglish = {
+  sledSit: "{key} · s’asseoir sur la luge",
+  sledNotice: "Lieu de jeu : n’autorise pas la glissade ici.",
+  sledReady: "{push} s’élancer · {left} {right} diriger · {brake} freiner · {key} se lever",
+  sledSliding: "{left} {right} diriger · {brake} freiner · {key} s’arrêter et se lever",
+  sledStopping: "Arrêt en cours…",
+  sledRun: "Descente de {distance} m · pointe à {speed} km/h",
+  sledWall: "Arrêt en douceur contre un obstacle",
+  sledEdge: "Arrêt au bord de la carte",
+  sledCliff: "Arrêt : pente trop raide devant",
+  sledAgain: "{push} pousser · {key} se lever",
+  sledPin: "Luge",
+  snowPacking: "Vous façonnez une boule de neige…",
+  snowReady: "{key} · lancer la boule de neige (visez avec la caméra)",
+  touchSled: "Luge",
+  touchSnow: "Neige",
+};

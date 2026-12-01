@@ -421,6 +421,7 @@ html, body {
   bottom: calc(var(--edge-bottom) + 4.5rem);
   transform: translateX(-50%);
   text-align: center;
+  white-space: pre-line;
   pointer-events: none;
 }
 #hud-bike {
@@ -751,6 +752,11 @@ body.touch-hud #hud-bike {
   bottom: auto;
   max-width: min(18rem, 70vw);
 }
+/* Winter activities sit in a second column, left of the first. The bell shows only on the bike, they only on foot. */
+.touch-sled, .touch-snow { right: calc(max(0.75rem, var(--edge-right)) + 4.3rem); }
+.touch-snow { bottom: var(--touch-bike-bottom); }
+.touch-sled { bottom: calc(var(--touch-bike-bottom) + 4.3rem); }
+.touch-sled[hidden], .touch-snow[hidden] { display: none; }
 /* SPEC §6.3: mobile minimap 108–132 px (desktop 160–180). */
 body.touch-hud #minimap {
   width: 132px;

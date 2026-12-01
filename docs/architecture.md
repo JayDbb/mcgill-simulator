@@ -95,6 +95,10 @@ The HUD's time, weather and season become one `Environment` (`src/render/environ
 - Water comes only from `data/water.json`, built by `npm run water:build` from a committed OSM extract; a test checks that it is current. It is visual only: `waterAt` still returns `null`.
 - Grass is drawn where the pack maps green areas, in seasons without snow. `Look.setTreadSamples(samples)` takes ground contacts as `[x, z, strength, ...]`, as `grassTreadUniform` packs them; call it before `Look.update`. A layer that wants them implements `setTreadSamples` and copies what it keeps.
 
+## Winter activities
+
+`src/activities/` holds sledding and snowballs: winter only and offline. `sled.ts` and `snowball.ts` are pure fixed-step simulations over `WorldCollision`; `activities.ts` connects them to input and the HUD, and `main.ts` only steps, draws and resets it. Sled spots (`spots.ts`) are game spots on real terrain, not a statement that sledding is allowed there. Snowballs are never tested against people. Drawing adds at most three calls. Browser check: `npm run build && node tests/activities.browser.ts`.
+
 ## Not built yet
 
 Collision for mapped walls, pitched roof shapes, and water collision. `waterAt` returns `null`. Also title screen, settings, remapping, French, quality profiles and touch.

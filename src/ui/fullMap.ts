@@ -1,3 +1,4 @@
+import { drawSledPin } from "../activities/mapPin.ts";
 import type { WorldData } from "../world/types.ts";
 import { FocusTrap } from "./focusTrap.ts";
 import type { Locale } from "./locale.ts";
@@ -29,6 +30,7 @@ export class FullMap {
   private lastPointer = { x: 0, y: 0 };
   private player = { x: 0, z: 0, facing: 0 };
   private marker: { x: number; z: number } | null = null;
+  private pins: readonly { x: number; z: number }[] = [];
   private onClose: (() => void) | null = null;
   private onTeleport: ((x: number, z: number) => boolean) | null = null;
   private readonly trap: FocusTrap;
@@ -162,6 +164,11 @@ export class FullMap {
     return this.marker ? { ...this.marker } : null;
   }
 
+  /** Winter activity spots, labelled; set before the map opens. */
+  setPins(pins: readonly { x: number; z: number }[]): void {
+    this.pins = pins;
+  }
+
   show(playerX: number, playerZ: number, facing: number): void {
     this.player = { x: playerX, z: playerZ, facing };
     this.centreX = playerX;
@@ -280,6 +287,20 @@ export class FullMap {
     ctx.fillStyle = MAP_STYLE.background;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(base.source(), sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+    for (const pin of this.pins) {
+      const x = (pin.x - left) / mpp;
+      const y = (pin.z - top) / mpp;
+      drawSledPin(ctx, x, y, 11);
+      ctx.font = "600 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = PALETTE.deepShadow;
+      ctx.fillStyle = PALETTE.snowLight;
+      const label = this.locale.t("sledPin");
+      ctx.strokeText(label, x, y + 25);
+      ctx.fillText(label, x, y + 25);
+    }
 
     if (this.marker) {
       const mx = (this.marker.x - left) / mpp;

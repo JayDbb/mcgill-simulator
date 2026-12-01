@@ -1,3 +1,4 @@
+import { drawSledPin } from "../activities/mapPin.ts";
 import type { WorldData } from "../world/types.ts";
 import { MapBaseRaster } from "./mapBase.ts";
 import { MAP_STYLE } from "./mapDraw.ts";
@@ -11,6 +12,7 @@ const STORAGE_KEY = "mcgill.minimap.v1";
 export class Minimap {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly base: MapBaseRaster;
+  private pins: readonly { x: number; z: number }[] = [];
   private last = "";
   private readonly canvas: HTMLCanvasElement;
   private northUp = loadNorthUp();
@@ -40,6 +42,13 @@ export class Minimap {
     saveNorthUp(northUp);
   }
 
+  /** Winter activity spots; redrawn on the next update. */
+  setPins(pins: readonly { x: number; z: number }[]): void {
+    if (pins === this.pins) return;
+    this.pins = pins;
+    this.last = "";
+  }
+
   update(x: number, z: number, facing: number): void {
     const signature = `${x.toFixed(1)},${z.toFixed(1)},${facing.toFixed(2)},${this.northUp ? "n" : "h"}`;
     if (signature === this.last) return;
@@ -62,6 +71,10 @@ export class Minimap {
     ctx.rotate(mapRotation);
     ctx.scale(scale, scale);
     ctx.drawImage(base.source(), -px, -pz);
+    for (const pin of this.pins) {
+      const { pixelsPerMetre } = base.frame;
+      drawSledPin(ctx, (pin.x - x) * pixelsPerMetre, (pin.z - z) * pixelsPerMetre, 11 / scale);
+    }
     ctx.restore();
 
     ctx.save();

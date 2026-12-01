@@ -1,4 +1,9 @@
 import * as THREE from "three";
+import { Activities } from "./activities/activities.ts";
+import { addActivityButtons } from "./activities/touch.ts";
+import type { SledState } from "./activities/sled.ts";
+import type { SnowballState } from "./activities/snowball.ts";
+import { createActivityView } from "./activities/view.ts";
 import { EXPLORE, OrbitCamera } from "./camera/orbit.ts";
 import { createRideCamera, rideFovScale, stepRideCamera } from "./camera/rideCamera.ts";
 import {
@@ -167,6 +172,7 @@ export interface SimSnapshot {
   weather: string;
   season: string;
   avatar: AvatarSnapshot;
+  activity: { sled: SledState | null; snow: SnowballState };
 }
 
 /** What browser tests may change. Both change only what a player could see or do. */
@@ -677,6 +683,7 @@ async function start(): Promise<void> {
     if (!title.isPlaying() || transitionT !== null) return;
     if (settings.isOpen()) settings.hide();
     if (document.pointerLockElement) document.exitPointerLock();
+    fullMap.setPins(activities.pins());
     fullMap.toggle(current.position.x, current.position.z, current.facing);
   };
   const openSettings = (): void => {
@@ -693,11 +700,33 @@ async function start(): Promise<void> {
     if (next === current) return false;
     // A bike teleported away from stays where it was, upright and still.
     if (current.mounted) bike = previousBike = parkBike(bike);
+    activities.reset();
     current = next;
     previous = next;
     mp.sendTeleport();
     return true;
   });
+  // Winter activities (src/activities/): sledding and snowballs.
+  const activities = new Activities({
+    input,
+    collision,
+    bounds: world.bounds,
+    orbit,
+    t: (message) => locale.t(message),
+    player: () => current,
+    setPlayer: (state) => {
+      current = state;
+      previous = state;
+      mp.sendTeleport();
+    },
+    canAct: () => title.isPlaying() && transitionT === null && !panelOpen(),
+    winter: () => environmentOf(scene).season === "winter",
+    reducedMotion: () => display.reducedMotion,
+    sledBlocked: () => dash.phase === "running",
+  });
+  const activityView = createActivityView(collision);
+  scene.add(activityView.root);
+  const activityButtons = addActivityButtons(touchControls.root, locale, activities);
   window.addEventListener("keydown", (event) => {
     if (event.code !== "Escape" || event.defaultPrevented || !title.isPlaying()) return;
     if (fullMap.isOpen() || settings.isOpen()) return;
@@ -713,7 +742,7 @@ async function start(): Promise<void> {
     }
   });
   input.onPress("interact", () => {
-    if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
+    if (!title.isPlaying() || transitionT !== null || panelOpen() || activities.riding) return;
     if (current.mounted) {
       const result = dismountBike(current, bike, collision);
       if (result) {
@@ -736,7 +765,7 @@ async function start(): Promise<void> {
     }
   });
   input.onPress("callBike", () => {
-    if (!title.isPlaying() || transitionT !== null || panelOpen() || current.mounted) return;
+    if (!title.isPlaying() || transitionT !== null || panelOpen() || current.mounted || activities.riding) return;
     bike = callBike(current, bike, collision);
   });
   input.onPress("bell", () => {
@@ -748,7 +777,7 @@ async function start(): Promise<void> {
   });
   input.onPress("dash", () => {
     if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
-    if (dash.phase === "running") return;
+    if (dash.phase === "running" || activities.riding) return;
     dash = startDash(dash, fun.enabled ? "fun" : "regular");
     dashRecorded = false;
     // Tag uses T; dash uses H — leave KeyT for FEAT-305 via raw listener below.
@@ -817,7 +846,13 @@ async function start(): Promise<void> {
     previous = current;
     previousBike = bike;
     let riding: RideMotion | undefined;
-    if (current.mounted) {
+    const ridden = activities.stepRide(current, FIXED_DT);
+    if (ridden) {
+      current = ridden;
+      riding = activities.rideMotion();
+      jumpQueued = false;
+      hopQueued = false;
+    } else if (current.mounted) {
       const drive = input.axis("forward", "back");
       bike = stepBike(bike, {
         drive,
@@ -855,6 +890,7 @@ async function start(): Promise<void> {
       jumpQueued = false;
       current = withRideAvailability(current, bike);
     }
+    activities.stepSnow(current, FIXED_DT);
     const priorPhase = dash.phase;
     dash = stepDash(
       dash,
@@ -889,7 +925,7 @@ async function start(): Promise<void> {
       { x: current.position.x, z: current.position.z },
     );
     steam = stepSteam(steam, FIXED_DT);
-    if (!current.mounted && (current.mode === "ground" || current.mode === "climb" || current.mode === "roll")) {
+    if (!current.mounted && !activities.riding && (current.mode === "ground" || current.mode === "climb" || current.mode === "roll")) {
       const movedFeet = Math.hypot(
         current.position.x - previous.position.x,
         current.position.z - previous.position.z,
@@ -952,6 +988,8 @@ async function start(): Promise<void> {
     previousBike = bike;
     takenSlot = null;
     dash = createDashState();
+    activities.reset();
+    activityView.root.visible = false;
     dashRecorded = false;
     dashView.sync(dash, (x, z) => collision.terrainHeight(x, z));
     gameHud.setDash("");
@@ -978,6 +1016,7 @@ async function start(): Promise<void> {
       if (next === current) return false;
     // A bike teleported away from stays where it was, upright and still.
     if (current.mounted) bike = previousBike = parkBike(bike);
+      activities.reset();
       current = next;
       previous = next;
       orbit.yaw = cameraYaw;
@@ -1018,6 +1057,10 @@ async function start(): Promise<void> {
         weather: prefs.weather,
         season: prefs.season,
         avatar: character.snapshot(),
+        activity: {
+          sled: activities.sledState(),
+          snow: activities.snowState(),
+        },
       };
     },
   };
@@ -1117,7 +1160,7 @@ async function start(): Promise<void> {
     const blended = blendBike(previousBike, bike, alpha);
     const drawnBike = current.mounted ? { ...blended, position: feet } : blended;
     character.update(feet, current.facing, alpha,
-      current.mounted ? { pitch: drawnBike.pitch, roll: drawnBike.roll, seat: RIDER_LIFT } : undefined);
+      current.mounted ? { pitch: drawnBike.pitch, roll: drawnBike.roll, seat: RIDER_LIFT } : activities.seat());
     syncBikeMesh(bikeMesh, drawnBike);
     racks?.sync(takenSlot, camera.position);
     const remoteViews = remotes.views(feet, performance.now(), online.hidePlayers);
@@ -1139,7 +1182,9 @@ async function start(): Promise<void> {
     dashView.sync(dash, (x, z) => collision.terrainHeight(x, z));
     ambientView.sync(ambient);
     steamView.sync(steam);
-    if (current.mounted) gameHud.setPrompt(locale.t("dismountPrompt"));
+    const activityPrompt = activities.prompt();
+    if (activityPrompt !== null) gameHud.setPrompt(activityPrompt);
+    else if (current.mounted) gameHud.setPrompt(locale.t("dismountPrompt"));
     else if (offeredRackBike()) gameHud.setPrompt(locale.t("rackPrompt"));
     else if (current.rideAvailable) gameHud.setPrompt(locale.t("ridePrompt"));
     else if (dash.phase === "idle") gameHud.setPrompt(locale.t("dashStartPrompt"));
@@ -1207,10 +1252,21 @@ async function start(): Promise<void> {
     avatar.visible = !avatarHidden && !orbit.firstPerson &&
       Math.hypot(eyeX - targetX, eyeY - targetY, eyeZ - targetZ) > 0.9;
     // Feet and bike wheels press the grass down (FEAT-204.6).
+    activityView.sync({
+      winter: environmentOf(scene).season === "winter",
+      player: feet,
+      facing: current.facing,
+      sled: activities.sledState(),
+      snow: activities.snowState(),
+      reducedMotion: display.reducedMotion,
+      time: now / 1000,
+    });
+    activityButtons.sync();
     look.setTreadSamples(grassTreadUniform(current, current.mounted ? bike : null));
     look.update(drawnSeconds, feet);
     renderFrame();
 
+    minimap.setPins(activities.pins());
     minimap.update(feet.x, feet.z, current.facing);
     areaBanner.update(feet.x, feet.z, now);
     overlay.frame(drawnSeconds, {
