@@ -76,7 +76,7 @@ try {
   await page.selectOption("#hud-weather", "rain");
   await page.selectOption("#hud-season", "autumn");
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await page.keyboard.press("KeyK");
+  await page.keyboard.press("KeyU");
   await page.locator("#share-panel").waitFor({ state: "visible" });
   const link = await page.locator("#share-link").inputValue();
   assert.match(link, /\?at=1\.-?\d+\.-?\d+\.\d+\.nra$/);
@@ -85,7 +85,7 @@ try {
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), link);
   assert.match(await page.locator("#share-status").innerText(), /Link copied/);
   await shot(page, "1-panel");
-  step(`K copies ${link}`);
+  step(`U copies ${link}`);
   await page.keyboard.press("Escape");
   await page.locator("#share-panel").waitFor({ state: "hidden" });
   assert.equal(await page.evaluate(() => document.getElementById("settings")!.hidden), true, "Escape only closes the panel");
@@ -108,7 +108,7 @@ try {
     document.execCommand = () => false;
   });
   await page.selectOption("#language", "fr");
-  await page.keyboard.press("KeyK");
+  await page.keyboard.press("KeyU");
   await page.locator("#share-panel").waitFor({ state: "visible" });
   await page.waitForTimeout(300);
   assert.match(await page.locator("#share-status").innerText(), /copie a été bloquée/);
