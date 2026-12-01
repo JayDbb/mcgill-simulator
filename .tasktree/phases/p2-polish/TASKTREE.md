@@ -35,7 +35,7 @@ p2-polish/
 │   ├── [ ] FEAT-205.3 Name up to 24 characters
 │   └── [ ] FEAT-205.4 Preview, reset, persistence and compact look code
 ├── [ ] FEAT-206 Touch controls -> ../../details/p2-polish/touch.md
-│   ├── [ ] FEAT-206.1 Stick, jump and bike buttons
+│   ├── [I] FEAT-206.1 Stick, jump and bike buttons {owner:justin-cursor}
 │   ├── [ ] FEAT-206.2 Drag look and pinch zoom
 │   ├── [ ] FEAT-206.3 Mobile HUD, safe areas and minimap size
 │   └── [ ] FEAT-206.4 Test mobile viewports and touch in browser emulation
