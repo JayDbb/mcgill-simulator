@@ -1,7 +1,7 @@
 # Phase 3: social beta
 
 Root index: ../../TASKTREE.md
-Target: Stretch: after the 8-hour target (see root schedule)
+Order: see the night-run waves in ../../TASKTREE.md
 
 p3-social/
 ├── [ ] SEC-301 Policy, privacy and moderation readiness -> ../../details/p3-social/policy-moderation.md

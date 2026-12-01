@@ -50,6 +50,7 @@ In the long term, someone who has never been to Montreal can learn their way aro
 | [VISION.md](VISION.md) | Why we're building this and what it is not (draft) |
 | [SPEC.md](SPEC.md) | Reverse-engineering notes on Stanford Simulator and a proposed McGill build. It has known inconsistencies |
 | [.tasktree/](.tasktree/TASKTREE.md) | Tasks, decisions and blockers for the whole project |
+| [docs/art-direction.md](docs/art-direction.md) | The Montreal look: "Heure bleue" |
 | [AGENT.md](AGENT.md) | Rules for AI agents, also useful for people (draft) |
 | [BRIK.md](BRIK.md), [JUSTIN.md](JUSTIN.md) | Each person's tasks and start prompt |
 | `src/`, `tools/`, `tests/` | App, data pipeline and tests |
@@ -73,6 +74,8 @@ In the long term, someone who has never been to Montreal can learn their way aro
 |---|---|---|
 | Decisions | Scope, team, name and data licenses; runs alongside Phase 0 | [open](.tasktree/phases/decisions/TASKTREE.md) |
 | 0 | Test the data and build a gray-box area you can walk | [open](.tasktree/phases/p0-data/TASKTREE.md) |
+| Look | Montreal "Heure bleue" visuals; priority track | [open](.tasktree/phases/p1v-look/TASKTREE.md) |
+| Stability | Integration, verification and hardening, all night | [open](.tasktree/phases/p5-stability/TASKTREE.md) |
 | 1 | Offline exploration MVP | [open](.tasktree/phases/p1-mvp/TASKTREE.md) |
 | 2 | Campus polish and activities | [open](.tasktree/phases/p2-polish/TASKTREE.md) |
 | 3 | Social beta | [open](.tasktree/phases/p3-social/TASKTREE.md) |

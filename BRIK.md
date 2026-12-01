@@ -4,10 +4,12 @@ Task status lives in [.tasktree/](.tasktree/TASKTREE.md), not here. Shared rules
 
 ## Your tasks
 
-Each ID includes its subtasks. Work in phase order.
+Each ID includes its subtasks. For the night run, follow the wave order in the [task index](.tasktree/TASKTREE.md).
 
 | Phase | Tasks |
 |---|---|
+| Look track (priority) | `ART-101`, `ART-102`, `ART-103`, `ART-104`, `ART-105`, `ART-106`, `ART-107`, `ART-108`, `ART-113`, `ART-114` |
+| Stability track | `TEST-504`, `PERF-501` |
 | Cross-phase | `OPS-001`, `DOC-001`, `DOC-002`, `SEC-001` |
 | Phase 0 | `DATA-001`, `DATA-002`, `DATA-003` |
 | Phase 1 | `DATA-101`, `FEAT-101`, `FEAT-102`, `FEAT-106`, `PERF-101` |
@@ -17,17 +19,17 @@ Each ID includes its subtasks. Work in phase order.
 
 ## Start with
 
-Done: `DATA-003`, `DATA-001.6`, `DATA-002.1`, `.3`, `.4` (real terrain), `DOC-001.3`, `.4`.
+Follow the waves in the [task index](.tasktree/TASKTREE.md).
 
-1. **Unblock the gate (`DATA-002.2`)** by finding openly licensed survey heights, or have a person follow `OPS-900.5`.
-2. `DATA-001.4` (compare terrain sources), then `DATA-002.5` (alignment) and `.6` (escarpment, stairs, retaining walls).
-3. `DATA-001.1` and `.2`: finish the 3D building check started in `data/reports/lod2-check.md`, then decide `DATA-001.7`.
-4. Phase 1 work ahead: `DATA-101` map pipeline, starting with building heights.
-5. Tell Justin in the journal before changing `src/world/types.ts`.
+1. Wave 0: `ART-101.4` (confirm the style), `ART-101.1` (tokens) and `ART-101.3` (five poses, before screenshots). Read [docs/art-direction.md](docs/art-direction.md).
+2. Wave 1: `ART-102` pixel pipeline, `ART-103` sky, `ART-105` ground, `DATA-101.2` building heights.
+3. Wave 2: `ART-106`, `ART-107`, `ART-104`, then the signature vista `ART-108`.
+4. Wave 3: remaining `FEAT-102` landmarks, `ART-113`, `PERF-501`; keep `TEST-504` running. Wave 4: `ART-114`.
+5. `DATA-002.2` is blocked until there are licensed checkpoints (`OPS-900.5`). Do not wait for it; take other Phase 0 items when your queue allows.
 
 ## Your folders
 
-`tools/`, `src/world/`, `src/pack/`, data and provenance docs. See [docs/architecture.md](docs/architecture.md) for the full layout.
+`tools/`, `src/world/`, `src/render/`, `src/pack/`, data and provenance docs. See [docs/architecture.md](docs/architecture.md) for the full layout.
 
 ## If Justin is not advancing
 

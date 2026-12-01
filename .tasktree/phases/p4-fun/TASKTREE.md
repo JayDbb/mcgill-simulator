@@ -1,7 +1,7 @@
 # Phase 4: Fun Mode and expansion
 
 Root index: ../../TASKTREE.md
-Target: Stretch: after the 8-hour target (see root schedule)
+Order: see the night-run waves in ../../TASKTREE.md
 
 p4-fun/
 ├── [ ] FEAT-401 Fun Mode abilities -> ../../details/p4-fun/fun-mode.md

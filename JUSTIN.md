@@ -17,6 +17,17 @@ This lane is two seats. Each agent reads only its own file. `JUSTIN-CURSOR.md` a
 > - **`REL-001` is blocked** by `DATA-002.2`, so later-phase work stays `[Q]` for now.
 > - The contract between lanes is `src/world/types.ts`. The contract between these two seats is `MoveIntent`, `PlayerState` and `stepPlayer` in `src/player/controller.ts`.
 
+## Night run: new tasks
+
+Read the new rules in [AGENT.md](AGENT.md) first: the `ART` and `TEST-5xx` tracks are not behind the Phase 0 gate, and a feature is done only if it is reachable in the running game. Follow the wave order in the [task index](.tasktree/TASKTREE.md). Copy your row into your seat file. The split between seats is a suggestion; change it here if needed.
+
+| Seat | New tasks, in order |
+|---|---|
+| Codex | `TEST-501` keep main green, `ART-109` real character instead of the capsule, `TEST-502` wire built modules into the game, `ART-110` HUD, `DOC-501` handoff |
+| Cursor | `TEST-503` verify the `[Q]` backlog, `ART-111` campus life, `ART-112` sound |
+
+`ART-111` and `ART-112` need hooks in files Codex owns: request them in `.tasktree/lanes/codex.md` as usual. Check `npm run data:check` on your machine: terrain heights are now rounded to 1 mm because builds differed between machines.
+
 ## Why this split does not deadlock
 
 Cursor never imports the shell. Codex never edits the simulator. They meet through types already on `main`, plus requests in `.tasktree/lanes/codex.md`. Each seat has its own clone, its own task IDs, and its own heartbeat file, so a rebase does not need the other agent to pause.

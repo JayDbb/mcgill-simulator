@@ -1,0 +1,50 @@
+# Art direction: "Heure bleue"
+
+**Proposed default.** Either person can change it; agents record changes as a `#decision` (`ART-101.4`).
+
+McGill in Montreal at the blue hour after snowfall: cold blue snow and sky, warm light in windows and lamps, grey stone under green copper roofs, and red as the one strong accent. Pixel art in a 3D world.
+
+## Why this and not a copy
+
+In a screenshot of Stanford Simulator, edges look stair-stepped and colours flat and limited; we do not know how it is rendered. The idea that such a look can make simple geometry feel finished is our judgement. We take that idea, not its art. Our palette, season, materials and assets are our own.
+
+## Pillars
+
+1. **Winter is the identity.** Snow cover, cleared paths, snowbanks, light snowfall. Autumn "maple dusk" is the second preset.
+2. **Cold outside, warm inside.** Blue ambient light against amber windows and lamps. This is also what keeps paths and the player readable.
+3. **Stone and copper.** Grey limestone and red brick walls; verdigris, slate and flat roofs.
+4. **The mountain is always there.** Mount Royal behind the campus, the downtown skyline on the other side.
+5. **Montreal in the details.** French first on bilingual signs, orange construction cones, squirrels, bike racks.
+
+## Starting palette
+
+| Use | Colour |
+|---|---|
+| Sky, top | `#1b2446` |
+| Sky, horizon | `#6f7fb5` |
+| Snow in shade | `#8fa3c8` |
+| Snow in light | `#dfe6f2` |
+| Limestone | `#8d8a86` |
+| Brick | `#7d4a42` |
+| Copper verdigris | `#6fa38c` |
+| Window and lamp light | `#ffc774` |
+| Accent red | `#c8102e` |
+| Deep shadow | `#141826` |
+
+## Rendering
+
+- Render the 3D scene at a low internal height (start near 360-480 lines) and upscale with nearest-neighbour. HUD text stays at native resolution.
+- Keep pixels stable as the camera moves. Dithering is optional and must not shimmer.
+- Prefer flat colour bands and small repeated textures over photographs.
+
+## Limits
+
+- No McGill logos, crests or flags, and no transit or business logos. Red is used as a colour only.
+- No assets or code from Stanford Simulator.
+- Every texture, sound, model and reference photo is original or openly licensed with a provenance record.
+- City LOD2 shapes may be used with attribution. Their aerial photo textures do not fit this style and are not used by default.
+- Colour is never the only signal for gameplay information.
+
+## Fixed review poses
+
+`ART-101.3` records them: Lower Field toward Arts (the signature vista), Roddick Gates entrance, a path between buildings, a slope toward Mount Royal, and a view toward downtown. Compare the same poses before and after.

@@ -43,9 +43,17 @@ Agents run unattended. Do not stop to ask a person.
 - **Measure honestly:** record checkpoints, reference sources and tolerances, and get them reviewed, before measuring against them. References must be independent of the model's input data; otherwise the check is unverified.
 - **Human-only:** if something needs `OPS-900`, add it there, do any safe local part and continue. Never deploy, publish, contact anyone outside, spend money, create accounts or accept agreements.
 - **Unclear license:** do not use the data or asset. Pick another source.
+- **Independent tracks:** `ART-*` and `TEST-5xx`/`PERF-501`/`DOC-501` are not behind `REL-001`. They can be `[x]` with passing checks, evidence and reviewer approval. This does not verify height or datum accuracy and passes no phase gate. A `FEAT` or `DATA` task that overlaps one stays open or `[Q]` until verified in its own phase. Any vertical datum conversion data needs a license record.
+- **Reachable or not done:** a feature counts only if a person can use or see it in the running game. A module that only tests import stays open. Show it with a browser check and a screenshot.
+- **Look:** visual work follows `docs/art-direction.md`. Review it from screenshots at the fixed poses.
+- **Green main:** run `npm run check` before every push and `npm run smoke` for anything visible. Either lane may claim `TEST-501.1`; the first claim wins. Until it is done, a smoke run whose only problems are the SwiftShader "GPU stall due to ReadPixels" warnings counts as passing; any other problem fails.
+- **CI:** after pushing, read it with `curl -s "https://api.github.com/repos/JayDbb/mcgill-simulator/actions/runs?head_sha=<sha>"` (`gh` may be missing). If it cannot be read, record that and run `npm run check` in a fresh clone. Whoever broke `main` fixes or reverts it first; if they are silent for 30 minutes, anyone does. Do not push unrelated work onto a red `main`. Check smoke works on the CI runner before making it required.
+- **Draw calls:** instance repeated objects. The smoke limit of 20 draw calls fit the gray box. It may be raised for new content only to a measured value, below `SPEC.md`'s Medium target of 450, with reviewer approval.
+- **No usable GPU:** `ART-102.5`, `ART-114.3` and `PERF-501` report performance as unverified and claim no pass.
+- **Shared files:** the look track adds its code in new files under `src/world/` or `src/render/` (Brik); campus life and audio go in new `src/life/` and `src/audio/` (Cursor). To get a hook in a file another lane owns, either side writes the request in `.tasktree/lanes/codex.md` or the journal and takes other work. If there is no answer in 30 minutes, add the smallest hook yourself and log it.
 - **Next work:** `[ ]`, `[?]` and `[!]` can be assigned once dependencies are met. `[Q]` goes to verification (work done ahead waits there until its gate passes) and `[R]` to review. An `[I]` task whose agent stopped is reassigned and continues from the pushed work; across lanes, use **Taking over**.
 - **Keep going:** a blocked task or slow lane is not a reason to stop. Take the next ready task in your lane, then work ahead, then take over.
-- **Work ahead:** while an earlier gate is pending, you may build later-phase tasks of the current or next phase against stand-in data or interfaces. Mark them `[Q]`. They become `[x]` only after the earlier gate passes and they are verified on real data. Gates are still approved in order.
+- **Work ahead:** while an earlier gate is pending, you may build tasks from any later phase, following the priority order in the task index, against stand-in data or interfaces. Mark them `[Q]`. They become `[x]` only after the earlier gate passes and they are verified on real data. Gates are still approved in order.
 - **Stop:** only when no task in either lane can be worked, taken over or worked ahead. Then write a report in `.tasktree/sessions/` and end.
 
 ## Swarm coordination
@@ -91,7 +99,7 @@ Brik and Justin each own a lane. Ownership gives priority, not exclusivity: the 
 - **McGill brand:** the name is not cleared (`SEC-001`). Do not add McGill logos or imply endorsement.
 - **Offline first:** exploration must work without our servers.
 - **Social features:** nothing goes public without moderation and privacy policy (`SEC-301`).
-- **Scope:** build the current phase, plus allowed work ahead. Do not add structure for later phases before it is needed.
+- **Scope:** follow the priority order in the task index, including allowed work ahead. Do not add structure for later phases before it is needed.
 
 ## Verification
 

@@ -1,7 +1,7 @@
 # Phase 1: offline exploration MVP
 
 Root index: ../../TASKTREE.md
-Target: Hours 0-6 (see root schedule)
+Order: see the night-run waves in ../../TASKTREE.md
 
 p1-mvp/
 ├── [ ] DATA-101 Full map data pipeline -> ../../details/p1-mvp/map-pipeline.md

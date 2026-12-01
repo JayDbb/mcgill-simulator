@@ -1,7 +1,7 @@
 # Phase 0: data spike
 
 Root index: ../../TASKTREE.md
-Target: Hours 0-3 (see root schedule)
+Order: see the night-run waves in ../../TASKTREE.md
 
 p0-data/
 ├── [?] DATA-001 Source data evaluation -> ../../details/p0-data/source-evaluation.md

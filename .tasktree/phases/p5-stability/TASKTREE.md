@@ -1,0 +1,38 @@
+# Stability track: integration and hardening
+
+Root index: ../../TASKTREE.md
+Runs all night beside every other phase. Not behind REL-001.
+
+p5-stability/
+├── [ ] TEST-501 Keep main green -> ../../details/p5-stability/main-green.md
+│   ├── [ ] TEST-501.1 Make smoke exit 0: handle the SwiftShader ReadPixels warnings narrowly without hiding other warnings
+│   ├── [ ] TEST-501.2 Run smoke in CI
+│   ├── [ ] TEST-501.3 One pre-push command that runs check and smoke
+│   ├── [ ] TEST-501.4 After each push, confirm CI and fix or revert before pushing more
+│   └── [ ] TEST-501.5 Confirm the pack builds identically on both people's machines
+├── [ ] TEST-502 Wire built modules into the game -> ../../details/p5-stability/integration.md
+│   ├── [ ] TEST-502.1 Bicycle: ride.ts mount, call and ride
+│   ├── [ ] TEST-502.2 Wire tread.ts once grass or snow rendering exists
+│   ├── [ ] TEST-502.3 Campus Dash: dash.ts start, checkpoints and results
+│   ├── [ ] TEST-502.4 List every other unreachable [Q] feature and add tasks
+│   └── [ ] TEST-502.5 Multiplayer helpers poseCodec.ts and plausibility.ts: record that they wait for Phase 3
+├── [ ] TEST-503 Verify the [Q] backlog -> ../../details/p5-stability/q-sweep.md
+│   ├── [ ] TEST-503.1 Phase 1 [Q] tasks
+│   ├── [ ] TEST-503.2 Phase 2 [Q] tasks
+│   ├── [ ] TEST-503.3 Phase 3 and 4 [Q] tasks
+│   └── [ ] TEST-503.4 Report of reopened tasks
+├── [ ] TEST-504 World robustness -> ../../details/p5-stability/robustness.md
+│   ├── [ ] TEST-504.1 Fuzz walking, jumping and climbing at every solid building
+│   ├── [ ] TEST-504.2 Long scripted route including the hill and stairs
+│   ├── [ ] TEST-504.3 Camera clipping fuzz on slopes
+│   ├── [ ] TEST-504.4 Reduce steep-slope and stuck spots, with FEAT-103.8
+│   └── [ ] TEST-504.5 Zero console errors over a ten-minute session
+├── [ ] PERF-501 Performance with the new look -> ../../details/p5-stability/night-perf.md
+│   ├── [ ] PERF-501.1 Automated frame-time and draw-call report on a fixed route
+│   ├── [ ] PERF-501.2 Chunk and cull new geometry and props
+│   ├── [ ] PERF-501.3 Quality levels for pixel scale, props, snow and life
+│   └── [ ] PERF-501.4 Compare with SPEC.md budgets and record gaps
+└── [ ] DOC-501 Keep docs and handoff current -> ../../details/p5-stability/night-handoff.md
+    ├── [ ] DOC-501.1 Hourly journal summary per lane
+    ├── [ ] DOC-501.2 README screenshots and controls match the game
+    └── [ ] DOC-501.3 Final report in .tasktree/sessions/ with before and after pairs

@@ -1,7 +1,7 @@
 # Phase 2: campus polish
 
 Root index: ../../TASKTREE.md
-Target: Hours 6-8 (see root schedule)
+Order: see the night-run waves in ../../TASKTREE.md
 
 p2-polish/
 ├── [ ] FEAT-201 Remaining landmarks -> ../../details/p2-polish/landmarks-all.md
