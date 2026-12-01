@@ -14,3 +14,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - FEAT-104.4 is queued behind REL-001. Jump and debug now share the movement action dispatcher. A fresh reviewer passed production smoke and verified WASD, arrows, sprint, short-tap jump, modifier handling, form focus, and blur cleanup. Map and settings actions will be wired with their panels.
 
 - UX-101.1 is queued behind REL-001. Independent production smoke and visual review passed at desktop and mobile sizes. Opaque fallback text measured at least 10.12:1 contrast, and keyboard focus remained visible.
+
+- FEAT-104.2 is queued behind REL-001. Added aspect-aware, pitch-aligned near-plane corner rays. A fresh reviewer reproduced a real-pack corner clip before the change and verified clearance afterward. Unit coverage includes a narrow post, terrain, and wall pull-in. The Arts route sampled the eye for 616 frames; arbitrary near-plane intersections remain outside the sampled evidence.

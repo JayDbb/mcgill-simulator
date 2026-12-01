@@ -1,15 +1,14 @@
 import type { Vec3, WorldCollision } from "../world/types.ts";
 
 /** "Explore" preset from SPEC.md section 5.3. */
-export const EXPLORE = { fov: 55, distance: 4.6, minZoom: 0.55, maxZoom: 4 } as const;
+export const EXPLORE = { fov: 55, distance: 4.6, minZoom: 0.55, maxZoom: 4, near: 0.1 } as const;
 
 const MIN_PITCH = -0.35;
 const MAX_PITCH = 1.35;
 const TARGET_HEIGHT = 1.5;
 const WALL_MARGIN = 0.25;
-/** Half-extents of the extra probes. They cover the near plane (about 0.1 x 0.05 m) with room to spare. */
-const PROBE_X = 0.2;
-const PROBE_Y = 0.15;
+const MIN_PROBE_X = 0.2;
+const MIN_PROBE_Y = 0.15;
 const GROUND_CLEARANCE = 0.15;
 
 export class OrbitCamera {
@@ -33,19 +32,31 @@ export class OrbitCamera {
   }
 
   /** Camera position and look target, pulled in when a wall or the ground is in the way. */
-  place(feet: Vec3, collision: WorldCollision): { eye: Vec3; target: Vec3 } {
+  place(feet: Vec3, collision: WorldCollision, aspect = 1): { eye: Vec3; target: Vec3 } {
     const target = { x: feet.x, y: feet.y + TARGET_HEIGHT, z: feet.z };
-    const back = {
-      x: -Math.sin(this.yaw) * Math.cos(this.pitch),
-      y: Math.sin(this.pitch),
-      z: Math.cos(this.yaw) * Math.cos(this.pitch),
-    };
+    const sinYaw = Math.sin(this.yaw);
+    const cosYaw = Math.cos(this.yaw);
+    const sinPitch = Math.sin(this.pitch);
+    const cosPitch = Math.cos(this.pitch);
+    const back = { x: -sinYaw * cosPitch, y: sinPitch, z: cosYaw * cosPitch };
+    const right = { x: cosYaw, z: sinYaw };
+    const up = { x: sinYaw * sinPitch, y: cosPitch, z: -cosYaw * sinPitch };
+    const nearHalfHeight = EXPLORE.near * Math.tan(EXPLORE.fov * Math.PI / 360);
+    const nearHalfWidth = nearHalfHeight * aspect;
+    const probes = [
+      [0, 0], [-MIN_PROBE_X, 0], [MIN_PROBE_X, 0], [0, -MIN_PROBE_Y], [0, MIN_PROBE_Y],
+      [-nearHalfWidth, -nearHalfHeight], [-nearHalfWidth, nearHalfHeight],
+      [nearHalfWidth, -nearHalfHeight], [nearHalfWidth, nearHalfHeight],
+    ] as const;
     const wanted = EXPLORE.distance * this.zoom;
-    // One ray down the middle plus four around it, so the edges of the view cannot cut into a wall.
-    const right = { x: Math.cos(this.yaw), z: Math.sin(this.yaw) };
     let distance = wanted;
-    for (const [side, up] of [[0, 0], [PROBE_X, 0], [-PROBE_X, 0], [0, PROBE_Y], [0, -PROBE_Y]] as const) {
-      const from = { x: target.x + right.x * side, y: target.y + up, z: target.z + right.z * side };
+    // Include the four corners of the near plane even when the camera tilts.
+    for (const [side, height] of probes) {
+      const from = {
+        x: target.x + right.x * side + up.x * height,
+        y: target.y + up.y * height,
+        z: target.z + right.z * side + up.z * height,
+      };
       const hit = collision.raycast(from, back, wanted + WALL_MARGIN);
       if (hit) distance = Math.min(distance, Math.max(0.05, hit.distance - WALL_MARGIN));
     }

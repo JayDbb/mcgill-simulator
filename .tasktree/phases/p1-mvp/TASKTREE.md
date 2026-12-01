@@ -40,7 +40,7 @@ p1-mvp/
 │   └── [Q] FEAT-103.7 Movement states and basic placeholder animations {owner:justin-cursor}
 ├── [ ] FEAT-104 Camera, input and controls -> ../../details/p1-mvp/camera-input.md
 │   ├── [Q] FEAT-104.1 Explore preset, orbit and wheel zoom {owner:justin-codex}
-│   ├── [I] FEAT-104.2 Camera collision with raycasts {owner:justin-codex}
+│   ├── [Q] FEAT-104.2 Camera collision with raycasts {owner:justin-codex}
 │   ├── [Q] FEAT-104.3 Pointer lock and context-menu handling {owner:justin-codex}
 │   ├── [Q] FEAT-104.4 Action-based input and MVP default bindings {owner:justin-codex}
 │   ├── [I] FEAT-104.5 Remapping, allowed overlaps, Reset Keys, persistence {owner:justin-codex}

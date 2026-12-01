@@ -50,7 +50,7 @@ async function start(): Promise<void> {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   const scene = buildScene(world, renderer.capabilities.getMaxAnisotropy());
-  const camera = new THREE.PerspectiveCamera(EXPLORE.fov, 1, 0.1, 2000);
+  const camera = new THREE.PerspectiveCamera(EXPLORE.fov, 1, EXPLORE.near, 2000);
   const resize = (): void => {
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -149,7 +149,7 @@ async function start(): Promise<void> {
     };
     avatar.position.set(feet.x, feet.y, feet.z);
     avatar.rotation.y = -current.facing;
-    const view = orbit.place(feet, collision);
+    const view = orbit.place(feet, collision, camera.aspect);
     Object.assign(eye, view.eye);
     camera.position.set(view.eye.x, view.eye.y, view.eye.z);
     camera.lookAt(view.target.x, view.target.y, view.target.z);
