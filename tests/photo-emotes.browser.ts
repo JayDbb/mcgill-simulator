@@ -93,7 +93,7 @@ try {
   assert.equal(await active(page), "SECTION#photo", "focus starts on the dialog");
   assert.equal(await page.getAttribute("#photo", "role"), "dialog");
   await shot(page, "1-open");
-  step("I opens photo mode: HUD hidden, dialog focused");
+  step("Y opens photo mode: HUD hidden, dialog focused");
 
   // The walker is frozen: movement keys steer the camera, not the walker.
   await page.keyboard.down("KeyD");
@@ -240,8 +240,8 @@ try {
   await page.keyboard.press("KeyY");
   await until(page, "reopened", (s) => s.photo);
   await page.keyboard.press("KeyY");
-  await until(page, "closed by I", (s) => !s.photo);
-  step("I toggles");
+  await until(page, "closed by Y", (s) => !s.photo);
+  step("Y toggles");
 
   // ---- Emotes.
   await goLawn(page);
