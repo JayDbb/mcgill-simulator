@@ -7,6 +7,7 @@ import { createPlayer, PLAYER, stepPlayer } from "../src/player/controller.ts";
 import { FootprintCollision } from "../src/world/collision.ts";
 import type { Building } from "../src/world/types.ts";
 import { loadRealWorld } from "./helpers.ts";
+import { gameCampus, route } from "./robustness.ts";
 
 function distanceToWalls(x: number, z: number, building: Building): number {
   let best = Infinity;
@@ -40,7 +41,8 @@ describe("gray-box traversal on real data", () => {
 
   it("walks from the spawn to the Arts Building wall without entering any building", async () => {
     const world = await loadRealWorld();
-    // The gray-box view draws no mapped walls, so it collides with none.
+    // Barriers off, on purpose: this is the gray-box view (no mapped walls or fences drawn, so none collided with),
+    // on a straight line that a mapped fence crosses. The game's route around barriers is the next test.
     const collision = new FootprintCollision(world, undefined, { barriers: false });
     const arts = world.buildings.find((b) => b.id === "way/21340756")!;
     const solids = world.buildings.filter((b) => b.solid);
@@ -59,4 +61,33 @@ describe("gray-box traversal on real data", () => {
     }
     expect(closest).toBeLessThan(PLAYER.radius + 0.1);
   });
+
+  it("walks a route around the mapped walls and fences from the Lower Field to the Arts Building wall", async () => {
+    const world = await loadRealWorld();
+    const collision = new FootprintCollision(world, gameCampus(world).overrides);
+    const arts = world.buildings.find((b) => b.id === "way/21340756")!;
+    const solids = world.buildings.filter((b) => b.solid);
+    const ring = arts.rings[0]!;
+    const corners = Array.from({ length: ring.length / 2 }, (_, i) => ({ x: ring[i * 2]!, z: ring[i * 2 + 1]! }))
+      .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+    let cells: [number, number][] = [];
+    for (const corner of corners) {
+      cells = route(collision, world, { x: 0, z: 0 }, corner, 2);
+      if (cells.length) break;
+    }
+    expect(cells.length, "a route exists").toBeGreaterThan(100);
+    let state = createPlayer(collision, 0, 0);
+    let closest = Infinity;
+    for (const [x, z] of cells.slice(1)) {
+      for (let step = 0; step < 200 && Math.hypot(x - state.position.x, z - state.position.z) > 0.4; step++) {
+        const yaw = Math.atan2(x - state.position.x, -(z - state.position.z));
+        state = stepPlayer(state, { forward: 1, right: 0, sprint: true, jump: false, cameraYaw: yaw }, collision, world.bounds, FIXED_DT);
+        const p = state.position;
+        if (step % 6 === 0) expect(solids.find((b) => pointInRings(p.x, p.z, b.rings))?.id).toBeUndefined();
+        closest = Math.min(closest, distanceToWalls(p.x, p.z, arts));
+      }
+      expect(Math.hypot(x - state.position.x, z - state.position.z), `reached ${x}, ${z}`).toBeLessThan(0.6);
+    }
+    expect(closest).toBeLessThan(PLAYER.radius + 0.6);
+  }, 120_000);
 });

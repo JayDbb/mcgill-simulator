@@ -1,9 +1,15 @@
 /** FEAT-102.7: solid walls and fences leave the spawn, the checkpoints, the stairs and every mapped way reachable. */
 import { beforeAll, describe, expect, it } from "vitest";
+import { SLED_SPOTS } from "../src/activities/spots.ts";
 import { toLocal } from "../src/core/coords.ts";
+import { FIXED_DT } from "../src/core/fixedStep.ts";
 import { DASH_CHECKPOINTS } from "../src/player/dash.ts";
-import { PLAYER } from "../src/player/controller.ts";
+import { RACK_STATIONS } from "../src/player/bikeRacks.ts";
+import { createPlayer, PLAYER, stepPlayer } from "../src/player/controller.ts";
+import { GATE_ARCS } from "../src/render/landmarks/gates.ts";
+import { MAJOR_STAIRS } from "../src/render/landmarks/stairs.ts";
 import { PLAY_SPAWN } from "../src/ui/spawn.ts";
+import { buildPlaces } from "../src/ui/wayfinding/places.ts";
 import { FootprintCollision } from "../src/world/collision.ts";
 import type { WorldData } from "../src/world/types.ts";
 import { loadRealWorld } from "./helpers.ts";
@@ -45,6 +51,7 @@ describe("routes with solid barriers", () => {
     world = await loadRealWorld();
     const { overrides } = gameCampus(world);
     walled = new FootprintCollision(world, overrides);
+    // Barriers off on purpose: the baseline that each detour is measured against.
     open = new FootprintCollision(world, overrides, { barriers: false });
   });
 
@@ -74,6 +81,104 @@ describe("routes with solid barriers", () => {
     // Fenced-off yards and the like; a large loss would mean a wall across a main route.
     expect(lost / reachable).toBeLessThan(0.02);
   }, 120_000);
+
+  /** The nearest cell within 3 m of a place that the player could reach with no barriers, or null. */
+  const cellNear = (reach: (x: number, z: number) => number, x: number, z: number): [number, number] | null => {
+    let best: [number, number] | null = null;
+    let bestDistance = Infinity;
+    for (let dx = -3; dx <= 3; dx++) {
+      for (let dz = -3; dz <= 3; dz++) {
+        const cx = Math.round(x) + dx;
+        const cz = Math.round(z) + dz;
+        const d = Math.hypot(cx - x, cz - z);
+        if (d <= 3 && d < bestDistance && reach(cx, cz) >= 0) [best, bestDistance] = [[cx, cz], d];
+      }
+    }
+    return best;
+  };
+
+  it("keeps every Campus Dash checkpoint reachable on foot from the spawn, the Lower Field and each other", () => {
+    const points = DASH_CHECKPOINTS.map((c) => ({ id: c.id, ...toLocal({ lat: c.lat, lon: c.lon }) }));
+    const starts = [{ id: "spawn", ...PLAY_SPAWN }, { id: "lower field", x: 0, z: 0 }, ...points];
+    for (const start of starts) {
+      const after = distances(walled, world, start.x, start.z);
+      const before = distances(open, world, start.x, start.z);
+      for (const point of points) {
+        if (point.id === start.id) continue;
+        const cell = cellNear(before, point.x, point.z);
+        expect(cell, `${point.id} is reachable with no barriers`).not.toBeNull();
+        const [x, z] = cell!;
+        expect(after(x, z), `${point.id} from ${start.id}`).toBeGreaterThanOrEqual(0);
+        // The one long detour is the Lower Field fence (docs/architecture.md): well under this.
+        expect(after(x, z) - before(x, z), `${point.id} from ${start.id}: detour`).toBeLessThan(150);
+      }
+    }
+  }, 240_000);
+
+  it("keeps the Roddick Gates drive, the major stairs, the sled starts and the bike racks reachable from the spawn", () => {
+    const after = distances(walled, world, PLAY_SPAWN.x, PLAY_SPAWN.z);
+    const before = distances(open, world, PLAY_SPAWN.x, PLAY_SPAWN.z);
+    const places: [string, number, number][] = [
+      ["Roddick Gates drive", 48.5, -7],
+      ["Roddick Gates colonnade", GATE_ARCS[0]![3]![0], GATE_ARCS[0]![3]![1]],
+      ...SLED_SPOTS.map((spot): [string, number, number] => [`sled start ${spot.id}`, spot.x, spot.z]),
+      ...RACK_STATIONS.map((rack): [string, number, number] => [`bike rack ${rack.id}`, rack.x, rack.z]),
+    ];
+    for (const way of world.ways) {
+      if (!(MAJOR_STAIRS as readonly string[]).includes(way.id)) continue;
+      const p = way.points;
+      places.push([`${way.id} foot`, p[0]!, p[1]!], [`${way.id} head`, p[p.length - 2]!, p[p.length - 1]!]);
+    }
+    expect(places.length).toBeGreaterThan(10);
+    const longer: string[] = [];
+    for (const [name, x, z] of places) {
+      const cell = cellNear(before, x, z);
+      expect(cell, `${name} is reachable with no barriers`).not.toBeNull();
+      const [cx, cz] = cell!;
+      expect(after(cx, cz), name).toBeGreaterThanOrEqual(0);
+      if (after(cx, cz) - before(cx, cz) > 50) longer.push(`${name} +${(after(cx, cz) - before(cx, cz)).toFixed(0)} m`);
+      expect(after(cx, cz) - before(cx, cz), `${name}: detour`).toBeLessThan(150);
+    }
+    // Those over 50 m all go round the end of the Lower Field fence; see docs/architecture.md.
+    expect(longer.length).toBeLessThan(places.length / 2);
+  }, 120_000);
+
+  it("keeps every named building and area where the wayfinding can point reachable, within the fence detour", () => {
+    const after = distances(walled, world, PLAY_SPAWN.x, PLAY_SPAWN.z);
+    const before = distances(open, world, PLAY_SPAWN.x, PLAY_SPAWN.z);
+    const lost: string[] = [];
+    for (const place of buildPlaces(world)) {
+      let reachedBefore = Infinity;
+      let reachedAfter = Infinity;
+      // Any cell within 3 m of an outline point: the walk ends at the footprint, not inside it.
+      for (const ring of place.rings) {
+        for (let i = 0; i < ring.length; i += 2) {
+          for (const [dx, dz] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]] as const) {
+            const x = Math.round(ring[i]! + dx);
+            const z = Math.round(ring[i + 1]! + dz);
+            if (x < world.bounds.minX || x > world.bounds.maxX || z < world.bounds.minZ || z > world.bounds.maxZ) continue;
+            if (before(x, z) >= 0) reachedBefore = Math.min(reachedBefore, before(x, z));
+            if (after(x, z) >= 0) reachedAfter = Math.min(reachedAfter, after(x, z));
+          }
+        }
+      }
+      if (reachedBefore < Infinity && (reachedAfter === Infinity || reachedAfter - reachedBefore > 150)) lost.push(place.name);
+    }
+    expect(lost).toEqual([]);
+  }, 120_000);
+
+  it("lets the standard smoke route, holding forward from the Lower Field fence's west end, reach the Arts Building", () => {
+    const arts = toLocal({ lat: 45.505233, lon: -73.577635 });
+    // tools/smoke.ts places the player here: from the spawn itself the fence stops a straight walk.
+    const start = { x: 20, z: 20 };
+    const yaw = Math.atan2(arts.x - start.x, -(arts.z - start.z));
+    let state = createPlayer(walled, start.x, start.z);
+    for (let i = 0; i < 60 * 80; i++) {
+      state = stepPlayer(state, { forward: 1, right: 0, sprint: true, jump: false, cameraYaw: yaw }, walled, world.bounds, FIXED_DT);
+    }
+    expect(Math.hypot(state.position.x, state.position.z), "walked").toBeGreaterThan(150);
+    expect(Math.hypot(arts.x - state.position.x, arts.z - state.position.z), "from the Arts Building").toBeLessThan(60);
+  }, 60_000);
 
   it("starts the player in the open, with room to walk in some direction", () => {
     const feet = { x: PLAY_SPAWN.x, y: walled.terrainHeight(PLAY_SPAWN.x, PLAY_SPAWN.z), z: PLAY_SPAWN.z };

@@ -135,6 +135,7 @@ describe("barriers on the real campus", () => {
     real = await loadRealWorld();
     const campus = gameCampus(real);
     collision = new FootprintCollision(real, campus.overrides);
+    // Barriers off on purpose: the same campus without them is the baseline that the open-way checks compare against.
     bare = new FootprintCollision(real, campus.overrides, { barriers: false });
   });
 

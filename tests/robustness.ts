@@ -313,3 +313,48 @@ export function follow(
   }
   return null;
 }
+
+/**
+ * The shortest walk on a 1 m grid between two points, by the moves the slope test uses and the same capsule sweeps as
+ * the controller, as cell centres from start to end; empty when there is none. The end snaps to a reachable cell within `snap` m.
+ */
+export function route(
+  collision: FootprintCollision, world: WorldData, from: { x: number; z: number }, to: { x: number; z: number }, snap = 3,
+): [number, number][] {
+  const { minX, minZ, maxX, maxZ } = world.bounds;
+  const cols = Math.floor(maxX - minX) + 1;
+  const rows = Math.floor(maxZ - minZ) + 1;
+  const index = (x: number, z: number): number => Math.round(z - minZ) * cols + Math.round(x - minX);
+  const previous = new Int32Array(cols * rows).fill(-2);
+  const queue: [number, number][] = [[Math.round(from.x), Math.round(from.z)]];
+  previous[index(queue[0]![0], queue[0]![1])] = -1;
+  for (let head = 0; head < queue.length; head++) {
+    const [x, z] = queue[head]!;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+      const nx = x + dx;
+      const nz = z + dz;
+      if (nx < minX || nz < minZ || nx > maxX || nz > maxZ || previous[index(nx, nz)] !== -2) continue;
+      const a = { x, y: collision.terrainHeight(x, z), z };
+      const b = { x: nx, y: collision.terrainHeight(nx, nz), z: nz };
+      if (collision.sweepCapsule(a, b, PLAYER.radius, PLAYER.height).length) continue;
+      const up = collision.steepUphill(nx, nz);
+      if (up && dx * up.x + dz * up.z > 0 && b.y > a.y) continue;
+      previous[index(nx, nz)] = index(x, z);
+      queue.push([nx, nz]);
+    }
+  }
+  let end = -1;
+  let best = Infinity;
+  for (let dx = -snap; dx <= snap; dx++) {
+    for (let dz = -snap; dz <= snap; dz++) {
+      const x = Math.round(to.x) + dx;
+      const z = Math.round(to.z) + dz;
+      if (x < minX || z < minZ || x > maxX || z > maxZ || previous[index(x, z)] === -2) continue;
+      const d = Math.hypot(x - to.x, z - to.z);
+      if (d < best) [end, best] = [index(x, z), d];
+    }
+  }
+  const cells: [number, number][] = [];
+  for (let k = end; k >= 0; k = previous[k]!) cells.push([k % cols + minX, Math.floor(k / cols) + minZ]);
+  return cells.reverse();
+}

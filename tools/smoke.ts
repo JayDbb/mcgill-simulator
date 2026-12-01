@@ -49,6 +49,8 @@ const OPEN_LAWN = { x: -104, z: -50, yaw: 5.6 };
 const SEASON_DRAW_LIMIT = 105;
 /** Open ground on the Lower Field, well clear of anything that could pull the camera in. */
 const OPEN_SPOT = { x: -87, z: -84 };
+/** West of the fence across the Lower Field, from where a straight walk reaches the Arts Building (tests/barriers-routes.test.ts). */
+const ARTS_RUN_START = { x: 20, z: 20 };
 /** About a third of what the figure covers at this camera distance (22000 pixels when measured). */
 const AVATAR_PIXELS = 8000;
 const server = await preview({ preview: { port: Number(process.env.SMOKE_PORT ?? 0), strictPort: false }, logLevel: "warn" });
@@ -201,10 +203,14 @@ try {
   await page.waitForFunction(() => !document.pointerLockElement);
 
   const minimapBefore = await page.locator("#minimap").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
-  // The spawn camera faces the Arts Building, so holding forward walks there.
+  const arts = toLocal({ lat: 45.505233, lon: -73.577635 });
+  // Holding forward from the spawn runs into the mapped fence across the Lower Field (OSM way 1275026254, no
+  // mapped gap: docs/architecture.md, tests/barriers-routes.test.ts). So the walk starts past its end, facing the
+  // Arts Building, as a map teleport would leave the player; holding forward then walks there.
+  check(await page.evaluate(([x, z, yaw]) => window.__sim!.place(x!, z!, yaw!), [ARTS_RUN_START.x, ARTS_RUN_START.z,
+    Math.atan2(arts.x - ARTS_RUN_START.x, -(arts.z - ARTS_RUN_START.z))]), "the player can be placed past the Lower Field fence");
   await page.keyboard.down("ShiftLeft");
   await page.keyboard.down("KeyW");
-  const arts = toLocal({ lat: 45.505233, lon: -73.577635 });
   let insideCount = 0;
   let last = await snapshot();
   // A software GPU can run below the stepper's 4 fps catch-up limit, where game time lags the
