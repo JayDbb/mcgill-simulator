@@ -45,7 +45,7 @@ describe("TEST-504.1 fuzz at every solid building", () => {
     const solids = world.buildings.filter((b) => b.solid);
     solids.forEach((building, index) => {
       const next = random(index + 1);
-      const starts = approaches(world, probe, building, PER_BUILDING, next);
+      const starts = approaches(world, collision, probe, building, PER_BUILDING, next);
       if (starts.length === 0) uncovered.push(building.id);
       starts.forEach((start, run) => {
         runs++;

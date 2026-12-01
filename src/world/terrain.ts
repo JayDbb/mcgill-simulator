@@ -1,5 +1,20 @@
 import type { TerrainGrid } from "./types.ts";
 
+/** Rise per metre of the triangle under the point, as a vector pointing uphill. Zero outside the grid. */
+export function terrainGradient(grid: TerrainGrid, x: number, z: number): { x: number; z: number } {
+  const { minX, minZ, cellSize, cols, rows, heights } = grid;
+  const gx = (x - minX) / cellSize;
+  const gz = (z - minZ) / cellSize;
+  if (gx < 0 || gz < 0 || gx > cols - 1 || gz > rows - 1) return { x: 0, z: 0 };
+  const c = Math.min(cols - 2, Math.floor(gx));
+  const r = Math.min(rows - 2, Math.floor(gz));
+  const at = (row: number, col: number): number => heights[row * cols + col]!;
+  const [east, south] = gx - c + (gz - r) <= 1
+    ? [at(r, c + 1) - at(r, c), at(r + 1, c) - at(r, c)]
+    : [at(r + 1, c + 1) - at(r + 1, c), at(r + 1, c + 1) - at(r, c + 1)];
+  return { x: east! / cellSize, z: south! / cellSize };
+}
+
 /**
  * Height on the drawn surface, clamped to the grid edges. Each cell is two flat triangles
  * split from its south-west to its north-east corner, matching `terrainGeometry`.

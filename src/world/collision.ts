@@ -1,6 +1,6 @@
 import { closestOnSegment, pointInRings } from "../core/geometry2d.ts";
-import { sampleTerrain } from "./terrain.ts";
-import type { Building, RayHit, SweepHit, Vec3, WaterBody, WorldCollision, WorldData, TerrainGrid } from "./types.ts";
+import { sampleTerrain, terrainGradient } from "./terrain.ts";
+import type { Building, RayHit, SweepHit, Vec3, WaterBody, WayKind, WorldCollision, WorldData, TerrainGrid } from "./types.ts";
 
 interface Solid {
   rings: Float32Array[];
@@ -14,6 +14,24 @@ interface Edge {
   bx: number;
   bz: number;
   solid: Solid;
+}
+
+/**
+ * Steepest ground that can be walked up, as rise per metre (45 degrees). It leaves natural
+ * slopes alone (99% of the campus grid is gentler) and stops walking up retaining walls and
+ * cliffs. Mapped ways are exempt: the bare-earth model draws some real stairs and ramps
+ * steeper than any limit that would still stop a cliff.
+ */
+export const MAX_WALKABLE_SLOPE = 1;
+/** Metres either side of a mapped way's centreline that are always walkable. */
+export const WAY_CORRIDOR: Readonly<Record<WayKind, number>> = { road: 4, path: 2, steps: 2 };
+
+interface WaySegment {
+  ax: number;
+  az: number;
+  bx: number;
+  bz: number;
+  reach: number;
 }
 
 const CELL = 16;
@@ -64,10 +82,19 @@ export function buildingExtent(data: WorldData, building: Building): { base: num
 export class FootprintCollision implements WorldCollision {
   private readonly edges = new Map<number, Edge[]>();
   private readonly solidCells = new Map<number, Solid[]>();
+  private readonly wayCells = new Map<number, WaySegment[]>();
   private readonly data: WorldData;
 
   constructor(data: WorldData) {
     this.data = data;
+    for (const way of data.ways) {
+      const reach = WAY_CORRIDOR[way.kind];
+      const p = way.points;
+      for (let i = 0; i + 3 < p.length; i += 2) {
+        const s: WaySegment = { ax: p[i]!, az: p[i + 1]!, bx: p[i + 2]!, bz: p[i + 3]!, reach };
+        this.insert(this.wayCells, s, Math.min(s.ax, s.bx) - reach, Math.min(s.az, s.bz) - reach, Math.max(s.ax, s.bx) + reach, Math.max(s.az, s.bz) + reach);
+      }
+    }
     for (const building of data.buildings) {
       if (!building.solid) continue;
       const solid: Solid = { rings: building.rings, ...buildingExtent(data, building) };
@@ -111,6 +138,17 @@ export class FootprintCollision implements WorldCollision {
 
   terrainHeight(x: number, z: number): number {
     return sampleTerrain(this.data.terrain, x, z);
+  }
+
+  steepUphill(x: number, z: number): { x: number; z: number } | null {
+    const gradient = terrainGradient(this.data.terrain, x, z);
+    const slope = Math.hypot(gradient.x, gradient.z);
+    if (slope <= MAX_WALKABLE_SLOPE) return null;
+    for (const s of this.query(this.wayCells, x, z, 0)) {
+      const c = closestOnSegment(x, z, s.ax, s.az, s.bx, s.bz);
+      if (Math.hypot(x - c.x, z - c.z) <= s.reach) return null;
+    }
+    return { x: gradient.x / slope, z: gradient.z / slope };
   }
 
   surfaceHeight(x: number, z: number): number {

@@ -83,6 +83,8 @@ export interface WorldCollision {
   terrainHeight(x: number, z: number): number;
   surfaceHeight(x: number, z: number, fromY?: number): number;
   ceiling(x: number, z: number, minY: number, maxY: number): number | null;
+  /** Unit direction uphill where the ground is too steep to walk up, else null. Optional: omitted means no limit. */
+  steepUphill?(x: number, z: number): { x: number; z: number } | null;
   sweepCapsule(from: Vec3, to: Vec3, radius: number, height: number): SweepHit[];
   /** `direction` must be normalized. */
   raycast(origin: Vec3, direction: Vec3, maxDistance: number): RayHit | null;

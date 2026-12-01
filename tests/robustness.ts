@@ -3,7 +3,7 @@ import { FIXED_DT } from "../src/core/fixedStep.ts";
 import { closestOnSegment, pointInRings } from "../src/core/geometry2d.ts";
 import { createPlayer, PLAYER, stepPlayer, type MoveIntent, type PlayerState } from "../src/player/controller.ts";
 import type { FootprintCollision } from "../src/world/collision.ts";
-import type { Building, WorldData } from "../src/world/types.ts";
+import type { Building, Way, WorldData } from "../src/world/types.ts";
 
 /** Set by `npm run test:robustness`; the default is a sample small enough for CI. */
 export const FULL = process.env.ROBUSTNESS === "full";
@@ -90,7 +90,9 @@ export interface Approach {
 }
 
 /** Free starting points spread along each solid building's outline, facing its wall. */
-export function approaches(world: WorldData, probe: SolidProbe, building: Building, count: number, next: () => number): Approach[] {
+export function approaches(
+  world: WorldData, collision: FootprintCollision, probe: SolidProbe, building: Building, count: number, next: () => number,
+): Approach[] {
   const edges: { ax: number; az: number; bx: number; bz: number; length: number }[] = [];
   for (const ring of building.rings) {
     const n = ring.length / 2;
@@ -119,6 +121,8 @@ export function approaches(world: WorldData, probe: SolidProbe, building: Buildi
       const { bounds } = world;
       if (x < bounds.minX || x > bounds.maxX || z < bounds.minZ || z > bounds.maxZ) continue;
       if (probe.inside(x, z) || probe.wallDistance(x, z, 0.5) < PLAYER.radius + 0.01) continue;
+      // Nothing walks or teleports onto a face steeper than the uphill limit.
+      if (collision.steepUphill(x, z)) continue;
       found.push({ building: building.id, x, z, yaw: Math.atan2(-nx, nz) });
       break;
     }
@@ -225,4 +229,49 @@ export function attack(
     }
   }
   return { end: state, failure: null };
+}
+
+/** A point a capsule can stand on: inside the data and clear of every footprint. */
+export function standable(x: number, z: number, world: WorldData, probe: SolidProbe): boolean {
+  const { bounds } = world;
+  return x > bounds.minX && x < bounds.maxX && z > bounds.minZ && z < bounds.maxZ &&
+    !probe.inside(x, z) && probe.wallDistance(x, z, 0.5) > PLAYER.radius + 0.02;
+}
+
+/** Half-metre samples along a straight segment, both ends included. */
+export function samples(ax: number, az: number, bx: number, bz: number): [number, number][] {
+  const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5));
+  return Array.from({ length: n + 1 }, (_, k) => [ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n]);
+}
+
+/** Stretches of a way a capsule can follow: footprints (passages, tunnels) and the data edge split them. */
+export function clearRuns(way: Way, world: WorldData, probe: SolidProbe): [number, number][][] {
+  const runs: [number, number][][] = [[]];
+  const p = way.points;
+  for (let i = 0; i + 3 < p.length; i += 2) {
+    for (const [x, z] of samples(p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!)) {
+      if (standable(x, z, world, probe)) runs[runs.length - 1]!.push([x, z]);
+      else if (runs[runs.length - 1]!.length) runs.push([]);
+    }
+  }
+  return runs.filter((points) => points.length > 1);
+}
+
+/** Walks the controller from point to point; returns why it failed, or null. */
+export function follow(
+  points: [number, number][], sprint: boolean, collision: FootprintCollision, world: WorldData, probe: SolidProbe,
+  visit?: (state: PlayerState) => void,
+): string | null {
+  let state = createPlayer(collision, points[0]![0], points[0]![1]);
+  for (const [tx, tz] of points.slice(1)) {
+    let steps = 0;
+    while (Math.hypot(tx - state.position.x, tz - state.position.z) > 0.15) {
+      const cameraYaw = Math.atan2(tx - state.position.x, -(tz - state.position.z));
+      state = stepPlayer(state, { forward: 1, right: 0, sprint, jump: false, cameraYaw }, collision, world.bounds, FIXED_DT);
+      visit?.(state);
+      const why = violation(state, collision, probe);
+      if (why || ++steps > 90) return `${why ?? "blocked"} at ${state.position.x.toFixed(1)}, ${state.position.z.toFixed(1)}`;
+    }
+  }
+  return null;
 }

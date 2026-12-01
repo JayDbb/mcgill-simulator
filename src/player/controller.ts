@@ -91,6 +91,8 @@ export function teleportPlayer(
   bounds: Bounds,
 ): PlayerState {
   if (x < bounds.minX || x > bounds.maxX || z < bounds.minZ || z > bounds.maxZ) return state;
+  // Ground too steep to walk on is not a walkable destination.
+  if (collision.steepUphill?.(x, z)) return state;
   const y = collision.surfaceHeight(x, z);
   if (!hasHeadroom(collision, x, z, y, 0)) return state;
   // A roof (or other hit) above the walkable surface means the xz sits under solid geometry.
@@ -141,6 +143,35 @@ function tryElevate(
   if (!hasHeadroom(collision, raisedTo.x, raisedTo.z, surface, 0)) return null;
 
   return { position: { x: raisedTo.x, y: surface, z: raisedTo.z }, rise: surface - from.y };
+}
+
+/**
+ * Keeps a move off ground too steep to walk on, sliding along the edge of the face. It
+ * works downward as well as up: walking down a face that cannot be walked up would leave
+ * the player trapped at the bottom of a pit. Someone who is already on a face may leave
+ * it downward or level. The same applies in the air, so jumping cannot get round it.
+ */
+function limitSlope(from: Vec3, to: Vec3, collision: WorldCollision): Vec3 {
+  const onFace = !!collision.steepUphill?.(from.x, from.z);
+  /** The uphill direction of the face at `point` when moving there is not allowed. */
+  const barred = (point: Vec3): { x: number; z: number } | null => {
+    const up = collision.steepUphill?.(point.x, point.z) ?? null;
+    if (!up || !onFace) return up;
+    const into = (point.x - from.x) * up.x + (point.z - from.z) * up.z;
+    const rise = collision.terrainHeight(point.x, point.z) - collision.terrainHeight(from.x, from.z);
+    return into > 1e-9 && rise > 1e-6 ? up : null;
+  };
+  const up = barred(to);
+  if (!up) return to;
+  const into = (to.x - from.x) * up.x + (to.z - from.z) * up.z;
+  // Along the face's contour first; where its edge is not level, along one axis.
+  const slides = [
+    { x: to.x - into * up.x, y: to.y, z: to.z - into * up.z },
+    { x: to.x, y: to.y, z: from.z },
+    { x: from.x, y: to.y, z: to.z },
+  ];
+  return slides.find((slid) => !barred(slid) &&
+    collision.sweepCapsule(from, slid, PLAYER.radius, PLAYER.height).length === 0) ?? { ...from };
 }
 
 /** One fixed simulation step of the kinematic capsule. Deterministic for equal inputs. */
@@ -204,6 +235,13 @@ export function stepPlayer(
       steppedRise = 0;
       mode = state.mode === "climb" ? "ground" : state.mode;
     }
+  }
+
+  const limited = limitSlope(from, position, collision);
+  if (limited !== position) {
+    position = limited;
+    steppedRise = 0;
+    mode = state.mode === "climb" ? "ground" : state.mode;
   }
 
   let verticalSpeed = state.verticalSpeed;
