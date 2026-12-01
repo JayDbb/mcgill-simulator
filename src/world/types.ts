@@ -21,7 +21,8 @@ export interface TerrainGrid {
   originElevation?: number;
 }
 
-export type HeightSource = "height-tag" | "levels-tag" | "default";
+/** In priority order. "surface-model" is the elevation surface model minus the terrain model. */
+export type HeightSource = "override" | "height-tag" | "surface-model" | "levels-tag" | "default";
 
 export interface Building {
   /** Stable source id such as "way/21340756". */

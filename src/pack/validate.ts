@@ -70,7 +70,7 @@ export function validateWorld(world: WorldData, manifest: Manifest): string[] {
   }
   for (const building of world.buildings) {
     if (typeof building.solid !== "boolean") errors.push(`${building.id}: solid is not a boolean`);
-    if (!["height-tag", "levels-tag", "default"].includes(building.heightSource)) errors.push(`${building.id}: unknown heightSource`);
+    if (!["override", "height-tag", "surface-model", "levels-tag", "default"].includes(building.heightSource)) errors.push(`${building.id}: unknown heightSource`);
   }
   for (const area of world.areas) if (!["green", "pitch"].includes(area.kind)) errors.push(`${area.id}: unknown area kind`);
   for (const way of world.ways) {

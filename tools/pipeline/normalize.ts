@@ -85,9 +85,15 @@ function ringsOf(element: OsmElement): Float32Array[] | null {
   return rings.every((r) => r !== null) ? (rings as Float32Array[]) : null;
 }
 
-export function heightOf(tags: Record<string, string>): { height: number; source: HeightSource } {
+/** Priority: override, height tag, surface model, levels tag, default (data/reports/building-heights.md). */
+export function heightOf(
+  tags: Record<string, string>,
+  { override, surface }: { override?: number | undefined; surface?: number | null } = {},
+): { height: number; source: HeightSource } {
+  if (override !== undefined) return { height: override, source: "override" };
   const tagged = /^\s*(\d+(?:\.\d+)?)\s*(m)?\s*$/.exec(tags.height ?? "");
   if (tagged && Number(tagged[1]) > 0) return { height: Number(tagged[1]), source: "height-tag" };
+  if (surface !== undefined && surface !== null) return { height: surface, source: "surface-model" };
   const levels = Number(tags["building:levels"]);
   if (Number.isFinite(levels) && levels > 0) return { height: levels * LEVEL_HEIGHT, source: "levels-tag" };
   return { height: DEFAULT_HEIGHT, source: "default" };
@@ -101,7 +107,12 @@ function wayKind(tags: Record<string, string>): WayKind | null {
   return ["footway", "path", "pedestrian", "cycleway"].includes(highway) ? "path" : "road";
 }
 
-export function normalize(elements: OsmElement[], overrides: Overrides) {
+/** `surfaceHeight` is asked for every kept building; without it, only overrides, tags and the default apply. */
+export function normalize(
+  elements: OsmElement[],
+  overrides: Overrides,
+  surfaceHeight?: (rings: Float32Array[], id: string) => number | null,
+) {
   const buildings: Building[] = [];
   const ways: Way[] = [];
   const areas: Area[] = [];
@@ -132,12 +143,12 @@ export function normalize(elements: OsmElement[], overrides: Overrides) {
       if (rings.some((a, i) => rings.slice(i + 1).some((b) => ringsTouch(a, b)))) {
         report.touchingRings.push(`${id}${tags.name ? ` (${tags.name})` : ""}`);
       }
-      const { height, source } = heightOf(tags);
       const override = overrides[id];
+      const { height, source } = heightOf(tags, { override: override?.height, surface: surfaceHeight?.(rings, id) ?? null });
       buildings.push({
         id,
         ...(tags.name ? { name: tags.name } : {}),
-        height: override?.height ?? height,
+        height,
         heightSource: source,
         solid: override?.solid ?? true,
         rings,

@@ -3,8 +3,10 @@ import { fromUrl } from "geotiff";
 import { SOURCE_EPSG } from "./projection.ts";
 import type { RasterWindow } from "./raster.ts";
 
-export const SOURCE_URL =
-  "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-mosaic-1m/9_2-mosaic-1m-dtm.tif";
+const MOSAIC = "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-mosaic-1m/9_2-mosaic-1m";
+export const SOURCE_URL = `${MOSAIC}-dtm.tif`;
+/** The surface model of the same STAC item, on the same grid. */
+export const SURFACE_URL = `${MOSAIC}-dsm.tif`;
 
 export interface SourceVersion {
   etag: string | null;
@@ -12,8 +14,8 @@ export interface SourceVersion {
   bytes: number;
 }
 
-export async function sourceVersion(): Promise<SourceVersion> {
-  const response = await fetch(SOURCE_URL, { method: "HEAD", headers: { "User-Agent": "campus-sim-dev/0.1" } });
+export async function sourceVersion(url = SOURCE_URL): Promise<SourceVersion> {
+  const response = await fetch(url, { method: "HEAD", headers: { "User-Agent": "campus-sim-dev/0.1" } });
   if (!response.ok) throw new Error(`Elevation source is unavailable: ${response.status}`);
   return {
     etag: response.headers.get("etag"),
@@ -22,8 +24,8 @@ export async function sourceVersion(): Promise<SourceVersion> {
   };
 }
 
-export async function openSource() {
-  const tiff = await fromUrl(SOURCE_URL, { headers: { "User-Agent": "campus-sim-dev/0.1" } });
+export async function openSource(url = SOURCE_URL) {
+  const tiff = await fromUrl(url, { headers: { "User-Agent": "campus-sim-dev/0.1" } });
   const image = await tiff.getImage(0);
   const keys = image.getGeoKeys() as { ProjectedCSTypeGeoKey?: number; GTRasterTypeGeoKey?: number };
   if (keys.ProjectedCSTypeGeoKey !== SOURCE_EPSG) {
