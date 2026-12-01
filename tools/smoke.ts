@@ -14,6 +14,7 @@ import { toLocal } from "../src/core/coords.ts";
 import { pointInRings } from "../src/core/geometry2d.ts";
 import { loadRealWorld, readManifest } from "../tests/helpers.ts";
 import { sectionsOf, type SectionName } from "./smoke-shards.ts";
+import { createAnnotator, inGithubActions } from "./gh-annotations.ts";
 import { consoleProblem, expectedFailures, webglRenderer, type ExpectedError } from "./console-filter.ts";
 
 /** The highest draw-call count measured on this route; see the check below. */
@@ -89,20 +90,28 @@ const browser = await chromium.launch({
   args: ["--ignore-gpu-blocklist"],
 });
 const problems: string[] = [];
+// On GitHub Actions every problem also becomes an annotation, which the public API serves without a login.
+const gh = createAnnotator(inGithubActions(process.env), (line) => console.log(line));
+const problem = (what: string, title?: string): void => {
+  problems.push(what);
+  gh.error(what, title);
+};
 const check = (ok: boolean, what: string): void => {
   console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
-  if (!ok) problems.push(what);
+  if (!ok) problem(what);
 };
 
 const renderer = await webglRenderer(browser);
 console.log("renderer:", renderer);
+gh.notice(`WebGL renderer: ${renderer}`, "smoke renderer");
+gh.notice(`Chrome ${browser.version()}`, "smoke chrome");
 
 function watch(page: Page, expected: ExpectedError[] = []): void {
   page.on("console", (m) => {
-    const problem = consoleProblem({ type: m.type(), text: m.text(), url: m.location().url }, renderer, expected);
-    if (problem) problems.push(problem);
+    const bad = consoleProblem({ type: m.type(), text: m.text(), url: m.location().url }, renderer, expected);
+    if (bad) problem(bad, "smoke console");
   });
-  page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
+  page.on("pageerror", (e) => problem(`page error: ${e.message}`, "smoke page error"));
 }
 
 /** The Arts Building centre: where the route walk ends, and what the viewer click aims at. */
@@ -876,12 +885,22 @@ try {
   for (const name of wanted) {
     const t0 = Date.now();
     const before = problems.length;
-    await sections[name]();
+    gh.group(`section ${name}`);
+    try {
+      await sections[name]();
+    } catch (e) {
+      // A section that throws is a failure of the shard, reported like a failed check; the next section still runs.
+      const text = e instanceof Error ? (e.stack ?? e.message) : String(e);
+      console.error(`section ${name} threw: ${text}`);
+      problem(`section ${name} threw: ${e instanceof Error ? e.message : String(e)}`, "smoke section threw");
+    }
     // Pages left open keep drawing in software and starve the next section.
     for (const other of browser.contexts().flatMap((context) => context.pages())) await other.close();
     const seconds = Math.round((Date.now() - t0) / 1000);
     timings.push(`${name} ${seconds}s`);
     console.log(`section ${name}: ${seconds} s, ${problems.length - before} problem(s) so far`);
+    gh.endGroup();
+    gh.notice(`section ${name}: ${seconds} s, ${problems.length - before} problem(s)`, "smoke section");
   }
   console.log(`timings: ${timings.join(", ")}; total ${Math.round((Date.now() - started) / 1000)} s`);
 } finally {
@@ -889,6 +908,7 @@ try {
   await server.close();
 }
 
+gh.summary(process.env.SMOKE_SHARD || "1/1", problems.length, wanted.join(", "));
 if (problems.length) {
   console.error(`\n${problems.length} problem(s):\n${problems.join("\n")}`);
   process.exit(1);
