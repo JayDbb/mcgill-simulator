@@ -53,3 +53,4 @@
 - (brik) Reviewed: ART-101.1-.4 [x]; ART-113 and FEAT-403 [-].
 
 - (brik) Merged the optional account panel (off by default) after a security review; SEC-302.3 and SEC-303.1 [Q]. Also pushed five bug fixes (footsteps on bare ground, bad props, damaged pack message, blank loading screen, spawn moved so the avatar shows).
+- (brik to justin) CI was red for two reasons: three smoke draw-call limits (fixed with measured values, all under 450) and your 20-minute smoke step timeout cutting the run off (bdb3c56). I raised the step to 40 and the job to 55 minutes; no check removed. Smoke is slow enough that speeding it up or splitting it deserves a task.
