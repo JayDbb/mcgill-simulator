@@ -2,9 +2,9 @@ import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 import { closestOnSegment, pointInRings } from "../src/core/geometry2d.ts";
 import { buildFacadeGeometry, KIND } from "../src/render/facades/geometry.ts";
-import { ARTS_AXIS, ARTS_PLAN } from "../src/render/landmarks/arts.ts";
+import { ARTS_AXIS, ARTS_HEIGHT, ARTS_PLAN } from "../src/render/landmarks/arts.ts";
 import { GATE_ARCS } from "../src/render/landmarks/gates.ts";
-import { PLAYER } from "../src/player/controller.ts";
+import { createPlayer, PLAYER, stepPlayer } from "../src/player/controller.ts";
 import { PLAY_SPAWN } from "../src/ui/spawn.ts";
 import { buildLandmarks, type BuiltLandmarks } from "../src/render/landmarks/build.ts";
 import { Kit } from "../src/render/landmarks/kit.ts";
@@ -12,7 +12,7 @@ import { LANDMARKS } from "../src/render/landmarks/registry.ts";
 import { facades } from "../src/render/layers/facades.ts";
 import { roofSnowGeometry } from "../src/render/layers/roofSnow.ts";
 import type { LookContext } from "../src/render/layer.ts";
-import { buildingExtent, FootprintCollision } from "../src/world/collision.ts";
+import { buildingExtent, FLOOR_REACH, FootprintCollision } from "../src/world/collision.ts";
 import type { Building, WorldData } from "../src/world/types.ts";
 import { box, flatWorld, loadRealWorld } from "./helpers.ts";
 
@@ -172,13 +172,38 @@ describe("landmark collision matches what is drawn", () => {
     }
   });
 
-  it("leaves the main Arts stairs open above their treads", () => {
+  it("lets the player walk up the main Arts stairs to the door without entering the stone", () => {
     const range = built.ranges.find((r) => r.name === "arts")!;
     const kit = new Kit(world);
     kit.frame("arts", ARTS_AXIS);
-    const [x, z] = kit.toWorld([36.55, -218.3]);
-    expect(collision.solidAt(x, range.datum + 1, z)).toBe(false);
-    expect(collision.solidAt(x, range.datum + 0.1, z)).toBe(true);
+    for (const s of [33.2, 36.55, 39.9]) {
+      const [x, z] = kit.toWorld([s, -215]);
+      const [ax, az] = kit.toWorld([s, -230]);
+      let player = createPlayer(collision, x, z, 0);
+      const cameraYaw = Math.atan2(ax - x, -(az - z));
+      for (let i = 0; i < 600; i++) {
+        player = stepPlayer(player, { forward: 1, right: 0, sprint: false, jump: false, cameraYaw }, collision, world.bounds, 1 / 60);
+        const { position } = player;
+        // The feet are never more than a step below the surface they are over.
+        expect(position.y).toBeGreaterThan(collision.surfaceHeight(position.x, position.z) - FLOOR_REACH);
+      }
+      const [, d] = kit.toFrame([player.position.x, player.position.z]);
+      expect(d, `at s ${s}`).toBeLessThan(-222);
+      expect(player.position.y).toBeCloseTo(range.datum + ARTS_HEIGHT.landing, 3);
+    }
+  });
+
+  it("has no wall low enough for the controller to walk into on a slope", () => {
+    expect(FLOOR_REACH).toBe(PLAYER.stepHeight);
+    for (const solid of built.solids) {
+      if (solid.floor) continue;
+      const ring = solid.rings[0]!;
+      const ground = Array.from({ length: ring.length / 2 }, (_, i) =>
+        collision.terrainHeight(ring[i * 2]!, ring[i * 2 + 1]!));
+      // Pieces that start overhead are out of reach.
+      if (solid.base > Math.max(...ground) + 0.5) continue;
+      expect(solid.top - Math.max(...ground)).toBeGreaterThan(PLAYER.climbHeight);
+    }
   });
 
   it("keeps copper surfaces free of roof snow", () => {

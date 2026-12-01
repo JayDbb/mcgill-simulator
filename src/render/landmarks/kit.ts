@@ -57,6 +57,9 @@ export const signedArea = (poly: readonly P2[]): number =>
 /** Positive winding, so that (dz, -dx) of each edge points out of the shape. */
 export const ccw = (poly: readonly P2[]): P2[] => (signedArea(poly) > 0 ? [...poly] : [...poly].reverse());
 
+/** A blocking wall lower than this above the ground can be walked into on a slope. */
+export const MIN_BARRIER = 1.2;
+
 export const rect = (s0: number, s1: number, d0: number, d1: number): P2[] => [[s0, d0], [s1, d0], [s1, d1], [s0, d1]];
 
 export const ngon = (s: number, d: number, r: number, n: number, phase = Math.PI / n): P2[] =>
@@ -235,6 +238,17 @@ export class Kit {
     this.solids.push({ rings: [ring], base: this.datum + low, top: this.datum + y1 });
   }
 
+  /** A surface the player can stand on, such as a tread. It has no walls of its own. */
+  floor(poly: readonly P2[], top: number): void {
+    this.solid(poly, "ground", top);
+    this.solids.at(-1)!.floor = true;
+  }
+
+  /** The highest ground along an outline's corners. */
+  highestGround(poly: readonly P2[]): number {
+    return Math.max(...poly.map((p) => this.ground(p)));
+  }
+
   /** A solid building volume: walls from the ground, a flat lid, and matching collision. */
   mass(poly: readonly P2[], top: number, paint: Paint, lid: Paint): void {
     this.prism(poly, "ground", top, paint, lid);
@@ -407,10 +421,7 @@ export class Kit {
     }
   }
 
-  /**
-   * A flight of steps rising toward -d from `front` to `back`. Collision follows it in
-   * a few bands, each as high as its highest tread, so nothing blocks above the stone.
-   */
+  /** A flight of steps rising toward -d from `front` to `back`, which the player can walk up. */
   stairs(s0: number, s1: number, back: number, front: number, y0: number, y1: number, steps: number, paint: Paint): void {
     const depth = (front - back) / steps;
     const rise = (y1 - y0) / steps;
@@ -419,13 +430,7 @@ export class Kit {
       this.box(s0, s1, d1 - depth, d1, "ground", y0 + rise * (i + 1), paint);
       this.panel(frontWall(d1), s0, s1, y0 + rise * (i + 1) - 0.05, y0 + rise * (i + 1), 0.01,
         { surface: "smooth", color: "#c4cbdc", kind: KIND.bare });
-    }
-    // Two treads to a band: collision stays within one step of the drawn stone.
-    const bands = Math.ceil(steps / 2);
-    for (let band = 0; band < bands; band++) {
-      const from = Math.round((band * steps) / bands);
-      const to = Math.round(((band + 1) * steps) / bands);
-      this.solid(rect(s0, s1, front - to * depth, front - from * depth), "ground", y0 + rise * to);
+      this.floor(rect(s0, s1, d1 - depth, d1), y0 + rise * (i + 1));
     }
   }
 }

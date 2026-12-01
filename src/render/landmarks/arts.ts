@@ -8,7 +8,7 @@
  * east pavilion's gable are guesses. The flag, the shield on the portico and all lettering
  * are deliberately left out.
  */
-import { bays, edgeWall, frontWall, ngon, rect, sideWall, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
+import { bays, edgeWall, frontWall, MIN_BARRIER, ngon, rect, sideWall, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
 import { KIND } from "../facades/geometry.ts";
 import type { Landmark } from "./landmark.ts";
 
@@ -74,11 +74,14 @@ function archedDoor(kit: Kit, wall: Wall, u: number): void {
 /** Steps up to a side door, with a small landing. */
 function stoop(kit: Kit, s: number, front: number): void {
   const landing = front + 0.6;
-  kit.mass(rect(s - 1.7, s + 1.7, front, landing), 1.4, STEP, STEP);
+  const top = rect(s - 1.3, s + 1.3, front, landing);
+  kit.prism(top, "ground", 1.4, STEP);
+  kit.floor(top, 1.4);
   kit.stairs(s - 1.3, s + 1.3, landing, landing + 2, 0, 1.4, 8, STEP);
   for (const side of [-1, 1]) {
     const [a, b] = side < 0 ? [s - 2, s - 1.3] : [s + 1.3, s + 2];
-    kit.mass(rect(a, b, front, landing + 1.4), 1.8, BASE, TRIM);
+    const cheek = rect(a, b, front, landing + 1.4);
+    kit.mass(cheek, Math.max(1.8, kit.highestGround(cheek) + MIN_BARRIER), BASE, TRIM);
   }
 }
 
@@ -203,7 +206,13 @@ function portico(kit: Kit): void {
   kit.window(wall, MID, landing, 4.7, 2.1, { lit: 0.85, surround: null, opening: "portal" });
   kit.panel(wall, MID - 1.05, MID + 1.05, 4.85, 5.55, 0.2, LAMP);
 
-  kit.mass(rect(left, right, CENTRE_FRONT, PORTICO_FRONT), landing, STEP, STEP);
+  const platform = rect(left, right, CENTRE_FRONT, PORTICO_FRONT);
+  kit.prism(platform, "ground", landing, STEP);
+  kit.floor(platform, landing);
+  // Stone side walls, high enough that nobody steps off the landing or into its side.
+  for (const [a, b] of [[left - 0.6, left], [right, right + 0.6]] as const) {
+    kit.mass(rect(a, b, CENTRE_FRONT, PORTICO_FRONT), landing + MIN_BARRIER + 0.05, BASE, TRIM);
+  }
   for (const offset of [-4.75, -1.75, 1.75, 4.75]) {
     kit.column(MID + offset, PORTICO_FRONT - 0.32, 0.46, landing, 5.9, COLUMN, 12, 0.2);
     kit.solid(ngon(MID + offset, PORTICO_FRONT - 0.32, 0.46, 8), landing, 5.9);
@@ -222,12 +231,13 @@ function portico(kit: Kit): void {
   for (const side of [-1, 1]) {
     const [a, b] = side < 0 ? [MID - 6.35, MID - 4.35] : [MID + 4.35, MID + 6.35];
     const cheek = rect(a, b, PORTICO_FRONT, PORTICO_FRONT + 2.9);
-    kit.mass(cheek, 2.15, BASE, TRIM);
+    const wallTop = Math.max(2.15, kit.highestGround(cheek) + MIN_BARRIER);
+    kit.mass(cheek, wallTop, BASE, TRIM);
     // A globe lamp on each cheek wall.
     const [ls, ld] = [(a + b) / 2, PORTICO_FRONT + 2.2];
-    kit.prism(ngon(ls, ld, 0.09, 6), 2.15, 4.7, IRON);
+    kit.prism(ngon(ls, ld, 0.09, 6), wallTop, 4.7, IRON);
     kit.prism(ngon(ls, ld, 0.34, 8), 4.7, 5.3, LAMP, LAMP, LAMP);
-    kit.solid(ngon(ls, ld, 0.12, 6), 2.15, 4.7);
+    kit.solid(ngon(ls, ld, 0.12, 6), wallTop, 4.7);
     kit.solid(ngon(ls, ld, 0.34, 8), 4.7, 5.3);
   }
 }

@@ -7,7 +7,12 @@ export interface Solid {
   rings: Float32Array[];
   base: number;
   top: number;
+  /** A tread or landing: its lid can be stood on and it has no walls. */
+  floor?: boolean;
 }
+
+/** How far above the feet a floor is picked up. Must equal the controller's step height. */
+export const FLOOR_REACH = 0.45;
 
 /** Hand-built shapes that take the place of some buildings' prisms, or add to them. */
 export interface SolidOverrides {
@@ -84,7 +89,8 @@ export function buildingExtent(data: WorldData, building: Building): { base: num
 
 /**
  * Prism collision over building footprints with a uniform-grid edge index.
- * Not modelled yet: roofs you can stand on, overhangs, stairs, walls and water.
+ * Floors given by landmarks can be stood on. Not modelled yet: roofs you can stand on,
+ * overhangs, mapped stairs and walls, and water.
  */
 export class FootprintCollision implements WorldCollision {
   private readonly edges = new Map<number, Edge[]>();
@@ -112,7 +118,7 @@ export class FootprintCollision implements WorldCollision {
         for (let i = 0; i < n; i++) {
           const j = (i + 1) % n;
           const edge: Edge = { ax: ring[i * 2]!, az: ring[i * 2 + 1]!, bx: ring[j * 2]!, bz: ring[j * 2 + 1]!, solid };
-          this.insert(this.edges, edge, Math.min(edge.ax, edge.bx), Math.min(edge.az, edge.bz), Math.max(edge.ax, edge.bx), Math.max(edge.az, edge.bz));
+          if (!solid.floor) this.insert(this.edges, edge, Math.min(edge.ax, edge.bx), Math.min(edge.az, edge.bz), Math.max(edge.ax, edge.bx), Math.max(edge.az, edge.bz));
           box.minX = Math.min(box.minX, edge.ax);
           box.minZ = Math.min(box.minZ, edge.az);
           box.maxX = Math.max(box.maxX, edge.ax);
@@ -159,8 +165,15 @@ export class FootprintCollision implements WorldCollision {
     return { x: gradient.x / slope, z: gradient.z / slope };
   }
 
-  surfaceHeight(x: number, z: number): number {
-    return this.terrainHeight(x, z);
+  /** The ground, or a floor within reach of `fromY`; without `fromY`, the highest floor. */
+  surfaceHeight(x: number, z: number, fromY?: number): number {
+    let height = this.terrainHeight(x, z);
+    for (const solid of this.query(this.solidCells, x, z, 0)) {
+      if (!solid.floor || solid.top <= height) continue;
+      if (fromY !== undefined && solid.top > fromY + FLOOR_REACH) continue;
+      if (pointInRings(x, z, solid.rings)) height = solid.top;
+    }
+    return height;
   }
 
   ceiling(): number | null {

@@ -47,6 +47,17 @@ Ground steeper than `MAX_WALKABLE_SLOPE` (45 degrees) cannot be walked, jumped o
 - Tests: `tests/server-*.test.ts`, part of `npm test`.
 - Known limit to fix before any launch: a reported person can delete the account before a moderator acts. The ban then fails (404), and signing up again gives a new id, which also removes other people's blocks of them. Fixing it means keeping something about deleted accounts, which needs a privacy decision. Sign-in links are not tied to the requesting browser, and a new email address evades a ban.
 
+## Landmarks
+
+Hand-built models live in `src/render/landmarks/`, one line each in `registry.ts`. Each names the pack buildings it replaces. `buildLandmarks` returns one geometry in the facade kit's vertex layout, plus collision prisms made from the same outlines.
+
+- The facade layer skips the replaced buildings and merges the landmark geometry into the "buildings" mesh, so there are no extra draw calls and roof snow still applies. `KIND.bare` surfaces, such as copper, stay free of snow.
+- `FootprintCollision` takes the replaced ids and prisms as its second argument. With `?look=gray` neither is applied, so collision matches the gray boxes.
+- The minimap and map still draw the OSM footprints.
+- Landmark stairs and landings are `floor` solids: the player walks up them, and they have no walls. Ordinary walls near the ground must stand more than the climb height (1.1 m) above it, because the controller walks into lower ledges on rising ground.
+- Roofs above a prism's top and thin trim that stands proud of a wall have no collision.
+- Reference photographs are listed in `docs/provenance/landmark-references.json`. None is stored here. `node tools/landmark-shots.ts` takes the unlabelled recognition screenshots at the lettered `REVIEW_POSES`.
+
 ## Not built yet
 
 Walls, stairs, step-up, climbing, ceilings, standing on roofs and water. `ceiling` and `waterAt` return `null`. Also title screen, settings, remapping, French, quality profiles and touch.

@@ -9,7 +9,7 @@
  */
 import { KIND } from "../facades/geometry.ts";
 import { ARTS_AXIS } from "./arts.ts";
-import { bays, edgeWall, frontWall, ngon, rect, type Kit, type P2, type Paint } from "./kit.ts";
+import { bays, edgeWall, frontWall, MIN_BARRIER, ngon, rect, type Kit, type P2, type Paint } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
 
 /** Middle of the front along s, and the two front planes. */
@@ -91,11 +91,13 @@ function pavilion(kit: Kit): void {
   kit.stairs(MID - 4.4, MID + 4.4, PAVILION_FRONT, front, 0, MUSEUM_HEIGHT.landing, 11, STEP);
   for (const side of [-1, 1]) {
     const [a, b] = side < 0 ? [MID - 6.3, MID - 4.4] : [MID + 4.4, MID + 6.3];
-    kit.mass(rect(a, b, PAVILION_FRONT, PAVILION_FRONT + 2.8), 2.1, BASE, TRIM);
+    const cheek = rect(a, b, PAVILION_FRONT, PAVILION_FRONT + 2.8);
+    const wallTop = Math.max(2.1, kit.highestGround(cheek) + MIN_BARRIER);
+    kit.mass(cheek, wallTop, BASE, TRIM);
     const [ls, ld] = [(a + b) / 2, PAVILION_FRONT + 2];
-    kit.prism(ngon(ls, ld, 0.09, 6), 2.1, 3.9, IRON);
+    kit.prism(ngon(ls, ld, 0.09, 6), wallTop, 3.9, IRON);
     kit.prism(ngon(ls, ld, 0.34, 8), 3.9, 4.5, LAMP, LAMP, LAMP);
-    kit.solid(ngon(ls, ld, 0.12, 6), 2.1, 3.9);
+    kit.solid(ngon(ls, ld, 0.12, 6), wallTop, 3.9);
     kit.solid(ngon(ls, ld, 0.34, 8), 3.9, 4.5);
   }
 }
