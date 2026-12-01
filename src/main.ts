@@ -527,7 +527,10 @@ async function start(): Promise<void> {
     syncFunTouch();
   };
   const keyBindingList = element("key-binding-list");
-  const keyBindActions: { action: Action; label: "bindCampusPassport" }[] = [
+  const keyBindActions: { action: Action; label: "bindCampusPassport" | "bindBell" | "bindSled" | "bindSnowball" }[] = [
+    { action: "bell", label: "bindBell" },
+    { action: "sled", label: "bindSled" },
+    { action: "snowball", label: "bindSnowball" },
     { action: "campusPassport", label: "bindCampusPassport" },
   ];
   const refreshFunBindings = (): void => {

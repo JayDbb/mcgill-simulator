@@ -15,6 +15,9 @@ export const activityEnglish = {
   snowReady: "{key} · throw the snowball (aim with the camera)",
   touchSled: "Sled",
   touchSnow: "Snow",
+  bindBell: "Bike bell",
+  bindSled: "Sled",
+  bindSnowball: "Snowball",
 };
 
 export const activityFrench: typeof activityEnglish = {
@@ -33,4 +36,7 @@ export const activityFrench: typeof activityEnglish = {
   snowReady: "{key} · lancer la boule de neige (visez avec la caméra)",
   touchSled: "Luge",
   touchSnow: "Neige",
+  bindBell: "Sonnette du vélo",
+  bindSled: "Luge",
+  bindSnowball: "Boule de neige",
 };
