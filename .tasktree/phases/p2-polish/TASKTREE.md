@@ -50,5 +50,8 @@ p2-polish/
 │   ├── [Q] UX-201.3 Review French text {owner:justin-codex}
 │   ├── [Q] UX-201.4 Fixed-pose screenshot tests per quality level {owner:justin-codex}
 │   └── [Q] UX-201.5 Repeated menu/play memory test on the available machine {owner:justin-cursor}
+├── [I] FEAT-208 Photo mode, emotes and snow angel -> ../../details/p2-polish/photo-emotes.md {owner:brik}
+├── [I] FEAT-209 Find a building and waypoint -> ../../details/p2-polish/wayfinding.md {owner:brik}
+├── [I] FEAT-210 Mapped walls, fences and handrails -> ../../details/p2-polish/barriers.md {owner:brik}
 └── [ ] REL-201 Phase 2 gate -> ../../details/p2-polish/gate-p2.md
     └── [ ] REL-201.1 Run acceptance checks
