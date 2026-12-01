@@ -8,6 +8,7 @@ import {
 import { FIXED_DT, FixedStepper } from "./core/fixedStep.ts";
 import { stageDurations, startStage } from "./core/perf.ts";
 import { loadWorld } from "./pack/load.ts";
+import { applyLighting } from "./render/lighting.ts";
 import { createLook } from "./render/look.ts";
 import { POSES } from "./render/poses.ts";
 import { createPlayer, PLAYER, stepPlayer, teleportPlayer, type PlayerState } from "./player/controller.ts";
@@ -113,6 +114,9 @@ async function start(): Promise<void> {
   const orbit = new OrbitCamera(PLAY_SPAWN.facing);
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
   const gameHud = new GameHud(element("hud"));
+  // HUD time wins over the dusk art-stack default (FEAT-106.1).
+  applyLighting(scene, renderer, gameHud.preferences().time);
+  gameHud.onPreferencesChange((prefs) => applyLighting(scene, renderer, prefs.time));
   const areaBanner = new AreaBanner(element("area-banner"), world);
   const fullMap = new FullMap(element("full-map"), minimap.mapBase(), world);
   const settings = new SettingsSheet(element("settings"));

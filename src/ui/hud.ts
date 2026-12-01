@@ -51,6 +51,7 @@ export class GameHud {
   private readonly weatherSelect: HTMLSelectElement;
   private readonly prompts: HTMLElement;
   private prefs: HudPreferences;
+  private onChange: ((prefs: HudPreferences) => void) | null = null;
 
   constructor(root: HTMLElement) {
     this.timeSelect = root.querySelector("#hud-time") as HTMLSelectElement;
@@ -71,6 +72,11 @@ export class GameHud {
     return { ...this.prefs };
   }
 
+  /** Notify when the player changes time or weather. */
+  onPreferencesChange(handler: (prefs: HudPreferences) => void): void {
+    this.onChange = handler;
+  }
+
   setPrompt(text: string): void {
     this.prompts.hidden = text.length === 0;
     this.prompts.textContent = text;
@@ -81,5 +87,6 @@ export class GameHud {
       time: this.timeSelect.value as TimePreset,
       weather: this.weatherSelect.value as WeatherPreset,
     });
+    this.onChange?.(this.preferences());
   }
 }
