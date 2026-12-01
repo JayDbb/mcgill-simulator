@@ -29,6 +29,12 @@ Tell the other lane before changing a shared file.
 - Rendering and collision take building heights from the same `buildingExtent`.
 - The decoder and validator run in both Node and the browser, so tests use the real pack. The pipeline runs only in Node.
 
+## Walkable ground
+
+Ground steeper than `MAX_WALKABLE_SLOPE` (45 degrees) cannot be walked, jumped or teleported onto, from above or below; the player slides along its edge. Blocking only the way up would trap players in sunken spots. Corridors along mapped roads, paths and steps (`WAY_CORRIDOR`) are exempt, because the bare-earth model draws some real stairs and ramps steeper than that. Map teleport also refuses spots shut in by walls and steep ground. `tests/world-slopes.test.ts` checks that every mapped way stays walkable and that no area reachable from the spawn lacks a way back.
+
+`npm test` runs a sample of the world and camera fuzzes; `npm run test:robustness` runs them in full, and `npm run session` drives the built app in Chrome for ten minutes.
+
 ## Not built yet
 
 Walls, stairs, step-up, climbing, ceilings, standing on roofs and water. `ceiling` and `waterAt` return `null`. Also title screen, settings, remapping, French, quality profiles and touch.

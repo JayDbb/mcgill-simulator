@@ -20,7 +20,9 @@
     "data:check": "node tools/pipeline/validate-pack.ts",
     "check": "npm run lint && npm run typecheck && npm test && npm run data:check && npm run build",
     "smoke": "node tools/smoke.ts",
-    "shots": "node tools/shots.ts"
+    "shots": "node tools/shots.ts",
+    "test:robustness": "ROBUSTNESS=full vitest run tests/world-fuzz.test.ts tests/camera-fuzz.test.ts --disableConsoleIntercept",
+    "session": "node tools/session.ts"
   },
   "dependencies": {
     "three": "0.187.0"
