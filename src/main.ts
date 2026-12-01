@@ -14,6 +14,7 @@ import { Locale } from "./ui/locale.ts";
 import { Minimap } from "./ui/minimap.ts";
 import { DebugOverlay } from "./ui/overlay.ts";
 import { FullMap } from "./ui/fullMap.ts";
+import { SettingsSheet } from "./ui/settings.ts";
 import { PLAY_SPAWN, TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn.ts";
 import { TitleScreen, collisionPlayReady } from "./ui/title.ts";
 import "./ui/style.css";
@@ -93,9 +94,11 @@ async function start(): Promise<void> {
   const orbit = new OrbitCamera(PLAY_SPAWN.facing);
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
   const fullMap = new FullMap(element("full-map"), minimap.mapBase());
+  const settings = new SettingsSheet(element("settings"));
   const overlay = new DebugOverlay(element("debug"));
+  const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen();
   input.onPress("toggleDebug", () => {
-    if (title.isPlaying() && !fullMap.isOpen()) overlay.toggle();
+    if (title.isPlaying() && !panelOpen()) overlay.toggle();
   });
   element<HTMLButtonElement>("reset-keys").addEventListener("click", () => {
     input.resetBindings();
@@ -113,7 +116,7 @@ async function start(): Promise<void> {
 
   let draggingCanvas = false;
   canvas.addEventListener("mousedown", (event) => {
-    if (!title.isPlaying() || fullMap.isOpen()) return;
+    if (!title.isPlaying() || panelOpen()) return;
     if (event.button === 0) draggingCanvas = true;
   });
   window.addEventListener("mouseup", (event) => {
@@ -121,7 +124,7 @@ async function start(): Promise<void> {
   });
   window.addEventListener("blur", () => { draggingCanvas = false; });
   canvas.addEventListener("click", async () => {
-    if (!title.isPlaying() || fullMap.isOpen()) return;
+    if (!title.isPlaying() || panelOpen()) return;
     if (document.pointerLockElement || !canvas.requestPointerLock) return;
     try {
       await canvas.requestPointerLock();
@@ -130,13 +133,13 @@ async function start(): Promise<void> {
     }
   });
   window.addEventListener("mousemove", (event) => {
-    if (!title.isPlaying() || fullMap.isOpen()) return;
+    if (!title.isPlaying() || panelOpen()) return;
     if (document.pointerLockElement === canvas || (draggingCanvas && (event.buttons & 1))) {
       orbit.rotate(event.movementX, event.movementY, lookSensitivity);
     }
   });
   canvas.addEventListener("wheel", (event) => {
-    if (!title.isPlaying() || fullMap.isOpen()) return;
+    if (!title.isPlaying() || panelOpen()) return;
     event.preventDefault();
     orbit.scroll(event.deltaY);
   }, { passive: false });
@@ -154,17 +157,32 @@ async function start(): Promise<void> {
   };
   const openMap = (): void => {
     if (!title.isPlaying() || transitionT !== null) return;
+    if (settings.isOpen()) settings.hide();
     if (document.pointerLockElement) document.exitPointerLock();
     fullMap.toggle(current.position.x, current.position.z, current.facing);
   };
+  const openSettings = (): void => {
+    if (!title.isPlaying() || transitionT !== null) return;
+    if (fullMap.isOpen()) fullMap.hide();
+    if (document.pointerLockElement) document.exitPointerLock();
+    settings.toggle();
+  };
   input.onPress("toggleMap", openMap);
   element<HTMLCanvasElement>("minimap").addEventListener("click", openMap);
+  element<HTMLButtonElement>("settings-open").addEventListener("click", openSettings);
+  window.addEventListener("keydown", (event) => {
+    if (event.code !== "Escape" || event.defaultPrevented || !title.isPlaying()) return;
+    if (fullMap.isOpen() || settings.isOpen()) return;
+    event.preventDefault();
+    if (document.pointerLockElement) document.exitPointerLock();
+    settings.show();
+  });
   // Queued so a tap shorter than one simulation step still jumps.
   input.onPress("jump", () => {
-    if (title.isPlaying() && transitionT === null && !fullMap.isOpen()) jumpQueued = true;
+    if (title.isPlaying() && transitionT === null && !panelOpen()) jumpQueued = true;
   });
   const stepper = new FixedStepper(() => {
-    if (transitionT !== null || fullMap.isOpen()) return;
+    if (transitionT !== null || panelOpen()) return;
     previous = current;
     current = stepPlayer(current, {
       forward: input.axis("forward", "back"),

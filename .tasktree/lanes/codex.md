@@ -49,3 +49,5 @@ None yet. Ask for a new pure function or field by appending one signature. Then 
 - 2026-12-01T04:40Z FEAT-105.3 [Q]. Full map pan/zoom 1–8× via MapBaseRaster; M/minimap/Close/Esc. Review APPROVE.
 
 - 2026-12-01T04:41Z Taking over UX-101.7 (Codex claimed, no implementation).
+
+- 2026-12-01T04:43Z UX-101.7 [Q]. Settings Controls/Display; Reset Keys + sensitivity moved in; Esc/Resume. Review APPROVE.

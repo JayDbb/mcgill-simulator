@@ -157,6 +157,16 @@ try {
   await page.locator("#full-map").waitFor({ state: "hidden" });
   check(await page.locator("#full-map").isHidden(), "Close hides the full campus map");
 
+  await page.locator("#settings-open").click();
+  await page.locator("#settings").waitFor({ state: "visible" });
+  check(await page.locator("#settings").isVisible(), "Settings button opens the settings sheet");
+  await page.locator("[data-tab=display]").click();
+  check(await page.locator("#settings-display").isVisible(), "Display tab shows camera sensitivity");
+  check(await page.locator("#sensitivity").isVisible(), "Display tab includes the sensitivity slider");
+  await page.locator("#settings-resume").click();
+  await page.locator("#settings").waitFor({ state: "hidden" });
+  check(await page.locator("#settings").isHidden(), "Resume closes the settings sheet");
+
   await page.locator("#language").selectOption("fr");
   check(await page.locator("html").getAttribute("lang") === "fr" &&
     (await page.locator("#credits").innerText()).includes("Données cartographiques"),
