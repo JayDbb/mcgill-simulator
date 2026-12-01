@@ -62,7 +62,7 @@ p1v-look/
 │   ├── [x] ART-110.2 Compact controls hint that fades {owner:justin-cursor}
 │   ├── [x] ART-110.3 Area banner and time readout in the art-direction style {owner:justin-cursor}
 │   ├── [x] ART-110.4 Attribution collapsed into an always-reachable credits control {owner:justin-cursor}
-│   └── [ ] ART-110.5 Title screen over the signature vista
+│   └── [I] ART-110.5 Title screen over the signature vista {owner:justin-codex}
 ├── [x] ART-111 Campus life -> ../../details/p1v-look/campus-life.md {owner:justin-cursor}
 │   ├── [x] ART-111.1 Original ambient walking students on mapped paths {owner:justin-cursor}
 │   ├── [x] ART-111.2 Squirrels that move away from the player {owner:justin-cursor}
