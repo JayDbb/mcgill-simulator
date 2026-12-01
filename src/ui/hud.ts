@@ -62,6 +62,8 @@ export class GameHud {
   private readonly prompts: HTMLElement;
   private readonly dash: HTMLElement | null;
   private prefs: HudPreferences;
+  /** What is saved for next time. A shared link changes `prefs` for the session but never this. */
+  private saved: HudPreferences;
   private onChange: ((prefs: HudPreferences) => void) | null = null;
 
   constructor(root: HTMLElement) {
@@ -74,18 +76,35 @@ export class GameHud {
       throw new Error("HUD controls are missing");
     }
     this.prefs = loadHudPreferences();
+    this.saved = { ...this.prefs };
     this.timeSelect.value = this.prefs.time;
     this.weatherSelect.value = this.prefs.weather;
     this.seasonSelect.value = this.prefs.season;
-    this.seasonSelect.addEventListener("change", () => this.persist());
-    this.timeSelect.addEventListener("change", () => this.persist());
-    this.weatherSelect.addEventListener("change", () => this.persist());
+    this.seasonSelect.addEventListener("change", () => this.persist("season"));
+    this.timeSelect.addEventListener("change", () => this.persist("time"));
+    this.weatherSelect.addEventListener("change", () => this.persist("weather"));
     this.setPrompt("");
     this.setDash("");
   }
 
   preferences(): HudPreferences {
     return { ...this.prefs };
+  }
+
+  /**
+   * Shows these choices for this visit only, such as from a shared link: the saved preferences stay as they were,
+   * until the player changes that setting by hand.
+   */
+  applyForSession(choice: Partial<HudPreferences>): void {
+    if (isTime(choice.time)) this.timeSelect.value = choice.time;
+    if (isWeather(choice.weather)) this.weatherSelect.value = choice.weather;
+    if (isSeason(choice.season)) this.seasonSelect.value = choice.season;
+    this.prefs = {
+      time: this.timeSelect.value as TimePreset,
+      weather: this.weatherSelect.value as WeatherPreset,
+      season: this.seasonSelect.value as Season,
+    };
+    this.onChange?.(this.preferences());
   }
 
   /** Notify when the player changes time, weather or season. */
@@ -105,12 +124,15 @@ export class GameHud {
     this.dash.textContent = text;
   }
 
-  private persist(): void {
-    this.prefs = saveHudPreferences({
+  /** A change by hand: that one setting is saved, over what was saved before, not over a link's values. */
+  private persist(changed: keyof HudPreferences): void {
+    const value = { time: this.timeSelect, weather: this.weatherSelect, season: this.seasonSelect }[changed].value;
+    this.saved = saveHudPreferences({ ...this.saved, [changed]: value });
+    this.prefs = {
       time: this.timeSelect.value as TimePreset,
       weather: this.weatherSelect.value as WeatherPreset,
       season: this.seasonSelect.value as Season,
-    });
+    };
     this.onChange?.(this.preferences());
   }
 }

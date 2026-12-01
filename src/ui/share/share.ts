@@ -32,7 +32,8 @@ export interface SharedStart {
 }
 
 export interface ShareStartHost {
-  hud: HTMLElement;
+  /** Shows the link's time, weather and season for this visit, without saving them as the player's preferences. */
+  applyEnvironment: (choice: Partial<Pick<ShareView, "time" | "weather" | "season">>) => void;
   collision: WorldCollision;
   bounds: Bounds;
   spawn: SharedStart;
@@ -214,23 +215,16 @@ export class Share {
   }
 }
 
-const HUD_SELECTS = { time: "hud-time", weather: "hud-weather", season: "hud-season" } as const;
-
 /**
  * Reads the share parameter once at startup. Returns where to start (snapped to a free walkable point, or the normal
- * spawn when there is none) and applies the shared time, weather and season through the HUD's own selects. Returns
+ * spawn when there is none) and applies the shared time, weather and season for this visit only (never saved). Returns
  * null, changing nothing, when there is no valid link.
  */
 export function readSharedStart(host: ShareStartHost, query: URLSearchParams): { start: SharedStart; note: Message } | null {
   const parsed = parseShare(query.get(SHARE_PARAM));
   if (!parsed) return null;
-  for (const [field, id] of Object.entries(HUD_SELECTS) as Array<[keyof typeof HUD_SELECTS, string]>) {
-    const value = parsed[field];
-    const select = host.hud.querySelector<HTMLSelectElement>(`#${id}`);
-    if (!value || !select) continue;
-    select.value = value;
-    select.dispatchEvent(new Event("change"));
-  }
+  const { time, weather, season } = parsed;
+  host.applyEnvironment({ time, weather, season });
   const point = shareStartPoint(host.collision, host.bounds, host.spawn, parsed.x, parsed.z);
   if (!point) return { start: { ...host.spawn }, note: "shareArrivedFallback" };
   const moved = Math.hypot(point.x - parsed.x, point.z - parsed.z) > 1;

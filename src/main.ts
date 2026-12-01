@@ -788,9 +788,12 @@ async function start(): Promise<void> {
       if (document.pointerLockElement) document.exitPointerLock();
     },
   });
-  const sharedStart = pose ? null : readSharedStart({ hud, collision, bounds: world.bounds, spawn: PLAY_SPAWN }, query);
+  /** Where a visit starts: the shared link's spot for this whole session, else the default spawn. */
+  let sessionSpawn: { x: number; z: number; facing: number } = PLAY_SPAWN;
+  const sharedStart = pose ? null : readSharedStart({ applyEnvironment: (choice) => gameHud.applyForSession(choice), collision, bounds: world.bounds, spawn: PLAY_SPAWN }, query);
   if (sharedStart) {
     const s = sharedStart.start;
+    sessionSpawn = s;
     current = previous = createPlayer(collision, s.x, s.z, s.facing);
     bike = previousBike = createBike(collision, s.x + 2.5, s.z + 1.5, s.facing);
     orbit.reset(s.facing);
@@ -1176,9 +1179,9 @@ async function start(): Promise<void> {
     hopQueued = false;
     transitionT = null;
 
-    current = createPlayer(collision, PLAY_SPAWN.x, PLAY_SPAWN.z, PLAY_SPAWN.facing);
+    current = createPlayer(collision, sessionSpawn.x, sessionSpawn.z, sessionSpawn.facing);
     previous = current;
-    bike = createBike(collision, PLAY_SPAWN.x + 2.5, PLAY_SPAWN.z + 1.5, PLAY_SPAWN.facing);
+    bike = createBike(collision, sessionSpawn.x + 2.5, sessionSpawn.z + 1.5, sessionSpawn.facing);
     previousBike = bike;
     takenSlot = null;
     dash = createDashState();
@@ -1188,7 +1191,7 @@ async function start(): Promise<void> {
     dashRecorded = false;
     dashView.sync(dash, (x, z) => collision.terrainHeight(x, z));
     gameHud.setDash("");
-    orbit.reset(PLAY_SPAWN.facing);
+    orbit.reset(sessionSpawn.facing);
     rideCamera = createRideCamera();
     camera.fov = EXPLORE.fov;
     camera.updateProjectionMatrix();
