@@ -13,9 +13,9 @@ import { pointInRings } from "../src/core/geometry2d.ts";
 import { loadRealWorld, readManifest } from "../tests/helpers.ts";
 
 /** The highest draw-call count measured on this route; see the check below. */
-const DRAW_LIMIT = 140;
+const DRAW_LIMIT = 145;
 /** The same, for the views beside the five landmarks; see the check below. */
-const LANDMARK_DRAW_LIMIT = 137;
+const LANDMARK_DRAW_LIMIT = 142;
 /**
  * Where each landmark is viewed from: the ground under its review cameras, and the spot where a
  * one-off survey of a grid around it (9 to 15 m apart, eight directions) counted the most calls.
@@ -39,7 +39,10 @@ const LANDMARK_VIEWS = {
 /** The widest open lawn near the Lower Field: over 20 m clear of paths, buildings and water. */
 const OPEN_LAWN = { x: -104, z: -50, yaw: 5.6 };
 /** The highest count measured in the weather and season views below and on the bike after them. */
-const SEASON_DRAW_LIMIT = 58;
+// 105 with the meshes split into cells; it was 58 before. In winter at this spot most calls are
+// cells of terrain, buildings, roof snow and the ground ribbons (one call per mesh per visible
+// cell; about 45), besides 6 building shadow calls, and 10 are snowbank meshes. Snow or rain adds one.
+const SEASON_DRAW_LIMIT = 105;
 /** Open ground on the Lower Field, well clear of anything that could pull the camera in. */
 const OPEN_SPOT = { x: -87, z: -84 };
 /** About a third of what the figure covers at this camera distance (22000 pixels when measured). */
@@ -272,8 +275,11 @@ try {
   // Splitting draws more calls and fewer triangles: the cells outside the view or the shadow box,
   // or past the fog, are left out. DRAW_LIMIT is the highest frame measured on this route with sky,
   // facades, ground, winter, props, the pixel pass (one extra call), sun shadows (more on frames
-  // that redraw them), landmarks and the avatar, in SwiftShader: 140 of about 330 frames
-  // (SPEC.md's Medium target is 450). Counts depend on the quality setting, where the player is and
+  // that redraw them), landmarks, weather layers and the avatar, in SwiftShader: 145 of about 330
+  // frames (SPEC.md's Medium target is 450), measured before the spawn last moved. Most calls are
+  // cells: at the new spawn, about 90 of 142 are cells of terrain, buildings, roof snow and the
+  // ground ribbons (7 to 10 each, where a mesh was one call unsplit) and 12 are snowbank meshes.
+  // Falling snow, water and its rims add one each. The cells trade calls for triangles. Counts depend on the quality setting, where the player is and
   // looks (cells in view, prop sets within draw distance, footprints showing), and frame timing
   // changes the frames drawn and where the walk ends, so peaks may differ between machines or runs.
   // It covers this route only, not the whole campus. Remeasure when layers are added.
@@ -637,8 +643,10 @@ try {
   // Draw calls around each landmark, walking, so that footprints show as they do in play. From each
   // spot beside it the camera turns through eight directions, and through five around the spot that
   // a survey made before the meshes were split into cells found worst; that survey was not redone.
-  // LANDMARK_DRAW_LIMIT is the highest of these samples in SwiftShader: arts 112, gates 131,
-  // libraries 137, museum 113, leacock 117. These are samples, not the whole campus.
+  // LANDMARK_DRAW_LIMIT is the highest of these samples in SwiftShader: libraries 142, mcintyre
+  // 137, gates 136, burnside 133, schulich 127, strathcona 124; the rest 121 or less. At the
+  // libraries about 85 calls are cells (see the route check above) and 12 are snowbank meshes.
+  // These are samples, not the whole campus.
   const nearLandmarks: Record<string, number> = {};
   let placed = 0;
   let views = 0;
