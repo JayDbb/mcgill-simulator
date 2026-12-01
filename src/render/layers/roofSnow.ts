@@ -8,12 +8,17 @@ import type { LayerFactory, LookContext } from "../layer.ts";
 import { MeshBuilder, planarUv, rgb, type Point } from "./ground/mesh.ts";
 import { SNOW_GLOW } from "./ground/terrainMaterial.ts";
 
-export const ROOF_SNOW = { depth: 0.12, minUp: 0.55, minHeight: 2.2 } as const;
+export const ROOF_SNOW = { depth: 0.12, minUp: 0.85, minHeight: 2.2 } as const;
 
 const TOP = rgb("#d8e1f2");
 const SIDE = rgb("#a9b8d6");
 
-/** Caps every upward face well above the ground, with a thin edge where each patch ends. */
+/**
+ * `minUp` is the least upward part of a face normal that holds snow (0.85 is a pitch of about
+ * 32 degrees), so steeper copper and slate stay visible.
+ */
+
+/** Caps every such face well above the ground, with a thin edge where each patch ends. */
 export function roofSnowGeometry(
   source: THREE.Object3D, terrainHeight: LookContext["collision"]["terrainHeight"],
 ): MeshBuilder {

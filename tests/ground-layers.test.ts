@@ -203,6 +203,24 @@ describe("winter", () => {
     for (let i = 1; i < p.length; i += 3) expect(p[i]).toBeGreaterThan(11.9);
   });
 
+  it("leaves pitched copper and slate bare, and snows on flat and shallow roofs", () => {
+    // Two upward triangles, 12 m up, pitched at the given angle.
+    const capped = (degrees: number): number => {
+      const rise = Math.tan((degrees * Math.PI) / 180) * 4;
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute([
+        0, 12, 0, 0, 12 + rise, -4, 6, 12 + rise, -4, 0, 12, 0, 6, 12 + rise, -4, 6, 12, 0,
+      ].map((v, i) => (i % 3 === 0 ? 6 - v : v)), 3));
+      const mesh = new THREE.Mesh(geometry);
+      return roofSnowGeometry(mesh, () => 0).triangles;
+    };
+    expect(capped(0)).toBeGreaterThan(0);
+    expect(capped(20)).toBeGreaterThan(0);
+    // The facade kit's usual gable and hip pitch, and its mansards.
+    expect(capped(36)).toBe(0);
+    expect(capped(48)).toBe(0);
+  });
+
   it("prints one foot per stride, alternating, only on the ground, and fades them away", () => {
     const trail = new Trail();
     for (let i = 0; i <= 100; i++) trail.step({ x: i * 0.1, z: 0 }, true, 0.05);
