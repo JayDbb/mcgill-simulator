@@ -3,6 +3,7 @@ import type { WorldData } from "../world/types.ts";
 import { MapBaseRaster } from "./mapBase.ts";
 import { MAP_STYLE } from "./mapDraw.ts";
 import { PALETTE } from "../render/tokens.ts";
+import { drawWaypointBeacon, drawWaypointEdgeArrow, type WaypointPin } from "./wayfinding/mapMarker.ts";
 
 /** Metres across the visible circle. */
 const SPAN = 220;
@@ -16,6 +17,7 @@ export class Minimap {
   private last = "";
   private readonly canvas: HTMLCanvasElement;
   private northUp = loadNorthUp();
+  private waypoint: WaypointPin | null = null;
 
   constructor(canvas: HTMLCanvasElement, world: WorldData, base?: MapBaseRaster) {
     this.canvas = canvas;
@@ -49,8 +51,14 @@ export class Minimap {
     this.last = "";
   }
 
+  /** Waypoint from "Find a building"; redrawn on the next update. */
+  setWaypoint(waypoint: WaypointPin | null): void {
+    this.waypoint = waypoint;
+    this.last = "";
+  }
+
   update(x: number, z: number, facing: number): void {
-    const signature = `${x.toFixed(1)},${z.toFixed(1)},${facing.toFixed(2)},${this.northUp ? "n" : "h"}`;
+    const signature = `${x.toFixed(1)},${z.toFixed(1)},${facing.toFixed(2)},${this.northUp ? "n" : "h"},${this.waypoint ? `${this.waypoint.x},${this.waypoint.z}` : ""}`;
     if (signature === this.last) return;
     this.last = signature;
 
@@ -76,6 +84,24 @@ export class Minimap {
       drawSledPin(ctx, (pin.x - x) * pixelsPerMetre, (pin.z - z) * pixelsPerMetre, 11 / scale);
     }
     ctx.restore();
+
+    if (this.waypoint) {
+      // Screen position of the waypoint: the map is rotated by `mapRotation` about the centre.
+      const metre = size / SPAN;
+      const dx = (this.waypoint.x - x) * metre;
+      const dz = (this.waypoint.z - z) * metre;
+      const sx = dx * Math.cos(mapRotation) - dz * Math.sin(mapRotation);
+      const sy = dx * Math.sin(mapRotation) + dz * Math.cos(mapRotation);
+      const reach = Math.hypot(sx, sy);
+      const edge = size / 2 - 16;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+      ctx.clip();
+      if (reach <= edge) drawWaypointBeacon(ctx, size / 2 + sx, size / 2 + sy, 9);
+      else drawWaypointEdgeArrow(ctx, size / 2 + (sx / reach) * edge, size / 2 + (sy / reach) * edge, Math.atan2(sx, -sy), 11);
+      ctx.restore();
+    }
 
     ctx.save();
     ctx.translate(size / 2, size / 2);

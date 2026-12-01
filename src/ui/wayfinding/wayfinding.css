@@ -1,0 +1,101 @@
+/* "Find a building" waypoint. Panels reuse the HUD tokens in ../style.css. */
+#wayfind {
+  position: fixed;
+  top: var(--edge-top);
+  right: var(--edge-right);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  width: min(22rem, calc(100vw - var(--edge-left) - var(--edge-right)));
+  pointer-events: none;
+}
+#wayfind > * { pointer-events: auto; position: static; }
+#wayfind button {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#wayfind-open { font-weight: 600; }
+#wayfind-panel {
+  display: grid;
+  gap: 0.45rem;
+  width: 100%;
+}
+#wayfind-panel[hidden], #wayfind-guide[hidden], #wayfind-status[hidden] { display: none; }
+#wayfind-panel h2 { margin: 0; font-size: 1rem; }
+#wayfind-panel p { margin: 0; }
+#wayfind-query {
+  width: 100%;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  background: var(--ui-background);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  padding: 0.4rem 0.5rem;
+}
+#wayfind-query:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 1px; }
+#wayfind-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 14rem;
+  overflow-y: auto;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+}
+#wayfind-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0.6rem;
+  cursor: pointer;
+}
+#wayfind-list li small { opacity: 0.75; white-space: nowrap; }
+/* Selection is shown by an outline and a bar as well as colour. */
+#wayfind-list li[aria-selected="true"] {
+  background: rgb(143 163 200 / 25%);
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -2px;
+  border-left: 4px solid var(--ui-accent);
+}
+.wayfind-small { font-size: 0.78rem; opacity: 0.85; }
+.wayfind-buttons { display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap; }
+.wayfind-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#wayfind-guide {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.2rem 0.7rem;
+  width: 100%;
+  font-weight: 600;
+}
+#wayfind-arrow {
+  grid-row: span 2;
+  width: 3rem;
+  height: 3rem;
+  fill: var(--ui-notice);
+  stroke: var(--ui-background);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  /* Set directly each frame; no easing, so reduced motion needs nothing more. */
+  transition: none;
+}
+#wayfind-guide button { justify-self: start; padding: 0.15rem 0.5rem; }
+#wayfind-keys { grid-column: 1 / -1; }
+#wayfind-status { width: 100%; font-weight: 600; border-left: 3px solid var(--ui-notice); }
+@media (max-width: 700px) {
+  #wayfind { top: calc(var(--edge-top) + 12.5rem); }
+}
+@media (max-width: 700px) and (max-height: 500px) {
+  #wayfind { top: var(--edge-top); right: var(--edge-right); }
+}

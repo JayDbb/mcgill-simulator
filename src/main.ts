@@ -97,6 +97,7 @@ import {
 import { createPostProcess } from "./render/postprocess.ts";
 import { effectiveFrameCap, isPageThrottled } from "./ui/focusThrottle.ts";
 import { FullMap } from "./ui/fullMap.ts";
+import { Wayfinding } from "./ui/wayfinding/wayfinding.ts";
 import { GameHud } from "./ui/hud.ts";
 import { BikeHud } from "./ui/bikeHud.ts";
 import { CreditsPanel } from "./ui/credits.ts";
@@ -342,7 +343,25 @@ async function start(): Promise<void> {
   scene.add(peerAvatars.root);
   let poseUploadAccum = 0;
   const chat = mountChatPanel(locale, (scope, text) => mp.sendChat(scope, text));
-  const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen();
+  const wayfindDirection = new THREE.Vector3();
+  const wayfinding = new Wayfinding({
+    hud,
+    world,
+    locale,
+    input,
+    canAct: () => title.isPlaying() && transitionT === null && !(fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen()),
+    beforeOpen: () => {
+      if (fullMap.isOpen()) fullMap.hide();
+      if (settings.isOpen()) settings.hide();
+      if (document.pointerLockElement) document.exitPointerLock();
+    },
+  });
+  wayfinding.onWaypointChange((place) => {
+    const pin = place ? { x: place.x, z: place.z, name: place.name } : null;
+    minimap.setWaypoint(pin);
+    fullMap.setWaypoint(pin);
+  });
+  const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen();
   const syncPresence = (): void => {
     const token = social.sessionToken();
     const want = title.isPlaying() && social.presenceOptIn() && Boolean(token) && Boolean(social.serverUrl());
@@ -680,6 +699,7 @@ async function start(): Promise<void> {
   const openMap = (): void => {
     if (!title.isPlaying() || transitionT !== null) return;
     if (settings.isOpen()) settings.hide();
+    if (wayfinding.isOpen()) wayfinding.close();
     if (document.pointerLockElement) document.exitPointerLock();
     fullMap.setPins(activities.pins());
     fullMap.toggle(current.position.x, current.position.z, current.facing);
@@ -687,6 +707,7 @@ async function start(): Promise<void> {
   const openSettings = (): void => {
     if (!title.isPlaying() || transitionT !== null) return;
     if (fullMap.isOpen()) fullMap.hide();
+    if (wayfinding.isOpen()) wayfinding.close();
     if (document.pointerLockElement) document.exitPointerLock();
     settings.toggle();
   };
@@ -1275,6 +1296,8 @@ async function start(): Promise<void> {
 
     minimap.setPins(activities.pins());
     minimap.update(feet.x, feet.z, current.facing);
+    camera.getWorldDirection(wayfindDirection);
+    wayfinding.update(feet.x, feet.z, Math.atan2(wayfindDirection.x, -wayfindDirection.z), now);
     areaBanner.update(feet.x, feet.z, now);
     overlay.frame(drawnSeconds, {
       drawCalls: renderer.info.render.calls,

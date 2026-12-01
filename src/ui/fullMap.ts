@@ -6,6 +6,7 @@ import type { MapBaseRaster } from "./mapBase.ts";
 import { MAP_STYLE } from "./mapDraw.ts";
 import { placeNameAt } from "./placeLookup.ts";
 import { PALETTE } from "../render/tokens.ts";
+import { drawWaypointBeacon, type WaypointPin } from "./wayfinding/mapMarker.ts";
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 8;
@@ -30,6 +31,7 @@ export class FullMap {
   private lastPointer = { x: 0, y: 0 };
   private player = { x: 0, z: 0, facing: 0 };
   private marker: { x: number; z: number } | null = null;
+  private waypoint: WaypointPin | null = null;
   private pins: readonly { x: number; z: number }[] = [];
   private onClose: (() => void) | null = null;
   private onTeleport: ((x: number, z: number) => boolean) | null = null;
@@ -162,6 +164,12 @@ export class FullMap {
 
   markerPosition(): { x: number; z: number } | null {
     return this.marker ? { ...this.marker } : null;
+  }
+
+  /** Waypoint from "Find a building", drawn with its name. */
+  setWaypoint(waypoint: WaypointPin | null): void {
+    this.waypoint = waypoint;
+    if (this.open) this.draw();
   }
 
   /** Winter activity spots, labelled; set before the map opens. */
@@ -300,6 +308,20 @@ export class FullMap {
       const label = this.locale.t("sledPin");
       ctx.strokeText(label, x, y + 25);
       ctx.fillText(label, x, y + 25);
+    }
+
+    if (this.waypoint) {
+      const wx = (this.waypoint.x - left) / mpp;
+      const wy = (this.waypoint.z - top) / mpp;
+      drawWaypointBeacon(ctx, wx, wy, 9);
+      ctx.font = "600 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = PALETTE.deepShadow;
+      ctx.fillStyle = PALETTE.snowLight;
+      const label = this.locale.t("wayfindMapLabel").replace("{name}", this.waypoint.name);
+      ctx.strokeText(label, wx, wy + 25);
+      ctx.fillText(label, wx, wy + 25);
     }
 
     if (this.marker) {

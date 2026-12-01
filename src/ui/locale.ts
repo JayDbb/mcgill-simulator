@@ -1,11 +1,13 @@
 import { activityEnglish, activityFrench } from "../activities/strings.ts";
 import { socialEnglish, socialFrench } from "./social/strings.ts";
+import { wayfindEnglish, wayfindFrench } from "./wayfinding/strings.ts";
 
 const STORAGE_KEY = "mcgill.language";
 
 const english = {
   ...socialEnglish,
   ...activityEnglish,
+  ...wayfindEnglish,
   title: "McGill Simulator (prototype)",
   productTitle: "McGill Simulator",
   play: "Play",
@@ -34,7 +36,7 @@ const english = {
   seasonWinter: "Winter",
   seasonAutumn: "Autumn",
   seasonSummer: "Summer",
-  help: "WASD · Shift · Space · E bike · B call · G bell · H dash · F view · Q shoulder · V FP · M map · L sled · J snowball · Esc",
+  help: "WASD · Shift · Space · E bike · B call · G bell · H dash · F view · Q shoulder · V FP · M map · P find · O clear · L sled · J snowball · Esc",
   resetKeys: "Reset Keys",
   sensitivity: "Camera sensitivity",
   northUp: "Minimap north-up",
@@ -157,6 +159,7 @@ export type Message = keyof typeof english;
 const french: Record<Message, string> = {
   ...socialFrench,
   ...activityFrench,
+  ...wayfindFrench,
   title: "Simulateur McGill (prototype)",
   productTitle: "Simulateur McGill",
   play: "Jouer",
@@ -185,7 +188,7 @@ const french: Record<Message, string> = {
   seasonWinter: "Hiver",
   seasonAutumn: "Automne",
   seasonSummer: "Été",
-  help: "WASD · Maj · Espace · E vélo · B appeler · G sonnette · H course · F vue · Q épaule · V première personne · M carte · L luge · J boule de neige · Échap",
+  help: "WASD · Maj · Espace · E vélo · B appeler · G sonnette · H course · F vue · Q épaule · V première personne · M carte · P trouver · O effacer · L luge · J boule de neige · Échap",
   resetKeys: "Réinitialiser les touches",
   sensitivity: "Sensibilité de la caméra",
   northUp: "Minicarte orientée vers le nord",

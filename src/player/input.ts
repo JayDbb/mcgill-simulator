@@ -20,17 +20,19 @@ export type Action =
   | "glider"
   | "roll"
   | "sled"
-  | "snowball";
+  | "snowball"
+  | "findPlace"
+  | "clearWaypoint";
 
 export const ACTIONS: readonly Action[] = [
   "forward", "back", "left", "right", "sprint", "jump", "toggleDebug", "toggleMap", "interact", "callBike", "bell", "dash",
   "cycleView", "swapShoulder", "firstPerson",
   "webSwing", "chargeJump", "releaseLedge", "glider", "roll",
-  "sled", "snowball",
+  "sled", "snowball", "findPlace", "clearWaypoint",
 ] as const;
 
 /** Actions added after players may already have saved keys. */
-const LATER_ACTIONS: readonly Action[] = ["sled", "snowball"];
+const LATER_ACTIONS: readonly Action[] = ["sled", "snowball", "findPlace", "clearWaypoint"];
 
 /** Defaults from SPEC.md section 6.1. */
 export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
@@ -56,6 +58,8 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   roll: ["ControlLeft"],
   sled: ["KeyL"],
   snowball: ["KeyJ"],
+  findPlace: ["KeyP"],
+  clearWaypoint: ["KeyO"],
 };
 
 /**
