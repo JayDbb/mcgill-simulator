@@ -8,7 +8,7 @@ import type { WorldData } from "../../../world/types.ts";
 import { landmarkOutlines } from "./build.ts";
 import { driftTexture, rippleTexture } from "./textures.ts";
 import { landmarkPaved } from "../../landmarks/build.ts";
-import { MAX_SLOPE, FORECOURT_MARGIN, pavingOf, slopeAt } from "./paving.ts";
+import { MAX_SLOPE, FORECOURT_MARGIN, MASK_TILE, paintedTiles, pavingOf, slopeAt } from "./paving.ts";
 import { paintRink } from "./rink.ts";
 import { snowStrokes, type Stroke } from "./tracks.ts";
 
@@ -55,7 +55,8 @@ function* drawPaving(
   layer.width = ctx.canvas.width;
   layer.height = ctx.canvas.height;
   const pave = layer.getContext("2d")!;
-  const { lines, discs, polys } = pavingOf(world, rings, landmarkPaved(world));
+  const paving = pavingOf(world, rings, landmarkPaved(world));
+  const { lines, discs, polys } = paving;
   pave.fillStyle = "#00f";
   pave.strokeStyle = "#00f";
   pave.lineJoin = "round";
@@ -92,20 +93,28 @@ function* drawPaving(
   // Banks stay lawn: clear every painted pixel on ground steeper than a plaza. In bands of a few
   // dozen rows (PERF-505): one getImageData of the whole mask is 150 MB and a task of 300 ms or more.
   yield;
+  const tiles = paintedTiles(paving, minX, minZ, TEXEL, layer.width, layer.height, BAND);
   for (let top = 0; top < layer.height; top += BAND) {
+    const flags = tiles.get(top / BAND);
+    if (!flags) continue;
     const rowsInBand = Math.min(BAND, layer.height - top);
-    const image = pave.getImageData(0, top, layer.width, rowsInBand);
-    let changed = false;
-    for (let y = 0; y < rowsInBand; y++) {
-      for (let x = 0; x < layer.width; x++) {
-        const at = (y * layer.width + x) * 4 + 3;
-        if (image.data[at] && slopeAt(world.terrain, minX + (x + 0.5) * TEXEL, minZ + (top + y + 0.5) * TEXEL) > MAX_SLOPE) {
-          image.data[at] = 0;
-          changed = true;
+    for (let t = 0; t < flags.length; t++) {
+      if (!flags[t]) continue;
+      const left = t * MASK_TILE;
+      const across = Math.min(MASK_TILE, layer.width - left);
+      const image = pave.getImageData(left, top, across, rowsInBand);
+      let changed = false;
+      for (let y = 0; y < rowsInBand; y++) {
+        for (let x = 0; x < across; x++) {
+          const at = (y * across + x) * 4 + 3;
+          if (image.data[at] && slopeAt(world.terrain, minX + (left + x + 0.5) * TEXEL, minZ + (top + y + 0.5) * TEXEL) > MAX_SLOPE) {
+            image.data[at] = 0;
+            changed = true;
+          }
         }
       }
+      if (changed) pave.putImageData(image, left, top);
     }
-    if (changed) pave.putImageData(image, 0, top);
     yield;
   }
   ctx.drawImage(layer, 0, 0);

@@ -124,3 +124,58 @@ export function slopeAt(grid: TerrainGrid, x: number, z: number): number {
   const dz = sampleTerrain(grid, x, z + 2) - sampleTerrain(grid, x, z - 2);
   return Math.hypot(dx, dz) / 4;
 }
+
+/** Width of a tile of the paving mask that is read back, in texels. */
+export const MASK_TILE = 128;
+
+/**
+ * The tiles (`MASK_TILE` wide, `band` rows high) of a mask of `width` by `height` texels that any of the
+ * paving's strokes or fills can touch, as `band index -> tile flags`. A tile outside them has no painted
+ * pixel, so the steep-ground clearing skips it (PERF-506: reading back the whole 150 MB mask was 0.6 s of
+ * every load). Boxes are widened by two texels for anti-aliasing, so the result is a superset.
+ */
+export function paintedTiles(
+  paving: Paving, minX: number, minZ: number, texel: number, width: number, height: number, band: number,
+): Map<number, Uint8Array> {
+  const tilesAcross = Math.ceil(width / MASK_TILE);
+  const bands = new Map<number, Uint8Array>();
+  const mark = (x0: number, z0: number, x1: number, z1: number, reach: number): void => {
+    const left = Math.max(0, Math.floor((x0 - minX - reach) / texel) - 2);
+    const right = Math.min(width - 1, Math.ceil((x1 - minX + reach) / texel) + 2);
+    const top = Math.max(0, Math.floor((z0 - minZ - reach) / texel) - 2);
+    const bottom = Math.min(height - 1, Math.ceil((z1 - minZ + reach) / texel) + 2);
+    if (left > right || top > bottom) return;
+    for (let b = Math.floor(top / band); b <= Math.floor(bottom / band); b++) {
+      let flags = bands.get(b);
+      if (!flags) bands.set(b, (flags = new Uint8Array(tilesAcross)));
+      for (let t = Math.floor(left / MASK_TILE); t <= Math.floor(right / MASK_TILE); t++) flags[t] = 1;
+    }
+  };
+  const ring = (points: ArrayLike<number>, reach: number): void => {
+    // A long way is marked in short pieces, so that a diagonal does not flag its whole bounding box.
+    for (let i = 0; i + 1 < points.length; i += 2) {
+      const [ax, az] = [points[i]!, points[i + 1]!];
+      const [bx, bz] = i + 3 < points.length ? [points[i + 2]!, points[i + 3]!] : [ax, az];
+      const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / (MASK_TILE * texel / 2)));
+      for (let k = 0; k < steps; k++) {
+        const [px, pz] = [ax + ((bx - ax) * k) / steps, az + ((bz - az) * k) / steps];
+        const [qx, qz] = [ax + ((bx - ax) * (k + 1)) / steps, az + ((bz - az) * (k + 1)) / steps];
+        mark(Math.min(px, qx), Math.min(pz, qz), Math.max(px, qx), Math.max(pz, qz), reach);
+      }
+    }
+  };
+  for (const line of paving.lines) ring(line.points, line.width / 2);
+  for (const disc of paving.discs) mark(disc.x, disc.z, disc.x, disc.z, disc.radius);
+  // A filled polygon covers its inside as well as its edge: its whole box.
+  for (const poly of paving.polys) {
+    let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < poly.length; i += 2) {
+      x0 = Math.min(x0, poly[i]!);
+      x1 = Math.max(x1, poly[i]!);
+      z0 = Math.min(z0, poly[i + 1]!);
+      z1 = Math.max(z1, poly[i + 1]!);
+    }
+    mark(x0, z0, x1, z1, FORECOURT_MARGIN);
+  }
+  return bands;
+}
