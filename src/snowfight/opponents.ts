@@ -27,6 +27,8 @@ export const OPPONENTS = {
   backSpeed: 1.2,
   hp: 40,
   radius: 0.3,
+  /** Forgiving radius for the player's snowballs: the throw line crosses the crosshair at 15 m and drifts 0.5 m by 40 m. */
+  hitRadius: 0.6,
   height: 1.7,
   /** Hand height above the feet. */
   hand: 1.45,
