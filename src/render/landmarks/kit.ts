@@ -92,6 +92,8 @@ export class Kit {
   readonly solids: Solid[] = [];
   readonly world: WorldData;
   private axis: P2 = [1, 0];
+  /** World position of the frame's (0, 0); the origin unless a landmark moves it. */
+  private origin: P2 = [0, 0];
   /** World height of local height 0. */
   datum = 0;
   private seed = 0;
@@ -105,7 +107,8 @@ export class Kit {
   }
 
   /** Starts a landmark: `axis` is the world direction of +s; +d is 90 degrees clockwise on the map. */
-  frame(name: string, axis: P2 = [1, 0], datum = 0): void {
+  frame(name: string, axis: P2 = [1, 0], datum = 0, origin: P2 = [0, 0]): void {
+    this.origin = origin;
     const length = Math.hypot(...axis);
     this.axis = [axis[0] / length, axis[1] / length];
     this.datum = datum;
@@ -116,11 +119,12 @@ export class Kit {
 
   toWorld([s, d]: P2): P2 {
     const [ax, az] = this.axis;
-    return [s * ax - d * az, s * az + d * ax];
+    return [s * ax - d * az + this.origin[0], s * az + d * ax + this.origin[1]];
   }
 
-  toFrame([x, z]: P2): P2 {
+  toFrame([wx, wz]: P2): P2 {
     const [ax, az] = this.axis;
+    const [x, z] = [wx - this.origin[0], wz - this.origin[1]];
     return [x * ax + z * az, -x * az + z * ax];
   }
 
@@ -169,8 +173,9 @@ export class Kit {
   }
 
   private direction([s, y, d]: At): P3 {
-    const [x, z] = this.toWorld([s, d]);
-    return [x, y, z];
+    // A direction turns with the frame but does not move with its origin.
+    const [ax, az] = this.axis;
+    return [s * ax - d * az, y, s * az + d * ax];
   }
 
   /** Gives weathered stone its own tone, grime and streak per corner; any other paint is untouched. */
