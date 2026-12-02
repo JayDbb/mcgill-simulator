@@ -42,6 +42,8 @@ import { createCharacter, type AvatarSnapshot } from "./render/character/charact
 import type { OutfitName } from "./render/character/colorways.ts";
 import { LOOK_KEYS, readLook, type LookOptions } from "./render/character/look.ts";
 import { createCharacterPreview } from "./ui/characterPreview.ts";
+import { mountCharacterQuick, mountTitleCustomise } from "./ui/characterQuick.ts";
+import { createUndo } from "./ui/characterUndo.ts";
 import { BIKE_SEAT } from "./render/character/bikeFit.ts";
 import type { RideMotion } from "./render/character/pose.ts";
 import {
@@ -633,19 +635,28 @@ async function start(): Promise<void> {
   const characterName = element<HTMLInputElement>("character-name");
   const characterOutfit = element<HTMLSelectElement>("character-outfit");
   const characterLook = element<HTMLInputElement>("character-look");
-  const lookSelects = Object.fromEntries(LOOK_KEYS.map((key) => [key, element<HTMLSelectElement>(`character-${key}`)])) as Record<keyof LookOptions, HTMLSelectElement>;
+  const SELECT_KEYS = LOOK_KEYS.filter((key) => key !== "skin");
+  const lookSelects = Object.fromEntries(SELECT_KEYS.map((key) => [key, element<HTMLSelectElement>(`character-${key}`)])) as Record<Exclude<keyof LookOptions, "skin">, HTMLSelectElement>;
   const preview = createCharacterPreview(element<HTMLCanvasElement>("character-preview"), () => document.documentElement.classList.contains("reduced-motion"));
   settings.onTabShown((tab) => preview.setActive(tab === "character"));
+  const characterUndo = createUndo<CharacterSettings>();
+  let quick: ReturnType<typeof mountCharacterQuick> | null = null;
   const syncCharacterUi = (): void => {
     characterName.value = characterSettings.name;
     characterOutfit.value = characterSettings.outfit;
-    for (const key of LOOK_KEYS) lookSelects[key].value = characterSettings[key];
+    for (const key of SELECT_KEYS) lookSelects[key].value = characterSettings[key];
     characterLook.value = encodeLookCode(characterSettings);
+    quick?.sync(characterSettings, characterUndo.size() > 0);
     preview.set(characterSettings.outfit, readLook(characterSettings));
   };
-  const persistCharacter = (next: CharacterSettings, rebuild: boolean): void => {
+  const persistCharacter = (next: CharacterSettings, rebuild: boolean, record = true): void => {
     const visible = avatar.visible;
     const before = character.snapshot();
+    if (record) {
+      const last = characterSettings;
+      const changed = LOOK_KEYS.some((key) => last[key] !== next[key]) || last.outfit !== next.outfit;
+      if (changed) characterUndo.push(last);
+    }
     characterSettings = saveCharacterSettings(next);
     syncCharacterUi();
     const look = readLook(characterSettings);
@@ -653,6 +664,15 @@ async function start(): Promise<void> {
       rebuildAvatar(characterSettings.outfit, look, visible);
     }
   };
+  quick = mountCharacterQuick(element("settings-character"), () => characterSettings, {
+    choose: (next) => persistCharacter(next, true),
+    undo: () => {
+      const back = characterUndo.pop();
+      if (back) persistCharacter(back, true, false);
+    },
+    reset: () => persistCharacter(resetCharacterSettings(), true),
+    setText: (target, message) => locale.setText(target, message),
+  });
   syncCharacterUi();
   characterName.addEventListener("change", () => {
     persistCharacter({ ...characterSettings, name: characterName.value }, false);
@@ -660,7 +680,7 @@ async function start(): Promise<void> {
   characterOutfit.addEventListener("change", () => {
     persistCharacter({ ...characterSettings, outfit: characterOutfit.value as OutfitName }, true);
   });
-  for (const key of LOOK_KEYS) {
+  for (const key of SELECT_KEYS) {
     lookSelects[key].addEventListener("change", () => {
       persistCharacter({ ...characterSettings, [key]: lookSelects[key].value }, true);
     });
@@ -672,9 +692,12 @@ async function start(): Promise<void> {
     if (decoded) persistCharacter(decoded, true);
     else syncCharacterUi();
   });
-  element<HTMLButtonElement>("character-reset").addEventListener("click", () => {
-    persistCharacter(resetCharacterSettings(), true);
-  });
+  mountTitleCustomise(
+    element("title-customise"),
+    element<HTMLButtonElement>("title-customise-open"),
+    element<HTMLButtonElement>("title-customise-dismiss"),
+    () => settings.show("character"),
+  );
 
   const sensitivityInput = element<HTMLInputElement>("sensitivity");
   let multiplier = loadSensitivityMultiplier();

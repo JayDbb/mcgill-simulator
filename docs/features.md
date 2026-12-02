@@ -71,7 +71,7 @@ What is built and reachable in the running game, where it lives, and how to try 
 | Feature | Where | Try it |
 |---|---|---|
 | Title screen with loading progress; Settings (Controls with remapping, Character, Fun Mode, Display, Online); English and French; credits; reduced motion, high contrast, quality presets, frame cap, FPS display | `src/ui/title.ts`, `settings.ts`, `locale.ts`, `displaySettings.ts`, `credits.ts` | Play, then Esc |
-| Character tab: name, coat, body, top, hair and colour, trousers and headwear on the one skinned avatar, a live 3D preview (second small renderer, drawn only while the tab shows), reset, and a compact look code that old codes still read | `src/render/character/look.ts`, `src/ui/characterSettings.ts`, `characterPreview.ts` | Esc, Character |
+| Character tab: name, coat, body, top, hair and colour, trousers and headwear on the one skinned avatar, a live 3D preview (second small renderer, drawn only while the tab shows), reset, and a compact look code that old codes still read; FEAT-224: six skin tones, five one-click presets, Randomise (seeded, contrast-checked), Undo, "More options" fold, and a "Customise your look" link on the title screen | `src/render/character/look.ts`, `src/ui/characterSettings.ts`, `characterPreview.ts`, `characterQuick.ts`, `render/character/presets.ts` | Esc, Character |
 | Touch controls | `src/ui/touchControls.ts`, `src/emotes/touch.ts`, touch buttons a feature declares (`src/features/menu.ts`) | Emulate a phone in browser devtools |
 | Developer overlay | `src/ui/overlay.ts`, `src/core/perf.ts` | Backquote |
 

@@ -15,6 +15,10 @@
       <button type="button" id="play" data-text="play" disabled>Play</button>
       <p id="title-detail" data-text="loadingDownload">Downloading campus data</p>
       <p id="title-online" hidden role="status"></p>
+      <div id="title-customise" class="title-customise" hidden>
+        <button type="button" id="title-customise-open" data-text="customiseLook">Customise your look</button>
+        <button type="button" id="title-customise-dismiss" aria-label="Hide this link" data-label="customiseDismiss">&times;</button>
+      </div>
       <div
         id="title-progress"
         class="panel"
@@ -94,69 +98,97 @@
             </div>
           </div>
           <p class="settings-note" data-text="characterNote">Choices show live in the preview and are saved on this device.</p>
-          <label for="character-name"><span data-text="characterName">Name</span>
-            <input type="text" id="character-name" maxlength="24" autocomplete="nickname" />
-          </label>
-          <label for="character-outfit"><span data-text="characterOutfit">Coat</span>
-            <select id="character-outfit">
-              <option value="red" data-text="outfitRed">Red</option>
-              <option value="mustard" data-text="outfitMustard">Mustard</option>
-              <option value="teal" data-text="outfitTeal">Teal</option>
-              <option value="violet" data-text="outfitViolet">Violet</option>
-              <option value="slate" data-text="outfitSlate">Slate blue</option>
-              <option value="forest" data-text="outfitForest">Forest green</option>
-            </select>
-          </label>
-          <label for="character-body"><span data-text="look_body">Body</span>
-            <select id="character-body">
-              <option value="regular" data-text="look_body_regular">Regular</option>
-              <option value="slim" data-text="look_body_slim">Slim</option>
-              <option value="broad" data-text="look_body_broad">Broad</option>
-            </select>
-          </label>
-          <label for="character-top"><span data-text="look_top">Top</span>
-            <select id="character-top">
-              <option value="parka" data-text="look_top_parka">Parka</option>
-              <option value="jacket" data-text="look_top_jacket">Short jacket</option>
-              <option value="vest" data-text="look_top_vest">Puffer vest</option>
-            </select>
-          </label>
-          <label for="character-hair"><span data-text="look_hair">Hair</span>
-            <select id="character-hair">
-              <option value="cropped" data-text="look_hair_cropped">Cropped</option>
-              <option value="long" data-text="look_hair_long">Long</option>
-              <option value="ponytail" data-text="look_hair_ponytail">Ponytail</option>
-              <option value="curly" data-text="look_hair_curly">Curly</option>
-            </select>
-          </label>
-          <label for="character-hairColor"><span data-text="look_hairColor">Hair colour</span>
-            <select id="character-hairColor">
-              <option value="brown" data-text="look_hairColor_brown">Brown</option>
-              <option value="black" data-text="look_hairColor_black">Black</option>
-              <option value="blonde" data-text="look_hairColor_blonde">Blond</option>
-              <option value="auburn" data-text="look_hairColor_auburn">Auburn</option>
-              <option value="grey" data-text="look_hairColor_grey">Grey</option>
-            </select>
-          </label>
-          <label for="character-pants"><span data-text="look_pants">Trousers</span>
-            <select id="character-pants">
-              <option value="navy" data-text="look_pants_navy">Navy</option>
-              <option value="charcoal" data-text="look_pants_charcoal">Charcoal</option>
-              <option value="brown" data-text="look_pants_brown">Brown</option>
-            </select>
-          </label>
-          <label for="character-hat"><span data-text="look_hat">Headwear</span>
-            <select id="character-hat">
-              <option value="toque" data-text="look_hat_toque">Toque</option>
-              <option value="bare" data-text="look_hat_bare">Bare-headed</option>
-            </select>
-          </label>
-          <label for="character-look"><span data-text="characterLook">Look code</span>
-            <input type="text" id="character-look" spellcheck="false" />
-          </label>
-          <div class="character-actions">
-            <button type="button" id="character-apply" data-text="characterApply">Apply look code</button>
+          <fieldset class="character-presets" id="character-presets">
+            <legend data-text="characterPresets">Looks</legend>
+            <div class="preset-cards">
+              <button type="button" class="preset-card" data-preset="student" aria-pressed="false"><span class="preset-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-text="preset_student">Student</span></button>
+              <button type="button" class="preset-card" data-preset="skier" aria-pressed="false"><span class="preset-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-text="preset_skier">Skier</span></button>
+              <button type="button" class="preset-card" data-preset="cyclist" aria-pressed="false"><span class="preset-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-text="preset_cyclist">Cyclist</span></button>
+              <button type="button" class="preset-card" data-preset="nightOwl" aria-pressed="false"><span class="preset-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-text="preset_nightOwl">Night owl</span></button>
+              <button type="button" class="preset-card" data-preset="plain" aria-pressed="false"><span class="preset-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-text="preset_plain">Plain</span></button>
+            </div>
+          </fieldset>
+          <fieldset class="character-skin" id="character-skin">
+            <legend data-text="characterSkin">Skin tone</legend>
+            <div class="skin-swatches">
+              <label class="skin-swatch"><input type="radio" name="character-skin" value="fair" data-label="look_skin_fair" aria-label="Fair" /><i aria-hidden="true"></i></label>
+              <label class="skin-swatch"><input type="radio" name="character-skin" value="light" data-label="look_skin_light" aria-label="Light" /><i aria-hidden="true"></i></label>
+              <label class="skin-swatch"><input type="radio" name="character-skin" value="medium" data-label="look_skin_medium" aria-label="Medium" /><i aria-hidden="true"></i></label>
+              <label class="skin-swatch"><input type="radio" name="character-skin" value="tan" data-label="look_skin_tan" aria-label="Tan" /><i aria-hidden="true"></i></label>
+              <label class="skin-swatch"><input type="radio" name="character-skin" value="brown" data-label="look_skin_brown" aria-label="Brown" /><i aria-hidden="true"></i></label>
+              <label class="skin-swatch"><input type="radio" name="character-skin" value="deep" data-label="look_skin_deep" aria-label="Deep" /><i aria-hidden="true"></i></label>
+            </div>
+          </fieldset>
+          <div class="character-actions character-quick-actions">
+            <button type="button" id="character-randomise" data-text="characterRandomise">Randomise</button>
+            <button type="button" id="character-undo" data-text="characterUndo" disabled>Undo</button>
             <button type="button" id="character-reset" data-text="characterReset">Reset character</button>
+          </div>
+          <button type="button" id="character-more-toggle" class="character-more-toggle" aria-expanded="false" aria-controls="character-more" data-text="characterMore">More options</button>
+          <div id="character-more" class="character-more" hidden>
+            <label for="character-name"><span data-text="characterName">Name</span>
+              <input type="text" id="character-name" maxlength="24" autocomplete="nickname" />
+            </label>
+            <label for="character-outfit"><span data-text="characterOutfit">Coat</span>
+              <select id="character-outfit">
+                <option value="red" data-text="outfitRed">Red</option>
+                <option value="mustard" data-text="outfitMustard">Mustard</option>
+                <option value="teal" data-text="outfitTeal">Teal</option>
+                <option value="violet" data-text="outfitViolet">Violet</option>
+                <option value="slate" data-text="outfitSlate">Slate blue</option>
+                <option value="forest" data-text="outfitForest">Forest green</option>
+              </select>
+            </label>
+            <label for="character-body"><span data-text="look_body">Body</span>
+              <select id="character-body">
+                <option value="regular" data-text="look_body_regular">Regular</option>
+                <option value="slim" data-text="look_body_slim">Slim</option>
+                <option value="broad" data-text="look_body_broad">Broad</option>
+              </select>
+            </label>
+            <label for="character-top"><span data-text="look_top">Top</span>
+              <select id="character-top">
+                <option value="parka" data-text="look_top_parka">Parka</option>
+                <option value="jacket" data-text="look_top_jacket">Short jacket</option>
+                <option value="vest" data-text="look_top_vest">Puffer vest</option>
+              </select>
+            </label>
+            <label for="character-hair"><span data-text="look_hair">Hair</span>
+              <select id="character-hair">
+                <option value="cropped" data-text="look_hair_cropped">Cropped</option>
+                <option value="long" data-text="look_hair_long">Long</option>
+                <option value="ponytail" data-text="look_hair_ponytail">Ponytail</option>
+                <option value="curly" data-text="look_hair_curly">Curly</option>
+              </select>
+            </label>
+            <label for="character-hairColor"><span data-text="look_hairColor">Hair colour</span>
+              <select id="character-hairColor">
+                <option value="brown" data-text="look_hairColor_brown">Brown</option>
+                <option value="black" data-text="look_hairColor_black">Black</option>
+                <option value="blonde" data-text="look_hairColor_blonde">Blond</option>
+                <option value="auburn" data-text="look_hairColor_auburn">Auburn</option>
+                <option value="grey" data-text="look_hairColor_grey">Grey</option>
+              </select>
+            </label>
+            <label for="character-pants"><span data-text="look_pants">Trousers</span>
+              <select id="character-pants">
+                <option value="navy" data-text="look_pants_navy">Navy</option>
+                <option value="charcoal" data-text="look_pants_charcoal">Charcoal</option>
+                <option value="brown" data-text="look_pants_brown">Brown</option>
+              </select>
+            </label>
+            <label for="character-hat"><span data-text="look_hat">Headwear</span>
+              <select id="character-hat">
+                <option value="toque" data-text="look_hat_toque">Toque</option>
+                <option value="bare" data-text="look_hat_bare">Bare-headed</option>
+              </select>
+            </label>
+            <label for="character-look"><span data-text="characterLook">Look code</span>
+              <input type="text" id="character-look" spellcheck="false" />
+            </label>
+            <div class="character-actions">
+              <button type="button" id="character-apply" data-text="characterApply">Apply look code</button>
+            </div>
           </div>
         </section>
         <section id="settings-fun" role="tabpanel" hidden>

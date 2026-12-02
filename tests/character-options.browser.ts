@@ -33,6 +33,8 @@ await page.waitForTimeout(800);
 const open = async (): Promise<void> => {
   await page.keyboard.press("Escape");
   await page.locator("#settings-tabs [data-tab=character]").click();
+  // FEAT-224: the detailed controls sit behind "More options".
+  if (await page.locator("#character-more").isHidden()) await page.locator("#character-more-toggle").click();
 };
 const close = async (): Promise<void> => {
   await page.locator("#settings-resume").click();
@@ -40,7 +42,8 @@ const close = async (): Promise<void> => {
 };
 const choose = async (key: string, value: string): Promise<void> => {
   await open();
-  await page.locator(`#character-${key}`).selectOption(value);
+  if (key === "skin") await page.locator(`input[name=character-skin][value="${value}"]`).check({ force: true });
+  else await page.locator(`#character-${key}`).selectOption(value);
   await page.waitForTimeout(250);
 };
 const previewShot = (name: string): Promise<Buffer> => page.locator("#character-preview").screenshot({ path: `${OUT}/${name}.png` });
