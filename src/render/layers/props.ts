@@ -2,7 +2,8 @@
 import { PropCollision } from "../../world/propCollision.ts";
 import { environmentOf, type Environment } from "../environment.ts";
 import type * as THREE from "three";
-import type { LayerFactory } from "../layer.ts";
+import { yieldToEventLoop } from "../../core/slice.ts";
+import type { AsyncLayerFactory } from "../layer.ts";
 import { lampHalos, lightPools } from "../props/lampLight.ts";
 import { dryable } from "../props/dry.ts";
 import { propInstances, solidPosts } from "../props/scene.ts";
@@ -11,22 +12,29 @@ import { signMeshes } from "../props/signs.ts";
 /** Culling is redone after the camera has moved this far. */
 const RECULL_DISTANCE = 6;
 
-export const props: LayerFactory = ({ renderer, scene, camera, collision, props: file }) => {
+export const props: AsyncLayerFactory = async ({ renderer, scene, camera, collision, props: file }) => {
   // Downloaded by pack/campusData.ts. Without it the campus stays walkable, with no props.
   if (!file) return {};
+  // Each of these is 20-100 ms, so the browser gets a turn between them.
   const dressed = propInstances(file, collision);
+  await yieldToEventLoop();
   let shown: Environment | null = null;
   /** The sign frames have their own material, with the same snow to paint out. */
   const signBare = { value: 0 };
   let culledAt: { x: number; z: number } | null = null;
   let reach = 1;
   const signs = signMeshes(file.signs, collision, renderer.capabilities.getMaxAnisotropy());
+  await yieldToEventLoop();
+  const pools = lightPools(file.props.lamp, collision);
+  await yieldToEventLoop();
+  const halos = lampHalos(file.props.lamp, collision);
+  await yieldToEventLoop();
   const frames = signs.find((object) => object.name === "props-sign-frames") as THREE.Mesh | undefined;
   if (frames) dryable(frames.material as THREE.MeshLambertMaterial, signBare);
   scene.add(
     ...dressed.sets.map((set) => set.mesh),
-    lightPools(file.props.lamp, collision),
-    lampHalos(file.props.lamp, collision),
+    pools,
+    halos,
     ...signs,
   );
   // Solid only where the props are also drawn.

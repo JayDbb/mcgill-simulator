@@ -10,7 +10,7 @@ import { BuildingIndex, RibbonIndex } from "./lookup.ts";
 import { crosswalk, laneLines } from "./markings.ts";
 import { MeshBuilder, planarUv } from "./mesh.ts";
 import { stairs, treadsOf, type StairTread } from "./stairs.ts";
-import { retainingWalls } from "./walls.ts";
+import { retainingWallSteps } from "./walls.ts";
 import { ribbonsOf, type Role, type Surface } from "./ways.ts";
 
 /**
@@ -150,7 +150,7 @@ export function* detailSteps(world: WorldData, context: EdgeContext) {
     }
     yield;
   }
-  counts.wallTriangles = retainingWalls(walls, coping, world.terrain, context.buildings);
+  counts.wallTriangles = yield* retainingWallSteps(walls, coping, world.terrain, context.buildings);
   return { white, yellow, curbs: kerbs, stairs: steps, walls, coping, counts };
 }
 

@@ -10,6 +10,9 @@ import { landmarkOutlines } from "../src/render/layers/ground/build.ts";
 import { buildBuildingsSteps } from "../src/world/scene.ts";
 import { barrierGeometry, barrierSteps } from "../src/render/layers/barriers.ts";
 import { barrierPieces } from "../src/world/barriers.ts";
+import { retainingWallSteps, retainingWalls } from "../src/render/layers/ground/walls.ts";
+import { BuildingIndex } from "../src/render/layers/ground/lookup.ts";
+import { MeshBuilder } from "../src/render/layers/ground/mesh.ts";
 import { box, flatWorld, loadRealWorld } from "./helpers.ts";
 
 /** Runs steps to the end and says how many turns they asked for. */
@@ -105,5 +108,23 @@ describe("barriers in steps", () => {
     expect(value.snow.triangles).toBe(whole.snow.triangles);
     expect(count).toBeGreaterThanOrEqual(Math.floor(pieces / 60));
     expect(pieces).toBeGreaterThan(300);
+  }, 30_000);
+});
+
+describe("retaining walls in steps", () => {
+  it("make the very faces and coping of the one-go call, in many turns", async () => {
+    const world = await loadRealWorld();
+    const run = (make: (f: MeshBuilder, c: MeshBuilder) => number | Steps<number>) => {
+      const [faces, coping] = [new MeshBuilder(), new MeshBuilder()];
+      const made = make(faces, coping);
+      const result = typeof made === "number" ? { value: made, turns: 0 } : turns(made);
+      return { count: result.value, turns: result.turns, faces: faces.triangles, coping: coping.triangles };
+    };
+    const index = new BuildingIndex(world.buildings);
+    const whole = run((f, c) => retainingWalls(f, c, world.terrain, index));
+    const steps = run((f, c) => retainingWallSteps(f, c, world.terrain, index));
+    expect([steps.count, steps.faces, steps.coping]).toEqual([whole.count, whole.faces, whole.coping]);
+    expect(whole.count).toBeGreaterThan(100);
+    expect(steps.turns).toBeGreaterThanOrEqual(10);
   }, 30_000);
 });

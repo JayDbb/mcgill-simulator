@@ -3,6 +3,7 @@
  * themselves, re-textured, so collision and walkability are unchanged. They are not mapped walls;
  * a steep spot in the elevation grid may in reality be a planted bank.
  */
+import { finish, type Steps } from "../../../core/slice.ts";
 import type { TerrainGrid } from "../../../world/types.ts";
 import type { BuildingIndex } from "./lookup.ts";
 import { rgb, type MeshBuilder, type Point } from "./mesh.ts";
@@ -23,9 +24,15 @@ interface Triangle {
 
 /** Triangles of steep cells (see the two thresholds) outside buildings, indexed like `terrainGeometry`. */
 export function steepTriangles(grid: TerrainGrid, buildings: BuildingIndex): Triangle[] {
+  return finish(steepTriangleSteps(grid, buildings));
+}
+
+/** The same scan in steps of a few rows, for `sliced`. */
+export function* steepTriangleSteps(grid: TerrainGrid, buildings: BuildingIndex): Steps<Triangle[]> {
   const { cols, rows, cellSize, heights, minX, minZ } = grid;
   const steep: Triangle[] = [];
   for (let r = 0; r < rows - 1; r++) {
+    if (r % 6 === 5) yield;
     for (let c = 0; c < cols - 1; c++) {
       const a = r * cols + c;
       const halves: Triangle[] = [
@@ -82,11 +89,23 @@ const COPING_FACE = rgb(PALETTE.limestone);
 export function retainingWalls(
   faces: MeshBuilder, coping: MeshBuilder, grid: TerrainGrid, buildings: BuildingIndex,
 ): number {
+  return finish(retainingWallSteps(faces, coping, grid, buildings));
+}
+
+/** The same build in steps (the scan, then a few patches at a time), for `sliced`. */
+export function* retainingWallSteps(
+  faces: MeshBuilder, coping: MeshBuilder, grid: TerrainGrid, buildings: BuildingIndex,
+): Steps<number> {
   const { cols, cellSize, heights, minX, minZ } = grid;
   const point = (i: number, lift: number): Point =>
     [minX + (i % cols) * cellSize, heights[i]! + lift, minZ + Math.floor(i / cols) * cellSize];
   let count = 0;
-  for (const patch of patches(steepTriangles(grid, buildings))) {
+  const steep = yield* steepTriangleSteps(grid, buildings);
+  yield;
+  const found = patches(steep);
+  yield;
+  for (const patch of found) {
+    yield;
     const uses = new Map<string, number>();
     for (const key of patch.flatMap(edgesOf)) uses.set(key, (uses.get(key) ?? 0) + 1);
     for (const triangle of patch) {
