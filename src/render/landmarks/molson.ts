@@ -188,7 +188,16 @@ function stand(kit: Kit, cs: number, cd: number, spec: Stand): { top: number; ba
     // A tread that stands more than a step above the ground along its length is a block, not a floor: a floor has
     // no walls, and the player would walk in under it and stand inside it.
     const tread_ = rect(Math.min(s0, s1), Math.max(s0, s1), cd + d0, cd + d1);
-    if (y[i]! - kit.highestGround(tread_) <= 1.15) kit.floor(tread_, y[i]!);
+    // Judged on the highest ground under any stretch between the flights (a hill in the middle of a row counts), not on
+    // the corners of the whole row alone.
+    const stretches: [number, number][] = [];
+    for (let f = d0, k = 0; k <= flights.length; k++) {
+      const to = Math.min((flights[k] ?? d1 + 1.4) - 1.4, d1);
+      if (to - f > 0.5) stretches.push([f, to]);
+      f = Math.max(f, (flights[k] ?? 0) + 1.4);
+    }
+    const hill = Math.max(kit.highestGround(tread_), ...stretches.map(([f, t]) => kit.highestGround(rect(Math.min(s0, s1), Math.max(s0, s1), cd + f, cd + t))));
+    if (y[i]! - hill <= 1.15) kit.floor(tread_, y[i]!);
     else {
       // A block leaves the mapped flights of steps through the stand open, as the back wall does: they stay a way up and
       // down, and a player standing on one (or on its railing) is in the channel, not embedded in the rows.
