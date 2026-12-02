@@ -32,6 +32,14 @@ export const OUTFITS = {
     coat: "#7650ab", coatShade: "#4c3175", toque: "#f2b441", trim: "#f1e3c2", scarf: "#e0653f", stripe: "#f1e3c2",
     pack: "#254b58", trousers: "#262a40", mitts: "#f2b441",
   },
+  slate: {
+    coat: "#3f6196", coatShade: "#27406a", toque: "#f2b441", trim: "#f1e3c2", scarf: PALETTE.accent, stripe: "#f1e3c2",
+    pack: "#3a3f4d", trousers: "#2a2d44", mitts: "#f2b441",
+  },
+  forest: {
+    coat: "#2f6b4a", coatShade: "#1d4630", toque: "#e0653f", trim: "#f1e3c2", scarf: "#f1e3c2", stripe: "#d8921c",
+    pack: "#4a3550", trousers: "#2a2d44", mitts: "#e0653f",
+  },
 } as const satisfies Record<string, Outfit>;
 
 export type OutfitName = keyof typeof OUTFITS;

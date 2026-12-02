@@ -3,6 +3,7 @@ import * as THREE from "three";
 import type { PlayerState } from "../../player/controller.ts";
 import type { Vec3, WorldCollision } from "../../world/types.ts";
 import { OUTFITS, type OutfitName } from "./colorways.ts";
+import { DEFAULT_LOOK, type LookOptions } from "./look.ts";
 import { buildFigure } from "./model.ts";
 import { emoteFree, emoteSeat, withEmote, type EmoteAction } from "./emotePose.ts";
 import { createAnimator, mixPose, stepAnimator, type PoseClip, type RideMotion, type SnowAction } from "./pose.ts";
@@ -14,6 +15,8 @@ export interface AvatarSnapshot {
   /** The clip on screen. */
   clip: PoseClip;
   outfit: OutfitName;
+  /** Body, top, hair and the other options (FEAT-205.2). */
+  look: LookOptions;
   /** Names of the avatar's meshes, one draw call each. */
   meshes: string[];
   /** Capsule meshes anywhere in the scene: the old placeholder body. */
@@ -46,10 +49,11 @@ export interface Character {
   snapshot(): AvatarSnapshot;
 }
 
-export function createCharacter(collision: WorldCollision, outfit: OutfitName): Character {
+/** `look` is the FEAT-205.2 render hook: omitted, the avatar is drawn as it always was. */
+export function createCharacter(collision: WorldCollision, outfit: OutfitName, look: LookOptions = DEFAULT_LOOK): Character {
   const object = new THREE.Group();
   object.name = "avatar";
-  const figure = buildFigure(OUTFITS[outfit]);
+  const figure = buildFigure(OUTFITS[outfit], look);
   const shadow = createContactShadow(collision);
   // It darkens in a building's shade like the ground around it. It casts only the contact
   // shadow: the sun's shadow map is far too coarse for a person.
@@ -103,6 +107,7 @@ export function createCharacter(collision: WorldCollision, outfit: OutfitName): 
         visible: object.visible,
         clip: current.clip,
         outfit,
+        look,
         meshes: object.children.filter((child) => (child as THREE.Mesh).isMesh).map((child) => child.name),
         capsules,
         leftLeg,

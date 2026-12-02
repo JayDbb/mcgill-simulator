@@ -86,7 +86,14 @@
           </div>
         </section>
         <section id="settings-character" role="tabpanel" hidden>
-          <p class="settings-note" data-text="characterNote">Coat colours preview live. Body, top and hair mesh options wait on a render hook.</p>
+          <div class="character-preview" id="character-preview-box">
+            <canvas id="character-preview" width="96" height="120" tabindex="0" role="img" aria-label="Preview of your character" data-label="characterPreview"></canvas>
+            <div class="character-turn">
+              <button type="button" id="character-turn-left" aria-label="Turn left" data-label="characterTurnLeft">&#8634;</button>
+              <button type="button" id="character-turn-right" aria-label="Turn right" data-label="characterTurnRight">&#8635;</button>
+            </div>
+          </div>
+          <p class="settings-note" data-text="characterNote">Choices show live in the preview and are saved on this device.</p>
           <label for="character-name"><span data-text="characterName">Name</span>
             <input type="text" id="character-name" maxlength="24" autocomplete="nickname" />
           </label>
@@ -96,6 +103,52 @@
               <option value="mustard" data-text="outfitMustard">Mustard</option>
               <option value="teal" data-text="outfitTeal">Teal</option>
               <option value="violet" data-text="outfitViolet">Violet</option>
+              <option value="slate" data-text="outfitSlate">Slate blue</option>
+              <option value="forest" data-text="outfitForest">Forest green</option>
+            </select>
+          </label>
+          <label for="character-body"><span data-text="look_body">Body</span>
+            <select id="character-body">
+              <option value="regular" data-text="look_body_regular">Regular</option>
+              <option value="slim" data-text="look_body_slim">Slim</option>
+              <option value="broad" data-text="look_body_broad">Broad</option>
+            </select>
+          </label>
+          <label for="character-top"><span data-text="look_top">Top</span>
+            <select id="character-top">
+              <option value="parka" data-text="look_top_parka">Parka</option>
+              <option value="jacket" data-text="look_top_jacket">Short jacket</option>
+              <option value="vest" data-text="look_top_vest">Puffer vest</option>
+            </select>
+          </label>
+          <label for="character-hair"><span data-text="look_hair">Hair</span>
+            <select id="character-hair">
+              <option value="cropped" data-text="look_hair_cropped">Cropped</option>
+              <option value="long" data-text="look_hair_long">Long</option>
+              <option value="ponytail" data-text="look_hair_ponytail">Ponytail</option>
+              <option value="curly" data-text="look_hair_curly">Curly</option>
+            </select>
+          </label>
+          <label for="character-hairColor"><span data-text="look_hairColor">Hair colour</span>
+            <select id="character-hairColor">
+              <option value="brown" data-text="look_hairColor_brown">Brown</option>
+              <option value="black" data-text="look_hairColor_black">Black</option>
+              <option value="blonde" data-text="look_hairColor_blonde">Blond</option>
+              <option value="auburn" data-text="look_hairColor_auburn">Auburn</option>
+              <option value="grey" data-text="look_hairColor_grey">Grey</option>
+            </select>
+          </label>
+          <label for="character-pants"><span data-text="look_pants">Trousers</span>
+            <select id="character-pants">
+              <option value="navy" data-text="look_pants_navy">Navy</option>
+              <option value="charcoal" data-text="look_pants_charcoal">Charcoal</option>
+              <option value="brown" data-text="look_pants_brown">Brown</option>
+            </select>
+          </label>
+          <label for="character-hat"><span data-text="look_hat">Headwear</span>
+            <select id="character-hat">
+              <option value="toque" data-text="look_hat_toque">Toque</option>
+              <option value="bare" data-text="look_hat_bare">Bare-headed</option>
             </select>
           </label>
           <label for="character-look"><span data-text="characterLook">Look code</span>

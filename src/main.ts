@@ -32,6 +32,8 @@ import { releaseAfterUpload, type Released } from "./render/release.ts";
 import { warmUp } from "./render/warmup.ts";
 import { createCharacter, type AvatarSnapshot } from "./render/character/character.ts";
 import type { OutfitName } from "./render/character/colorways.ts";
+import { LOOK_KEYS, readLook, type LookOptions } from "./render/character/look.ts";
+import { createCharacterPreview } from "./ui/characterPreview.ts";
 import { BIKE_SEAT } from "./render/character/bikeFit.ts";
 import type { RideMotion } from "./render/character/pose.ts";
 import {
@@ -306,13 +308,13 @@ async function start(): Promise<void> {
   const poseName = query.get("pose") ?? "";
   let pose = POSES[poseName] ?? REVIEW_POSES[poseName];
   let characterSettings: CharacterSettings = loadCharacterSettings(query.get("coat"));
-  let character = createCharacter(collision, characterSettings.outfit);
+  let character = createCharacter(collision, characterSettings.outfit, readLook(characterSettings));
   let avatar = character.object;
   avatar.visible = false;
   scene.add(avatar);
-  const rebuildAvatar = (outfit: OutfitName, visible: boolean): void => {
+  const rebuildAvatar = (outfit: OutfitName, look: LookOptions, visible: boolean): void => {
     scene.remove(avatar);
-    character = createCharacter(collision, outfit);
+    character = createCharacter(collision, outfit, look);
     // Settings pause the game, so take the current pose now, not at the next step.
     character.reset(current, activities.rideMotion());
     avatar = character.object;
@@ -581,17 +583,24 @@ async function start(): Promise<void> {
   const characterName = element<HTMLInputElement>("character-name");
   const characterOutfit = element<HTMLSelectElement>("character-outfit");
   const characterLook = element<HTMLInputElement>("character-look");
+  const lookSelects = Object.fromEntries(LOOK_KEYS.map((key) => [key, element<HTMLSelectElement>(`character-${key}`)])) as Record<keyof LookOptions, HTMLSelectElement>;
+  const preview = createCharacterPreview(element<HTMLCanvasElement>("character-preview"), () => document.documentElement.classList.contains("reduced-motion"));
+  settings.onTabShown((tab) => preview.setActive(tab === "character"));
   const syncCharacterUi = (): void => {
     characterName.value = characterSettings.name;
     characterOutfit.value = characterSettings.outfit;
+    for (const key of LOOK_KEYS) lookSelects[key].value = characterSettings[key];
     characterLook.value = encodeLookCode(characterSettings);
+    preview.set(characterSettings.outfit, readLook(characterSettings));
   };
   const persistCharacter = (next: CharacterSettings, rebuild: boolean): void => {
     const visible = avatar.visible;
+    const before = character.snapshot();
     characterSettings = saveCharacterSettings(next);
     syncCharacterUi();
-    if (rebuild && character.snapshot().outfit !== characterSettings.outfit) {
-      rebuildAvatar(characterSettings.outfit, visible);
+    const look = readLook(characterSettings);
+    if (rebuild && (before.outfit !== characterSettings.outfit || LOOK_KEYS.some((key) => before.look[key] !== look[key]))) {
+      rebuildAvatar(characterSettings.outfit, look, visible);
     }
   };
   syncCharacterUi();
@@ -601,6 +610,13 @@ async function start(): Promise<void> {
   characterOutfit.addEventListener("change", () => {
     persistCharacter({ ...characterSettings, outfit: characterOutfit.value as OutfitName }, true);
   });
+  for (const key of LOOK_KEYS) {
+    lookSelects[key].addEventListener("change", () => {
+      persistCharacter({ ...characterSettings, [key]: lookSelects[key].value }, true);
+    });
+  }
+  element<HTMLButtonElement>("character-turn-left").addEventListener("click", () => preview.turn(-1));
+  element<HTMLButtonElement>("character-turn-right").addEventListener("click", () => preview.turn(1));
   element<HTMLButtonElement>("character-apply").addEventListener("click", () => {
     const decoded = decodeLookCode(characterLook.value);
     if (decoded) persistCharacter(decoded, true);

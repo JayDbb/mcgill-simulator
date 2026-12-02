@@ -10,7 +10,7 @@ What is built and reachable in the running game, where it lives, and how to try 
 | `?life=1` | Turns on ambient students, squirrels and steam (needs a density other than Off in Settings, Display) | `src/main.ts`, `src/life/` |
 | `?pose=vista\|gates\|path\|mountain\|downtown` | Holds the camera at a fixed review pose | `src/render/poses.ts` |
 | `?at=<code>` | Starts at a shared spot, see "Share this place" | `src/ui/share/` |
-| `?coat=red\|mustard\|teal\|violet` | Starts with that coat colour and remembers it | `src/ui/characterSettings.ts` |
+| `?coat=red\|mustard\|teal\|violet\|slate\|forest` | Starts with that coat colour and remembers it | `src/ui/characterSettings.ts` |
 | `?pixel=on\|off`, `?dither=1` | Pixel look on or off, dither | `src/render/layers/pixel.ts` |
 | `?view=directory` | A map and search list of the named campus places, without the game | `src/ui/campusDirectory.ts` |
 | `/viewer.html` | The map data drawn from the pack | `src/viewer.ts` |
@@ -61,6 +61,7 @@ What is built and reachable in the running game, where it lives, and how to try 
 | Feature | Where | Try it |
 |---|---|---|
 | Title screen with loading progress; Settings (Controls with remapping, Character, Fun Mode, Display, Online); English and French; credits; reduced motion, high contrast, quality presets, frame cap, FPS display | `src/ui/title.ts`, `settings.ts`, `locale.ts`, `displaySettings.ts`, `credits.ts` | Play, then Esc |
+| Character tab: name, coat, body, top, hair and colour, trousers and headwear on the one skinned avatar, a live 3D preview (second small renderer, drawn only while the tab shows), reset, and a compact look code that old codes still read | `src/render/character/look.ts`, `src/ui/characterSettings.ts`, `characterPreview.ts` | Esc, Character |
 | Touch controls | `src/ui/touchControls.ts`, `src/activities/touch.ts`, `src/emotes/touch.ts` | Emulate a phone in browser devtools |
 | Developer overlay | `src/ui/overlay.ts`, `src/core/perf.ts` | Backquote |
 

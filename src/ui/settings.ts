@@ -10,6 +10,7 @@ export class SettingsSheet {
   private open = false;
   private tab: SettingsTab = "controls";
   private onClose: (() => void) | null = null;
+  private onTab: ((tab: SettingsTab | null) => void) | null = null;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -52,6 +53,11 @@ export class SettingsSheet {
     this.onClose = handler;
   }
 
+  /** Called with the tab on screen whenever it changes, and with null when the sheet closes. */
+  onTabShown(handler: (tab: SettingsTab | null) => void): void {
+    this.onTab = handler;
+  }
+
   isOpen(): boolean {
     return this.open;
   }
@@ -68,6 +74,7 @@ export class SettingsSheet {
     this.open = false;
     this.root.hidden = true;
     this.trap.deactivate();
+    this.onTab?.(null);
     this.onClose?.();
   }
 
@@ -86,5 +93,6 @@ export class SettingsSheet {
     for (const [name, panel] of Object.entries(this.panels) as [SettingsTab, HTMLElement][]) {
       panel.hidden = name !== tab;
     }
+    if (this.open) this.onTab?.(tab);
   }
 }

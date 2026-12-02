@@ -843,3 +843,58 @@ body.touch-hud #settings-open {
 #map { display: block; width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
 #viewer-controls { top: var(--edge-top); left: var(--edge-left); display: grid; gap: 4px; }
 #info { top: var(--edge-top); right: var(--edge-right); margin: 0; max-width: min(420px, 90vw); max-height: 70vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, monospace; }
+
+/* FEAT-205.2: the Character tab's options sit in a grid beside a live preview. */
+#settings-character:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0 0.85rem;
+  align-items: start;
+}
+#settings-character > .settings-note,
+#settings-character > .character-actions,
+#settings-character > .character-preview,
+#settings-character > label[for="character-name"],
+#settings-character > label[for="character-look"] {
+  grid-column: 1 / -1;
+}
+.character-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 0 0 0.5rem;
+}
+#character-preview {
+  touch-action: pan-y;
+  width: 144px;
+  height: 180px;
+  image-rendering: pixelated;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.35rem;
+  background: linear-gradient(var(--panel-solid), var(--ui-sky) 70%, var(--ui-text) 70%);
+}
+.character-turn {
+  display: grid;
+  gap: 0.5rem;
+}
+.character-turn button {
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.35rem;
+}
+#settings-character select,
+.character-actions button {
+  min-height: 2.5rem;
+}
+@media (max-height: 560px) {
+  #character-preview {
+    width: 96px;
+    height: 120px;
+  }
+}

@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { PALETTE } from "../tokens.ts";
 import type { Outfit } from "./colorways.ts";
+import { BODY_GIRTH, DEFAULT_LOOK, HAIR_COLOR_HEX, PANTS_HEX, type LookOptions } from "./look.ts";
 import { HIP_HEIGHT, JOINTS, LEG, type Joint, type Pose } from "./pose.ts";
 
 type Point = [x: number, y: number, z: number];
@@ -32,7 +33,6 @@ export const SKELETON: Record<Joint, { parent: Joint | null; at: Point }> = {
 
 const SKIN = "#c98e6b";
 const NOSE = "#b3755a";
-const HAIR = "#3a2620";
 const BOOT = "#6b4129";
 const SOLE = "#201a1c";
 const DARK = "#1c1d29";
@@ -51,7 +51,7 @@ export interface Part {
   outline: boolean;
 }
 
-export function figureParts(outfit: Outfit): Part[] {
+export function figureParts(outfit: Outfit, look: LookOptions = DEFAULT_LOOK): Part[] {
   const list: Part[] = [];
   type Shape = Partial<Pick<Part, "taper" | "round">>;
   const add = (joint: Joint, color: string, center: Point, size: Point, shape: Shape = {}): void => {
@@ -62,18 +62,33 @@ export function figureParts(outfit: Outfit): Part[] {
     list.push({ joint, color, center, size, outline: false, ...shape });
   };
 
-  // Parka: a flared hem, a quilted puffy body and rounded shoulders.
-  add("spine", outfit.coat, [0, 0.89, 0], [0.43, 0.2, 0.31], { round: true, taper: 0.9 });
-  flat("spine", outfit.coatShade, [0, 0.805, 0], [0.445, 0.035, 0.322], { round: true });
-  add("spine", outfit.coat, [0, 1.11, 0], [0.39, 0.26, 0.28], { round: true, taper: 1.1 });
-  add("spine", outfit.coat, [0, 1.3, 0], [0.435, 0.14, 0.305], { round: true, taper: 0.86 });
-  add("spine", outfit.coat, [0, 1.39, 0], [0.37, 0.06, 0.25], { round: true, taper: 0.62 });
-  flat("spine", outfit.coatShade, [0, 0.99, 0], [0.404, 0.022, 0.292], { round: true });
-  flat("spine", outfit.coatShade, [0, 1.235, 0], [0.434, 0.022, 0.31], { round: true });
-  flat("spine", DARK, [0, 1.09, -0.145], [0.026, 0.52, 0.025]);
-  for (const x of [-0.1, 0.1]) flat("spine", outfit.coatShade, [x, 0.9, -0.147], [0.1, 0.03, 0.025]);
+  const g = BODY_GIRTH[look.body];
+  /** Body parts grow in width and depth about their own joint; heights and positions stay. */
+  const fat = (size: Point): Point => [size[0] * g, size[1], size[2] * g];
+  const trousers = look.pants === DEFAULT_LOOK.pants ? outfit.trousers : PANTS_HEX[look.pants];
+  const hair = HAIR_COLOR_HEX[look.hairColor];
+  const sleeve = look.top === "vest" ? outfit.trim : outfit.coat;
+  const cuff = outfit.coatShade;
+
+  if (look.top === "jacket") {
+    // A waist-length padded jacket: a straight hem, a high collar and no hood.
+    add("spine", outfit.coat, [0, 0.93, 0], fat([0.41, 0.15, 0.295]), { round: true });
+    flat("spine", outfit.coatShade, [0, 0.862, 0], fat([0.425, 0.03, 0.308]), { round: true });
+  } else {
+    // Parka: a flared hem, a quilted puffy body and rounded shoulders.
+    add("spine", outfit.coat, [0, 0.89, 0], fat([0.43, 0.2, 0.31]), { round: true, taper: 0.9 });
+    flat("spine", outfit.coatShade, [0, 0.805, 0], fat([0.445, 0.035, 0.322]), { round: true });
+  }
+  add("spine", outfit.coat, [0, 1.11, 0], fat([0.39, 0.26, 0.28]), { round: true, taper: 1.1 });
+  add("spine", outfit.coat, [0, 1.3, 0], fat([0.435, 0.14, 0.305]), { round: true, taper: 0.86 });
+  add("spine", outfit.coat, [0, 1.39, 0], fat([0.37, 0.06, 0.25]), { round: true, taper: 0.62 });
+  flat("spine", outfit.coatShade, [0, 0.99, 0], fat([0.404, 0.022, 0.292]), { round: true });
+  flat("spine", outfit.coatShade, [0, 1.235, 0], fat([0.434, 0.022, 0.31]), { round: true });
+  flat("spine", DARK, [0, 1.09, -0.145 * g], [0.026, 0.52, 0.025]);
+  for (const x of [-0.1, 0.1]) flat("spine", outfit.coatShade, [x, 0.9, -0.147 * g], [0.1, 0.03, 0.025]);
+  if (look.top === "jacket") add("spine", outfit.coatShade, [0, 1.4, 0.02], fat([0.3, 0.07, 0.25]), { round: true });
   // A hood folded down behind the neck.
-  add("spine", outfit.coatShade, [0, 1.375, 0.14], [0.27, 0.11, 0.1], { taper: 0.85 });
+  else if (look.top === "parka") add("spine", outfit.coatShade, [0, 1.375, 0.14], [0.27, 0.11, 0.1], { taper: 0.85 });
 
   // A student's backpack, with straps down the front.
   add("spine", outfit.pack, [0, 1.175, 0.19], [0.28, 0.37, 0.115], { taper: 0.84 });
@@ -93,28 +108,29 @@ export function figureParts(outfit: Outfit): Part[] {
 
   // Head, face and hair.
   add("head", SKIN, [0, 1.52, -0.005], [0.225, 0.17, 0.215], { taper: 0.96 });
-  add("head", HAIR, [0, 1.515, 0.075], [0.245, 0.14, 0.09]);
-  for (const x of [-0.117, 0.117]) flat("head", HAIR, [x, 1.545, 0.015], [0.022, 0.1, 0.1]);
+  hairParts(hair, look, add, flat);
   for (const x of [-0.052, 0.052]) flat("head", DARK, [x, 1.538, -0.114], [0.03, 0.032, 0.012]);
   flat("head", NOSE, [0, 1.503, -0.12], [0.035, 0.035, 0.028]);
 
-  // Toque: a folded brim, a tapered crown and a pompom.
-  add("head", outfit.trim, [0, 1.595, 0], [0.268, 0.055, 0.255], { round: true });
-  add("head", outfit.toque, [0, 1.651, 0.002], [0.254, 0.062, 0.244], { round: true, taper: 0.68 });
-  add("head", outfit.trim, [0, 1.699, 0.008], [0.085, 0.066, 0.085], { round: true, taper: 0.7 });
+  if (look.hat === "toque") {
+    // Toque: a folded brim, a tapered crown and a pompom.
+    add("head", outfit.trim, [0, 1.595, 0], [0.268, 0.055, 0.255], { round: true });
+    add("head", outfit.toque, [0, 1.651, 0.002], [0.254, 0.062, 0.244], { round: true, taper: 0.68 });
+    add("head", outfit.trim, [0, 1.699, 0.008], [0.085, 0.066, 0.085], { round: true, taper: 0.7 });
+  }
 
   for (const side of ["L", "R"] as const) {
     const x = side === "L" ? -1 : 1;
     const upper: Joint = `arm${side}`;
     const lower: Joint = `elbow${side}`;
-    add(upper, outfit.coat, [x * 0.262, 1.225, 0], [0.125, 0.29, 0.14], { round: true, taper: 1.08 });
-    flat(upper, outfit.coatShade, [x * 0.262, 1.2, 0], [0.134, 0.018, 0.148], { round: true });
-    add(lower, outfit.coat, [x * 0.265, 0.98, 0], [0.11, 0.2, 0.125], { round: true, taper: 1.12 });
-    add(lower, outfit.coatShade, [x * 0.265, 0.877, 0], [0.12, 0.045, 0.133], { round: true });
+    add(upper, sleeve, [x * 0.262, 1.225, 0], fat([0.125, 0.29, 0.14]), { round: true, taper: 1.08 });
+    flat(upper, cuff, [x * 0.262, 1.2, 0], fat([0.134, 0.018, 0.148]), { round: true });
+    add(lower, sleeve, [x * 0.265, 0.98, 0], fat([0.11, 0.2, 0.125]), { round: true, taper: 1.12 });
+    add(lower, cuff, [x * 0.265, 0.877, 0], fat([0.12, 0.045, 0.133]), { round: true });
     add(lower, outfit.mitts, [x * 0.265, 0.815, -0.005], [0.09, 0.095, 0.115], { taper: 1.08 });
 
-    add(`leg${side}`, outfit.trousers, [x * 0.105, 0.66, 0], [0.145, 0.42, 0.165], { round: true, taper: 1.12 });
-    add(`knee${side}`, outfit.trousers, [x * 0.105, 0.34, 0], [0.12, 0.25, 0.135], { round: true, taper: 1.16 });
+    add(`leg${side}`, trousers, [x * 0.105, 0.66, 0], fat([0.145, 0.42, 0.165]), { round: true, taper: 1.12 });
+    add(`knee${side}`, trousers, [x * 0.105, 0.34, 0], fat([0.12, 0.25, 0.135]), { round: true, taper: 1.16 });
     // Winter boots: a tall shaft with a pale lining at the top, a toe and a thick sole.
     add(`knee${side}`, BOOT, [x * 0.105, 0.175, 0.002], [0.15, 0.15, 0.165], { round: true });
     flat(`knee${side}`, outfit.trim, [x * 0.105, 0.262, 0.002], [0.165, 0.042, 0.18], { round: true });
@@ -122,6 +138,34 @@ export function figureParts(outfit: Outfit): Part[] {
     add(`foot${side}`, SOLE, [x * 0.105, 0.019, -0.035], [0.168, 0.038, 0.25]);
   }
   return list;
+}
+
+type Adder = (joint: Joint, color: string, center: Point, size: Point, shape?: Partial<Pick<Part, "taper" | "round">>) => void;
+
+/** Hair on the head bone: it turns with the head and stays clear of the backpack behind it. */
+function hairParts(hair: string, look: LookOptions, add: Adder, flat: Adder): void {
+  // Under a toque only the back and sides show; bare-headed, a crown covers the top.
+  if (look.hat === "bare") add("head", hair, [0, 1.6, 0.005], [0.235, 0.075, 0.225], { round: true, taper: 0.92 });
+  switch (look.hair) {
+    case "cropped":
+      add("head", hair, [0, 1.515, 0.075], [0.245, 0.14, 0.09]);
+      for (const x of [-0.117, 0.117]) flat("head", hair, [x, 1.545, 0.015], [0.022, 0.1, 0.1]);
+      break;
+    case "long":
+      add("head", hair, [0, 1.405, 0.08], [0.25, 0.3, 0.07]);
+      for (const x of [-0.12, 0.12]) add("head", hair, [x, 1.46, 0.02], [0.03, 0.2, 0.15]);
+      break;
+    case "ponytail":
+      add("head", hair, [0, 1.515, 0.075], [0.245, 0.14, 0.09]);
+      for (const x of [-0.117, 0.117]) flat("head", hair, [x, 1.545, 0.015], [0.022, 0.1, 0.1]);
+      add("head", hair, [0, 1.56, 0.14], [0.08, 0.08, 0.08], { round: true });
+      add("head", hair, [0, 1.455, 0.16], [0.06, 0.15, 0.055], { taper: 0.7 });
+      break;
+    case "curly":
+      add("head", hair, [0, 1.53, 0.08], [0.27, 0.17, 0.09], { round: true });
+      for (const x of [-0.125, 0.125]) add("head", hair, [x, 1.545, 0.015], [0.045, 0.13, 0.14], { round: true });
+      break;
+  }
 }
 
 function partGeometry(part: Part, grow: number, color: THREE.Color): THREE.BufferGeometry {
@@ -169,9 +213,9 @@ function partGeometry(part: Part, grow: number, color: THREE.Color): THREE.Buffe
   return geometry;
 }
 
-export function characterGeometry(outfit: Outfit): THREE.BufferGeometry {
+export function characterGeometry(outfit: Outfit, look: LookOptions = DEFAULT_LOOK): THREE.BufferGeometry {
   const ink = new THREE.Color(PALETTE.deepShadow);
-  const pieces = figureParts(outfit).flatMap((part) => {
+  const pieces = figureParts(outfit, look).flatMap((part) => {
     const solid = partGeometry(part, 0, new THREE.Color(part.color));
     return part.outline ? [solid, partGeometry(part, OUTLINE, ink)] : [solid];
   });
@@ -208,13 +252,13 @@ export interface Figure {
   apply(pose: Pose): void;
 }
 
-export function buildFigure(outfit: Outfit): Figure {
+export function buildFigure(outfit: Outfit, look: LookOptions = DEFAULT_LOOK): Figure {
   const bones = {} as Record<Joint, THREE.Bone>;
   for (const joint of JOINTS) {
     bones[joint] = new THREE.Bone();
     bones[joint].name = joint;
   }
-  const mesh = new THREE.SkinnedMesh(characterGeometry(outfit), characterMaterial());
+  const mesh = new THREE.SkinnedMesh(characterGeometry(outfit, look), characterMaterial());
   mesh.name = "winter-student";
   for (const joint of JOINTS) {
     const { parent, at } = SKELETON[joint];

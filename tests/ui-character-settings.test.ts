@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   clampName,
+  DEFAULT_CHARACTER,
   decodeLookCode,
   encodeLookCode,
   loadCharacterSettings,
@@ -35,17 +36,17 @@ describe("FEAT-205 character settings", () => {
 
   it("round-trips look codes and persists settings", () => {
     installStorage();
-    const saved = saveCharacterSettings({ name: "Jay", outfit: "teal" });
+    const saved = saveCharacterSettings({ ...DEFAULT_CHARACTER, name: "Jay", outfit: "teal" });
     expect(encodeLookCode(saved)).toBe("c.teal.Jay");
-    expect(decodeLookCode("c.violet.Ada")).toEqual({ name: "Ada", outfit: "violet" });
+    expect(decodeLookCode("c.violet.Ada")).toEqual({ ...DEFAULT_CHARACTER, name: "Ada", outfit: "violet" });
     expect(loadCharacterSettings()).toEqual(saved);
-    expect(resetCharacterSettings()).toEqual({ name: "", outfit: "red" });
+    expect(resetCharacterSettings()).toEqual(DEFAULT_CHARACTER);
   });
 
   it("keeps ART-109.2 coat memory and honors ?coat=", () => {
     installStorage();
     localStorage.setItem("mcgill.outfit.v1", "mustard");
-    expect(loadCharacterSettings()).toEqual({ name: "", outfit: "mustard" });
+    expect(loadCharacterSettings()).toEqual({ ...DEFAULT_CHARACTER, outfit: "mustard" });
     expect(loadCharacterSettings("violet").outfit).toBe("violet");
     expect(localStorage.getItem("mcgill.outfit.v1")).toBe("violet");
   });
