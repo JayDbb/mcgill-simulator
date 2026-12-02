@@ -7,8 +7,8 @@ Updated: 2026-12-02. Openly licensed references live in `docs/provenance/landmar
 | Place | Mesh | Refs in landmark-references.json | Notes |
 |---|---|---|---|
 | Roddick Gates | `src/render/landmarks/gates.ts` | 3 | [Q] recognition APPROVE (FEAT-215) |
-| Arts Building | `src/render/landmarks/arts.ts` | 5 | Hero; FEAT-215 recognition review pending (pose `a`) |
-| Redpath Museum | `src/render/landmarks/museum.ts` | 2 | Hero |
+| Arts Building | `src/render/landmarks/arts.ts` | 5 | [Q] recognition APPROVE (FEAT-215) |
+| Redpath Museum | `src/render/landmarks/museum.ts` | 2 | Hero; FEAT-215 recognition review pending (pose `e`) |
 | Libraries | `src/render/landmarks/libraries.ts` | 2 | Hero; weak in blind naming |
 | Leacock | `src/render/landmarks/leacock.ts` | 2 | Hero |
 | Burnside | `src/render/landmarks/burnside.ts` | 1 | [Q] recognition APPROVE (FEAT-215) |
