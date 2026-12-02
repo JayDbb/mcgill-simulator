@@ -1,0 +1,3 @@
+# FEAT-221: Tennis
+
+SPEC.md section 5.7. Four courts (2x2) beside Forbes Field and Molson Hall; location from the aerial reference (local-only photos under assets/references/ in the owner's checkout, not in git) and OSM leisure=pitch/tennis if available. Done when: courts modelled with surface, lines, nets and fence; walking onto a court offers a game (context action); racket swing, ball physics with bounce, net and fence, serve and return, solo practice and a simple AI opponent, score; keyboard and touch; reduced motion; draw calls within budget (instanced); online play is out of scope (Justin's lane).

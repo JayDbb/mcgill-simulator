@@ -65,5 +65,13 @@ p2-polish/
 │   ├── [I] FEAT-215.4 Campus sculptures and monuments, one at a time {owner:justin-cursor}
 │   ├── [Q] FEAT-215.5 Open grounds, including Lower Field and the Molson Stadium field {owner:justin-cursor}
 │   └── [I] FEAT-215.6 Keep improving the next generic building or area {owner:justin-cursor}
+├── [I] FEAT-220 Foundations: one context action and a quick menu instead of more keys, feature registry for main.ts -> ../../details/p2-polish/feature-registry.md {owner:brik}
+├── [ ] FEAT-221 Play tennis on the four courts beside Forbes Field -> ../../details/p2-polish/tennis.md {owner:brik}
+├── [ ] FEAT-222 Skiing in winter: downhill and cross-country -> ../../details/p2-polish/skiing.md {owner:brik}
+├── [ ] FEAT-223 Free flight explorer mode -> ../../details/p2-polish/flight-explorer.md {owner:brik}
+├── [ ] FEAT-224 Minimal character presets: skin tone, presets, randomise -> ../../details/p2-polish/character-presets.md {owner:brik}
+├── [ ] FEAT-225 More winter fun: build a snowman, campus tour with our own texts -> ../../details/p2-polish/winter-fun.md {owner:brik}
+├── [I] ART-118 The avatar's foot hides in the ground while walking -> ../../details/p2-polish/foot-clipping.md {owner:brik}
+├── [ ] PERF-502 Draw only what the player can see: finer culling, occlusion, levels of detail -> ../../details/p2-polish/visibility-culling.md {owner:brik}
 └── [ ] REL-201 Phase 2 gate -> ../../details/p2-polish/gate-p2.md
     └── [I] REL-201.1 Run acceptance checks {owner:brik}
