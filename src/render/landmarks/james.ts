@@ -47,7 +47,7 @@ function front(kit: Kit): void {
     ROWS.forEach(([y0, y1]) => {
       const central = i === 3 || i === 4;
       if (central) return;
-      if (opening(kit, wall, u, y0, y1, 1.65, { lit: 0.4, frame: FRAME })) {
+      if (opening(kit, wall, u, y0, y1, 1.65, { lit: 0.4, frame: FRAME, surround: "#c9c4b4", hood: "flat" })) {
         kit.slab(wall, u - 1, u + 1, y0 - 0.2, y0, 0.22, TRIM);
       }
     });
@@ -71,8 +71,8 @@ function front(kit: Kit): void {
   kit.slab(face, mid - 2.85, mid + 2.85, 6.2, 6.6, 0.35, TRIM);
   kit.slab(face, mid - 2.95, mid + 2.95, 14.7, 15.3, 0.35, TRIM);
   kit.halfDisc(face, mid, 15.3, 1.3, 0.02, TRIM, 10);
-  // A neutral carved panel (rosette and scrolls, no arms or lettering) above the bay.
-  carvedPanel(kit, wall, mid, 17, 20.9, 6, TRIM);
+  // A carved panel (a shield of the university's arms, scrolls, no lettering) above the bay.
+  carvedPanel(kit, wall, mid, 17, 20.9, 6, TRIM, true);
   // The door between two low stone piers, under a pair of scrolls reduced to discs.
   kit.slab(wall, mid - 5.2, mid + 5.2, 4.7, 5.4, 0.9, TRIM);
   opening(kit, wall, mid, 0.4, 3.9, 2.4, { lit: 0.95, opening: "portal" });
@@ -101,7 +101,7 @@ export const james: Landmark = {
       kit.slab(wall, 0, wall.length, belt - 0.2, belt + 0.2, 0.28, TRIM);
       kit.slab(wall, 0, wall.length, parapet - 1.3, parapet - 0.85, 0.5, TRIM);
       if (wall.length > 3) dentils(kit, wall, 0.3, wall.length - 0.3, parapet - 1.7, TRIM, 0.6, 0.4, 0.35);
-      kit.slab(wall, 0, wall.length, 14.7, 14.95, 0.18, TRIM);
+      for (const y of [2.55, 6.65, 10.85, 14.7, 18.4]) kit.slab(wall, 0, wall.length, y, y + 0.25, 0.18, TRIM);
       kit.slab(wall, 0, wall.length, parapet - 0.25, parapet + 0.1, 0.25, TRIM);
       // The front is drawn as one wall of its own.
       const onFront = wall.out[1] > 0.8 && wall.origin[1] < -286;

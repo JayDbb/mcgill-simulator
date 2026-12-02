@@ -71,12 +71,18 @@ const SURFACE_PAINTERS: Record<Surface, Painter> = {
     // A lit top edge and shadowed bottom edge make each block read as rock-faced.
     return shade(base, speckle * (block.edge === 7 ? 1.12 : block.edge === 1 ? 0.84 : 1));
   },
+  // Old fired brick: dark, clinker-flecked and uneven, with sooted and bloomed courses and pale mortar.
   brick: (x, y) => {
     const block = masonry(x, y, { height: 4, width: 8 }, 21);
-    if (block.mortar) return rgb("#97837a");
+    // Mortar is a little paler and grittier than the brick, so the courses read at a distance.
+    if (block.mortar) return shade(rgb("#9a8a80"), 0.9 + noise(x, y, 24) * 0.16);
     const tone = noise(block.id, 2, 22);
-    const base = tone > 0.85 ? rgb("#93564a") : tone < 0.15 ? rgb("#5e3835") : rgb(PALETTE.brick);
-    return shade(base, 0.94 + noise(x, y, 23) * 0.12);
+    const base = tone > 0.9 ? rgb("#8f5448") : tone > 0.78 ? rgb("#8a4f44") : tone < 0.12 ? rgb("#3e2528") : tone < 0.3 ? rgb("#54312f") : rgb(PALETTE.brick);
+    // Whole courses weather alike: soot darkens some, salt blooms on others.
+    const course = noise(Math.floor(y / 4), 5, 25);
+    const soot = course < 0.2 ? 0.82 : course > 0.9 ? 1.1 : 1;
+    const fleck = noise(x, y, 23) > 0.93 ? 0.7 : 0.92 + noise(x, y, 26) * 0.14;
+    return shade(base, soot * fleck * (block.edge === 3 ? 1.06 : block.edge === 1 ? 0.9 : 1));
   },
   concrete: (x, y) => {
     const seam = y % 32 === 0 || x === 0;

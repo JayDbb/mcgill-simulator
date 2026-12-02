@@ -1,24 +1,26 @@
 /**
- * The McIntyre Medical Building (FEAT-201.7), modelled by hand: a curved tower of ribbon
- * windows over pale panels, thin sunshades with snow on them above every window band,
- * tall vertical ribs, a louvred plant storey and a glazed base.
- *
+ * The McIntyre Medical Building (FEAT-201.7), modelled by hand: a curved tower of dark
+ * board-marked concrete and deep-set glazing, with heavy vertical piers that stand above the
+ * parapet, a transom every second storey, solid stair and lift shafts that rise out of the
+ * roof, a louvred plant storey and a canopied glass entrance in the base. *
  * Plan: the OSM outline of way/1434436103, which is inside the pack bounds, as the
  * recorded decision OPS-001.5 requires. One openly licensed photograph shows part of one
  * side (docs/provenance/landmark-references.json); the rest repeats it, and every height
  * is a guess. The sculpture, the neighbouring buildings and all lettering are left out.
  */
 import { KIND } from "../facades/geometry.ts";
-import type { P2, Paint } from "./kit.ts";
+import { onWall, type P2, type Paint } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening } from "./stonework.ts";
 import { PALETTE } from "../tokens.ts";
 
 export const MCINTYRE_HEIGHT = { base: 9, storey: 3.5, storeys: 12, roof: 56 } as const;
 
-const PANEL: Paint = { surface: "smooth", color: "#d9d6cb" };
-const RIB: Paint = { surface: "concrete", color: "#f3ead4" };
-const SHADE: Paint = { surface: "smooth", color: "#9aa4b2" };
+const PANEL: Paint = { surface: "concrete", color: "#99a0a9" };
+const SHAFT: Paint = { surface: "concrete", color: "#8a9099" };
+const SLIT: Paint = { surface: "smooth", color: "#1c2230", kind: KIND.bare };
+const RIB: Paint = { surface: "concrete", color: "#aeb3ba" };
+const PIER: Paint = { surface: "concrete", color: "#79808a" };
 const SNOW: Paint = { surface: "smooth", color: PALETTE.snowLight, kind: KIND.bare };
 const GLASS: Paint = { surface: "smooth", color: "#2a3140", kind: KIND.bare };
 const LOUVRE: Paint = { surface: "smooth", color: "#4b4038", kind: KIND.bare };
@@ -82,34 +84,60 @@ export const mcintyre: Landmark = {
     kit.solid(neck, base, roof);
     kit.walls(outline, base, roof, PANEL);
     kit.cap(outline, roof, DECK);
-    let run = 0;
-    eachWall(outline, (wall) => {
+    // The entrance bay: the wall nearest the Pine side, where the ground is lowest.
+    const entry = [-515, 91] as const;
+    let nearest = 0;
+    let best = Infinity;
+    eachWall(outline, (wall, i) => {
+      const mid = onWall(wall, wall.length / 2);
+      const gap = Math.hypot(mid[0] - entry[0], mid[1] - entry[1]);
+      if (wall.length > 6 && gap < best) [best, nearest] = [gap, i];
+    });
+    eachWall(outline, (wall, wallIndex) => {
       const { length } = wall;
-      const columns = Math.max(1, Math.round(length / 2.6));
+      const columns = Math.max(1, Math.round(length / 5.4));
       const width = length / columns;
       for (let i = 0; i < columns; i++) {
         const u = (i + 0.5) * width;
+        // A solid stair and lift shaft in some bays: no windows, standing out and rising above the roof.
+        const shaft = (i + wallIndex) % 5 === 2 && width > 4.5;
+        if (shaft) {
+          kit.slab(wall, u - width / 2 + 0.7, u + width / 2 - 0.7, base, roof + 3.6, 1.35, SHAFT);
+          kit.slab(wall, u - width / 2 + 0.6, u + width / 2 - 0.6, roof + 3.6, roof + 4, 1.45, RIB);
+          kit.panel(wall, u - 0.12, u + 0.12, base + 3, roof - 2, 1.4, SLIT);
+          continue;
+        }
+        // Glazing in deep recesses between the piers: a pair of tall lights to each storey.
         for (let k = 0; k < storeys; k++) {
           const y = base + k * storey;
-          opening(kit, wall, u, y + 1.4, y + 3.1, Math.max(0.5, width - 0.14), { lit: 0.38, frame: FRAME });
+          for (const side of [-1, 1]) {
+            opening(kit, wall, u + side * (width / 4 - 0.1), y + 0.5, y + 3.05, Math.max(0.5, width / 2 - 0.9), { lit: 0.38, frame: FRAME });
+          }
         }
-        kit.panel(wall, u - width / 2 + 0.2, u + width / 2 - 0.2, base + storeys * storey + 0.7, roof - 0.8, 0.07, LOUVRE);
+        kit.panel(wall, u - width / 2 + 0.5, u + width / 2 - 0.5, base + storeys * storey + 0.7, roof - 0.8, 0.07, LOUVRE);
       }
-      for (let k = 0; k <= storeys; k++) {
-        const y = base + k * storey;
+      // Deep piers between the bays, standing above the parapet, and a heavy transom every second storey.
+      for (let i = 0; i <= columns; i++) {
+        const u = Math.min(length - 0.35, Math.max(0.35, i * width));
+        kit.slab(wall, u - 0.35, u + 0.35, base - 0.4, roof + 1.4, 0.95, PIER);
+      }
+      for (let k = 2; k < storeys; k += 2) {
+        const y = base + k * storey - 0.4;
         if (kit.ground(wall.origin) > y - 0.5) continue;
-        if (k < storeys) {
-          kit.slab(wall, 0, length, y + 3.2, y + 3.32, 0.55, SHADE);
-          kit.slab(wall, 0, length, y + 3.32, y + 3.42, 0.52, SNOW);
-        }
+        kit.slab(wall, 0, length, y, y + 0.55, 0.75, PIER);
+        kit.slab(wall, 0, length, y + 0.55, y + 0.65, 0.76, SNOW);
       }
-      kit.slab(wall, 0, length, base - 0.5, base + 0.3, 0.45, RIB);
-      kit.slab(wall, 0, length, roof - 0.5, roof + 0.4, 0.3, RIB);
-      // A rib about every seven metres round the curve.
-      run += length;
-      if (run >= 7) {
-        run = 0;
-        kit.slab(wall, 0, Math.min(0.7, length), base - 0.5, roof + 0.6, 0.65, RIB);
+      // The podium: a heavy plinth course and a deep parapet beam.
+      kit.slab(wall, 0, length, base - 0.9, base + 0.4, 0.7, PIER);
+      kit.slab(wall, 0, length, roof - 1.6, roof + 0.9, 0.55, PIER);
+      kit.slab(wall, 0, length, roof + 0.9, roof + 1, 0.56, SNOW);
+      if (wallIndex === nearest) {
+        // The main entrance: a deep concrete canopy on two piers over a lit glass front.
+        const mid = length / 2;
+        kit.slab(wall, mid - 5, mid + 5, 4.6, 5.4, 3.4, RIB);
+        kit.slab(wall, mid - 5, mid + 5, 5.4, 5.5, 3.4, SNOW);
+        for (const du of [-3, -1, 1, 3]) opening(kit, wall, mid + du, 0.5, 4.2, 1.7, { lit: 0.95, opening: "portal" });
+        for (const side of [-1, 1]) kit.slab(wall, mid + side * 4.6 - 0.35, mid + side * 4.6 + 0.35, 0, 4.6, 3.2, PIER);
       }
     });
   },

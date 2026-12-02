@@ -13,7 +13,7 @@ import type { Building, WorldData } from "../../world/types.ts";
 import { openingLayer, surfaceLayer, type Surface } from "../facades/atlas.ts";
 import { Buffers, KIND, NO_BAYS, NO_DOOR, type Corner, type Face, type P2, type P3 } from "../facades/geometry.ts";
 import { hashString, unit } from "../facades/hash.ts";
-import { grime, SNOW_LEDGE, toneOf, weathered } from "./weather.ts";
+import { grime, mottled, SNOW_LEDGE, toneOf, weathered } from "./weather.ts";
 
 export type { P2 } from "../facades/geometry.ts";
 
@@ -26,6 +26,8 @@ export interface Paint {
   lit?: number;
   /** Weathered stone (see weather.ts): tone, grime and streaks in vertex colour, from 0 to 1. */
   weather?: number;
+  /** Brick mottling (see `brick` in weather.ts), from 0 to 1; needs `weather`. */
+  mottle?: number;
 }
 
 /** A point in the landmark frame: s, height above the datum, d. */
@@ -180,10 +182,16 @@ export class Kit {
     const tone = toneOf((label) => unit(this.seed, `${label} ${n}`));
     const top = Math.max(...corners.map((c) => c.p[1]));
     const span = top - Math.min(...corners.map((c) => c.p[1]));
-    return corners.map((c) => ({
-      ...c,
-      color: weathered(base, tone, w, grime(c.ground, w) + (tone.streak && span > 0.3 ? (w * 0.24 * (top - c.p[1])) / span : 0)),
-    }));
+    const mottle = paint.mottle ?? 0;
+    return corners.map((c) => {
+      const color = weathered(base, tone, w, grime(c.ground, w) + (tone.streak && span > 0.3 ? (w * 0.24 * (top - c.p[1])) / span : 0));
+      return {
+        ...c,
+        color: mottle
+          ? mottled(color, unit(this.seed, `mottle ${Math.round(c.u / 1.5)} ${Math.round(c.v / 1.5)} ${n & 3}`), c.ground, top - c.p[1], mottle)
+          : color,
+      };
+    });
   }
 
   /** Textured by metres: along the first edge, and up the face (height for upright faces). */
@@ -221,7 +229,7 @@ export class Kit {
       const b = ring[(i + 1) % ring.length]!;
       const wall = edgeWall(a, b);
       // Short pieces let a base course follow the slope.
-      const pieces = Math.max(1, Math.ceil(wall.length / (paint.weather ? 3 : WALL_STEP)));
+      const pieces = Math.max(1, Math.ceil(wall.length / (paint.mottle ? 2.6 : paint.weather ? 3 : WALL_STEP)));
       const at = (k: number, y: number): Corner => {
         const [s, d] = onWall(wall, (wall.length * k) / pieces);
         return this.corner([s, y, d], run + (wall.length * k) / pieces, y);

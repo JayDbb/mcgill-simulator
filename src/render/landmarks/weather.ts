@@ -12,6 +12,26 @@ import type { Paint } from "./kit.ts";
 /** A weathered stone paint. `weather` (0 to 1) scales the tone spread, grime and streaks. */
 export const stone = (surface: Surface, color: string, weather = 1): Paint => ({ surface, color, weather });
 
+/**
+ * A dark, mottled brick paint. On top of the stone weathering it gives each corner its own
+ * seeded tone (the kit rolls it per 1.5 m cell), pale efflorescence near the ground and dark
+ * soot under the top of a face, so a wall reads as old fired brick, not one flat red.
+ * The brick tile itself supplies the mortar lines and per-brick variation.
+ */
+export const brick = (color = "#b88470", weather = 1, mottle = 1): Paint => ({ surface: "brick", color, weather, mottle });
+
+/** Mottled tone, bloom and soot for one corner of a brick face; `cell` is a seeded roll in [0, 1). */
+export function mottled(rgb: readonly [number, number, number], cell: number, aboveGround: number, fromTop: number,
+  mottle: number): [number, number, number] {
+  const k = 1 + (cell - 0.5) * 0.5 * mottle - 0.1 * mottle * Math.exp(-Math.max(0, fromTop) / 1.2);
+  const bloom = (cell > 0.72 ? 0.2 : 0.07) * mottle * Math.exp(-Math.max(0, aboveGround) / 1.1);
+  return [
+    Math.min(1, rgb[0] * k + (0.82 - rgb[0]) * bloom),
+    Math.min(1, rgb[1] * k + (0.78 - rgb[1]) * bloom),
+    Math.min(1, rgb[2] * k + (0.7 - rgb[2]) * bloom),
+  ];
+}
+
 /** Fresh snow on a ledge: a bare, light colour, so that it stays white under the blue light. */
 export const SNOW_LEDGE: Paint = { surface: "flat", color: "#e4eaf5", kind: KIND.bare };
 

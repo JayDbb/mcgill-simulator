@@ -10,16 +10,19 @@
  * carved beasts and signs are left out.
  */
 import { KIND } from "../facades/geometry.ts";
-import { sideWall, type At, type Kit, type Paint, type Wall } from "./kit.ts";
+import { onWall, sideWall, type At, type Kit, type Paint, type Wall } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, groundAt, opening } from "./stonework.ts";
+import { carvedPanel, cornerTurret, dentils, outlineQuoins } from "./ornament.ts";
+import { stone } from "./weather.ts";
 
 export const STRATHCONA_HEIGHT = { eave: 15.6, parapet: 16.9, ridge: 22 } as const;
 /** The door's plane and its middle along d. */
 const FRONT = -494.75;
 const DOOR = -140.5;
 
-const WALL: Paint = { surface: "greystone", color: "#d3d6d8" };
+const WALL: Paint = stone("greystone", "#d3d6d8");
+const PLINTH: Paint = { surface: "rusticated", color: "#a9adaf" };
 const TRIM: Paint = { surface: "smooth", color: "#bfc0bc" };
 const DARK: Paint = { surface: "smooth", color: "#3b3834", kind: KIND.bare };
 const SHADE: Paint = { surface: "smooth", color: "#77766f", kind: KIND.bare };
@@ -90,6 +93,13 @@ function entrance(kit: Kit): void {
   for (const u of [-3, 3]) kit.slab(wall, DOOR + u - 0.18, DOOR + u + 0.18, 7.2, 8.45, 0.45, DARK);
   for (const du of [-1.2, 0, 1.2]) kit.window(wall, DOOR + du, 9.4, 12.6, 0.8, { lit: 0.65, surround: null, frame: FRAME });
   kit.pediment(wall, DOOR - 5.2, DOOR + 5.2, STRATHCONA_HEIGHT.parapet, 4.4, 0.1, WALL, TRIM, 0.35);
+  // A carved panel with a shield in the gable, no lettering.
+  carvedPanel(kit, wall, DOOR, STRATHCONA_HEIGHT.parapet + 0.6, STRATHCONA_HEIGHT.parapet + 2.9, 3, TRIM, true);
+  // A stone turret on a corbel to each side of the doorway, running up past the parapet.
+  for (const side of [-1, 1]) {
+    const [s, d] = onWall(wall, DOOR + side * 6.6, 0.7);
+    cornerTurret(kit, [s, d], 0.9, 6.4, STRATHCONA_HEIGHT.parapet + 1.2, WALL, SLATE, TRIM, STRATHCONA_HEIGHT.parapet + 5.2, 8);
+  }
 }
 
 export const strathcona: Landmark = {
@@ -106,9 +116,15 @@ export const strathcona: Landmark = {
     eachWall(outline, (wall) => {
       kit.slab(wall, 0, wall.length, parapet - 0.25, parapet + 0.15, 0.3, TRIM);
       if (wall.length < 2.6) return;
+      // A rusticated base, a string course above each storey and a corbel table under the parapet.
+      kit.slab(wall, 0, wall.length, Math.min(groundAt(kit, wall, 0), groundAt(kit, wall, wall.length)) - 0.4, 2.4, 0.2, PLINTH);
+      kit.slab(wall, 0, wall.length, 2.4, 2.65, 0.28, TRIM);
+      for (const y of [4.55, 8.75, 12.45]) kit.slab(wall, 0, wall.length, y, y + 0.28, 0.2, TRIM);
+      if (wall.length > 4) dentils(kit, wall, 0.3, wall.length - 0.3, parapet - 1.2, TRIM, 0.9, 0.45, 0.32);
       facade(kit, wall, wall.length, (u) =>
         wall.out[0] > 0.9 && wall.origin[0] > -496 && Math.abs(wall.origin[1] + wall.along[1] * u - DOOR) < 6.4);
     });
+    outlineQuoins(kit, outline, 2.65, parapet - 0.4, TRIM, 6);
     entrance(kit);
     for (const [s0, s1, d0, d1] of [
       [-509.5, -496, -157.5, -102], [-529, -509.5, -113.8, -102], [-546, -496, -181, -169.5],
