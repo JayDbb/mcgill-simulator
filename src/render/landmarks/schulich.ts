@@ -119,7 +119,7 @@ export const schulich: Landmark = {
     eachWall(upper, (wall) => {
       kit.slab(wall, 0, wall.length, eave - 0.45, eave + 0.4, 0.4, COPPER);
       if (wall.length >= 4) facade(kit, wall, wall.length);
-      if (wall.length >= 4) dentils(kit, wall, 0.3, wall.length - 0.3, eave - 0.85, TRIM, 0.5, 0.3, 0.3);
+      if (wall.length >= 4) dentils(kit, wall, 0.3, wall.length - 0.3, eave - 0.85, TRIM, 1.2, 0.3, 0.3);
     });
     outlineQuoins(kit, upper, 5, eave - 1, TRIM, 5);
     porch(kit);

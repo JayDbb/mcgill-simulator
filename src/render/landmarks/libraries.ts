@@ -10,7 +10,7 @@
  * as are the heights, storey counts and entrances. Banners and lettering are left out.
  */
 import { KIND } from "../facades/geometry.ts";
-import { bays, ccw, edgeWall, onWall, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
+import { bays, ccw, edgeWall, onWall, type At, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
 import { brick, stone } from "./weather.ts";
 import { dentils } from "./ornament.ts";
 import type { Landmark } from "./landmark.ts";
@@ -156,7 +156,7 @@ function lowWing(kit: Kit, wall: Wall, length: number): void {
   kit.slab(wall, 0, length, 1.1, 1.3, 0.38, TRIM);
   for (const y of [4.3, 8.2]) kit.slab(wall, 0, length, y, y + 0.3, 0.3, TRIM);
   // A corbel table under the eaves, then the roof edge.
-  dentils(kit, wall, 0.3, length - 0.3, top - 1.6, TRIM, 1, 0.45, 0.42);
+  dentils(kit, wall, 0.3, length - 0.3, top - 1.6, TRIM, 1.4, 0.45, 0.42);
   kit.slab(wall, 0, length, top - 1.1, top - 0.6, 0.55, TRIM);
   kit.slab(wall, 0, length, top - 0.6, top, 0.35, TRIM);
 }
@@ -176,10 +176,19 @@ function roofline(kit: Kit, outline: readonly P2[]): void {
     for (const u of bays(1.8, wall.length - 1.8, 7.2)) {
       // A small gabled dormer with a window, standing on the slope.
       const shell = ccw([onWall(wall, u - 0.9, -0.4), onWall(wall, u + 0.9, -0.4), onWall(wall, u + 0.9, -1.8), onWall(wall, u - 0.9, -1.8)]);
-      kit.prism(shell, low + 0.5, low + 2.4, BRICK, SLATE, null);
+      // (They used to be flat-topped brick cubes that read as floating chimneys from above.) The cheeks are
+      // slate, like the roof they stand on, and each carries a gable of its own.
+      kit.prism(shell, low + 0.4, low + 1.95, SLATE, null, null);
       const face: Wall = { ...wall, origin: onWall(wall, 0, -0.4) };
-      kit.window(face, u, low + 0.8, low + 2.2, 0.8, { lit: 0.5, surround: "#cdc4b0", frame: FRAME });
-      kit.pediment(face, u - 1.05, u + 1.05, low + 2.4, 1, 0.02, BRICK, TRIM, 0.18);
+      kit.window(face, u, low + 0.75, low + 1.85, 0.8, { lit: 0.5, surround: "#cdc4b0", frame: FRAME });
+      kit.pediment(face, u - 1.05, u + 1.05, low + 1.95, 0.9, 0.02, BRICK, TRIM, 0.18);
+      const at = (du: number, y: number, out: number): At => {
+        const [s, d] = onWall(wall, u + du, out);
+        return [s, y, d];
+      };
+      const [along, up] = [wall.along, 1] as const;
+      kit.quad([at(-1.05, low + 1.95, -0.3), at(-1.05, low + 1.95, -1.9), at(0, low + 2.85, -1.9), at(0, low + 2.85, -0.3)], [-along[0], up, -along[1]], SLATE);
+      kit.quad([at(1.05, low + 1.95, -1.9), at(1.05, low + 1.95, -0.3), at(0, low + 2.85, -0.3), at(0, low + 2.85, -1.9)], [along[0], up, along[1]], SLATE);
     }
   });
   kit.cap(inner, low + rise, DECK);
