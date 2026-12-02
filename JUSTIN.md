@@ -53,6 +53,7 @@ Open items to pick up first:
 - **Snowballs, sleds and emotes are not networked.** Decide which of them peers should see. Hide-players must hide their effects too.
 - **Share link and online:** a shared place link starts the player at a place but does not join a room. Decide whether it should carry a room.
 - **Human-only decisions block going public:** who moderates and how reports are answered (`SEC-301.2`), the public name (`SEC-001.2`), hosting and deployment (`OPS-900.4`), the privacy policy and age handling. Nothing is deployed or published until the owner decides them. Do not deploy, create accounts or contact anyone outside.
+- **Online snow fight (FEAT-307, new):** snowballs will hurt in a playful way offline (FEAT-226). Online it must be opt-in, server-authoritative, with block/mute/hide respected and moderation (SEC-301) decided first: see `.tasktree/details/p3-social/online-snow-fight.md`; share the rules module `src/snowfight/` once it lands.
 - **Rules that stay:** offline exploration must work with no server and no request until the player turns online on; no tokens in URLs or logs; text inserted as text, never as HTML; the local server trusts only loopback origins.
 
 Heartbeats for this work go in `.tasktree/lanes/cursor.md` and `.tasktree/lanes/codex.md`. If you add a hook in a file Brik's lane owns (`src/render/`, `src/world/`, `src/pack/`, `tools/`), keep it tiny and write it in `.tasktree/journal.md`.

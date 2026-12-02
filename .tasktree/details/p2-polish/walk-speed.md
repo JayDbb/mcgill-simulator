@@ -1,0 +1,3 @@
+# FEAT-228: Faster default walking speed
+
+Owner request 2026-12-02: a little faster by default for more dynamism. Today PLAYER.walkSpeed is 3.2 m/s and sprint 7 m/s (src/player/controller.ts). Proposed: walk about 4.0 m/s (+25%), sprint unchanged or slightly higher, bike still faster than sprint. Everything tied to the speed must follow: walk and footstep cadence, the walk cycle animation rate, camera bob, the multiplayer plausibility limit (src/player/plausibility.ts uses sprintSpeed x 1.35: keep it above), Campus Dash times and goals, tests that walk fixed distances. Done when: the feel is better in the running game, no test weakened, reviewed.

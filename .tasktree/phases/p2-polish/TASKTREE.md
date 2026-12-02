@@ -97,5 +97,9 @@ p2-polish/
 ├── [ ] PERF-503 Triangle budget for landmarks and the whole scene, with a test that fails past it -> ../../details/p2-polish/triangle-budget.md {owner:brik}
 ├── [x] PERF-504 Clean GPU measurement window: stop every agent and take the Intel and NVIDIA numbers -> ../../details/p2-polish/clean-measurement.md
 ├── [Q] PERF-506 Progressive load: playable in about 4 s, the rest streams after Play -> ../../details/p2-polish/progressive-load.md {owner:brik}
+├── [I] FEAT-226 Snow fight mode: health bar, hits, respawn, campus students fight back -> ../../details/p2-polish/snow-fight.md {owner:brik}
+├── [I] FEAT-227 First-person hand view: only the hand with the snowball is visible -> ../../details/p2-polish/first-person-hand.md {owner:brik}
+├── [I] FEAT-228 Faster default walking speed for more dynamism -> ../../details/p2-polish/walk-speed.md {owner:brik}
+├── [I] UX-206 Fortnite-style action bar, mouse primary action, no click first, never a silent key -> ../../details/p2-polish/action-bar.md {owner:brik}
 └── [ ] REL-201 Phase 2 gate -> ../../details/p2-polish/gate-p2.md
     └── [I] REL-201.1 Run acceptance checks {owner:brik}

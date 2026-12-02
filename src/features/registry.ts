@@ -36,6 +36,14 @@ export interface FeatureWhere {
   near?: (ctx: FeatureContext) => boolean;
 }
 
+/** A feature's left-mouse (primary) action. `up` always follows `down`, even when the feature stopped in between. */
+export interface PrimaryAction {
+  /** Where the click belongs to this feature besides while it is active. */
+  when?(ctx: FeatureContext): boolean;
+  down(): void;
+  up(): void;
+}
+
 export interface Feature {
   /** Unique, lower case, for example "sled". */
   id: string;
@@ -65,6 +73,12 @@ export interface Feature {
    * sits down and stands up, the snowball key packs then throws). The menu and touch buttons use it.
    */
   press?(): void;
+  /**
+   * The main thing the left mouse button does while this feature is active (or, with `when`, wherever `when` holds):
+   * `down` on the press, `up` on the release, so a feature can hold and let go (pack then throw, charge then swing).
+   * With no such feature the click only looks and locks the pointer. See "Adding a feature" in docs/features.md.
+   */
+  primary?: PrimaryAction;
   isActive(): boolean;
   update?(dt: number, ctx: FeatureContext): void;
 }
@@ -80,6 +94,8 @@ export class FeatureRegistry {
   private readonly features: Feature[] = [];
   private readonly host: RegistryHost;
   private readonly listeners: Array<(ctx: FeatureContext) => void> = [];
+  /** The feature that got the current primary press and still owes it a release. */
+  private primaryHeld: Feature | null = null;
 
   constructor(host: RegistryHost) {
     this.host = host;
@@ -175,6 +191,39 @@ export class FeatureRegistry {
     return true;
   }
 
+  /** The feature the primary (left mouse) press would go to: a running one first, then the best offered; the highest contextPriority wins. */
+  primaryTarget(ctx: FeatureContext = this.host.context()): Feature | null {
+    if (!ctx.playing) return null;
+    const priority = (feature: Feature): number => feature.contextPriority ?? 0;
+    const wants = (feature: Feature): boolean => !!feature.primary && (feature.isActive() || (!!feature.primary.when && this.isAvailable(feature, ctx) && feature.primary.when(ctx)));
+    return this.features
+      .filter(wants)
+      .reduce<Feature | null>((a, b) => (a && (Number(a.isActive()) > Number(b.isActive()) || (a.isActive() === b.isActive() && priority(a) >= priority(b))) ? a : b), null);
+  }
+
+  /** The left mouse button went down. True when a feature took it (the caller then keeps looking as usual). */
+  primaryDown(): boolean {
+    if (this.primaryHeld) return true;
+    const target = this.primaryTarget();
+    if (!target?.primary) return false;
+    this.primaryHeld = target;
+    target.primary.down();
+    return true;
+  }
+
+  /** The left mouse button went up (or focus was lost): releases the feature that got the press. */
+  primaryUp(): void {
+    const held = this.primaryHeld;
+    if (!held) return;
+    this.primaryHeld = null;
+    held.primary?.up();
+  }
+
+  /** True while a primary press is held. */
+  primaryIsHeld(): boolean {
+    return this.primaryHeld !== null;
+  }
+
   /** True while an active feature takes the movement and the other keys (a panel or dialog is open); `except` leaves one out, so a panel's own key can still close it. */
   blocking(except?: string): boolean {
     return this.features.some((feature) => feature.id !== except && feature.blocksMovement === true && feature.isActive());
@@ -203,6 +252,8 @@ export class FeatureRegistry {
   /** Once per frame, from main.ts. */
   update(dt: number): void {
     const ctx = this.host.context();
+    // A panel opened or the game ended under a held click: let go, or the feature would hold forever.
+    if (this.primaryHeld && !ctx.playing) this.primaryUp();
     for (const feature of this.features) feature.update?.(dt, ctx);
     for (const listener of this.listeners) listener(ctx);
   }
