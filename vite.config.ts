@@ -8,7 +8,13 @@ export default defineConfig({
   // list it, and Content-Length counts compressed bytes when a server compresses the file.
   define: { __PROPS_BYTES__: JSON.stringify(statSync(resolve(import.meta.dirname, "public/data/props.json")).size) },
   // Agent worktrees live under .claude/ and have their own copies of the tests.
-  test: { exclude: ["**/node_modules/**", "**/.claude/**", "dist/**"] },
+  test: {
+    exclude: ["**/node_modules/**", "**/.claude/**", "dist/**"],
+    // Many tests build the real campus (landmarks, collision, fuzz): on a busy machine or the CI runner they take
+    // longer than vitest's default 5 s, and they have been timing out in full runs while passing alone.
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
+  },
   worker: { format: "es" },
   build: {
     // Three.js alone is close to the 500 kB default warning.
