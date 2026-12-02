@@ -460,3 +460,5 @@ none after this commit
 - 2026-12-02T07:40Z FEAT-215.4: Three Graces / Friendship Fountain hand-built (Commons refs + GPS); pose `ai`. Recognition reviewer pending.
 - 2026-12-02T07:45Z FEAT-215.4: Three Graces recognition APPROVE → [Q]. Next: Adams Building or Tomlinson / Sports Complex.
 - 2026-12-02T07:50Z FEAT-215.6: Frank Dawson Adams Building hand-built (Commons CC BY-SA 4.0); pose `aj`. Recognition reviewer pending.
+- 2026-12-02T07:55Z FEAT-215.6: Adams recognition APPROVE → [Q]. Next: Sports Complex / Tomlinson or James McGill statue.
+- 2026-12-02T08:00Z FEAT-215.4: James McGill statue hand-built (Commons GPS); pose `ak`. Recognition reviewer pending.
