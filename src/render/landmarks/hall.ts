@@ -7,7 +7,7 @@
  * shape (docs/provenance/landmark-references.json, assets/README.md): every height, the place of
  * the tower (the south-west end, behind the bump of short edges read as the rounded bay), which
  * end carries the gable, and the window rhythm. The south-east side is a party wall with the
- * library wing and is left plain. The stone is a warm grey, an estimate from the photograph.
+ * library wing and is left plain. The stone is a pink-grey rock-faced stone, an estimate from the photograph; windows are round-headed.
  */
 import { KIND } from "../facades/geometry.ts";
 import { ccw, edgeWall, ngon, type At, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
@@ -15,14 +15,15 @@ import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, spire } from "./stonework.ts";
 import { cornerTurret } from "./ornament.ts";
-import { arch, ivy } from "./redpath.ts";
+import { ivy } from "./redpath.ts";
+import { roundWindow } from "./hallwork.ts";
 
-export const HALL_HEIGHT = { eave: 12.5, ridge: 20.5, tower: 27, apex: 42 } as const;
+export const HALL_HEIGHT = { eave: 12.5, ridge: 20.5, tower: 27, apex: 41 } as const;
 
-const WALL: Paint = stone("greystone", "#e4d9c6");
-const BASE: Paint = stone("rusticated", "#d6ccba");
-const TRIM: Paint = stone("smooth", "#d9d0bc");
-const SLATE: Paint = { surface: "slate", color: "#aeb5c8" };
+const WALL: Paint = stone("greystone", "#f4ded8");
+const BASE: Paint = stone("rusticated", "#e6d0c8");
+const TRIM: Paint = stone("smooth", "#e2d4c4");
+const SLATE: Paint = { surface: "slate", color: "#b8bcc6" };
 const BAND: Paint = { surface: "smooth", color: "#b98473", kind: KIND.bare };
 const SHADE: Paint = { surface: "smooth", color: "#272a35", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
@@ -47,17 +48,20 @@ function tower(kit: Kit): void {
     kit.slab(wall, 0, wall.length, top - 6.6, top - 6.3, 0.3, TRIM);
     // Narrow lancets up the shaft and a trio of round arches either side of the belfry.
     for (const [y0, y1] of [[eave + 1.4, eave + 4], [eave + 6, top - 7.6]] as const) {
-      if (y1 > y0 + 0.8) arch(kit, wall, wall.length / 2, y0, y1, 0.8, TRIM, 0.4, FRAME);
+      if (y1 > y0 + 0.8) roundWindow(kit, wall, wall.length / 2, y0, y1, 0.8, TRIM, false, 4);
     }
     for (const du of [-1.9, 0, 1.9]) {
-      arch(kit, wall, wall.length / 2 + du, top - 5.3, top - 2.9, 1.15, TRIM, 0.25, FRAME);
+      roundWindow(kit, wall, wall.length / 2 + du, top - 5.3, top - 2.9, 1.15, TRIM, false, 6);
     }
     kit.slab(wall, 0, wall.length, top - 0.6, top, 0.55, TRIM);
   });
   // The pale-red course under the slate, then the steep pyramid with a finial.
   const inner = ccw([pt(82.6, -130.3), pt(89.7, -130.3), pt(89.7, -123.3), pt(82.6, -123.3)]);
   kit.prism(inner, top, top + 0.7, BAND, BAND, null);
-  spire(kit, inner, top + 0.7, apex, SLATE);
+  // The slate pyramid overhangs the shaft a little, so that it reads as a heavy cap from the street.
+  const eaves = ccw([pt(81.9, -131), pt(90.4, -131), pt(90.4, -122.6), pt(81.9, -122.6)]);
+  kit.prism(eaves, top + 0.55, top + 0.7, SLATE, null, SLATE);
+  spire(kit, eaves, top + 0.7, apex, SLATE);
   const [fx, fz] = pt(86.15, -126.8);
   kit.prism(ngon(fx, fz, 0.1, 4), apex, apex + 1.8, TRIM, TRIM, null);
 }
@@ -73,7 +77,7 @@ function side(kit: Kit, wall: Wall & { length: number }, bump: boolean): void {
   for (let i = 0; i < count; i++) {
     const u = ((i + 0.5) * L) / count;
     // Tall round-headed windows on the ground floor, paired upper lights and small attic lights.
-    arch(kit, wall, u, 0.8, 3.9, bump ? 1.7 : 1.45, TRIM, 0.55, FRAME);
+    roundWindow(kit, wall, u, 0.8, 3.9, bump ? 1.7 : 1.45, TRIM, false, 8);
     for (const du of [-0.55, 0.55]) kit.window(wall, u + du, 5.8, 8.3, 0.8, { lit: 0.5, surround: null, frame: FRAME });
     kit.window(wall, u, 9.9, 11.5, 0.9, { lit: 0.35, surround: null, frame: FRAME });
   }
@@ -87,11 +91,11 @@ function gableFace(kit: Kit, wall: Wall & { length: number }, rise: number, entr
   kit.slab(wall, 0, L, 4.3, 4.6, 0.28, TRIM);
   kit.slab(wall, 0, L, eave - 0.9, eave + 0.1, 0.55, TRIM);
   for (const du of entrance ? [-6.4, -3.6, 3.6, 6.4] : [-7.6, -3.8, 3.8, 7.6]) {
-    arch(kit, wall, mid + du, 0.8, 3.9, 1.45, TRIM, 0.55, FRAME);
+    roundWindow(kit, wall, mid + du, 0.8, 3.9, 1.45, TRIM, false, 6);
   }
   const k = L / 17.5;
   for (const [du, spring] of [[-5.1, 13.9], [-1.7, 16.6], [1.7, 16.6], [5.1, 13.9]] as const) {
-    arch(kit, wall, mid + du * k, 5.2, spring + (rise - 7.9) * 0.2, 2, TRIM, 0.7, FRAME);
+    roundWindow(kit, wall, mid + du * k, 5.2, spring + (rise - 7.9) * 0.2, 2, TRIM, true, 8);
   }
   kit.slab(wall, mid - 7 * k, mid + 7 * k, 4.9, 5.1, 0.3, TRIM);
   kit.pediment(wall, -0.2, L + 0.2, eave + 0.1, rise, 0.05, WALL, TRIM, 0.45);
@@ -138,7 +142,7 @@ export const hall: Landmark = {
     // The rounded corner bay: a cone over the bump of short edges at the west end.
     const bay: P2[] = [[-158.2, 3], [-157.9, 6.6], [-154.8, 8.9], [-151.3, 7.3], [-151.4, 3.4]];
     kit.prism(ccw(bay), eave, eave + 0.45, TRIM, TRIM, null);
-    spire(kit, ngon(-154.4, 5.6, 4.4, 10), eave + 0.45, eave + 6.2, SLATE);
+    spire(kit, ngon(-154.4, 5.6, 4.7, 10), eave + 0.45, eave + 7.2, SLATE);
 
     // The drum turret at the north corner, with its own cone.
     const [tx, tz] = pt(54.1, -122.5);
@@ -148,7 +152,7 @@ export const hall: Landmark = {
     for (const [y0, y1] of [[1, 4.2], [6, 9.2]] as const) {
       for (let k = 0; k < 12; k += 3) {
         const a = edgeWall(drum[k]!, drum[(k + 1) % 12]!);
-        arch(kit, a, a.length / 2, y0, y1, 1, TRIM, 0.5, FRAME);
+        roundWindow(kit, a, a.length / 2, y0, y1, 1, TRIM, false, 5);
       }
     }
     spire(kit, ngon(tx, tz, 2.75, 12), eave + 2.5, eave + 9.5, SLATE);
