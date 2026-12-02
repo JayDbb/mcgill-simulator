@@ -413,7 +413,7 @@ async function start(): Promise<void> {
   const peerAvatars = new PeerAvatarPool(camera);
   scene.add(peerAvatars.root);
   let poseUploadAccum = 0;
-  const chat = mountChatPanel(locale, (scope, text) => mp.sendChat(scope, text));
+  const chat = mountChatPanel(locale, (scope, text) => mp.sendChat(scope, text), touchControls.dock);
   // The feature registry (src/features/): features register once; main.ts updates it once per frame.
   const frameFeet = { x: 0, z: 0 };
   const registry = new FeatureRegistry({
@@ -1066,7 +1066,7 @@ async function start(): Promise<void> {
       avatarHidden = hidden;
     },
   });
-  const emoteButtons = addEmoteButtons(touchControls.root, locale, emotes, photo, playing,
+  const emoteButtons = addEmoteButtons(touchControls.dock, locale, emotes, photo, playing,
     () => environmentOf(scene).season === "winter");
   // Features register here, one line each (docs/features.md, "Adding a feature").
   registry.register(bikeFeature({
@@ -1111,9 +1111,9 @@ async function start(): Promise<void> {
     reducedMotion: () => display.reducedMotion,
     language: () => locale.lang(),
     hud,
-    touchRoot: touchControls.root,
+    touchRoot: touchControls.dock,
   }));
-  mountFeatureMenu({ registry, input, locale, hud, touchRoot: touchControls.root });
+  mountFeatureMenu({ registry, input, locale, hud, touchRoot: touchControls.dock });
   window.addEventListener("keydown", (event) => {
     if (event.code !== "Escape" || event.defaultPrevented || !title.isPlaying()) return;
     if (fullMap.isOpen() || settings.isOpen()) return;

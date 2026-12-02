@@ -21,7 +21,7 @@ export interface ChatPanel {
   setTouchChatVisible(visible: boolean): void;
 }
 
-export function mountChatPanel(locale: Locale, send: ChatSend): ChatPanel {
+export function mountChatPanel(locale: Locale, send: ChatSend, touchHost: HTMLElement = document.body): ChatPanel {
   const root = document.createElement("div");
   root.id = "chat-panel";
   root.hidden = true;
@@ -47,7 +47,8 @@ export function mountChatPanel(locale: Locale, send: ChatSend): ChatPanel {
   touch.hidden = true;
   touch.textContent = "Chat";
   root.append(log, form);
-  document.body.append(root, touch);
+  document.body.append(root);
+  touchHost.append(touch);
 
   let open = false;
   let scope: ChatScope = "campus";

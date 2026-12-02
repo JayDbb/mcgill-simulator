@@ -137,6 +137,7 @@ export function flightFeature(host: FlightHost): FlightFeature {
     button.addEventListener("pointerup", up);
     button.addEventListener("pointercancel", up);
     button.addEventListener("pointerleave", up);
+    button.dataset.dockPinned = "1";
     host.touchRoot.append(button);
     touchButtons.push(button);
   };
@@ -299,7 +300,7 @@ export function flightFeature(host: FlightHost): FlightFeature {
       shade.hidden = !(showing && flight!.edge > 0.1);
       lines.hidden = !showing;
       for (const button of touchButtons) {
-        button.hidden = !showing || host.touchRoot.hidden;
+        button.hidden = !showing || !!host.touchRoot.closest("[hidden]");
         const language = host.language();
         const text = language === "fr" ? button.dataset.fr! : button.dataset.en!;
         if (button.textContent !== text) button.textContent = text;

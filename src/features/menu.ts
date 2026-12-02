@@ -156,10 +156,13 @@ export function mountFeatureMenu(host: FeatureMenuHost): FeatureMenu {
   locale.setLabel(desktop, "menuOpenLabel");
   desktop.setAttribute("aria-haspopup", "dialog");
   const touch = make("button", { type: "button", className: "touch-btn touch-menu" });
+  touch.dataset.dockPrimary = "1";
   locale.setText(touch, "touchMenu");
   locale.setLabel(touch, "menuOpenLabel");
   desktop.addEventListener("click", open);
-  touch.addEventListener("pointerdown", (event) => {
+  // A click, not a pointerdown: the dialog opens under the finger, and the click that follows the touch would
+  // otherwise land on its first entry and start that feature.
+  touch.addEventListener("click", (event) => {
     event.preventDefault();
     open();
   });
@@ -176,7 +179,8 @@ export function mountFeatureMenu(host: FeatureMenuHost): FeatureMenu {
   const makeButton = (feature: Feature): HTMLButtonElement => {
     const button = make("button", { type: "button", className: `touch-btn ${feature.touch?.className ?? `touch-${feature.id}`}` });
     button.hidden = true;
-    button.addEventListener("pointerdown", (event) => {
+    // A click for the same reason: a feature that opens a panel must not get the tap's own click.
+    button.addEventListener("click", (event) => {
       event.preventDefault();
       registry.toggle(feature.id);
     });
@@ -185,7 +189,7 @@ export function mountFeatureMenu(host: FeatureMenuHost): FeatureMenu {
   };
   registry.onUpdate((ctx) => {
     syncKeyTitle();
-    if (host.touchRoot.hidden) return;
+    if (host.touchRoot.closest("[hidden]")) return;
     for (const feature of registry.all()) {
       if (!feature.touch) continue;
       let button = made.get(feature.id);
@@ -196,6 +200,7 @@ export function mountFeatureMenu(host: FeatureMenuHost): FeatureMenu {
       const label = registry.text(feature.touch.label);
       if (button.textContent !== label) button.textContent = label;
       // Shown as long as the game is on, even under a panel, as the sled and snowball buttons always were.
+      button.dataset.dockPinned = feature.isActive() ? "1" : "0";
       button.hidden = !(feature.isActive() || registry.isAvailable(feature, { ...ctx, playing: ctx.inGame }));
     }
   });

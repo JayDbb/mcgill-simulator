@@ -39,5 +39,3 @@
 /* Desktop: beside the settings button, bottom left. */
 #features-open { left: calc(var(--edge-left) + 7rem); bottom: var(--edge-bottom); z-index: 5; }
 body.touch-hud #features-open { display: none; }
-/* Touch: the third button column, above the photo and emote buttons. */
-.touch-menu { right: calc(max(0.75rem, var(--edge-right)) + 8.6rem); bottom: calc(var(--touch-bike-bottom) + 8.6rem); }
