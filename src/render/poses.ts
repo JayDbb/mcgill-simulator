@@ -99,4 +99,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   ag: { eye: { x: 245, z: -255, height: 10 }, target: { x: 195, z: -280, height: 16 } },
   /** The Falcon: near profile close-up — body, raised arm, and back-wing fill the frame. */
   ah: { eye: { x: -45.5, z: 4.5, height: 2.0 }, target: { x: -40, z: 8, height: 4.8 } },
+  /** Three Graces / Friendship Fountain: close marble basin and three figures. */
+  ai: { eye: { x: -112.5, z: -104.2, height: 2.1 }, target: { x: -117.2, z: -108.9, height: 2.4 } },
 };
