@@ -1,11 +1,13 @@
 # FEAT-215 Real-life fidelity of buildings, sculptures and grounds
 
-Status: [ ]
-Updated: 2026-12-01
+Status: [I]
+Updated: 2026-12-02
 Tasktree path: phases/p2-polish/TASKTREE.md
 Spec: SPEC.md landmark and art-direction sections
 
 Owner: Justin's lane (`JUSTIN.md`). Brik is informed and does not take this task.
+
+Progress 2026-12-02: Molson north bound and pack rebuilt; Molson field, Lower Field, Burnside, James, Strathcona Music, Wong, McConnell, Duff, McIntyre variation, Queen Victoria statue. Commons refs in `docs/provenance/landmark-references.json` and inventory in `docs/provenance/fidelity-inventory.md`. Recognition reviewers running; mark `[Q]` only after APPROVE. Do not mark `[x]` while REL-001 is blocked.
 
 ## Goal
 
