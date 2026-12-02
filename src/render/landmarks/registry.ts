@@ -6,6 +6,9 @@ import { arts } from "./arts.ts";
 import { forget } from "./forget.ts";
 import { reidWilson } from "./reidWilson.ts";
 import { sherbrooke680 } from "./sherbrooke680.ts";
+import { placeMercantile } from "./placeMercantile.ts";
+import { university2001 } from "./university2001.ts";
+import { university2020 } from "./university2020.ts";
 import { birks } from "./birks.ts";
 import { bishopMountain } from "./bishopMountain.ts";
 import { bronfman } from "./bronfman.ts";
@@ -135,6 +138,9 @@ export const LANDMARKS: readonly Landmark[] = [
   mcconnellArena,
   angusMcIntyre,
   sherbrooke680,
+  university2020,
+  university2001,
+  placeMercantile,
   reidWilson,
   forget,
   // Last: its walls give way to anything already standing.
