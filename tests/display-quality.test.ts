@@ -61,6 +61,11 @@ describe("PERF-501.3 quality profiles", () => {
     expect(medium!.shadowCadence).toBeGreaterThanOrEqual(high!.shadowCadence);
   });
 
+  it("makes Medium multisample less than High, which an integrated GPU pays for (PERF-501.3)", () => {
+    expect(qualityProfile("medium").samples).toBe(2);
+    expect(qualityProfile("medium").samples).toBeLessThan(qualityProfile("high").samples);
+  });
+
   it("makes Low cut the sun shadows, the pixel count, the far view, the props and the snow", () => {
     const low = qualityProfile("low");
     expect(low.shadows).toBe(false);

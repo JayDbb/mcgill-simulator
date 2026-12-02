@@ -70,9 +70,10 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Chancellor Day Hall | `src/render/landmarks/chancellorDay.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Hosmer House | `src/render/landmarks/hosmer.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Thomson House | `src/render/landmarks/thomson.ts` | [Q] recognition APPROVE (FEAT-215) |
-| Faculty Club (Baumgarten) | `src/render/landmarks/facultyClub.ts` | Remodel from Commons mansard/portico/brick flank; recognition pending (pose `ar`) |
+| Faculty Club (Baumgarten) | `src/render/landmarks/facultyClub.ts` | [Q] recognition APPROVE (FEAT-215) |
+| Pulp & Paper Research Centre | `src/render/landmarks/pulpPaper.ts` | Hand-built from Commons; recognition pending (pose `as`) |
 
-Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next: Faculty Club, then Pulp and Paper if Commons holds. No Commons yet for Stewart Biology / Ferrier. Avoid swarm-claimed places listed in `.tasktree/journal.md`.
+Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next after Pulp & Paper. No Commons yet for Stewart Biology / Ferrier. Avoid swarm-claimed places listed in `.tasktree/journal.md`.
 
 ## Rules (from fidelity.md)
 

@@ -18,6 +18,10 @@ try {
   mkdirSync(out, { recursive: true });
   for (const name of Object.keys(POSES)) {
     const page = await browser.newPage({ viewport: { width, height } });
+    // SHOTS_QUALITY=low|medium|high fixes the quality level instead of Auto.
+    if (process.env.SHOTS_QUALITY) {
+      await page.addInitScript((quality) => localStorage.setItem("mcgill.display.v1", JSON.stringify({ quality, frameCap: 0, reducedMotion: true, showFps: false, highContrast: false, lifeDensity: "auto" })), process.env.SHOTS_QUALITY);
+    }
     page.on("pageerror", (error) => problems.push(`${name}: ${error.message}`));
     page.on("console", (m) => {
       if (m.type() === "error") problems.push(`${name}: ${m.text()}`);
