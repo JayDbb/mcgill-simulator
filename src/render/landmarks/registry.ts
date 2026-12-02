@@ -27,6 +27,8 @@ import { wong } from "./wong.ts";
 import type { Landmark } from "./landmark.ts";
 import { museum } from "./museum.ts";
 import { stairWalls } from "./stairs.ts";
+import { athletics } from "./athletics.ts";
+import { mctavish } from "./mctavish.ts";
 
 export const LANDMARKS: readonly Landmark[] = [
   arts,
@@ -55,6 +57,8 @@ export const LANDMARKS: readonly Landmark[] = [
   birks,
   brown,
   wirth,
+  mctavish,
+  athletics,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
