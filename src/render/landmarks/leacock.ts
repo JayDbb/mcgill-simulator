@@ -30,7 +30,9 @@ const PRECAST: Paint = stone("concrete", "#fbefd2");
 const FIN: Paint = { ...stone("smooth", "#eadcb4", 0.6), kind: KIND.bare };
 /** The low wing roof: pale green copper, standing-seam sheet. */
 const WING_ROOF: Paint = { surface: "copper", color: "#9cc9b0", kind: KIND.bare };
-const GLASS_WALL: Paint = { surface: "concrete", color: "#5d5a54" };
+const GLASS_WALL: Paint = { surface: "concrete", color: "#a89c82" };
+/** Lighter panels under the bay's panes. */
+const SPANDREL: Paint = { surface: "smooth", color: "#e3d6b4", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
 /** Weathered pale copper; the standing seams are drawn as ribs. */
 const COPPER: Paint = { surface: "smooth", color: "#8dbba4", kind: KIND.bare };
@@ -74,32 +76,58 @@ function grid(kit: Kit, wall: Wall, length: number, skip: (u: number) => boolean
   }
 }
 
-/** The projecting bay: wide glass in cream frames, in place of the narrow grid. */
+/**
+ * The projecting bay: wide glass between cream piers, with a pale spandrel under every pane, and
+ * the entrance (glazed doors and a lit transom under a deep canopy) in the middle of its flat
+ * south-east face. The bay's edges are walked from high s to low s: that is the direction whose
+ * normal points out of the building (the other way round, every pane faced into the wall and the
+ * glazing read as a black slab).
+ */
 function windowBay(kit: Kit): void {
   const { lobby, storey, storeys, eave } = LEACOCK_HEIGHT;
   const top = lobby + storey * storeys + 0.4;
-  for (let i = 0; i + 1 < LEACOCK_BAY.length; i++) {
-    // The outline runs from low s to high s, which is the winding that faces out here.
-    const wall = edgeWall(LEACOCK_BAY[i]!, LEACOCK_BAY[i + 1]!);
+  const last = LEACOCK_BAY.length - 1;
+  for (let i = 0; i < last; i++) {
+    const wall = edgeWall(LEACOCK_BAY[last - i]!, LEACOCK_BAY[last - 1 - i]!);
     const count = wall.length > 4 ? 5 : 1;
     const width = wall.length / count;
+    const at = (u: number): P2 => [wall.origin[0] + wall.along[0] * u, wall.origin[1] + wall.along[1] * u];
+    // The doors fill the middle of the flat face, from the pavement up to the canopy at the first-floor band.
+    const flat = wall.length > 4;
+    const mid = wall.length / 2;
+    const reach = 1.9;
+    const canopy = lobby + storey - 0.2;
+    const floor = flat ? kit.ground(at(mid)) : 0;
+    const inDoor = (u: number): boolean => flat && Math.abs(u - mid) < reach;
     for (let k = 0; k < storeys; k++) {
       const y = lobby + k * storey;
       for (let c = 0; c < count; c++) {
         const u = (c + 0.5) * width;
-        if (kit.ground([wall.origin[0] + wall.along[0] * u, wall.origin[1] + wall.along[1] * u]) < y + 0.3) {
-          kit.window(wall, u, y + 0.55, y + storey - 0.2, width - 0.18, { lit: 0.55, surround: null, frame: FRAME });
+        if (kit.ground(at(u)) < y + 0.3 && !(k === 0 && inDoor(u))) {
+          kit.panel(wall, u - width / 2 + 0.2, u + width / 2 - 0.2, y + 0.3, y + 1.15, 0.08, SPANDREL);
+          kit.window(wall, u, y + 1.15, y + storey - 0.2, width - 0.55, { lit: 0.55, surround: null, frame: FRAME });
         }
       }
     }
     for (let k = 0; k <= storeys; k++) {
-      kit.slab(wall, 0, wall.length, lobby + k * storey - 0.2, Math.min(top, lobby + k * storey + 0.42), 0.3, FIN);
+      const [y0, y1] = [lobby + k * storey - 0.2, Math.min(top, lobby + k * storey + 0.42)];
+      if (k === 0 && flat) {
+        kit.slab(wall, 0, mid - reach, y0, y1, 0.3, FIN);
+        kit.slab(wall, mid + reach, wall.length, y0, y1, 0.3, FIN);
+      } else kit.slab(wall, 0, wall.length, y0, y1, 0.3, FIN);
     }
     for (let c = 0; c <= count; c++) {
       const u = Math.min(wall.length - 0.07, Math.max(0.07, c * width));
-      kit.slab(wall, u - 0.07, u + 0.07, lobby - 0.2, top, 0.36, FIN);
+      kit.slab(wall, u - 0.13, u + 0.13, inDoor(u) ? canopy : lobby - 0.2, top, 0.42, FIN);
     }
     kit.slab(wall, 0, wall.length, top, eave, 0.22, PRECAST);
+    if (!flat) continue;
+    // Glazed double doors in a pale surround, a lit transom above, a canopy on two square posts.
+    kit.panel(wall, mid - reach, mid + reach, floor - 0.1, canopy, 0.1, FIN);
+    kit.window(wall, mid, floor, floor + 2.9, 2 * reach - 0.5, { lit: 0.9, surround: null, frame: FRAME, opening: "portal" });
+    kit.panel(wall, mid - reach + 0.25, mid + reach - 0.25, floor + 3, canopy - 0.2, 0.14, { surface: "smooth", color: "#ffd9a0", kind: KIND.lit, lit: 0.7 });
+    kit.slab(wall, mid - 3.2, mid + 3.2, canopy, canopy + 0.5, 2.6, FIN);
+    for (const side of [-1, 1]) kit.slab(wall, mid + side * 2.9 - 0.16, mid + side * 2.9 + 0.16, floor - 0.2, canopy, 2.5, FIN, 2.2);
   }
 }
 
@@ -121,7 +149,7 @@ function mansard(kit: Kit): void {
     const [ox, , od] = out[i]!;
     const wall = edgeWall(a, b);
     const ridge = Math.hypot(c[0] - e[0], c[1] - e[1]);
-    const seams = Math.floor((ridge - 0.2) / 0.85);
+    const seams = Math.floor((ridge - 0.2) / 1.1);
     for (let k = 0; k <= seams; k++) {
       const u = inset + 0.1 + (k * (ridge - 0.2)) / seams;
       // `climbed` is 0 at the eave and 1 at the top, where the sheet has leant back by `inset`.
