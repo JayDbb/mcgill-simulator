@@ -1634,9 +1634,9 @@
    "points": 200
   },
   "redpath-hall": {
-   "prisms": 3,
+   "prisms": 4,
    "floors": 0,
-   "points": 28
+   "points": 37
   },
   "leacock": {
    "prisms": 2,
@@ -1849,9 +1849,9 @@
    "points": 11
   },
   "university-centre": {
-   "prisms": 1,
-   "floors": 0,
-   "points": 10
+   "prisms": 4,
+   "floors": 3,
+   "points": 22
   },
   "pulp-paper": {
    "prisms": 1,
@@ -2067,7 +2067,7 @@
    "maxZ": 94.2300033569336
   },
   "redpath-hall": {
-   "minX": -158.3798065185547,
+   "minX": -159.5,
    "minZ": -24.93000030517578,
    "maxX": -118.58649444580078,
    "maxZ": 14.92449951171875
