@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -34,12 +34,20 @@ describe("no external origins in the shell", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("the web font is self-hosted with font-display swap", () => {
+  it("the web fonts are self-hosted with font-display swap", () => {
+    // ART-119 added Cormorant Garamond and IBM Plex Mono beside IBM Plex Sans (all SIL OFL, provenance in docs/provenance).
     const css = readFileSync(join(ROOT, "src/ui/fonts.css"), "utf8");
-    expect(css).toMatch(/font-family:\s*"IBM Plex Sans"/);
-    expect(css).toMatch(/font-display:\s*swap/);
-    for (const m of css.matchAll(/url\(["']?([^)"']+)["']?\)/g)) {
-      expect(m[1]).toMatch(/^\/fonts\/ibm-plex-sans-latin-(400|600)-normal\.woff2$/);
+    for (const family of ["IBM Plex Sans", "Cormorant Garamond", "IBM Plex Mono"]) {
+      expect(css).toMatch(new RegExp(`font-family:\\s*"${family}"`));
+    }
+    const faces = css.match(/@font-face\s*\{[^}]*\}/g) ?? [];
+    expect(faces.length).toBeGreaterThan(0);
+    for (const face of faces) expect(face).toMatch(/font-display:\s*swap/);
+    const urls = [...css.matchAll(/url\(["']?([^)"']+)["']?\)/g)].map((m) => m[1]!);
+    expect(urls.length).toBe(faces.length);
+    for (const url of urls) {
+      expect(url).toMatch(/^\/fonts\/(ibm-plex-sans|cormorant-garamond|ibm-plex-mono)-latin-(400|600)-normal\.woff2$/);
+      expect(existsSync(join(ROOT, "public", url)), `${url} is shipped under public/`).toBe(true);
     }
   });
 });
