@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { groupRings } from "../core/geometry2d.ts";
+import { finish, type Steps } from "../core/slice.ts";
 import { startStage } from "../core/perf.ts";
 import { GROUND_STYLE, rasterize } from "../ui/mapDraw.ts";
 import { buildingExtent } from "./collision.ts";
@@ -80,17 +81,24 @@ function buildingColor(building: Building, index: number): THREE.Color {
   return new THREE.Color().setHSL(0.09, 0.07, 0.6 + ((index * 37) % 11) / 100);
 }
 
-function buildBuildings(world: WorldData): THREE.Mesh {
-  const parts = world.buildings.flatMap((building, index) => {
-    if (!building.solid) return [];
+/** Buildings made between two turns of the browser. */
+const BUILDINGS_PER_TURN = 24;
+
+/** The prisms in turns of a few dozen buildings, for `sliced`; the merge at the end is one call. */
+export function* buildBuildingsSteps(world: WorldData): Steps<THREE.Mesh> {
+  const parts: THREE.BufferGeometry[] = [];
+  for (const [index, building] of world.buildings.entries()) {
+    if (!building.solid) continue;
     const geometry = buildingGeometry(world, building);
     geometry.deleteAttribute("uv");
     const color = buildingColor(building, index);
     const colors = new Float32Array(geometry.getAttribute("position").count * 3);
     for (let i = 0; i < colors.length; i += 3) colors.set([color.r, color.g, color.b], i);
     geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    return [geometry];
-  });
+    parts.push(geometry);
+    if (parts.length % BUILDINGS_PER_TURN === 0) yield;
+  }
+  yield;
   const merged = mergeGeometries(parts);
   if (!merged) throw new Error("Could not merge building geometry");
   parts.forEach((part) => part.dispose());
@@ -98,6 +106,11 @@ function buildBuildings(world: WorldData): THREE.Mesh {
 }
 
 export function buildScene(world: WorldData, anisotropy: number): THREE.Scene {
+  return finish(buildSceneSteps(world, anisotropy));
+}
+
+/** The same scene in turns (the ground first, then the buildings a few dozen at a time), for `sliced`. */
+export function* buildSceneSteps(world: WorldData, anisotropy: number): Steps<THREE.Scene> {
   const scene = new THREE.Scene();
   const sky = new THREE.Color("#b9cbe0");
   scene.background = sky;
@@ -115,9 +128,10 @@ export function buildScene(world: WorldData, anisotropy: number): THREE.Scene {
   terrain.name = "terrain";
   scene.add(terrain);
   endTerrain();
+  yield;
 
   const endBuildings = startStage("buildings");
-  const buildings = buildBuildings(world);
+  const buildings = yield* buildBuildingsSteps(world);
   buildings.name = "buildings";
   scene.add(buildings);
   endBuildings();

@@ -82,8 +82,14 @@ export function* surfaceSteps(world: WorldData, context: EdgeContext): Steps<Map
  * as outlines. Pieces overhead, such as an arch over a path, take up no ground.
  */
 export function landmarkOutlines(world: WorldData): Building[] {
-  return outlinesOf(world, landmarkSolids(world));
+  // Made once: they are small, and the landmarks themselves are dropped after loading, so a later
+  // call (the grass, when summer comes) would build every landmark again, 350-480 ms in one task.
+  let found = outlines.get(world);
+  if (!found) outlines.set(world, (found = outlinesOf(world, landmarkSolids(world))));
+  return found;
 }
+
+const outlines = new WeakMap<WorldData, Building[]>();
 
 function outlinesOf(world: WorldData, solids: readonly Solid[]): Building[] {
   const underneath = (ring: Float32Array): number => {

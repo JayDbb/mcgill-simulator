@@ -133,7 +133,7 @@ import "./ui/fonts.css";
 import "./ui/style.css";
 import { FootprintCollision } from "./world/collision.ts";
 import { PropCollision } from "./world/propCollision.ts";
-import { buildScene } from "./world/scene.ts";
+import { buildSceneSteps } from "./world/scene.ts";
 
 /** Size of data/props.json in bytes, set by vite.config.ts. */
 declare const __PROPS_BYTES__: number;
@@ -257,19 +257,29 @@ async function start(): Promise<void> {
   // Let the progress bar paint before the main thread is busy.
   await nextFrame();
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  // Making the context and building the scene are two long tasks if run together.
+  // The context (a wait on the GPU process), the renderer's queries of what it can do and the scene
+  // are each a task of 60-300 ms; in one they were over 400 ms. Three takes the context as made here.
+  const context = canvas.getContext("webgl2", {
+    antialias: true, alpha: false, depth: true, stencil: false, premultipliedAlpha: true,
+    preserveDrawingBuffer: false, powerPreference: "default",
+  });
   await yieldToEventLoop();
-  const scene = buildScene(world, renderer.capabilities.getMaxAnisotropy());
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, ...(context ? { context } : {}) });
+  await yieldToEventLoop();
+  const scene = await sliced(buildSceneSteps(world, renderer.capabilities.getMaxAnisotropy()));
   configureShadows(renderer, scene);
   renderer.shadowMap.autoUpdate = false;
   const camera = new THREE.PerspectiveCamera(EXPLORE.fov, 1, EXPLORE.near, 2000);
   // The one frame of the title scene shown while the rest loads.
   let stillDrawn = false;
+  /** True once the pixel pass draws the frame: it sizes the canvas itself, to its art lines. */
+  let canvasOwned = (): boolean => false;
   const resize = (): void => {
     // A new size clears the canvas, so the still frame is drawn again. A restored context also comes through here.
     stillDrawn = false;
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    // Sizing the canvas to the window first would allocate a full-size multisampled buffer that the
+    // pixel pass then replaces (50-180 ms at 1080p).
+    if (!canvasOwned()) renderer.setSize(window.innerWidth, window.innerHeight, false);
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
   };
@@ -324,6 +334,7 @@ async function start(): Promise<void> {
   const layers = gray ? [] : LAYERS;
   // The rest follow once the title scene is drawing.
   const look = createLook({ renderer, scene, camera, world, collision, props }, []);
+  canvasOwned = () => look.ownsFrame();
   const first = layers.filter((layer) => FIRST_LAYERS.has(layer));
   for (const [i, layer] of first.entries()) {
     await look.add(layer);
@@ -688,7 +699,8 @@ async function start(): Promise<void> {
     scene.userData.drawScale = profile.drawDistance;
     applyEnvironment(scene, renderer, gameHud.preferences());
     look.setQuality(profile);
-    renderer.setPixelRatio(pixelRatioForQuality(resolvedQuality, window.devicePixelRatio || 1));
+    // Three sizes the canvas again with a new pixel ratio, so a pass that sizes it itself is left to.
+    if (!canvasOwned()) renderer.setPixelRatio(pixelRatioForQuality(resolvedQuality, window.devicePixelRatio || 1));
     resize();
     post.setQuality(resolvedQuality);
     resizeLook();

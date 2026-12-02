@@ -133,24 +133,24 @@ describe("backdrop", () => {
 });
 
 describe("sky layer", () => {
-  const create = () => {
+  const create = async () => {
     const scene = new THREE.Scene();
     const sun = new THREE.DirectionalLight();
     sun.name = "sun";
     scene.add(sun);
-    const layer = sky({ scene, world } as LookContext);
+    const layer = await sky({ scene, world } as LookContext);
     const meshes = scene.children.filter((child): child is THREE.Mesh => child instanceof THREE.Mesh);
     return { scene, layer, meshes };
   };
 
-  it("adds two single-material meshes, so two draw calls", () => {
-    const { meshes } = create();
+  it("adds two single-material meshes, so two draw calls", async () => {
+    const { meshes } = await create();
     expect(meshes.map((m) => m.name)).toEqual(["sky", "backdrop"]);
     expect(meshes.every((m) => !Array.isArray(m.material) && m.geometry.groups.length <= 6)).toBe(true);
   });
 
-  it("matches fog and background to the sky's horizon colour", () => {
-    const { scene, meshes } = create();
+  it("matches fog and background to the sky's horizon colour", async () => {
+    const { scene, meshes } = await create();
     const uniforms = (meshes[0]!.material as THREE.ShaderMaterial).uniforms;
     const horizon = uniforms.uHaze!.value as THREE.Color;
     expect((scene.fog as THREE.Fog).color.getHex()).toBe(horizon.getHex());
@@ -158,8 +158,8 @@ describe("sky layer", () => {
     expect(horizon.getHex()).toBe(new THREE.Color(HAZE.color).getHex());
   });
 
-  it("drifts the clouds slowly", () => {
-    const { layer, meshes } = create();
+  it("drifts the clouds slowly", async () => {
+    const { layer, meshes } = await create();
     const drift = (meshes[0]!.material as THREE.ShaderMaterial).uniforms.uDrift!;
     layer.update!({ dt: 1, elapsed: 1, focus: { x: 0, y: 0, z: 0 } });
     // Under one cloud texel per second.

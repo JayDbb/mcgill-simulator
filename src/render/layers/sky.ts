@@ -6,12 +6,13 @@
  * All of it is procedural and original; see skyBackdrop.ts on what the backdrop is not.
  */
 import * as THREE from "three";
+import { sliced } from "../../core/slice.ts";
 import { sampleTerrain } from "../../world/terrain.ts";
 import { environmentOf, type Environment } from "../environment.ts";
-import type { LayerFactory } from "../layer.ts";
+import type { AsyncLayerFactory } from "../layer.ts";
 import { PALETTE } from "../tokens.ts";
-import { backdrop, BACKDROP_PALETTES } from "./skyBackdrop.ts";
-import { CLOUD_MAP, cloudMap } from "./skyClouds.ts";
+import { backdropSteps, BACKDROP_PALETTES } from "./skyBackdrop.ts";
+import { CLOUD_MAP, cloudMapSteps } from "./skyClouds.ts";
 
 /**
  * Where the winter sun sets, roughly west-south-west. Bearing is clockwise from north.
@@ -155,8 +156,8 @@ void main() {
 }
 `;
 
-function skyDome(): { mesh: THREE.Mesh; material: THREE.ShaderMaterial; drift: THREE.IUniform<number> } {
-  const clouds = new THREE.DataTexture(cloudMap(), CLOUD_MAP.width, CLOUD_MAP.height, THREE.RGBAFormat);
+async function skyDome(): Promise<{ mesh: THREE.Mesh; material: THREE.ShaderMaterial; drift: THREE.IUniform<number> }> {
+  const clouds = new THREE.DataTexture(await sliced(cloudMapSteps()), CLOUD_MAP.width, CLOUD_MAP.height, THREE.RGBAFormat);
   clouds.wrapS = THREE.RepeatWrapping;
   clouds.magFilter = THREE.NearestFilter;
   clouds.minFilter = THREE.NearestFilter;
@@ -192,14 +193,14 @@ function skyDome(): { mesh: THREE.Mesh; material: THREE.ShaderMaterial; drift: T
   return { mesh, material, drift };
 }
 
-export const sky: LayerFactory = ({ scene, world }) => {
+export const sky: AsyncLayerFactory = async ({ scene, world }) => {
   const haze = new THREE.Color(HAZE.color);
   scene.background = haze;
   scene.fog = new THREE.Fog(haze, HAZE.near, HAZE.far);
   // Key light from the same side as the glow, a little higher so the ground stays readable.
   scene.getObjectByName("sun")?.position.copy(skyDirection(SUN.bearing, SUN.lightElevation));
 
-  const dome = skyDome();
+  const dome = await skyDome();
   scene.add(dome.mesh);
 
   const { minX, minZ, cellSize, cols, rows } = world.terrain;
@@ -207,7 +208,7 @@ export const sky: LayerFactory = ({ scene, world }) => {
     rect: { minX, minZ, maxX: minX + (cols - 1) * cellSize, maxZ: minZ + (rows - 1) * cellSize },
     edgeHeight: (x: number, z: number) => sampleTerrain(world.terrain, x, z),
   };
-  const data = backdrop(input);
+  const data = await sliced(backdropSteps(input));
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(data.positions, 3));
   geometry.setAttribute("color", new THREE.BufferAttribute(data.colors, 3));
@@ -222,6 +223,7 @@ export const sky: LayerFactory = ({ scene, world }) => {
   /** Repaints the dome for the time, weather and season, with its horizon on whatever the fog now is. */
   let painted: Environment | null = null;
   let backdropSeason: keyof typeof BACKDROP_PALETTES = "winter";
+  let recoloured = 0;
   const follow = (): void => {
     const environment = environmentOf(scene);
     if (environment === painted || !(scene.fog instanceof THREE.Fog)) return;
@@ -247,9 +249,15 @@ export const sky: LayerFactory = ({ scene, world }) => {
     const wanted = snowCover > 0 ? "winter" : season;
     if (wanted !== backdropSeason) {
       backdropSeason = wanted;
-      const colors = geometry.getAttribute("color") as THREE.BufferAttribute;
-      colors.copyArray(backdrop(input, BACKDROP_PALETTES[wanted]).colors);
-      colors.needsUpdate = true;
+      // The mountain is far off: it takes its new colours when they are ready, a few frames on,
+      // rather than holding up one frame for 120-350 ms.
+      const job = ++recoloured;
+      void sliced(backdropSteps(input, BACKDROP_PALETTES[wanted])).then(({ colors: fresh }) => {
+        if (job !== recoloured) return;
+        const colors = geometry.getAttribute("color") as THREE.BufferAttribute;
+        colors.copyArray(fresh);
+        colors.needsUpdate = true;
+      });
     }
   };
 

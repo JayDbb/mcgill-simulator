@@ -43,3 +43,38 @@ describe("pixel pass after a lost context", () => {
     expect(after.samples).toBe(qualityProfile("low").samples);
   });
 });
+
+describe("pixel pass sizing (PERF-101.5)", () => {
+  it("does not reallocate the canvas when asked for the size it already has", () => {
+    vi.stubGlobal("location", { search: "?pixel=on" });
+    vi.stubGlobal("window", { innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1 });
+    vi.stubGlobal("document", { querySelector: () => null });
+    const canvas = Object.assign(new EventTarget(), { style: {} });
+    let ratio = 1;
+    const sizes: string[] = [];
+    const renderer = {
+      domElement: canvas,
+      getPixelRatio: () => ratio,
+      setPixelRatio: (value: number) => void (ratio = value),
+      setSize: (w: number, h: number) => void sizes.push(`${w}x${h}`),
+      setRenderTarget: () => undefined,
+      render: () => undefined,
+      info: { autoReset: true, reset: () => undefined },
+    };
+    const layer = pixel({ renderer, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera() } as unknown as LookContext);
+    layer.resize!(1280, 720, 1);
+    const after = sizes.length;
+    // A repeated resize, and a quality that keeps the same lines, change nothing on screen.
+    layer.resize!(1280, 720, 1);
+    layer.setQuality!(qualityProfile("high"));
+    layer.resize!(1280, 720, 1);
+    expect(sizes.length).toBe(after);
+    // A real change still goes through.
+    layer.resize!(1600, 720, 1);
+    expect(sizes.length).toBe(after + 1);
+    // Low draws fewer lines, so its canvas is smaller.
+    layer.setQuality!(qualityProfile("low"));
+    expect(sizes.length).toBe(after + 2);
+    expect(new Set(sizes.slice(-2)).size).toBe(2);
+  });
+});

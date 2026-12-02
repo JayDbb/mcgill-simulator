@@ -98,13 +98,13 @@ describe("pixel look beside the quality setting", () => {
 
 describe("blue hour beside the time setting", () => {
   /** The scene as the game builds it: the sky layer, then the HUD's time preset. */
-  function skyScene() {
+  async function skyScene() {
     const scene = new THREE.Scene();
     const sun = new THREE.DirectionalLight();
     sun.name = "sun";
     scene.add(sun);
     const renderer = { toneMapping: THREE.NoToneMapping, toneMappingExposure: 1 } as THREE.WebGLRenderer;
-    const layer = sky({ scene, renderer, world: flatWorld() } as unknown as LookContext);
+    const layer = await sky({ scene, renderer, world: flatWorld() } as unknown as LookContext);
     const dome = (scene.getObjectByName("sky") as THREE.Mesh).material as THREE.ShaderMaterial;
     const frame = () => layer.update!({ dt: 0.016, elapsed: 1, focus: { x: 0, y: 0, z: 0 } });
     const horizon = () => (dome.uniforms.uHaze!.value as THREE.Color).getHexString();
@@ -113,8 +113,8 @@ describe("blue hour beside the time setting", () => {
     return { scene, sun, renderer, frame, horizon, zenith, fog };
   }
 
-  it("starts at dusk and leaves the sky layer's haze, sun and colours alone", () => {
-    const { scene, sun, renderer, frame, horizon, zenith, fog } = skyScene();
+  it("starts at dusk and leaves the sky layer's haze, sun and colours alone", async () => {
+    const { scene, sun, renderer, frame, horizon, zenith, fog } = await skyScene();
     expect(loadHudPreferences().time).toBe("dusk");
     applyLighting(scene, renderer, loadHudPreferences().time);
     frame();
@@ -127,8 +127,8 @@ describe("blue hour beside the time setting", () => {
     expect(renderer.toneMapping).toBe(THREE.NoToneMapping);
   });
 
-  it("keeps the sky's horizon on the fog colour when the time changes, and back", () => {
-    const { scene, renderer, frame, horizon, zenith, fog } = skyScene();
+  it("keeps the sky's horizon on the fog colour when the time changes, and back", async () => {
+    const { scene, renderer, frame, horizon, zenith, fog } = await skyScene();
     const dusk = [horizon(), zenith()];
     for (const time of ["day", "night"] as const) {
       applyLighting(scene, renderer, time);

@@ -15,6 +15,7 @@
  * Haze is baked into the vertex colours, so the whole backdrop is one unfogged draw call.
  */
 import * as THREE from "three";
+import { finish, type Steps } from "../../core/slice.ts";
 import { PALETTE } from "../tokens.ts";
 import { seeded, smooth, valueNoise } from "./skyNoise.ts";
 
@@ -144,7 +145,7 @@ class Builder {
   readonly colors: number[] = [];
 
   triangle(a: Point, b: Point, c: Point, color: THREE.Color): void {
-    this.positions.push(...a, ...b, ...c);
+    this.positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
     for (let i = 0; i < 3; i++) this.colors.push(color.r, color.g, color.b);
   }
 
@@ -155,7 +156,7 @@ class Builder {
 
   /** A quad whose bottom edge (a, b) and top edge (c, d) differ in colour. */
   fade(a: Point, b: Point, c: Point, d: Point, bottom: THREE.Color, top: THREE.Color): void {
-    this.positions.push(...a, ...b, ...c, ...a, ...c, ...d);
+    this.positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]);
     for (const color of [bottom, bottom, top, bottom, top, top]) {
       this.colors.push(color.r, color.g, color.b);
     }
@@ -184,7 +185,7 @@ export const BACKDROP_PALETTES: Record<"winter" | "autumn" | "summer", BackdropP
   summer: { forest: ["#1b3134", "#243f39", "#2f4d3d"], clearing: ["#3d5a42", "#4b6848"], apron: "#415260" },
 };
 
-function mountainAndApron(build: Builder, ring: Spoke[], palette: BackdropPalette): void {
+function* mountainAndApron(build: Builder, ring: Spoke[], palette: BackdropPalette): Steps<void> {
   const apron = hazed(palette.apron, 0.7);
   for (let i = 1; i < ring.length; i++) {
     const a = ring[i - 1]!;
@@ -221,11 +222,12 @@ function mountainAndApron(build: Builder, ring: Spoke[], palette: BackdropPalett
     };
     const top = slopePoint(a, 1);
     build.quad(top, slopePoint(b, 1), behind(b), behind(a), hazed(palette.forest[0], mountainHaze(top[1])));
+    if (i % 12 === 0) yield;
   }
 }
 
 /** Single-triangle conifers on the slopes, plus a denser row that roughens the crest. */
-function trees(build: Builder, ring: Spoke[], random: () => number, palette: BackdropPalette): void {
+function* trees(build: Builder, ring: Spoke[], random: () => number, palette: BackdropPalette): Steps<void> {
   const forested = ring.map((_, i) => i).filter((i) => i > 0 && ring[i]!.mountain > 0.35);
   const plant = (v: number, scale: number, index: number): void => {
     const a = ring[index - 1]!;
@@ -246,10 +248,12 @@ function trees(build: Builder, ring: Spoke[], random: () => number, palette: Bac
   };
   for (let n = 0; n < 6200; n++) {
     plant(0.08 + random() * 0.9, 1, forested[Math.floor(random() * forested.length)]!);
+    if (n % 400 === 399) yield;
   }
-  for (const index of forested) {
+  for (const [n, index] of forested.entries()) {
     plant(1, 0.6 + 0.4 * ring[index]!.mountain, index);
     plant(0.975, 0.8, index);
+    if (n % 400 === 399) yield;
   }
 }
 
@@ -377,8 +381,9 @@ const WINDOW_LIGHT = [PALETTE.warmLight, PALETTE.warmLight, "#ffb35c", "#ffe2ac"
 /** Windows sit this far in front of their wall: more than the depth buffer's error out there. */
 export const WINDOW_STANDOFF = 1.8;
 
-function skyline(build: Builder, rect: Rect, random: () => number): void {
+function* skyline(build: Builder, rect: Rect, random: () => number): Steps<void> {
   for (const tower of towers(rect)) {
+    yield;
     const distance = Math.hypot(tower.x, tower.z);
     const haze = 0.36 + 0.3 * smooth((distance - 450) / 500) + (random() - 0.5) * 0.12;
     const wall = random() > 0.5 ? "#27304f" : "#303a5a";
@@ -494,13 +499,19 @@ function skyline(build: Builder, rect: Rect, random: () => number): void {
 }
 
 export function backdrop(input: BackdropInput, palette: BackdropPalette = BACKDROP_PALETTES.winter): BackdropData {
+  return finish(backdropSteps(input, palette));
+}
+
+/** The same build in turns of a few thousand triangles, for `sliced`: in one go it is 120-350 ms. */
+export function* backdropSteps(input: BackdropInput, palette: BackdropPalette = BACKDROP_PALETTES.winter): Steps<BackdropData> {
   const build = new Builder();
   const random = seeded(BACKDROP_SEED);
   const ring = spokes(input);
-  mountainAndApron(build, ring, palette);
-  trees(build, ring, random, palette);
+  yield;
+  yield* mountainAndApron(build, ring, palette);
+  yield* trees(build, ring, random, palette);
   const cross = summitCross(build, ring);
-  skyline(build, input.rect, random);
+  yield* skyline(build, input.rect, random);
   return {
     positions: new Float32Array(build.positions),
     colors: new Float32Array(build.colors),

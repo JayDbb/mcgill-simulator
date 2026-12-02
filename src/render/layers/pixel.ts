@@ -89,19 +89,29 @@ export const pixel: LayerFactory = ({ renderer, scene, camera }) => {
   quad.frustumCulled = false;
   const quadCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
+  /**
+   * What the canvas was last sized to. Setting a canvas size, even to the size it has, makes the browser
+   * allocate its drawing buffer again, which is 50-180 ms of one task at 1080p with multisampling.
+   */
+  let sized = "";
+  const sizeCanvas = (width: number, height: number, pixelRatio: number): void => {
+    const key = `${width}x${height}@${pixelRatio}`;
+    if (key === sized) return;
+    sized = key;
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(width, height, false);
+  };
   const apply = (): void => {
     ratio = window.devicePixelRatio;
     if (enabled) {
       const size = pixelSize(view.width, view.height, ratio, maxLines);
-      renderer.setPixelRatio(1);
-      renderer.setSize(size.width, size.height, false);
+      sizeCanvas(size.width, size.height, 1);
       target.setSize(size.width, size.height);
       canvas.style.width = `${size.cssWidth}px`;
       canvas.style.height = `${size.cssHeight}px`;
       canvas.style.imageRendering = "pixelated";
     } else {
-      renderer.setPixelRatio(nativeRatio);
-      renderer.setSize(view.width, view.height, false);
+      sizeCanvas(view.width, view.height, nativeRatio);
       canvas.style.width = canvas.style.height = canvas.style.imageRendering = "";
       // Free the GPU memory; three allocates it again if the look is switched back on.
       target.dispose();
