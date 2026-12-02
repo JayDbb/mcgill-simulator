@@ -9,6 +9,21 @@ export const PROTOCOL_VERSION = 1;
 /** Version of the draft policies (docs/policy/) a person acknowledges at sign-up. */
 export const POLICY_VERSION = "draft-2026-12-01";
 
+/**
+ * Capabilities a server advertises in `welcome.caps`. A welcome without `caps` is an older server:
+ * the client then sends no activity byte (it would count as a strike), no `fight` and no `throw`.
+ * Deploy order: server first, then the client.
+ */
+export const CAPS = {
+  /** Pose byte 12 carries an activity code. */
+  activity: "activity",
+  /** `fight` is understood and acted on (the snow fight flag is on). */
+  fight: "fight",
+  /** `throw` is relayed to opted-in roommates (the snow fight flag is on). */
+  throw: "throw",
+} as const;
+export type Cap = (typeof CAPS)[keyof typeof CAPS];
+
 export const WS_PATH = "/api/mp/ws";
 
 /** Largest WebSocket message the server accepts, in bytes. */
@@ -89,7 +104,7 @@ export type WsErrorCode =
   | "eligibility-required";
 
 export type ServerControl =
-  | { t: "welcome"; v: number; id: number; room: string; peers: PeerInfo[] }
+  | { t: "welcome"; v: number; id: number; room: string; peers: PeerInfo[]; caps?: string[] }
   /** Also sent again for a known id when that peer's name changes. */
   | { t: "join"; peer: PeerInfo }
   | { t: "leave"; id: number }

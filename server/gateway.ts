@@ -19,6 +19,7 @@ import {
   type PeerInfo,
   type ServerControl,
   type WsErrorCode,
+  CAPS,
 } from "../src/net/protocol.ts";
 import { decodeActivity } from "../src/player/poseCodec.ts";
 import { checkMovementPlausibility, type PoseSample } from "../src/player/plausibility.ts";
@@ -368,7 +369,7 @@ export class Gateway {
         hidden: new Set<string>(),
       } satisfies Partial<Peer>);
       const visible = members.filter((other) => this.sees(peer, other));
-      this.send(peer, { t: "welcome", v: PROTOCOL_VERSION, id: peer.id, room, peers: visible.map(info) });
+      this.send(peer, { t: "welcome", v: PROTOCOL_VERSION, id: peer.id, room, peers: visible.map(info), caps: this.caps() });
       for (const other of visible) this.send(other, { t: "join", peer: info(peer) });
       return;
     }
@@ -399,7 +400,7 @@ export class Gateway {
       hidden: new Set(hidden),
     } satisfies Partial<Peer>);
     const visible = members.filter((other) => this.sees(peer, other));
-    this.send(peer, { t: "welcome", v: PROTOCOL_VERSION, id: peer.id, room, peers: visible.map(info) });
+    this.send(peer, { t: "welcome", v: PROTOCOL_VERSION, id: peer.id, room, peers: visible.map(info), caps: this.caps() });
     for (const other of visible) this.send(other, { t: "join", peer: info(peer) });
   }
 
@@ -503,6 +504,11 @@ export class Gateway {
   /** Others in the same room with no block in either direction. */
   private roommates(peer: Peer): Peer[] {
     return this.joined().filter((other) => other !== peer && other.room === peer.room && this.sees(peer, other));
+  }
+
+  /** What this server understands, for the welcome (src/net/protocol.ts CAPS); old servers send none. */
+  private caps(): string[] {
+    return this.deps.config.snowFightEnabled ? [CAPS.activity, CAPS.fight, CAPS.throw] : [CAPS.activity];
   }
 
   private send(peer: Peer, message: ServerControl): void {

@@ -1,7 +1,10 @@
 /** FEAT-301.1: rooms, capacity retry, ping and reconnect. */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { PlayerState } from "../src/player/controller.ts";
+import { ACTIVITY } from "../src/player/poseActivity.ts";
+import { decodeActivity } from "../src/player/poseCodec.ts";
 import { MpClient, roomCandidates, type SocketLike } from "../src/net/mpClient.ts";
-import { PROTOCOL_VERSION, WS_CLOSE } from "../src/net/protocol.ts";
+import { CAPS, PROTOCOL_VERSION, WS_CLOSE } from "../src/net/protocol.ts";
 
 class FakeSocket implements SocketLike {
   binaryType: BinaryType = "blob";
@@ -108,5 +111,48 @@ describe("FEAT-301.1 MpClient", () => {
     sockets[1]!.open();
     const hello = JSON.parse(String(sockets[1]!.sent[0]));
     expect(hello.token).toBe("");
+  });
+});
+
+describe("capability handshake (deploy order: server first)", () => {
+  const bounds = { minX: -500, maxX: 500, minZ: -500, maxZ: 500 };
+  const state = { position: { x: 1, y: 0, z: 1 }, facing: 0, verticalSpeed: 0, mode: "ground", anim: "idle", mounted: false } as unknown as PlayerState;
+  const join = (welcome: Record<string, unknown>) => {
+    const socket = new FakeSocket();
+    const client = new MpClient({ open: () => socket });
+    client.connect("http://127.0.0.1:8787", "A".repeat(43));
+    socket.open();
+    socket.push(JSON.stringify({ t: "welcome", v: PROTOCOL_VERSION, id: 1, room: "campus", peers: [], ...welcome }));
+    socket.sent.length = 0;
+    return { client, socket };
+  };
+  const frame = (socket: FakeSocket): Uint8Array => socket.sent.find((m) => typeof m !== "string") as Uint8Array;
+
+  it("sends only activity 0 and no fight or throw to an old server (welcome without caps)", () => {
+    const { client, socket } = join({});
+    expect(client.has(CAPS.activity)).toBe(false);
+    client.sendPose(state, bounds, ACTIVITY.sled);
+    expect(decodeActivity(frame(socket))).toBe(0);
+    client.sendFight(true);
+    client.sendThrow({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, p: 1 });
+    expect(socket.sent.filter((m) => typeof m === "string")).toEqual([]);
+  });
+
+  it("sends the activity byte once the server advertises it, still no fight while the flag is off", () => {
+    const { client, socket } = join({ caps: [CAPS.activity] });
+    client.sendPose(state, bounds, ACTIVITY.tennis);
+    expect(decodeActivity(frame(socket))).toBe(ACTIVITY.tennis);
+    client.sendFight(true);
+    client.sendThrow({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, p: 1 });
+    expect(socket.sent.filter((m) => typeof m === "string")).toEqual([]);
+  });
+
+  it("sends fight and throw when advertised, and forgets the caps on a new connection", () => {
+    const { client, socket } = join({ caps: [CAPS.activity, CAPS.fight, CAPS.throw] });
+    client.sendFight(true);
+    client.sendThrow({ x: 1, y: 2, z: 3, yaw: 0.5, pitch: 0.1, p: 1 });
+    expect(socket.sent.map((m) => JSON.parse(String(m)).t)).toEqual(["fight", "throw"]);
+    client.disconnect();
+    expect(client.has(CAPS.activity)).toBe(false);
   });
 });

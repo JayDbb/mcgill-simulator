@@ -6,6 +6,7 @@ import type { Bounds } from "../core/coords.ts";
 import type { PlayerState } from "../player/controller.ts";
 import { encodePose, POSE_BYTES } from "../player/poseCodec.ts";
 import {
+  CAPS,
   PEER_ID_BYTES,
   PROTOCOL_VERSION,
   ROOM_PATTERN,
@@ -50,6 +51,8 @@ export class MpClient {
   selfId = 0;
   lastError: WsErrorCode | "closed" | null = null;
   readonly peers = new Map<number, MpPeer>();
+  /** What the server said it understands in its welcome. Empty for an older server (no `caps`). */
+  private caps = new Set<string>();
   private socket: SocketLike | null = null;
   private token = "";
   private origin = "";
@@ -75,6 +78,11 @@ export class MpClient {
     this.listeners.add(listener);
   }
 
+  /** Whether the connected server advertised a capability (src/net/protocol.ts CAPS). */
+  has(cap: string): boolean {
+    return this.caps.has(cap);
+  }
+
   /** Start (or restart) presence for an authenticated loopback session. */
   connect(origin: string, token: string): void {
     this.origin = origin.replace(/\/$/, "");
@@ -92,6 +100,7 @@ export class MpClient {
     this.socket = null;
     this.status = "closed";
     this.peers.clear();
+    this.caps = new Set();
     this.selfId = 0;
     socket?.close();
     this.emit();
@@ -100,7 +109,8 @@ export class MpClient {
   /** Upload a quantized pose while joined. */
   sendPose(state: PlayerState, bounds: Bounds, activity = 0): void {
     if (this.status !== "joined" || !this.socket) return;
-    const bytes = encodePose(state, bounds, activity);
+    // An older server counts a nonzero activity byte as a malformed frame (a strike): send 0 to it.
+    const bytes = encodePose(state, bounds, this.caps.has(CAPS.activity) ? activity : 0);
     this.socket.send(bytes);
   }
 
@@ -129,13 +139,13 @@ export class MpClient {
 
   /** Snow fight opt-in (FEAT-307). The server ignores it unless its snow fight flag is on. */
   sendFight(on: boolean): void {
-    if (this.status !== "joined" || !this.socket) return;
+    if (this.status !== "joined" || !this.socket || !this.caps.has(CAPS.fight)) return;
     this.socket.send(JSON.stringify({ t: "fight", on }));
   }
 
   /** A thrown snowball for opted-in peers to see; visual only. Origin in metres, angles in radians. */
   sendThrow(ball: { x: number; y: number; z: number; yaw: number; pitch: number; p: number }): void {
-    if (this.status !== "joined" || !this.socket) return;
+    if (this.status !== "joined" || !this.socket || !this.caps.has(CAPS.throw)) return;
     const r = (v: number, k: number): number => Math.round(v * k) / k;
     this.socket.send(JSON.stringify({
       t: "throw", x: r(ball.x, 10), y: r(ball.y, 10), z: r(ball.z, 10), yaw: r(ball.yaw, 100), pitch: r(ball.pitch, 100), p: r(ball.p, 100),
@@ -156,6 +166,7 @@ export class MpClient {
     this.room = room;
     this.status = "connecting";
     this.lastError = null;
+    this.caps = new Set();
     this.peers.clear();
     this.emit();
     let socket: SocketLike;
@@ -215,6 +226,7 @@ export class MpClient {
     if (message.t === "welcome") {
       this.status = "joined";
       this.selfId = message.id;
+      this.caps = new Set(Array.isArray(message.caps) ? message.caps.filter((c) => typeof c === "string") : []);
       this.room = message.room;
       this.backoffMs = 1000;
       this.peers.clear();
