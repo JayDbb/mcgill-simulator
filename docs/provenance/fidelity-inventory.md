@@ -55,8 +55,9 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Duff Medical Building | `src/render/landmarks/duff.ts` | Copper roof, crow-steps, turret; re-review |
 | Lorne M. Trottier Building | `src/render/landmarks/trottier.ts` | Stone panels, canopy, vertical glass; Commons refs recorded |
 | Otto Maass Chemistry | `src/render/landmarks/ottoMaass.ts` | Ribbon windows + Sherbrooke canopy; awaiting recognition reviewer |
+| Macdonald-Harrington | `src/render/landmarks/harrington.ts` | Pediment doorway, round-headed windows; awaiting recognition reviewer |
 
-Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Next with Commons refs: Macdonald-Harrington, Birks. No Commons yet for Stewart Biology / Ferrier.
+Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Next with Commons refs: Birks. No Commons yet for Stewart Biology / Ferrier.
 
 ## Rules (from fidelity.md)
 

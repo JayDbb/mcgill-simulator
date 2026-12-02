@@ -3,6 +3,7 @@ import { arts } from "./arts.ts";
 import { burnside } from "./burnside.ts";
 import { duff } from "./duff.ts";
 import { gates } from "./gates.ts";
+import { harrington } from "./harrington.ts";
 import { james } from "./james.ts";
 import { leacock } from "./leacock.ts";
 import { libraries } from "./libraries.ts";
@@ -45,6 +46,7 @@ export const LANDMARKS: readonly Landmark[] = [
   duff,
   trottier,
   ottoMaass,
+  harrington,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];

@@ -89,4 +89,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   ab: { eye: { x: -250, z: -360, height: 6 }, target: { x: -280, z: -400, height: 12 } },
   /** Otto Maass Chemistry Building from Sherbrooke. */
   ac: { eye: { x: 95, z: -40, height: 6 }, target: { x: 95, z: -100, height: 12 } },
+  /** Macdonald-Harrington Building from Sherbrooke. */
+  ad: { eye: { x: -15, z: -120, height: 5 }, target: { x: -30, z: -160, height: 10 } },
 };
