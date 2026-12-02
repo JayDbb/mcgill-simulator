@@ -79,6 +79,7 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Alice Graham House | `src/render/landmarks/aliceGraham.ts` | [Q] recognition APPROVE (FEAT-215; copper attic + bay) |
 | Lady Meredith House | `src/render/landmarks/ladyMeredith.ts` | [Q] recognition APPROVE (FEAT-215; red brick bay + slate) |
 | J.K.L. Ross House | `src/render/landmarks/jklRoss.ts` | [Q] recognition APPROVE (FEAT-215; Beaux-Arts portal) |
+| McConnell Arena | `src/render/landmarks/mcconnellArena.ts` | [Q] recognition APPROVE (FEAT-215; copper vault) |
 
 Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next after Pulp & Paper. No Commons yet for Stewart Biology / Ferrier. Avoid swarm-claimed places listed in `.tasktree/journal.md`.
 

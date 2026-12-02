@@ -135,4 +135,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   ay: { eye: { x: -519.6, z: -63.2, height: 12 }, target: { x: -498.1, z: -48.5, height: 10 } },
   /** J.K.L. Ross House: open courtyard face — buff limestone, arched portal and balcony. */
   az: { eye: { x: -364.0, z: 12.6, height: 11 }, target: { x: -351.6, z: -5.5, height: 8 } },
+  /** McConnell Arena: SE flank — brick mass, copper vault and glass atrium. */
+  ba: { eye: { x: -501.5, z: -998.3, height: 40 }, target: { x: -545.5, z: -931.5, height: 34 } },
 };

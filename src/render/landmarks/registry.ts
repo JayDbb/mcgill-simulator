@@ -35,6 +35,7 @@ import { mccord } from "./mccord.ts";
 import { macdonald } from "./macdonald.ts";
 import { meredith } from "./meredith.ts";
 import { mcconnell } from "./mcconnell.ts";
+import { mcconnellArena } from "./mcconnellArena.ts";
 import { mcintyre } from "./mcintyre.ts";
 import { molson } from "./molson.ts";
 import { molsonHall } from "./molsonHall.ts";
@@ -127,6 +128,7 @@ export const LANDMARKS: readonly Landmark[] = [
   aliceGraham,
   ladyMeredith,
   jklRoss,
+  mcconnellArena,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];

@@ -508,3 +508,5 @@ none after this commit
 - 2026-12-02T12:05Z FEAT-215.6: Lady Meredith recognition APPROVE → [Q]. Next: J.K.L. Ross / Seagram / Ludmer Commons.
 - 2026-12-02T12:45Z FEAT-215.6: J.K.L. Ross House hand-built (Commons CC BY-SA 3.0; OSM way/121707723); pose `az`. REJECT×n (Peel occluded / blank pavilion) → courtyard face + open portal openings.
 - 2026-12-02T12:50Z FEAT-215.6: J.K.L. Ross recognition APPROVE → [Q]. Next: Irving Ludmer / Harrisson Commons.
+- 2026-12-02T13:20Z FEAT-215.6: McConnell Arena hand-built (Commons CC BY-SA 3.0; OSM way/30176590); pose `ba`. REJECT×n (pose underground / vault misaligned) → rotated frame + terrain-aware heights.
+- 2026-12-02T13:25Z FEAT-215.6: McConnell Arena recognition APPROVE → [Q]. Next: Harrisson / Seagram or review swarm Education/Stewart.
