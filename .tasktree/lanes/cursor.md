@@ -484,3 +484,4 @@ none after this commit
 - 2026-12-02T09:45Z FEAT-215.2: Roddick Gates recognition APPROVE → [Q]. Next: Arts Building (pose `a`).
 - 2026-12-02T09:55Z FEAT-215.2: Arts Building recognition APPROVE → [Q]. Next: Redpath Museum (pose `e`).
 - 2026-12-02T10:00Z FEAT-215.2: Redpath Museum recognition APPROVE → [Q]. Next: libraries (pose `g` McLennan).
+- 2026-12-02T10:05Z FEAT-215.2: Libraries (McLennan) recognition APPROVE → [Q]. Next: Leacock (pose `f`).
