@@ -91,6 +91,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   ac: { eye: { x: 95, z: -40, height: 6 }, target: { x: 95, z: -100, height: 12 } },
   /** Macdonald-Harrington Building from Sherbrooke. */
   ad: { eye: { x: -15, z: -120, height: 5 }, target: { x: -30, z: -160, height: 10 } },
-  /** Birks Building from University Street. */
-  ae: { eye: { x: -110, z: -280, height: 5 }, target: { x: -145, z: -310, height: 10 } },
+  /** Birks Building: porch and steep roof from University Street. */
+  ae: { eye: { x: -105, z: -270, height: 7 }, target: { x: -140, z: -305, height: 12 } },
 };
