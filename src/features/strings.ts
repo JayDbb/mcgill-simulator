@@ -9,6 +9,7 @@ export const featEnglish = {
   menuHint: "Arrows choose · Enter starts · Esc closes",
   menuNoKey: "no key",
   menuRunning: "on",
+  menuLoading: "loading the campus",
   touchMenu: "Menu",
 };
 
@@ -22,5 +23,6 @@ export const featFrench: typeof featEnglish = {
   menuHint: "Flèches pour choisir · Entrée démarre · Échap ferme",
   menuNoKey: "sans touche",
   menuRunning: "actif",
+  menuLoading: "chargement du campus",
   touchMenu: "Menu",
 };

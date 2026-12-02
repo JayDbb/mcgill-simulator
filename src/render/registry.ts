@@ -17,7 +17,7 @@ import { roofSnow } from "./layers/roofSnow.ts";
 import { sky } from "./layers/sky.ts";
 import { snowbanks } from "./layers/snowbanks.ts";
 import { snowfall } from "./layers/snowfall.ts";
-import { stadiumSnow } from "./layers/stadiumSnow.ts";
+import { sportsSnow } from "./layers/sportsSnow.ts";
 import { water } from "./layers/water.ts";
 
 export const LAYERS: readonly (LayerFactory | AsyncLayerFactory)[] = [
@@ -29,7 +29,7 @@ export const LAYERS: readonly (LayerFactory | AsyncLayerFactory)[] = [
   // After the building shapes, so snow caps sit on the final roofs.
   roofSnow,
   // The stadium's flat track and line decals sit under the roof snow's minimum height: cover them in winter.
-  stadiumSnow,
+  sportsSnow,
   // Mapped walls, fences and railings, with their snow; collision is built from the same pieces.
   barriers,
   props,

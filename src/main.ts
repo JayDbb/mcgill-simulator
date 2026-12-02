@@ -1747,7 +1747,7 @@ async function start(): Promise<void> {
     steamView.sync(steam);
     const featurePrompt = emotes.prompt() ?? registry.prompt();
     if (featurePrompt !== null) gameHud.setPrompt(featurePrompt);
-    else if (dash.phase === "idle") gameHud.setPrompt(locale.t("dashStartPrompt"));
+    else if (dash.phase === "idle" && world_build.isDone()) gameHud.setPrompt(locale.t("dashStartPrompt"));
     else gameHud.setPrompt("");
     bikeHud.update(current.ride?.speed ?? null, document.body.classList.contains("touch-hud"));
     touchControls.setRiding(current.mounted);

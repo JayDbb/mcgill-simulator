@@ -96,5 +96,6 @@ p2-polish/
 ├── [ ] PERF-502 Draw only what the player can see: finer culling, occlusion, levels of detail -> ../../details/p2-polish/visibility-culling.md {owner:brik}
 ├── [ ] PERF-503 Triangle budget for landmarks and the whole scene, with a test that fails past it -> ../../details/p2-polish/triangle-budget.md {owner:brik}
 ├── [x] PERF-504 Clean GPU measurement window: stop every agent and take the Intel and NVIDIA numbers -> ../../details/p2-polish/clean-measurement.md
+├── [Q] PERF-506 Progressive load: playable in about 4 s, the rest streams after Play -> ../../details/p2-polish/progressive-load.md {owner:brik}
 └── [ ] REL-201 Phase 2 gate -> ../../details/p2-polish/gate-p2.md
     └── [I] REL-201.1 Run acceptance checks {owner:brik}

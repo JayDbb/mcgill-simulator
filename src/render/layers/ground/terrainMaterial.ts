@@ -10,7 +10,7 @@ import { landmarkOutlines } from "./build.ts";
 import { driftTexture, rippleTexture } from "./textures.ts";
 import { landmarkPaved } from "../../landmarks/build.ts";
 import { MAX_SLOPE, FORECOURT_MARGIN, MASK_TILE, EdgeIndex, paintedTiles, pavingOf, slopeAt } from "./paving.ts";
-import { paintRink } from "./rink.ts";
+import { paintRink, RINK } from "./rink.ts";
 import { snowStrokes, type Stroke } from "./tracks.ts";
 
 const TEXEL = 0.5;
@@ -297,6 +297,8 @@ export function* terrainMaterialSteps(
     soilMap: { value: soil },
     pavedMap: { value: paved },
     snowCover: { value: 1 },
+    rink: { value: new THREE.Vector4(RINK.x, RINK.z, Math.cos(RINK.turn), Math.sin(RINK.turn)) },
+    rinkHalf: { value: new THREE.Vector2(RINK.length / 2, RINK.width / 2) },
     maskOrigin: { value: new THREE.Vector2(minX, minZ) },
     maskSize: { value: new THREE.Vector2(Math.ceil(width / TEXEL) * TEXEL, Math.ceil(depth / TEXEL) * TEXEL) },
   };
@@ -316,6 +318,8 @@ export function* terrainMaterialSteps(
       .replace("#include <common>", `#include <common>
 uniform sampler2D lawnMask, snowMap, packedMap, driftMap, rippleMap, grassMap, soilMap, pavedMap;
 uniform float snowCover;
+uniform vec4 rink;
+uniform vec2 rinkHalf;
 uniform vec2 maskOrigin, maskSize;
 varying vec2 vGround;`)
       .replace("#include <map_fragment>", `
@@ -352,11 +356,25 @@ float tread = step(0.85, maskAt.g);
 float heaped = step(0.2, maskAt.g) * step(maskAt.g, 0.6);
 surface = mix(surface, trodden * 1.06, tread * 0.62);
 surface = surface * (1.0 + heaped * 0.05);
-// The Lower Field rink (rink.ts): clean pale-blue ice and a dark board line, only under full snow cover.
-float ice = step(0.6, maskAt.g) * step(maskAt.g, 0.7) * step(1.0, snowCover);
-float board = step(0.7, maskAt.g) * step(maskAt.g, 0.85) * step(1.0, snowCover);
+// The Lower Field rink (rink.ts), worked out from the position, not read from the mask: the mask is
+// antialiased, and its edge values (the swept paths) used to land in the rink's codes and show as
+// stray red dashes. Only under full snow cover. Ice, a red kickboard line, a pale rail on top.
+vec2 rinkAt = vGround - rink.xy;
+vec2 rinkLocal = vec2(rinkAt.x * rink.z + rinkAt.y * rink.w, -rinkAt.x * rink.w + rinkAt.y * rink.z);
+vec2 rinkQ = abs(rinkLocal) - rinkHalf;
+float rinkD = max(rinkQ.x, rinkQ.y);
+float rinkOn = step(1.0, snowCover);
+// Antialiased by the screen-space width of the distance, so the thin lines hold together at a low angle.
+float rinkW = max(fwidth(rinkD), 0.02);
+float ice = (1.0 - smoothstep(-0.55 - rinkW, -0.55 + rinkW, rinkD)) * rinkOn;
+float kick = smoothstep(-0.55 - rinkW, -0.55 + rinkW, rinkD) * (1.0 - smoothstep(-0.15 - rinkW, -0.15 + rinkW, rinkD)) * rinkOn;
+float rail = smoothstep(-0.15 - rinkW, -0.15 + rinkW, rinkD) * (1.0 - smoothstep(0.5 - rinkW, 0.5 + rinkW, rinkD)) * rinkOn;
 surface = mix(surface, vec3(0.66, 0.8, 0.94) * (1.0 + ripple * 0.04), ice * 0.92);
-surface = mix(surface, vec3(0.62, 0.22, 0.2), board);
+surface = mix(surface, vec3(0.72, 0.18, 0.16), kick);
+surface = mix(surface, vec3(0.84, 0.88, 0.95), rail);
+// The cleared loop round the boards: a trodden, greyer ring with crisp edges.
+float loopD = abs(rinkD - 3.6) - 1.5;
+surface = mix(surface, trodden * 1.02, (1.0 - smoothstep(-rinkW, rinkW, loopD)) * rinkOn * 0.9);
 if (snowCover < 1.0) {
   vec3 grass = texture2D(grassMap, vGround / 4.0).rgb;
   vec3 turf = grass * mix(vec3(1.0), vec3(0.88, 1.06, 0.9), step(0.5, lawn.g));
