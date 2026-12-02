@@ -1874,6 +1874,9 @@ async function start(): Promise<void> {
       if (ready && firstFrame && world_build.isDone()) {
         firstFrame = false;
         endFirstFrame();
+        // The loading cover (#boot) leaves with Play's gate; a pose has no Play, but must not stay under it.
+        title.setCollisionReady(true);
+        title.setContentReady(true);
         document.body.dataset.poseReady = "true";
       }
       return;
