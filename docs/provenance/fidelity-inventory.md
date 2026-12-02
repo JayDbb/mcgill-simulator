@@ -32,7 +32,11 @@ Campus Overpass extract has no `tourism=artwork` / `historic=memorial` ways (que
 
 ## Still generic boxes (pack footprints only)
 
-Any campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). After the named list, pick the largest or most visible remaining box near the playable paths.
+| Place | Mesh | Notes |
+|---|---|---|
+| Strathcona Music Building | `src/render/landmarks/strathconaMusic.ts` | Portico, gable, bays; awaiting recognition reviewer |
+
+Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Next largest near paths: Stewart Biology, Ferrier, Wong, McConnell Engineering, Faculty of Education.
 
 ## Rules (from fidelity.md)
 

@@ -12,6 +12,7 @@ import { molson } from "./molson.ts";
 import { morrice } from "./morrice.ts";
 import { schulich } from "./schulich.ts";
 import { strathcona } from "./strathcona.ts";
+import { strathconaMusic } from "./strathconaMusic.ts";
 import type { Landmark } from "./landmark.ts";
 import { museum } from "./museum.ts";
 import { stairWalls } from "./stairs.ts";
@@ -31,6 +32,7 @@ export const LANDMARKS: readonly Landmark[] = [
   mcintyre,
   molson,
   lowerField,
+  strathconaMusic,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
