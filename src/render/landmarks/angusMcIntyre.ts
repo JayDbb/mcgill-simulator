@@ -119,10 +119,11 @@ export const angusMcIntyre: Landmark = {
       const a = drum[i]!;
       const b = drum[(i + 1) % 12]!;
       const wall: Wall = edgeWall(a, b);
-      opening(kit, wall, wall.length / 2, lobby + 0.4, lobby + storey - 0.4, 1.0, {
+      const half = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2;
+      opening(kit, wall, half, lobby + 0.4, lobby + storey - 0.4, 1.0, {
         lit: 0.35, frame: FRAME, surround: null,
       });
-      opening(kit, wall, wall.length / 2, lobby + storey + 0.4, eave - 0.5, 0.9, {
+      opening(kit, wall, half, lobby + storey + 0.4, eave - 0.5, 0.9, {
         lit: 0.3, frame: FRAME, surround: null,
       });
     }
