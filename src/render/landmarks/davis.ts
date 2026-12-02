@@ -12,7 +12,8 @@
  * over the set-back east wing, a front gable over the bay, two tall chimneys.
  */
 import { KIND } from "../facades/geometry.ts";
-import { ccw, edgeWall, onWall, type Paint, type Wall } from "./kit.ts";
+import { ccw, edgeWall, onWall, rect, type Paint, type Wall } from "./kit.ts";
+import { baseCourse } from "./footings.ts";
 import { frontGable } from "./houseRoofs.ts";
 import { brick, stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
@@ -56,7 +57,7 @@ export const davis: Landmark = {
     // Pale stone basement — Commons cue.
     eachWall(outline, (wall) => {
       if (wall.length < 2) return;
-      kit.panel(wall, 0.05, wall.length - 0.05, -0.2, basement, 0.1, BASE);
+      baseCourse(kit, wall, 0.05, wall.length - 0.05, basement, 0.1, BASE);
     });
     outlineQuoins(kit, outline, basement, eave, TRIM, 0.5);
     eachWall(outline, (wall) => {
@@ -91,7 +92,7 @@ export const davis: Landmark = {
       onWall(FRONT, bayU + 2.8, 2.4),
       onWall(FRONT, bayU - 2.8, 2.4),
     ]);
-    kit.prism(bay, basement, lobby + storey * storeys - 0.3, WALL, TRIM, TRIM);
+    kit.prism(bay, "ground", lobby + storey * storeys - 0.3, WALL, TRIM, TRIM);
     const bayFace: Wall = { ...FRONT, origin: onWall(FRONT, 0, 2.35) };
     for (const du of [-1.7, 0, 1.7] as const) {
       opening(kit, bayFace, bayU + du, basement + 0.5, lobby - 0.45, 1.35, {
@@ -104,7 +105,7 @@ export const davis: Landmark = {
         lit: 0.35, frame: FRAME, surround: "#ebe4d6", hood: "flat",
       });
     }
-    kit.prism(bay, lobby + storey * storeys - 0.3, lobby + storey * storeys + 0.35, TRIM, TRIM, TRIM);
+    kit.prism(bay, lobby + storey * storeys - 0.3, lobby + storey * storeys + 0.35, TRIM, TRIM);
     // Columned porch with balustrade — Commons right cue.
     const porchU = FRONT.length * 0.78;
     const porch = ccw([
@@ -113,15 +114,15 @@ export const davis: Landmark = {
       onWall(FRONT, porchU + 3.2, 3.6),
       onWall(FRONT, porchU - 3.2, 3.6),
     ]);
-    kit.prism(porch, basement + 0.15, basement + 0.45, TRIM, TRIM, TRIM);
+    kit.prism(porch, "ground", basement + 0.45, TRIM, TRIM);
     kit.prism(porch, lobby - 0.25, lobby + 0.35, TRIM, TRIM, TRIM);
     for (const side of [-1, 1, -0.35, 0.35] as const) {
       const u = porchU + side * 2.4;
       kit.slab(FRONT, u - 0.22, u + 0.22, basement + 0.45, lobby - 0.25, 3.3, TRIM);
     }
     // Balustrade posts on the porch edge.
-    for (let i = 0; i <= 4; i++) {
-      const u = porchU - 3.2 + (i / 4) * 6.4;
+    for (let i = 0; i <= 2; i++) {
+      const u = porchU - 3.2 + (i / 2) * 6.4;
       kit.slab(FRONT, u - 0.12, u + 0.12, basement + 0.45, basement + 1.35, 3.55, TRIM);
     }
     opening(kit, FRONT, porchU, basement + 0.55, lobby - 0.35, 2.2, {
@@ -135,7 +136,7 @@ export const davis: Landmark = {
     opening(kit, FRONT, bayU, eave + 0.55, eave + 2.3, 1.3, { lit: 0.3, frame: FRAME, surround: null });
     for (const [s, d, top] of [[7.2, 12.0, eave + 6.9], [21.0, 9.5, eave + 5.8]] as const) {
       kit.box(s - 0.8, s + 0.8, d - 0.8, d + 0.8, eave, top, CHIMNEY, TRIM);
-      kit.box(s - 1.0, s + 1.0, d - 1.0, d + 1.0, top - 0.3, top + 0.2, TRIM, TRIM);
+      kit.prism(rect(s - 1.0, s + 1.0, d - 1.0, d + 1.0), top - 0.3, top + 0.2, TRIM, TRIM);
     }
   },
 };

@@ -16,6 +16,7 @@ import { KIND } from "../facades/geometry.ts";
 import { skirtRoof } from "./campusShared.ts";
 import { mansardDormer, type MansardSlope } from "./houseRoofs.ts";
 import { ccw, edgeWall, onWall, type Kit, type Paint, type Wall } from "./kit.ts";
+import { footed } from "./footings.ts";
 import { brick, stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening, roundArch } from "./stonework.ts";
@@ -119,7 +120,7 @@ export const meredithStables: Landmark = {
       onWall(FRONT, u1, depth),
       onWall(FRONT, u0, depth),
     ]);
-    kit.prism(bay, 0.05, eave + 0.15, WALL, DECK, WALL);
+    kit.prism(bay, footed(kit, bay, 0.05), eave + 0.15, WALL, DECK, WALL);
     kit.prism(bay, eave + 0.1, gable, WALL, SLATE, WALL);
     kit.pediment(FRONT, u0, u1, eave + 0.1, gable - eave, depth + 0.35, WALL, SLATE, 0.4);
     const face: Wall = { ...FRONT, origin: onWall(FRONT, 0, depth) };

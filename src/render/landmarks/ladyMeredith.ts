@@ -12,6 +12,7 @@
  */
 import { KIND } from "../facades/geometry.ts";
 import { ccw, edgeWall, onWall, type Paint, type Wall } from "./kit.ts";
+import { baseCourse, footed } from "./footings.ts";
 import { brick, stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening } from "./stonework.ts";
@@ -55,7 +56,7 @@ export const ladyMeredith: Landmark = {
 
     eachWall(outline, (wall) => {
       if (wall.length < 2.5) return;
-      kit.panel(wall, 0.05, wall.length - 0.05, -0.1, base, 0.12, BASE);
+      baseCourse(kit, wall, 0.05, wall.length - 0.05, base, 0.12, BASE);
       const front = isFront(wall);
       const bays = front ? 7 : Math.max(1, Math.floor(wall.length / 5.2));
       const bayW = wall.length / bays;
@@ -118,10 +119,10 @@ export const ladyMeredith: Landmark = {
       onWall(FRONT, 7.6, 4.2),
       onWall(FRONT, 5.8, 3.2),
     ]);
-    kit.prism(bay, -0.05, eave - 0.2, WALL, TRIM, WALL);
+    kit.prism(bay, footed(kit, bay, -0.05), eave - 0.2, WALL, TRIM, WALL);
     // A low slate hip caps the bay under the main eave line.
     kit.hipRoof(5.3, 11.9, -4.5, 0.0, eave - 0.2, 1.7, SLATE);
-    kit.panel({ ...FRONT, origin: onWall(FRONT, 0, 0.05) }, 5.5, 11.8, -0.05, base, 4.1, BASE);
+    baseCourse(kit, { ...FRONT, origin: onWall(FRONT, 0, 0.05) }, 5.5, 11.8, base, 4.1, BASE);
     for (const [u, depth] of [[6.8, 3.6], [8.5, 4.1], [10.2, 3.6]] as const) {
       const face: Wall = { ...FRONT, origin: onWall(FRONT, 0, depth) };
       opening(kit, face, u, base + 0.4, lobby - 0.35, 1.15, {

@@ -13,6 +13,7 @@
 import { KIND } from "../facades/geometry.ts";
 import { skirtRoof } from "./campusShared.ts";
 import { ccw, edgeWall, onWall, type Paint, type Wall } from "./kit.ts";
+import { footed } from "./footings.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening } from "./stonework.ts";
@@ -113,7 +114,7 @@ export const forget: Landmark = {
       onWall(FRONT, L * 0.84, 4.6),
       onWall(FRONT, L * 0.72, 3.7),
     ]);
-    kit.prism(bay, 0.1, lobby + storey - 0.15, WALL, TRIM, WALL);
+    kit.prism(bay, footed(kit, bay, 0.1), lobby + storey - 0.15, WALL, TRIM, WALL);
     for (const [t, depth] of [[0.76, 3.5], [0.84, 4.5], [0.92, 3.5]] as const) {
       const face: Wall = { ...FRONT, origin: onWall(FRONT, 0, depth) };
       opening(kit, face, L * t, 0.75, lobby - 0.3, 1.25, {

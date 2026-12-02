@@ -13,6 +13,7 @@
  */
 import { KIND } from "../facades/geometry.ts";
 import { ccw, edgeWall, onWall, type Paint, type Wall } from "./kit.ts";
+import { footed } from "./footings.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening, roundArch } from "./stonework.ts";
@@ -87,7 +88,7 @@ export const beatty: Landmark = {
     ]);
     // Tall columned porch with a LIGHT rectangular door (never an arch).
     const porchTop = lobby + 1.1;
-    kit.prism(bayPoly(4.4), 0.05, porchTop, WALL, TRIM, WALL);
+    kit.prism(bayPoly(4.4), footed(kit, bayPoly(4.4), 0.05), porchTop, WALL, TRIM, WALL);
     const porchFace: Wall = { ...FRONT, origin: onWall(FRONT, 0, 4.4) };
     kit.slab(porchFace, mid - 2.2, mid - 1.3, 0.1, porchTop - 0.2, 0.95, TRIM);
     kit.slab(porchFace, mid + 1.3, mid + 2.2, 0.1, porchTop - 0.2, 0.95, TRIM);

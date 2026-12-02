@@ -12,6 +12,7 @@
  */
 import { KIND } from "../facades/geometry.ts";
 import { edgeWall, onWall, type Paint, type Wall } from "./kit.ts";
+import { baseCourse } from "./footings.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { outlineQuoins } from "./ornament.ts";
@@ -60,7 +61,7 @@ export const jklRoss: Landmark = {
 
     eachWall(outline, (wall) => {
       if (wall.length < 2.5) return;
-      kit.panel(wall, 0.05, wall.length - 0.05, -0.1, base, 0.1, BASE);
+      baseCourse(kit, wall, 0.05, wall.length - 0.05, base, 0.1, BASE);
       const front = isFront(wall);
       if (front) {
         // One wide arched ground opening + stacked windows per front segment.
