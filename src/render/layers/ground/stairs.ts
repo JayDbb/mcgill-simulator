@@ -1,7 +1,7 @@
 /**
  * Stair treads on OSM `steps` ways. The mesh and the walking collision come from the same list.
  * Each tread is level along the walk at the height of the highest ground under it, so the ground
- * never pokes through. It stands above the ground by about one rise, which is STAIRS.rise on gentle
+ * and the lift of any paving across it never poke through. It stands above the ground by about one rise, which is STAIRS.rise on gentle
  * ways and more where the slope is too steep for that at the shortest tread.
  */
 import { sampleTerrain } from "../../../world/terrain.ts";
@@ -36,13 +36,21 @@ export function treadsOf(grid: TerrainGrid, ribbon: Ribbon, hidden: Hidden = () 
     const depth = Math.min(STAIRS.maxTread, Math.max(STAIRS.minTread, STAIRS.rise / Math.max(slope, 1e-3)));
     for (const [a, b] of spans(segment, depth)) {
       if ([a, b].some((p) => [-1, 0, 1].some((side) => hidden(...beside(p, side * ribbon.halfWidth))))) continue;
+      // The ground at the points of the tread's top: along its length and across its width.
+      const lengthwise = [0, 0.25, 0.5, 0.75, 1];
+      const across = [-1, -0.5, 0, 0.5, 1];
+      const ground = (t: number, offset: number): number =>
+        height(...beside({ ...a, x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }, offset * ribbon.halfWidth));
       // For each side, the highest ground along the tread's length.
-      const level = (offset: number): number => Math.max(...[0, 0.25, 0.5, 0.75, 1].map((t) =>
-        height(...beside({ ...a, x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }, offset)))) + STAIRS.lift;
-      treads.push({
-        a, b, ax: a.x, az: a.z, bx: b.x, bz: b.z, halfWidth: ribbon.halfWidth,
-        left: level(ribbon.halfWidth), right: level(-ribbon.halfWidth),
-      });
+      let left = Math.max(...lengthwise.map((t) => ground(t, 1))) + STAIRS.lift;
+      let right = Math.max(...lengthwise.map((t) => ground(t, -1))) + STAIRS.lift;
+      // The top is flat from side to side, so ground that bulges between the sides would poke
+      // through it, or sit above it under the paving lift of a way across: raise it to clear both.
+      const deficit = Math.max(0, ...lengthwise.flatMap((t) => across.map((w) =>
+        ground(t, w) + STAIRS.lift - (right + ((left - right) * (w + 1)) / 2))));
+      left += deficit;
+      right += deficit;
+      treads.push({ a, b, ax: a.x, az: a.z, bx: b.x, bz: b.z, halfWidth: ribbon.halfWidth, left, right });
     }
   }
   return treads;
