@@ -53,6 +53,8 @@ export class MpClient {
   readonly peers = new Map<number, MpPeer>();
   /** What the server said it understands in its welcome. Empty for an older server (no `caps`). */
   private caps = new Set<string>();
+  private fun = false;
+  private funSent = false;
   private socket: SocketLike | null = null;
   private token = "";
   private origin = "";
@@ -135,6 +137,18 @@ export class MpClient {
   sendTag(message: { t: "tagask"; to: number } | { t: "tagyes" | "tagno"; from: number } | { t: "tagquit" }): void {
     if (this.status !== "joined" || !this.socket) return;
     this.socket.send(JSON.stringify(message.t === "tagask" ? { ...message, fun: false } : message));
+  }
+
+  /** Fun Mode on or off, for the server's speed limits. Remembered and sent again after a (re)connect. */
+  setFun(on: boolean): void {
+    this.fun = on;
+    this.sendFun();
+  }
+
+  private sendFun(): void {
+    if (this.status !== "joined" || !this.socket || !this.caps.has(CAPS.fun)) return;
+    if (this.fun || this.funSent) this.socket.send(JSON.stringify({ t: "fun", on: this.fun }));
+    this.funSent = this.fun;
   }
 
   /** Snow fight opt-in (FEAT-307). The server ignores it unless its snow fight flag is on. */
@@ -230,6 +244,8 @@ export class MpClient {
       this.room = message.room;
       this.backoffMs = 1000;
       this.peers.clear();
+      this.funSent = false;
+      this.sendFun();
       for (const peer of message.peers) this.peers.set(peer.id, { ...peer, lastPose: null, lastPoseAt: 0 });
       this.emit();
       return;

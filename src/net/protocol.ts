@@ -21,6 +21,8 @@ export const CAPS = {
   fight: "fight",
   /** `throw` is relayed to opted-in roommates (the snow fight flag is on). */
   throw: "throw",
+  /** `fun` is understood: a peer with Fun Mode on gets the Fun Mode speed limits. */
+  fun: "fun",
 } as const;
 export type Cap = (typeof CAPS)[keyof typeof CAPS];
 
@@ -79,6 +81,8 @@ export type ClientControl =
   | { t: "tagquit" }
   /** Snow fight opt-in flag (FEAT-307, docs/multiplayer-snowfight-events.md). Ignored while the server flag is off. */
   | { t: "fight"; on: boolean }
+  /** Fun Mode is on for this player (web zip, roll, charge jump speeds). Only sent when the server advertises `fun`. */
+  | { t: "fun"; on: boolean }
   /** A thrown snowball, visual only: origin in metres, camera yaw and pitch in radians, power 0..1. */
   | { t: "throw"; x: number; y: number; z: number; yaw: number; pitch: number; p: number };
 

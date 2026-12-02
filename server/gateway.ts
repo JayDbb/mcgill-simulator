@@ -70,20 +70,22 @@ interface Peer {
   throws: TokenBucket;
   /** Snow fight opt-in (FEAT-307); only ever true while the server flag is on. */
   fight: boolean;
+  /** The player has Fun Mode on (the client says so): Fun Mode speed limits apply to this peer only. */
+  fun: boolean;
   warned: TokenBucket;
   strikes: number;
   authTimer: NodeJS.Timeout | undefined;
 }
 
 /** True when this sample could follow the peer's recent samples. */
-export function plausible(history: readonly PoseSample[], next: PoseSample): boolean {
+export function plausible(history: readonly PoseSample[], next: PoseSample, fun = false): boolean {
   const last = history.at(-1);
   if (!last) return true;
   const anchor = history.findLast((s) => next.time - s.time >= WINDOW_S) ?? history[0]!;
   return [last, anchor].every((from) => {
     // Packets can arrive bunched, so a gap has a floor as well as a ceiling.
     const dt = Math.min(MAX_GAP_S, Math.max(1 / 30, next.time - from.time));
-    return checkMovementPlausibility({ ...from, time: next.time - dt }, next).ok;
+    return checkMovementPlausibility({ ...from, time: next.time - dt }, next, { fun }).ok;
   });
 }
 
@@ -205,6 +207,7 @@ export class Gateway {
       teleport: new TokenBucket(RATES.wsTeleport, now),
       throws: new TokenBucket(RATES.wsThrow, now),
       fight: false,
+      fun: false,
       warned: new TokenBucket({ burst: 1, windowMs: 1000 }, now),
       strikes: 0,
       authTimer: undefined,
@@ -254,6 +257,10 @@ export class Gateway {
     if (control.t === "teleport") {
       if (!peer.teleport.take(now)) return this.send(peer, { t: "error", code: "teleport-too-soon" });
       peer.history = [];
+      return;
+    }
+    if (control.t === "fun") {
+      peer.fun = control.on;
       return;
     }
     if (control.t === "fight") {
@@ -414,7 +421,7 @@ export class Gateway {
     const activity = decodeActivity(data);
     const sample = { state, time: this.deps.now() / 1000, activity };
     // Implausible poses are not relayed, but earn no strike: lag can cause them.
-    if (!plausible(peer.history, sample)) return this.warn(peer, "implausible-movement");
+    if (!plausible(peer.history, sample, peer.fun)) return this.warn(peer, "implausible-movement");
     peer.history.push(sample);
     while (peer.history.length > 1 && sample.time - peer.history[1]!.time >= WINDOW_S) peer.history.shift();
     const frame = Buffer.allocUnsafe(PEER_ID_BYTES + data.length);
@@ -508,7 +515,7 @@ export class Gateway {
 
   /** What this server understands, for the welcome (src/net/protocol.ts CAPS); old servers send none. */
   private caps(): string[] {
-    return this.deps.config.snowFightEnabled ? [CAPS.activity, CAPS.fight, CAPS.throw] : [CAPS.activity];
+    return this.deps.config.snowFightEnabled ? [CAPS.activity, CAPS.fun, CAPS.fight, CAPS.throw] : [CAPS.activity, CAPS.fun];
   }
 
   private send(peer: Peer, message: ServerControl): void {

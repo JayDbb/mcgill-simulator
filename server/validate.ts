@@ -129,6 +129,11 @@ export function clientControl(text: string): ClientControl {
     if (typeof m.on !== "boolean") return fail("bad-message");
     return { t: "fight", on: m.on };
   }
+  if (kind === "fun") {
+    const m = record(parsed, ["t", "on"]);
+    if (typeof m.on !== "boolean") return fail("bad-message");
+    return { t: "fun", on: m.on };
+  }
   if (kind === "throw") {
     const m = record(parsed, ["t", "x", "y", "z", "yaw", "pitch", "p"]);
     const num = (value: unknown, min: number, max: number): number => {

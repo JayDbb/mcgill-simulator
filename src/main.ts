@@ -1786,6 +1786,9 @@ async function start(): Promise<void> {
   settings.onClosed(() => { refreshFunSettings(); if (title.isPlaying()) giveToGame(false); });
   watchFunStorage();
   onFunSettingsChange(() => touchControls.setFunButtons(currentFunAbilities()));
+  // The server applies the Fun Mode speed limits only to peers who say Fun Mode is on (when it advertises `fun`).
+  mp.setFun(currentFunSettings().enabled);
+  onFunSettingsChange((fun) => mp.setFun(fun.enabled));
   // Settings > Controls: the Fun Mode master switch and one toggle per ability.
   const funMaster = element<HTMLInputElement>("fun-master");
   const funToggles = [...document.querySelectorAll<HTMLInputElement>("[data-fun-ability]")];
