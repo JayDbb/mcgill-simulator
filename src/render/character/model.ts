@@ -240,7 +240,7 @@ function characterMaterial(): THREE.MeshLambertMaterial {
     shader.fragmentShader = `varying float vInk;\nuniform float uNightRim;\n${shader.fragmentShader}`.replace(
       "#include <opaque_fragment>",
       `float rim = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 3.0);
-      outgoingLight += diffuseColor.rgb * (0.3 + 0.75 * uNightRim) + vec3(0.2, 0.27, 0.45) * rim * (0.45 + 1.2 * uNightRim);
+      outgoingLight += diffuseColor.rgb * (0.3 + 0.95 * uNightRim) + vec3(0.2, 0.27, 0.45) * rim * (0.45 + 1.2 * uNightRim);
       if (vInk > 0.5) outgoingLight = diffuseColor.rgb;
       #include <opaque_fragment>`,
     );
