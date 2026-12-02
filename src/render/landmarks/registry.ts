@@ -25,6 +25,7 @@ import { mcintyre } from "./mcintyre.ts";
 import { molson } from "./molson.ts";
 import { morrice } from "./morrice.ts";
 import { ottoMaass } from "./ottoMaass.ts";
+import { purvis } from "./purvis.ts";
 import { schulich } from "./schulich.ts";
 import { strathcona } from "./strathcona.ts";
 import { strathconaMusic } from "./strathconaMusic.ts";
@@ -79,6 +80,7 @@ export const LANDMARKS: readonly Landmark[] = [
   currie,
   douglas,
   bronfman,
+  purvis,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];

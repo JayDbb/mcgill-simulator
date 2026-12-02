@@ -466,3 +466,5 @@ none after this commit
 - 2026-12-02T08:10Z FEAT-215.6: Skipped Tomlinson duplicate — `currie.ts` already replaces way/28994383 on main. Next: Bronfman or hero fidelity (.2).
 - 2026-12-02T08:20Z FEAT-215.6: Bronfman / Desautels hand-built (Commons garden flank; no logo gateway); pose `al`. Recognition reviewer pending.
 - 2026-12-02T08:25Z FEAT-215.6: Bronfman REJECT (horizontal ribbons) → deep vertical piers + recessed bays; re-review pending.
+- 2026-12-02T08:30Z FEAT-215.6: Bronfman recognition APPROVE → [Q]. Next: Purvis Hall or hero fidelity (.2).
+- 2026-12-02T08:35Z FEAT-215.6: Purvis Hall hand-built (Commons CC BY-SA 3.0); pose `am`. Recognition reviewer pending.
