@@ -64,6 +64,9 @@ describe("TEST-504.1 fuzz at every solid building", () => {
           // A pocket closed in on all sides can only be started in, never walked into.
           if (bestEscape(createPlayer(collision, start.x, start.z), collision, world, POCKET) < POCKET &&
             bestEscape(rest, collision, world, POCKET) < POCKET) {
+            // Against the edge of the world the pocket is closed by the map's end, not by footprints: those are no pockets to count.
+            const { bounds } = world;
+            if (start.x < bounds.minX + POCKET || start.x > bounds.maxX - POCKET || start.z < bounds.minZ + POCKET || start.z > bounds.maxZ - POCKET) return;
             enclosed.push(`${building.id} at ${start.x.toFixed(2)}, ${start.z.toFixed(2)}`);
             return;
           }
