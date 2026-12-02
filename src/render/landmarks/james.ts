@@ -73,15 +73,31 @@ function front(kit: Kit): void {
   kit.halfDisc(face, mid, 15.3, 1.3, 0.02, TRIM, 10);
   // A neutral carved panel (rosette and scrolls, no arms or lettering) above the bay.
   carvedPanel(kit, wall, mid, 17, 20.9, 6, TRIM);
-  // The door between two low stone piers, under a pair of scrolls reduced to discs.
-  kit.slab(wall, mid - 5.2, mid + 5.2, 4.7, 5.4, 0.9, TRIM);
-  opening(kit, wall, mid, 0.4, 3.9, 2.4, { lit: 0.95, opening: "portal" });
-  for (const side of [-1, 1]) {
+  // Projecting entrance porch (crest and lettering left off).
+  const porch = ccw([
+    onWall(wall, mid - 3.2, 0.05),
+    onWall(wall, mid + 3.2, 0.05),
+    onWall(wall, mid + 2.6, 2.4),
+    onWall(wall, mid - 2.6, 2.4),
+  ]);
+  kit.prism(porch, 0.05, 5.1, BASE, TRIM, SHADE);
+  kit.solid(porch, 0.05, 5.1);
+  kit.slab(wall, mid - 3.4, mid + 3.4, 4.85, 5.35, 2.55, TRIM);
+  kit.halfDisc({ ...wall, origin: onWall(wall, 0, 2.4) }, mid, 5.35, 1.1, 0.05, TRIM, 10);
+  opening(kit, { ...wall, origin: onWall(wall, 0, 2.35) }, mid, 0.35, 3.7, 2.2, { lit: 0.95, opening: "portal" });
+  const evergreen: Paint = { surface: "flat", color: "#3a5c34", kind: KIND.bare };
+  for (const side of [-1, 1] as const) {
     kit.disc(face, mid + side * 1.35, 5.9, 0.62, -0.25, TRIM, 12);
     const pier = ccw([onWall(wall, mid + side * 1.9, 0), onWall(wall, mid + side * 5, 0),
       onWall(wall, mid + side * 5, 0.8), onWall(wall, mid + side * 1.9, 0.8)]);
     kit.mass(pier, 4.7, BASE, TRIM);
     opening(kit, { ...wall, origin: onWall(wall, 0, 0.8) }, mid + side * 3.4, 0.9, 3.7, 1.5, { lit: 0.5, frame: FRAME });
+    // Manicured planter with a conical evergreen beside the porch (no signs).
+    const pot = onWall(wall, mid + side * 6.2, 3.2);
+    kit.box(pot[0] - 0.55, pot[0] + 0.55, pot[1] - 0.55, pot[1] + 0.55, 0.05, 0.7, SHADE, SHADE);
+    for (const [r, y0, y1] of [[0.42, 0.7, 1.6], [0.28, 1.6, 2.3], [0.14, 2.3, 2.9]] as const) {
+      kit.box(pot[0] - r, pot[0] + r, pot[1] - r, pot[1] + r, y0, y1, evergreen, evergreen);
+    }
   }
 }
 
@@ -98,6 +114,8 @@ export const james: Landmark = {
     kit.cap(outline, parapet - 0.5, DECK);
     kit.solid(outline, "ground", parapet - 0.5);
     eachWall(outline, (wall) => {
+      // Rusticated base courses.
+      for (const y of [1.1, 2.3, 3.5, 4.7]) kit.slab(wall, 0, wall.length, y, y + 0.12, 0.12, SHADE);
       kit.slab(wall, 0, wall.length, belt - 0.2, belt + 0.2, 0.28, TRIM);
       kit.slab(wall, 0, wall.length, parapet - 1.3, parapet - 0.85, 0.5, TRIM);
       if (wall.length > 3) dentils(kit, wall, 0.3, wall.length - 0.3, parapet - 1.7, TRIM, 0.6, 0.4, 0.35);

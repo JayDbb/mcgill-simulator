@@ -15,7 +15,7 @@ Updated: 2026-12-01. Openly licensed references live in `docs/provenance/landmar
 | Schulich | `src/render/landmarks/schulich.ts` | 1 | Phase 2 |
 | Macdonald Engineering | `src/render/landmarks/macdonald.ts` | 2 | Phase 2 |
 | Strathcona | `src/render/landmarks/strathcona.ts` | 1 | One doorway photo |
-| James Administration | `src/render/landmarks/james.ts` | 1 | Plain block; priority |
+| James Administration | `src/render/landmarks/james.ts` | 1 | Projecting porch, planters, rusticated base; awaiting recognition reviewer |
 | Morrice Hall | `src/render/landmarks/morrice.ts` | 1 | Phase 2 |
 | McIntyre | `src/render/landmarks/mcintyre.ts` | 1 | One face repeated |
 
@@ -28,7 +28,7 @@ Updated: 2026-12-01. Openly licensed references live in `docs/provenance/landmar
 
 ## Sculptures / monuments
 
-No dedicated sculpture landmark meshes yet. Inventory OSM memorials/artworks after the stadium refetch; add one at a time with a Commons (or owner) reference before modelling.
+Campus Overpass extract has no `tourism=artwork` / `historic=memorial` ways (query is buildings, highways, parks, pitches, gardens, stadiums, grass). Next: a dedicated props/sculpture Overpass pull, then one Commons-referenced mesh at a time.
 
 ## Still generic boxes (pack footprints only)
 
