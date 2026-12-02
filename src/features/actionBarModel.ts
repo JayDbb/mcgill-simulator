@@ -58,8 +58,8 @@ export function cameraSlotCount(width: number): number {
 
 /** Short bar labels that fit a slot; the full name goes to the tooltip and the aria-label. */
 const CAMERA_SHORT = {
-  firstPerson: { en: "Camera", fr: "Caméra" },
-  thirdPerson: { en: "Camera", fr: "Caméra" },
+  firstPerson: { en: "1st person", fr: "1re pers." },
+  thirdPerson: { en: "3rd person", fr: "3e pers." },
   swapShoulder: { en: "Shoulder", fr: "Épaule" },
 } satisfies Record<string, Bilingual>;
 

@@ -153,10 +153,10 @@ describe("camera slots", () => {
   it("first person lights the V slot and reads Camera, full name Third person", () => {
     const { registry, state } = setup();
     let v = barSlots(registry, DEFAULT_BINDINGS, { cameraSlots: 2 }).find((s) => s.id === "camera")!;
-    expect([v.label, v.full, v.state]).toEqual(["Camera", "First person", "ready"]);
+    expect([v.label, v.full, v.state]).toEqual(["1st person", "First person", "ready"]);
     v = barSlots(registry, DEFAULT_BINDINGS, { cameraSlots: 2, firstPerson: true }).find((s) => s.id === "camera")!;
-    expect([v.label, v.full, v.state]).toEqual(["Camera", "Third person", "active"]);
+    expect([v.label, v.full, v.state]).toEqual(["3rd person", "Third person", "active"]);
     state.language = "fr";
-    expect(barSlots(registry, DEFAULT_BINDINGS, { cameraSlots: 2 }).find((s) => s.id === "camera")!).toMatchObject({ label: "Caméra", full: "Vue subjective" });
+    expect(barSlots(registry, DEFAULT_BINDINGS, { cameraSlots: 2 }).find((s) => s.id === "camera")!).toMatchObject({ label: "1re pers.", full: "Vue subjective" });
   });
 });

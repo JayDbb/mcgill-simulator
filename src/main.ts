@@ -33,7 +33,7 @@ import { Emotes } from "./emotes/emotes.ts";
 import { imprintStoreOf } from "./emotes/imprints.ts";
 import { addEmoteButtons } from "./emotes/touch.ts";
 import { createPhotoMode } from "./photo/photoMode.ts";
-import { EXPLORE, OrbitCamera, VIEW_PRESETS } from "./camera/orbit.ts";
+import { EXPLORE, OrbitCamera } from "./camera/orbit.ts";
 import { createRideCamera, rideFovScale, stepRideCamera } from "./camera/rideCamera.ts";
 import {
   effectiveSensitivity,
@@ -1343,7 +1343,7 @@ async function start(): Promise<void> {
   cameraEntry(
     "camera-first", "camera",
     { en: "First person", fr: "Vue subjective" },
-    { en: "See through the player's eyes; press again to step back out.", fr: "Voir par les yeux du joueur; appuyez de nouveau pour reculer." },
+    { en: "See through the player's eyes; press again to return to your third-person view.", fr: "Voir par les yeux du joueur; appuyez de nouveau pour reculer." },
     () => orbit.firstPerson,
   );
   cameraEntry(
@@ -1572,15 +1572,8 @@ async function start(): Promise<void> {
   input.onPress("camera", () => {
     if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
     // The frame hides the body in first person and shows it again in third (see `character.showBody`).
-    // First person steps out to third; in third each press takes the next view distance, and the last goes back in.
-    if (orbit.firstPerson || orbit.presetIndex === VIEW_PRESETS.length - 1) {
-      if (!orbit.firstPerson) orbit.setPreset(VIEW_PRESETS[0]!.id);
-      orbit.toggleFirstPerson();
-    } else {
-      orbit.cyclePreset();
-    }
-    camera.fov = orbit.fov(camera.aspect);
-    camera.updateProjectionMatrix();
+    // One press each way; the third-person distance and shoulder are left as they were, so the second press returns to them.
+    orbit.toggleFirstPerson();
   });
   window.addEventListener("keydown", (event) => {
     if (!title.isPlaying() || transitionT !== null || panelOpen() || event.defaultPrevented) return;

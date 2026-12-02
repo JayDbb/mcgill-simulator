@@ -56,4 +56,16 @@ describe("FEAT-203 camera presets", () => {
     expect(orbit.firstPerson).toBe(true);
     expect(Math.hypot(fp.eye.x - feet.x, fp.eye.z - feet.z)).toBeLessThan(0.5);
   });
+
+  it("one toggle goes into first person and the next returns to the same third-person view", () => {
+    const orbit = new OrbitCamera();
+    orbit.cyclePreset();
+    orbit.swapShoulder();
+    const { presetIndex, shoulder } = orbit;
+    orbit.toggleFirstPerson();
+    expect(orbit.firstPerson).toBe(true);
+    orbit.toggleFirstPerson();
+    expect(orbit.firstPerson).toBe(false);
+    expect([orbit.presetIndex, orbit.shoulder]).toEqual([presetIndex, shoulder]);
+  });
 });
