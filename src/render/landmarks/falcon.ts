@@ -2,17 +2,18 @@
  * The Falcon (1951) by Robert Tait McKenzie (FEAT-215.4): a dark bronze winged athlete on a
  * sphere atop a dark stone pedestal, south of McLennan Library.
  *
- * Plan: Commons photos (docs/provenance/landmark-references.json). Pedestal lettering and fine
- * anatomy are left out. The silhouette must read as a standing person with a back-wing, not a T.
+ * Plan: Commons photos (docs/provenance/landmark-references.json). Pedestal lettering is left
+ * out. Proportions are exaggerated so the standing figure + raised arm + back-wing read under
+ * the pixel look.
  */
 import { KIND } from "../facades/geometry.ts";
-import { ngon, rect, type Paint } from "./kit.ts";
+import { ngon, rect, type At, type Paint } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
 
-const PEDESTAL: Paint = { surface: "smooth", color: "#2a2a2e", kind: KIND.bare };
-const TRIM: Paint = { surface: "smooth", color: "#3a3a40", kind: KIND.bare };
-const BRONZE: Paint = { surface: "smooth", color: "#243428", kind: KIND.bare };
-const PATINA: Paint = { surface: "smooth", color: "#3a5642", kind: KIND.bare };
+const PEDESTAL: Paint = { surface: "smooth", color: "#1e1e22", kind: KIND.bare };
+const TRIM: Paint = { surface: "smooth", color: "#323238", kind: KIND.bare };
+const BRONZE: Paint = { surface: "smooth", color: "#1f3226", kind: KIND.bare };
+const PATINA: Paint = { surface: "smooth", color: "#456650", kind: KIND.bare };
 
 /** South of McLennan south face (z < 14.2) on the library court. */
 const CX = -40;
@@ -24,29 +25,45 @@ export const falcon: Landmark = {
   build(kit) {
     kit.frame("the-falcon");
     kit.datum = kit.ground([CX, CZ]);
-    // Pedestal: wide base, taller dark plinth — matches Commons.
-    kit.prism(rect(CX - 1.2, CX + 1.2, CZ - 1.2, CZ + 1.2), 0, 0.35, PEDESTAL, TRIM, PEDESTAL);
-    kit.solid(rect(CX - 1.2, CX + 1.2, CZ - 1.2, CZ + 1.2), 0, 0.35);
-    kit.prism(rect(CX - 0.75, CX + 0.75, CZ - 0.55, CZ + 0.55), 0.35, 1.7, PEDESTAL, TRIM, PEDESTAL);
-    kit.solid(rect(CX - 0.75, CX + 0.75, CZ - 0.55, CZ + 0.55), 0.35, 1.7);
-    // Globe under the feet.
-    kit.prism(ngon(CX, CZ, 0.48, 16), 1.55, 2.45, BRONZE, BRONZE, BRONZE);
-    // Humanoid stack: feet → calves → thighs → pelvis → torso → head.
-    kit.prism(rect(CX - 0.3, CX - 0.05, CZ - 0.1, CZ + 0.1), 2.35, 2.55, BRONZE, BRONZE, BRONZE);
-    kit.prism(rect(CX + 0.05, CX + 0.3, CZ - 0.1, CZ + 0.1), 2.35, 2.55, BRONZE, BRONZE, BRONZE);
-    kit.prism(rect(CX - 0.26, CX - 0.04, CZ - 0.1, CZ + 0.1), 2.55, 3.45, BRONZE, BRONZE, BRONZE);
-    kit.prism(rect(CX + 0.04, CX + 0.26, CZ - 0.1, CZ + 0.1), 2.55, 3.45, BRONZE, BRONZE, BRONZE);
-    kit.prism(rect(CX - 0.34, CX + 0.34, CZ - 0.16, CZ + 0.16), 3.35, 3.75, BRONZE, PATINA, BRONZE);
-    kit.prism(rect(CX - 0.3, CX + 0.3, CZ - 0.18, CZ + 0.18), 3.7, 4.85, BRONZE, PATINA, BRONZE);
-    kit.prism(ngon(CX, CZ + 0.04, 0.19, 10), 4.85, 5.35, BRONZE, BRONZE, BRONZE);
-    // Raised arm (with ring) and side arm — thin, different heights, not a crossbar.
-    kit.box(CX - 0.22, CX - 0.08, CZ - 0.08, CZ + 0.08, 4.5, 5.4, BRONZE, BRONZE);
-    kit.box(CX - 0.55, CX - 0.18, CZ - 0.08, CZ + 0.08, 5.2, 5.4, BRONZE, BRONZE);
-    kit.prism(ngon(CX - 0.55, CZ, 0.14, 8), 5.3, 5.55, PATINA, PATINA, PATINA);
-    kit.box(CX + 0.28, CX + 1.05, CZ - 0.07, CZ + 0.07, 4.35, 4.52, BRONZE, BRONZE);
-    // Wing behind the back only (negative Z): rises and spreads away from the body.
-    kit.prism(rect(CX - 0.08, CX + 0.08, CZ - 0.45, CZ - 0.15), 3.8, 5.1, PATINA, PATINA, BRONZE);
-    kit.prism(rect(CX - 0.5, CX + 0.5, CZ - 0.9, CZ - 0.4), 4.1, 5.35, PATINA, PATINA, BRONZE);
-    kit.prism(rect(CX - 0.85, CX + 0.85, CZ - 1.25, CZ - 0.75), 4.4, 5.5, PATINA, BRONZE, BRONZE);
+    // Tall dark pedestal — Commons cue.
+    kit.prism(rect(CX - 1.35, CX + 1.35, CZ - 1.35, CZ + 1.35), 0, 0.4, PEDESTAL, TRIM, PEDESTAL);
+    kit.solid(rect(CX - 1.35, CX + 1.35, CZ - 1.35, CZ + 1.35), 0, 0.4);
+    kit.prism(rect(CX - 0.85, CX + 0.85, CZ - 0.6, CZ + 0.6), 0.4, 1.9, PEDESTAL, TRIM, PEDESTAL);
+    kit.solid(rect(CX - 0.85, CX + 0.85, CZ - 0.6, CZ + 0.6), 0.4, 1.9);
+    // Globe.
+    kit.prism(ngon(CX, CZ, 0.55, 16), 1.75, 2.8, BRONZE, BRONZE, BRONZE);
+    // Exaggerated mannequin so limbs stay readable at distance.
+    // Left / right legs.
+    kit.prism(rect(CX - 0.38, CX - 0.08, CZ - 0.14, CZ + 0.14), 2.7, 4.0, BRONZE, BRONZE, BRONZE);
+    kit.prism(rect(CX + 0.08, CX + 0.38, CZ - 0.14, CZ + 0.14), 2.7, 4.0, BRONZE, BRONZE, BRONZE);
+    // Pelvis wider than legs.
+    kit.prism(rect(CX - 0.45, CX + 0.45, CZ - 0.2, CZ + 0.2), 3.9, 4.45, BRONZE, PATINA, BRONZE);
+    // Torso + shoulders (widest).
+    kit.prism(rect(CX - 0.4, CX + 0.4, CZ - 0.22, CZ + 0.22), 4.4, 5.6, BRONZE, PATINA, BRONZE);
+    kit.prism(rect(CX - 0.55, CX + 0.55, CZ - 0.24, CZ + 0.24), 5.5, 5.95, BRONZE, PATINA, BRONZE);
+    // Big head.
+    kit.prism(ngon(CX, CZ + 0.05, 0.28, 12), 5.9, 6.55, BRONZE, BRONZE, BRONZE);
+    // Raised left arm holding a ring (thick vertical then short horizontal).
+    kit.prism(rect(CX - 0.7, CX - 0.42, CZ - 0.12, CZ + 0.12), 5.55, 7.0, BRONZE, BRONZE, BRONZE);
+    kit.prism(ngon(CX - 0.56, CZ, 0.22, 10), 6.9, 7.3, PATINA, PATINA, PATINA);
+    // Right arm outstretched to the side.
+    kit.prism(rect(CX + 0.5, CX + 1.55, CZ - 0.12, CZ + 0.12), 5.55, 5.85, BRONZE, BRONZE, BRONZE);
+    // Back wing: two large triangular fans behind the shoulders (negative Z only).
+    const wingL: [At, At, At] = [
+      [CX - 0.1, 5.4, CZ - 0.2],
+      [CX - 1.4, 7.2, CZ - 1.4],
+      [CX - 0.1, 6.0, CZ - 0.9],
+    ];
+    const wingR: [At, At, At] = [
+      [CX + 0.1, 5.4, CZ - 0.2],
+      [CX + 1.4, 7.2, CZ - 1.4],
+      [CX + 0.1, 6.0, CZ - 0.9],
+    ];
+    kit.triangle(wingL, [0, 0.2, -1], PATINA);
+    kit.triangle([wingL[0], wingL[2], wingL[1]], [0, 0.2, 1], BRONZE);
+    kit.triangle(wingR, [0, 0.2, -1], PATINA);
+    kit.triangle([wingR[0], wingR[2], wingR[1]], [0, 0.2, 1], BRONZE);
+    // Thick wing root so the triangles have body.
+    kit.prism(rect(CX - 0.2, CX + 0.2, CZ - 0.7, CZ - 0.15), 5.2, 6.3, PATINA, PATINA, BRONZE);
   },
 };
