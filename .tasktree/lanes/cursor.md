@@ -524,3 +524,7 @@ none after this commit
 - 2026-12-02T09:35Z FEAT-215.6: Claiming Maison Louis-Joseph-Forget (way/340253897) — Commons photos.
 
 - 2026-12-02T09:45Z FEAT-215.6: Maison Louis-Joseph-Forget recognition APPROVE → [Q] (slate mansard + three dormers + bay). Next: Neuro / First Peoples / Peterson if Commons + in pack.
+
+- 2026-12-02T09:50Z FEAT-215.6: Claiming Beatty Hall (way/343727135) — Commons CC BY-SA 4.0 Maison Holt façade. Harrisson GPS overlaps Angus; Ludmer/Seagram still out of reach.
+
+- 2026-12-02T10:05Z FEAT-215.6: Beatty Hall recognition APPROVE → [Q] (columned porch + arched piano nobile + attic colonnade). Next: Hugessen / First Peoples / Neuro if Commons.

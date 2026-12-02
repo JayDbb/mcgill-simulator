@@ -625,6 +625,16 @@
       "date": "2011-07-23",
       "retrievedAt": "2026-12-02",
       "note": "1195 Sherbrooke Ouest; OSM way/340253897; no signs modelled"
+    },
+    {
+      "landmark": "beatty-hall",
+      "title": "File:Maison Holt, 1266, avenue des Pins, Montréal façade 11-d.na.civile-91-196.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Maison_Holt,_1266,_avenue_des_Pins,_Montr%C3%A9al_fa%C3%A7ade_11-d.na.civile-91-196.jpg",
+      "author": "Groupe de recherche en art du Québec",
+      "license": "CC BY-SA 4.0",
+      "date": "1989",
+      "retrievedAt": "2026-12-02",
+      "note": "1266 Avenue des Pins; Beatty Hall / Maison Holt; OSM way/343727135; no signs modelled"
     }
   ]
 }

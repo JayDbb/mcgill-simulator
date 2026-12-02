@@ -145,4 +145,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   bd: { eye: { x: -230.0, z: 370.0, height: 6 }, target: { x: -205.0, z: 340.0, height: 12 } },
   /** Maison Louis-Joseph-Forget: Sherbrooke front — slate mansard, bay and portal. */
   be: { eye: { x: -225.0, z: 360.0, height: 9 }, target: { x: -202.0, z: 328.0, height: 11 } },
+  /** Beatty Hall: Avenue des Pins front — central porch bay and attic colonnade. */
+  bf: { eye: { x: -667.4, z: 221.7, height: 6 }, target: { x: -655.3, z: 203.5, height: 9 } },
 };

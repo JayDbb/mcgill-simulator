@@ -3,6 +3,7 @@ import { adams } from "./adams.ts";
 import { aliceGraham } from "./aliceGraham.ts";
 import { angusMcIntyre } from "./angusMcIntyre.ts";
 import { arts } from "./arts.ts";
+import { beatty } from "./beatty.ts";
 import { forget } from "./forget.ts";
 import { reidWilson } from "./reidWilson.ts";
 import { sherbrooke680 } from "./sherbrooke680.ts";
@@ -149,6 +150,7 @@ export const LANDMARKS: readonly Landmark[] = [
   placeMercantile,
   reidWilson,
   forget,
+  beatty,
   genome,
   coursMontRoyal,
   newResidenceHall,
