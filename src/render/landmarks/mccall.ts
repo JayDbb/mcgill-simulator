@@ -47,7 +47,6 @@ const NAVY: Paint = { surface: "smooth", color: "#35529a", kind: KIND.bare };
 const WHITE: Paint = { surface: "smooth", color: "#f1f3f7", kind: KIND.bare };
 const STEEL: Paint = { surface: "smooth", color: "#c8ccd4", kind: KIND.bare };
 const GLASS: Paint = stone("smooth", "#6d7c8e", 0.3);
-const MODERN: Paint = stone("concrete", "#a2a6ae", 0.5);
 const SOIL: Paint = { surface: "smooth", color: "#33291f", kind: KIND.bare };
 const LEAF: Paint = { surface: "smooth", color: "#3f6a34", kind: KIND.bare };
 const PINK: Paint = { surface: "smooth", color: "#e0577e", kind: KIND.bare };
@@ -74,7 +73,7 @@ type Hole = readonly [number, number, number, number];
  */
 function ivy(kit: Kit, wall: Wall & { length: number }, label: string, y0: number, y1: number, holes: readonly Hole[],
   cover: (u: number, y: number) => number): void {
-  const step = 1.2;
+  const step = 1.3;
   const seed = 0x5eed;
   const roll = (name: string, a: number, b: number): number => unit(seed, `${label} ${name} ${a} ${b}`);
   const toward: At = [wall.out[0], 0.15, wall.out[1]];
@@ -91,8 +90,8 @@ function ivy(kit: Kit, wall: Wall & { length: number }, label: string, y0: numbe
       const dull = roll("dull", i, j) > 0.985;
       for (let k = 0; k < 3; k++) {
         const angle = spin + (k * Math.PI * 2) / 3 + (roll(`a${k}`, i, j) - 0.5) * 0.6;
-        const length = step * (1.0 + roll(`l${k}`, i, j) * 0.4);
-        const half = length * 0.36;
+        const length = step * (1.3 + roll(`l${k}`, i, j) * 0.45);
+        const half = length * 0.4;
         const [cu, cv] = [Math.cos(angle), Math.sin(angle)];
         const at = (du: number, dy: number, o: number): At => {
           const [s, d] = onWall(wall, u + du, o);
@@ -267,7 +266,7 @@ function house(kit: Kit): void {
       holes.push([u - 0.75, u + 0.75, y0, y1]);
     }
   }
-  const frontIvy = (u: number, y: number): number => (y < 5.4 && u > 2 ? 0.6 : 0.99);
+  const frontIvy = (u: number, y: number): number => (y < 5.4 && u > 2 ? 0.85 : 1);
   ivy(kit, front, "front", 0.6, top + 0.2, holes, (u, y) => (u < 8 && y < 5 ? 0 : frontIvy(u, y)));
   // The avenue face: pilastered, with tall windows; dense ivy near the corner, stone showing higher up and far along.
   const avenueHoles: Hole[] = [];
@@ -284,9 +283,9 @@ function house(kit: Kit): void {
   const blob = (u: number, y: number): number => 0.5 + 0.5 * Math.sin(u * 0.55 + y * 0.31) * Math.cos(u * 0.23 - y * 0.47);
   ivy(kit, avenue, "avenue", 0.6, top + 0.2, avenueHoles, (u, y) => {
     const nearCorner = u > 21 ? 1 : u > 12 ? (u - 12) / 9 : 0;
-    const base = 0.36 + 0.64 * nearCorner;
-    const low = y < 5 ? (u > 6 ? 0.35 : 0.2) : 1;
-    return Math.min(1, base * (0.7 + 0.5 * blob(u, y))) * low;
+    const base = 0.6 + 0.4 * nearCorner;
+    const low = y < 5 ? (u > 6 ? 0.55 : 0.3) : 1;
+    return Math.min(1, base * (0.8 + 0.5 * blob(u, y))) * low;
   });
   for (let k = 0; k < 3; k++) {
     const u = 3.5 + k * 4.4;
@@ -309,7 +308,7 @@ function link(kit: Kit): void {
       opening(kit, wall, u, y0, y1, 2.0, { lit: 0.4, surround: null, frame: "#5d6877" });
     }
   }
-  for (const u of [0, 2.9, 5.5, 8.1, wall.length]) kit.slab(wall, u - 0.07, u + 0.07, 0, top, 0.12, { surface: "smooth", color: "#39414d", kind: KIND.bare });
+  for (const u of [0, 2.9, 5.5, 8.1, wall.length]) kit.panel(wall, u - 0.07, u + 0.07, 0, top, 0.12, { surface: "smooth", color: "#39414d", kind: KIND.bare });
   kit.slab(wall, 0, wall.length, top - 0.3, top, 0.2, { surface: "smooth", color: "#39414d", kind: KIND.bare });
 }
 
@@ -317,7 +316,6 @@ function link(kit: Kit): void {
 function neighbour(kit: Kit): void {
   const { neighbourEave: eave, mansardTop: crest } = MCCALL_HEIGHT;
   const plan = ccw(NEIGHBOUR);
-  kit.walls(plan, "ground", 3.4, GREY_BASE);
   kit.walls(plan, 3.4, eave, GREY_WALL);
   kit.cap(plan, eave, DECK);
   kit.solid(plan, "ground", eave);
@@ -354,11 +352,15 @@ function neighbour(kit: Kit): void {
   for (const s of [30.5, 60]) kit.box(s - 0.7, s + 0.7, 5.4, 6.7, eave, crest + 1.2, GREY_BASE);
 }
 
-/** The plain mass behind: the rest of the outline, in dull concrete with ribbon windows. */
+/**
+ * The rest of the outline, behind the stone house: grey stone like the neighbour's, not a blank concrete block (review 8;
+ * the photograph shows the ivied house, the glass link and the stone house, with a glass tower behind). The faces that
+ * look onto the avenue stay bare stone: the ivy is the corner house's own, and its budget is paid by thinner rings below.
+ */
 function rear(kit: Kit): void {
   const top = 15;
   const plan = ccw(REAR);
-  kit.walls(plan, "ground", top, MODERN);
+  kit.walls(plan, "ground", top, GREY_WALL);
   kit.cap(plan, top, DECK);
   kit.solid(plan, "ground", top);
   eachWall(plan, (wall, i) => {
@@ -367,7 +369,9 @@ function rear(kit: Kit): void {
     const seam = (a[0] === b[0] && (a[0] === 16.3 || a[0] === 26.1)) || (a[1] === b[1] && [12, 17.8, 30.6].includes(a[1]));
     if (seam || wall.length < 3) return;
     for (let u = 1.6; u < wall.length - 0.8; u += 4.2) {
-      for (const [y0, y1] of [[1.5, 4.3], [6.6, 9.4]] as const) opening(kit, wall, u, y0, y1, 1.7, { lit: 0.3, frame: "#59606c" });
+      for (const [y0, y1] of [[1.5, 4.3], [6.6, 9.4]] as const) {
+        opening(kit, wall, u, y0, y1, 1.7, { lit: 0.3, frame: "#59606c", surround: null });
+      }
     }
   });
 }
