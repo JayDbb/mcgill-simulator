@@ -59,14 +59,19 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Otto Maass Chemistry | `src/render/landmarks/ottoMaass.ts` | [Q] recognition APPROVE |
 | Macdonald-Harrington | `src/render/landmarks/harrington.ts` | [Q] recognition APPROVE |
 | Birks Building | `src/render/landmarks/birks.ts` | [Q] recognition APPROVE (FEAT-215) |
+| Tennis courts (2 x 2) | `src/render/landmarks/tennisCourts.ts` | FEAT-221; OSM-placed, orientation is our reading; not blind-reviewed |
 | Brown Student Services | `src/render/landmarks/brown.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Elizabeth Wirth Music | `src/render/landmarks/wirth.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Frank Dawson Adams | `src/render/landmarks/adams.ts` | [Q] recognition APPROVE (FEAT-215) |
 | McGill Sports Complex / Currie Gym | `src/render/landmarks/currie.ts` | Already on main (way/28994383); do not duplicate |
 | Bronfman / Desautels | `src/render/landmarks/bronfman.ts` | [Q] recognition APPROVE (FEAT-215) |
-| Purvis Hall | `src/render/landmarks/purvis.ts` | Beaux-Arts limestone; awaiting recognition reviewer |
+| Purvis Hall | `src/render/landmarks/purvis.ts` | [Q] recognition APPROVE (FEAT-215) |
+| Wilson Hall | `src/render/landmarks/wilson.ts` | [Q] recognition APPROVE (FEAT-215) |
+| Chancellor Day Hall | `src/render/landmarks/chancellorDay.ts` | [Q] recognition APPROVE (FEAT-215) |
+| Hosmer House | `src/render/landmarks/hosmer.ts` | [Q] recognition APPROVE (FEAT-215) |
+| Thomson House | `src/render/landmarks/thomson.ts` | Limestone townhouse; awaiting recognition reviewer |
 
-Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next: heroes (.2) still lacking FEAT-215 [Q]. No Commons yet for Stewart Biology / Ferrier.
+Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next: heroes (.2). No Commons yet for Stewart Biology / Ferrier. Avoid swarm-claimed places listed in `.tasktree/journal.md`.
 
 ## Rules (from fidelity.md)
 

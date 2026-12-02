@@ -1,4 +1,5 @@
 import { activityEnglish, activityFrench } from "../activities/strings.ts";
+import { tennisEnglish, tennisFrench } from "../activities/tennis/strings.ts";
 import { emoteEnglish, emoteFrench } from "../emotes/strings.ts";
 import { photoEnglish, photoFrench } from "../photo/strings.ts";
 import { featEnglish, featFrench } from "../features/strings.ts";
@@ -14,6 +15,7 @@ const STORAGE_KEY = "mcgill.language";
 const english = {
   ...socialEnglish,
   ...activityEnglish,
+  ...tennisEnglish,
   ...wayfindEnglish,
   ...passportEnglish,
   ...shareEnglish,
@@ -251,6 +253,7 @@ export type Message = keyof typeof english;
 const french: Record<Message, string> = {
   ...socialFrench,
   ...activityFrench,
+  ...tennisFrench,
   ...wayfindFrench,
   ...passportFrench,
   ...shareFrench,

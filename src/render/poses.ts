@@ -109,4 +109,12 @@ export const REVIEW_POSES: Record<string, Pose> = {
   al: { eye: { x: -108, z: 175, height: 8 }, target: { x: -80, z: 150, height: 13 } },
   /** Purvis Hall: street front — five bays, arched ground openings, cornice balustrade. */
   am: { eye: { x: -430, z: -105, height: 6 }, target: { x: -453, z: -90, height: 8 } },
+  /** Wilson Hall: elevated head-on — twin gables clear of street trees. */
+  an: { eye: { x: -86, z: -322, height: 14 }, target: { x: -100.4, z: -298.3, height: 13 } },
+  /** Chancellor Day Hall: pullback stair front — twin turrets, arches, steps. */
+  ao: { eye: { x: -372, z: 120, height: 12 }, target: { x: -401.5, z: 97.9, height: 12 } },
+  /** Hosmer House: street front — porch columns and mansard dormers. */
+  ap: { eye: { x: -492, z: 222, height: 8 }, target: { x: -512.2, z: 206.5, height: 9 } },
+  /** Thomson House: McTavish front — limestone bays, cornice, stoop. */
+  aq: { eye: { x: -350, z: -74, height: 7 }, target: { x: -332.3, z: -60.6, height: 8 } },
 };

@@ -15,6 +15,7 @@ import { douglas } from "./douglas.ts";
 import { gates } from "./gates.ts";
 import { harrington } from "./harrington.ts";
 import { hall } from "./hall.ts";
+import { hosmer } from "./hosmer.ts";
 import { james } from "./james.ts";
 import { jamesMcGill } from "./jamesMcGill.ts";
 import { leacock } from "./leacock.ts";
@@ -32,10 +33,11 @@ import { purvis } from "./purvis.ts";
 import { schulich } from "./schulich.ts";
 import { strathcona } from "./strathcona.ts";
 import { strathconaMusic } from "./strathconaMusic.ts";
+import { thomson } from "./thomson.ts";
 import { threeGraces } from "./threeGraces.ts";
-import { thomsonHouse } from "./thomsonHouse.ts";
 import { trottier } from "./trottier.ts";
 import { victoria } from "./victoria.ts";
+import { wilson } from "./wilson.ts";
 import { wirth } from "./wirth.ts";
 import { wong } from "./wong.ts";
 import type { Landmark } from "./landmark.ts";
@@ -86,9 +88,11 @@ export const LANDMARKS: readonly Landmark[] = [
   mccord,
   bronfman,
   purvis,
+  wilson,
   chancellorDay,
+  hosmer,
+  thomson,
   facultyClub,
-  thomsonHouse,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
