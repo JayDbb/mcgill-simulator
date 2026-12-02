@@ -536,3 +536,15 @@ none after this commit
 - 2026-12-02T10:25Z FEAT-215.6: Claiming FACE / Montreal High School (way/80253182) — Commons CC BY-SA 3.0 / 4.0.
 
 - 2026-12-02T10:30Z FEAT-215.6: FACE recognition APPROVE → [Q] (colonnade + pediment + three arches). Next: 1140 Pine / Maude Abbott / other Commons-backed generic.
+
+- 2026-12-02T11:30Z FEAT-215.6: Claiming 1140 Avenue des Pins (relation/19015291) — Commons CC BY-SA 3.0.
+
+- 2026-12-02T11:40Z FEAT-215.6: 1140 Pine recognition APPROVE → [Q] (oriel bay + arch + gable + chimney). Next: Commons-backed generic still a box.
+
+- 2026-12-02T11:45Z FEAT-215.6: Claiming Trottier Space / Maison Adams (way/30176550) — Commons CC BY-SA 4.0.
+
+- 2026-12-02T11:50Z FEAT-215.6: Trottier Space recognition APPROVE → [Q] (greystone mansard + bay + arched entry). Next: La Citadelle / 550 Sherbrooke if Commons.
+
+- 2026-12-02T11:55Z FEAT-215.6: Claiming Residence La Citadelle (way/340072817) — Commons CC BY-SA 4.0.
+
+- 2026-12-02T12:00Z FEAT-215.6: La Citadelle recognition APPROVE → [Q] (white pier-grid tower). Remaining generics lack Commons façade refs.

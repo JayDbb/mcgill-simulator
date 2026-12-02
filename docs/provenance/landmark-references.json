@@ -675,6 +675,46 @@
       "date": "1989",
       "retrievedAt": "2026-12-02",
       "note": "Wing façades and banding; no signs modelled"
+    },
+    {
+      "landmark": "pine-1140",
+      "title": "File:McGill University downtown campus 27.JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:McGill_University_downtown_campus_27.JPG",
+      "author": "Jeangagnon",
+      "license": "CC BY-SA 3.0",
+      "date": "2013-03-31",
+      "retrievedAt": "2026-12-02",
+      "note": "1140 Avenue des Pins; OSM relation/19015291; oriel, arch, gable, chimney; no signs/crests modelled"
+    },
+    {
+      "landmark": "trottier-space",
+      "title": "File:Maison Adams, 3550, rue University, Montréal façade vue de la gauche 11-d.na.civile-91-747.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Maison_Adams,_3550,_rue_University,_Montr%C3%A9al_fa%C3%A7ade_vue_de_la_gauche_11-d.na.civile-91-747.jpg",
+      "author": "Groupe de recherche en art du Québec",
+      "license": "CC BY-SA 4.0",
+      "date": "1989",
+      "retrievedAt": "2026-12-02",
+      "note": "Trottier Space Institute / Maison Adams; OSM way/30176550; no signs modelled"
+    },
+    {
+      "landmark": "trottier-space",
+      "title": "File:Maison Adams, 3550, rue University, Montréal façade, l'entrée 11-d.na.civile-91-748.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Maison_Adams,_3550,_rue_University,_Montr%C3%A9al_fa%C3%A7ade,_l%27entr%C3%A9e_11-d.na.civile-91-748.jpg",
+      "author": "Groupe de recherche en art du Québec",
+      "license": "CC BY-SA 4.0",
+      "date": "1989",
+      "retrievedAt": "2026-12-02",
+      "note": "Arched entry and flanking windows; no signs modelled"
+    },
+    {
+      "landmark": "la-citadelle",
+      "title": "File:Residence La Citadelle - 01.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Residence_La_Citadelle_-_01.jpg",
+      "author": "Jeangagnon",
+      "license": "CC BY-SA 4.0",
+      "date": "2016-08-06",
+      "retrievedAt": "2026-12-02",
+      "note": "Sherbrooke street tower; OSM way/340072817; no logos/flags modelled"
     }
   ]
 }

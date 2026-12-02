@@ -9,6 +9,7 @@
 import { KIND } from "../facades/geometry.ts";
 import { ngon, rect, type At, type Paint } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
+import { ball, level, limb, skin } from "./statueForms.ts";
 
 const PEDESTAL: Paint = { surface: "smooth", color: "#9a978f", kind: KIND.bare };
 const TRIM: Paint = { surface: "smooth", color: "#b3b0a6", kind: KIND.bare };
@@ -33,22 +34,26 @@ export const falcon: Landmark = {
     kit.solid(rect(CX - 0.85, CX + 0.85, CZ - 0.6, CZ + 0.6), 0.4, 1.9);
     // Globe.
     kit.prism(ngon(CX, CZ, 0.55, 16), 1.75, 2.8, BRONZE, BRONZE, BRONZE);
-    // Exaggerated mannequin so limbs stay readable at distance.
-    // Left / right legs.
-    kit.prism(rect(CX - 0.38, CX - 0.08, CZ - 0.14, CZ + 0.14), 2.7, 4.0, BRONZE, BRONZE, BRONZE);
-    kit.prism(rect(CX + 0.08, CX + 0.38, CZ - 0.14, CZ + 0.14), 2.7, 4.0, BRONZE, BRONZE, BRONZE);
-    // Pelvis wider than legs.
-    kit.prism(rect(CX - 0.45, CX + 0.45, CZ - 0.2, CZ + 0.2), 3.9, 4.45, BRONZE, PATINA, BRONZE);
-    // Torso + shoulders (widest).
-    kit.prism(rect(CX - 0.4, CX + 0.4, CZ - 0.22, CZ + 0.22), 4.4, 5.6, BRONZE, PATINA, BRONZE);
-    kit.prism(rect(CX - 0.55, CX + 0.55, CZ - 0.24, CZ + 0.24), 5.5, 5.95, BRONZE, PATINA, BRONZE);
-    // Big head.
-    kit.prism(ngon(CX, CZ + 0.05, 0.28, 12), 5.9, 6.55, BRONZE, BRONZE, BRONZE);
-    // Raised left arm holding a ring (thick vertical then short horizontal).
-    kit.prism(rect(CX - 0.7, CX - 0.42, CZ - 0.12, CZ + 0.12), 5.55, 7.0, BRONZE, BRONZE, BRONZE);
-    kit.prism(ngon(CX - 0.56, CZ, 0.22, 10), 6.9, 7.3, PATINA, PATINA, PATINA);
-    // Right arm outstretched to the side.
-    kit.prism(rect(CX + 0.5, CX + 1.55, CZ - 0.12, CZ + 0.12), 5.55, 5.85, BRONZE, BRONZE, BRONZE);
+    // Same figure as before (exaggerated athlete, raised ring arm, side arm), now with rounded
+    // limbs: tapered legs, a waisted torso, a head with a neck and a ring held overhead.
+    const N = 9;
+    const ring = (y: number, a: number, b: number, dz = 0) => level(CX, y, CZ + dz, a, b);
+    for (const k of [-1, 1]) {
+      limb(kit, [[CX + k * 0.25, 2.75, CZ], [CX + k * 0.23, 3.4, CZ + 0.02], [CX + k * 0.21, 4.05, CZ]], [0.15, 0.13, 0.15], N, BRONZE, { first: BRONZE });
+    }
+    skin(
+      kit,
+      [ring(3.95, 0.34, 0.2), ring(4.45, 0.36, 0.22), ring(4.95, 0.33, 0.2), ring(5.5, 0.4, 0.23), ring(5.88, 0.2, 0.15), ring(5.98, 0.1, 0.1)],
+      10,
+      BRONZE,
+      { first: BRONZE },
+    );
+    skin(kit, [ring(5.9, 0.1, 0.1), ring(6.2, 0.09, 0.09)], 6, PATINA);
+    ball(kit, [CX, 6.4, CZ + 0.04], 0.26, 0.32, 0.25, 10, PATINA, 0, 4);
+    // Raised left arm holding a ring overhead; right arm outstretched to the side.
+    limb(kit, [[CX - 0.5, 5.65, CZ], [CX - 0.7, 6.3, CZ], [CX - 0.58, 6.95, CZ]], [0.17, 0.14, 0.11], 8, BRONZE, { first: BRONZE });
+    skin(kit, [level(CX - 0.56, 6.9, CZ, 0.22, 0.22), level(CX - 0.56, 7.3, CZ, 0.22, 0.22)], 10, PATINA);
+    limb(kit, [[CX + 0.45, 5.65, CZ], [CX + 1.0, 5.8, CZ], [CX + 1.55, 5.75, CZ]], [0.16, 0.12, 0.09], 8, BRONZE, { first: BRONZE, last: PATINA });
     // Back wing: two large triangular fans behind the shoulders (negative Z only).
     const wingL: [At, At, At] = [
       [CX - 0.1, 5.4, CZ - 0.2],
@@ -64,6 +69,16 @@ export const falcon: Landmark = {
     kit.triangle([wingL[0], wingL[2], wingL[1]], [0, 0.2, 1], BRONZE);
     kit.triangle(wingR, [0, 0.2, -1], PATINA);
     kit.triangle([wingR[0], wingR[2], wingR[1]], [0, 0.2, 1], BRONZE);
+    // A shorter second tier of feathers under each wing, for a stepped wing edge.
+    for (const k of [-1, 1]) {
+      const tier: [At, At, At] = [
+        [CX + k * 0.1, 5.2, CZ - 0.25],
+        [CX + k * 1.25, 6.2, CZ - 1.5],
+        [CX + k * 0.1, 5.6, CZ - 1.0],
+      ];
+      kit.triangle(tier, [0, 0.2, -1], BRONZE);
+      kit.triangle([tier[0], tier[2], tier[1]], [0, 0.2, 1], PATINA);
+    }
     // Thick wing root so the triangles have body.
     kit.prism(rect(CX - 0.2, CX + 0.2, CZ - 0.7, CZ - 0.15), 5.2, 6.3, PATINA, PATINA, BRONZE);
   },
