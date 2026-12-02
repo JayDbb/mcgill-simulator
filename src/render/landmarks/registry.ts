@@ -31,6 +31,7 @@ import { purvis } from "./purvis.ts";
 import { schulich } from "./schulich.ts";
 import { strathcona } from "./strathcona.ts";
 import { strathconaMusic } from "./strathconaMusic.ts";
+import { thomson } from "./thomson.ts";
 import { threeGraces } from "./threeGraces.ts";
 import { trottier } from "./trottier.ts";
 import { victoria } from "./victoria.ts";
@@ -87,6 +88,7 @@ export const LANDMARKS: readonly Landmark[] = [
   wilson,
   chancellorDay,
   hosmer,
+  thomson,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
