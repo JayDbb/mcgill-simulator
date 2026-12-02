@@ -10,7 +10,7 @@
 | `npm run data:fetch-walls` | Downloads walls, fences, railings, gates and steps with handrails into `data/raw/walls/`. Needs network |
 | `npm run data:fetch-outer` | Downloads the wider elevation window for the outer terrain and stores 8 m block means. Needs network |
 | `npm run data:check-heights` | Compares terrain with approved checkpoints and appends to a report. Refuses to run without an approved `data/checkpoints.json`, which does not exist yet |
-| `npm run data:check-checkpoints` | Proposed DATA-002.2 check of the terrain against five surveyed marks (`docs/provenance/height-checkpoints.json`). Refuses to run until a reviewer approves the checkpoints and tolerances; not yet run on the real pack |
+| `npm run data:check-checkpoints` | DATA-002.2 check of the terrain against six surveyed marks (`docs/provenance/height-checkpoints.json`). Refuses to run unless the plan is approved and its `approvedHash` matches. Run once on 2026-12-02: FAIL, see `docs/provenance/height-checkpoints.md` |
 | `npm run data:build` | The one build command. From the committed inputs, offline: the world and outer terrain packs, the manifest, and the reports `osm-quality.md`, `building-heights.md` and `geometry-review.md` in `data/reports/`. Writes nothing if the result is invalid |
 | `npm run data:check` | The CI gate, part of `npm run check`. See [CI gate](#ci-gate) |
 
