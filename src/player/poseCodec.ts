@@ -1,4 +1,5 @@
 import type { Bounds } from "../core/coords.ts";
+import { cleanActivity } from "./poseActivity.ts";
 import type { AnimClip, MoveMode, PlayerState } from "./controller.ts";
 
 /** Wire size of one quantized pose snapshot (bytes). */
@@ -20,9 +21,10 @@ function dequantize(code: number, min: number, max: number, bits: number): numbe
 
 /**
  * Pack a player pose into a 16-byte binary snapshot for multiplayer (FEAT-301.2).
- * Layout: x u16, z u16, y u16, yaw u16, flags u8, pad u8, verticalSpeed i16, unused u16.
+ * Layout: x u16, z u16, y u16, yaw u16, flags u8, pad u8, verticalSpeed i16, activity u8
+ * (poseActivity.ts; old clients send 0), reserved u8, unused u16.
  */
-export function encodePose(state: PlayerState, bounds: Bounds): Uint8Array {
+export function encodePose(state: PlayerState, bounds: Bounds, activity = 0): Uint8Array {
   const out = new Uint8Array(POSE_BYTES);
   const view = new DataView(out.buffer);
   view.setUint16(0, quantize(state.position.x, bounds.minX, bounds.maxX, 16), true);
@@ -44,7 +46,8 @@ export function encodePose(state: PlayerState, bounds: Bounds): Uint8Array {
   view.setUint8(8, flags);
   view.setUint8(9, 0);
   view.setInt16(10, Math.max(-32768, Math.min(32767, Math.round(state.verticalSpeed * 100))), true);
-  view.setUint16(12, 0, true);
+  view.setUint8(12, cleanActivity(activity));
+  view.setUint8(13, 0);
   view.setUint16(14, 0, true);
   return out;
 }
@@ -71,4 +74,9 @@ export function decodePose(bytes: Uint8Array, bounds: Bounds): Omit<PlayerState,
     airJumps: 0,
     charge: 0,
   };
+}
+
+/** The activity code of a pose frame; unknown codes read as 0 (none). */
+export function decodeActivity(bytes: Uint8Array): number {
+  return bytes.byteLength < POSE_BYTES ? 0 : cleanActivity(bytes[12]!);
 }

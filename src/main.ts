@@ -147,6 +147,7 @@ import { SettingsSheet } from "./ui/settings.ts";
 import { MpClient } from "./net/mpClient.ts";
 import { fetchNotes, postNote } from "./net/notesClient.ts";
 import { RemotePoseBuffer } from "./net/remotePoses.ts";
+import { ACTIVITY, EMOTE_ACTIVITY } from "./player/poseActivity.ts";
 import { mountChatPanel } from "./ui/social/chatPanel.ts";
 import { formatHopBoard, fetchHopBoard, submitHopRun } from "./ui/social/hopBoard.ts";
 import { mountSocial } from "./ui/social/panel.ts";
@@ -1582,6 +1583,21 @@ async function start(): Promise<void> {
       if (target) mp.sendTag({ t: "tagask", to: target.id });
     }
   });
+  /** What the local player is doing, as the activity code of the pose frame (src/player/poseActivity.ts). */
+  const poseActivity = (): number => {
+    if (flight.active()) return ACTIVITY.fly;
+    if (activities.sledState()) return ACTIVITY.sled;
+    const ski = activities.skiAction();
+    if (ski) return ski.stance === "glide" ? ACTIVITY.skiCrossCountry : ACTIVITY.skiDownhill;
+    if (tennis.action()) return ACTIVITY.tennis;
+    if (fight.snowedUnder()) return ACTIVITY.sit;
+    const emote = emotes.action();
+    if (emote) return EMOTE_ACTIVITY[emote.kind];
+    const snow = activities.snowAction();
+    if (snow?.kind === "throw") return ACTIVITY.throwing;
+    if (snow?.kind === "pack") return ACTIVITY.packing;
+    return ACTIVITY.none;
+  };
   const stepper = new FixedStepper(() => {
     if (transitionT !== null || panelOpen()) return;
     previous = current;
@@ -1689,9 +1705,9 @@ async function start(): Promise<void> {
     character.step(current, FIXED_DT, riding, activities.snowAction() ?? tennis.action(), fight.snowedUnder() ? { kind: "sit", time: 0, weight: 1, still: true } : emotes.action(), flight.avatar(), activities.skiAction());
     // FEAT-301.1/.2: upload quantized poses at ~12 Hz while joined.
     poseUploadAccum += FIXED_DT;
-    if (mp.status === "joined" && !flight.active() && poseUploadAccum >= 1 / 12) {
+    if (mp.status === "joined" && poseUploadAccum >= 1 / 12) {
       poseUploadAccum = 0;
-      mp.sendPose(current, world.bounds);
+      mp.sendPose(current, world.bounds, poseActivity());
     }
     remotes.ingest(mp.peers.values(), world.bounds, performance.now());
   });

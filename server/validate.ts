@@ -150,12 +150,13 @@ export function clientControl(text: string): ClientControl {
 /**
  * A binary pose from a client, or null if it is not a canonical poseCodec frame.
  * decodePose accepts longer buffers and unknown codes, so the server checks those itself,
- * which leaves no spare bytes to relay hidden data through.
+ * which leaves no spare bytes to relay hidden data through. Byte 12 is the activity code
+ * (src/player/poseActivity.ts): the gateway reads it with decodeActivity and zeroes unknown values.
  */
 export function clientPose(bytes: Uint8Array, bounds: Bounds): PlayerState | null {
   if (bytes.byteLength !== POSE_BYTES) return null;
   const flags = bytes[8]!;
-  const spare = [9, 12, 13, 14, 15].some((i) => bytes[i] !== 0);
+  const spare = [9, 13, 14, 15].some((i) => bytes[i] !== 0);
   // Mode codes 0..2 and animation codes 0..7 exist.
   if (spare || (flags & 0b11) > 2 || ((flags >> 2) & 0b1111) > 7) return null;
   return decodePose(bytes, bounds);

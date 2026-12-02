@@ -6,8 +6,13 @@ import * as THREE from "three";
 import { MAX_VISIBLE_REMOTES, type RemoteView } from "../../net/remotePoses.ts";
 import { DEFAULT_OUTFIT, OUTFITS, type OutfitName } from "../../render/character/colorways.ts";
 import { DEFAULT_LOOK, readLook, type LookOptions } from "../../render/character/look.ts";
+import { emoteFree, emoteSeat, withEmote, type EmoteAction } from "../../render/character/emotePose.ts";
+import { flightSeat, withFlight, type FlightAction } from "../../render/character/flightPose.ts";
 import { buildFigure, type Figure } from "../../render/character/model.ts";
-import { createAnimator, stepAnimator, type Animator } from "../../render/character/pose.ts";
+import { createAnimator, stepAnimator, type Animator, type RideMotion, type SnowAction } from "../../render/character/pose.ts";
+import { skiSeat, withSki, type SkiAction } from "../../render/character/skiPose.ts";
+import { ACTIVITY } from "../../player/poseActivity.ts";
+import type { Seat } from "../../render/character/character.ts";
 import { decodeLookCode } from "../characterSettings.ts";
 
 const POOL = MAX_VISIBLE_REMOTES;
@@ -21,6 +26,67 @@ interface Slot {
   look: string;
   label: HTMLDivElement;
   inUse: boolean;
+  /** The activity code last drawn and the seconds spent in it, for looping animations. */
+  activity: number;
+  clock: number;
+}
+
+const EMOTES: Record<number, EmoteAction["kind"]> = {
+  [ACTIVITY.wave]: "wave",
+  [ACTIVITY.cheer]: "cheer",
+  [ACTIVITY.sit]: "sit",
+  [ACTIVITY.angel]: "angel",
+};
+const THROW_SECONDS = 0.5;
+const PACK_SECONDS = 1.2;
+
+interface Shown {
+  ride?: RideMotion;
+  snow?: SnowAction;
+  over: (pose: Animator["pose"], clip: Animator["clip"]) => Animator["pose"];
+  seat?: () => Seat | undefined;
+}
+
+/**
+ * A peer's pose from its activity code: the local pose code of src/render/character/ over the decoded
+ * clip. Cheap; unknown codes draw as the plain clip.
+ */
+function activityPose(slot: Slot, view: RemoteView, dt: number): Shown {
+  const code = view.activity ?? 0;
+  if (code !== slot.activity) {
+    slot.activity = code;
+    slot.clock = 0;
+  } else slot.clock += dt;
+  const time = slot.clock;
+  if (code === ACTIVITY.sled) return { ride: { speed: 0, drive: 0, sled: true }, over: (p) => p };
+  if (code === ACTIVITY.fly) {
+    const action: FlightAction = { weight: 1, pitch: Math.max(-0.6, Math.min(0.6, view.state.verticalSpeed / 40)), bank: 0, time, speed: 20 };
+    return { over: (p) => withFlight(p, action), seat: () => flightSeat(action) };
+  }
+  if (code === ACTIVITY.skiDownhill || code === ACTIVITY.skiCrossCountry) {
+    const action: SkiAction = {
+      stance: code === ACTIVITY.skiDownhill ? "downhill" : "glide",
+      weight: 1,
+      poleClock: time % 1.2,
+      poleSide: Math.floor(time / 1.2) % 2 === 0 ? 1 : -1,
+      edge: 0,
+      speed: 8,
+      pitch: 0,
+    };
+    return { over: (p, clip) => (emoteFree(clip) ? withSki(p, action) : p), seat: () => skiSeat(action) };
+  }
+  const kind = EMOTES[code];
+  if (kind) {
+    const action: EmoteAction = { kind, time, weight: Math.min(1, time / 0.3) };
+    return { over: (p, clip) => (emoteFree(clip) ? withEmote(p, action) : p), seat: () => emoteSeat(action) };
+  }
+  if (code === ACTIVITY.throwing) {
+    const loop = time % 1.4;
+    const snow: SnowAction = { kind: "throw", wind: Math.min(1, loop / THROW_SECONDS), follow: Math.max(0, (loop - THROW_SECONDS) / 0.35) };
+    return { snow, over: (p) => p };
+  }
+  if (code === ACTIVITY.packing) return { snow: { kind: "pack", time: time % PACK_SECONDS }, over: (p) => p };
+  return { over: (p) => p };
 }
 
 function dress(code: string): { outfit: OutfitName; look: LookOptions } {
@@ -63,8 +129,13 @@ export class PeerAvatarPool {
       slot.root.position.set(view.state.position.x, view.state.position.y, view.state.position.z);
       slot.root.rotation.y = -view.state.facing;
       this.wear(slot, view.look ?? "");
-      if (typeof view.state.mode === "string") slot.animator = stepAnimator(slot.animator, view.state, step);
-      slot.figure.apply(slot.animator.pose);
+      const shown = activityPose(slot, view, step);
+      if (typeof view.state.mode === "string") slot.animator = stepAnimator(slot.animator, view.state, step, shown.ride, shown.snow);
+      slot.figure.apply(shown.over(slot.animator.pose, slot.animator.clip));
+      // The figure alone tilts for flight, lying down and skiing, as the local avatar does.
+      const seat = shown.seat?.();
+      slot.figure.mesh.rotation.set(seat?.pitch ?? 0, seat?.twist ?? 0, seat?.roll ?? 0);
+      slot.figure.mesh.position.set(0, seat?.seat ?? 0, seat?.back ?? 0).applyEuler(slot.figure.mesh.rotation);
       slot.label.textContent = view.name;
       slot.label.hidden = !(showLabels && view.showLabel);
     }
@@ -131,6 +202,6 @@ export class PeerAvatarPool {
     label.className = "peer-label";
     label.hidden = true;
     this.labelHost.append(label);
-    return { id: 0, root, figure, animator: createAnimator(), look: "", label, inUse: false };
+    return { id: 0, root, figure, animator: createAnimator(), look: "", label, inUse: false, activity: 0, clock: 0 };
   }
 }

@@ -61,4 +61,16 @@ describe("FEAT-301.4 remote poses", () => {
 
     expect(buffer.views({ x: 0, z: 0 }, 100 + STALE_MS + 1, false)).toEqual([]);
   });
+
+  it("carries the pose activity code, and old frames read as none", () => {
+    const buffer = new RemotePoseBuffer();
+    const skier = peer(1, 10, 0, 1000);
+    skier.lastPose![12] = 2;
+    const old = peer(2, 20, 0, 1000);
+    const odd = peer(3, 30, 0, 1000);
+    odd.lastPose![12] = 250;
+    buffer.ingest([skier, old, odd], campusBounds(), 1000);
+    const views = buffer.views({ x: 0, z: 0 }, 1000, false);
+    expect(views.map((v) => v.activity)).toEqual([2, 0, 0]);
+  });
 });

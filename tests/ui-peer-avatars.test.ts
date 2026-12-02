@@ -10,6 +10,7 @@ const view = (id: number): RemoteView => ({
   name: `Peer ${id}`,
   look: "",
   state: { position: { x: id, y: 0, z: 0 }, facing: 0 } as RemoteView["state"],
+  activity: 0,
   distance: id,
   showLabel: true,
 });

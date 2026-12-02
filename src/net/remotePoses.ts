@@ -3,7 +3,7 @@
  */
 import type { Bounds } from "../core/coords.ts";
 import type { PlayerState } from "../player/controller.ts";
-import { decodePose } from "../player/poseCodec.ts";
+import { decodeActivity, decodePose } from "../player/poseCodec.ts";
 import type { MpPeer } from "./mpClient.ts";
 
 export const MAX_VISIBLE_REMOTES = 120;
@@ -22,6 +22,8 @@ export interface RemoteView {
   /** Saved look code. Blank draws the default outfit. */
   look: string;
   state: PlayerState;
+  /** Activity code of the latest pose (poseActivity.ts); 0 from old clients. */
+  activity: number;
   /** Distance from the local player. */
   distance: number;
   showLabel: boolean;
@@ -30,6 +32,7 @@ export interface RemoteView {
 interface Sample {
   state: PlayerState;
   at: number;
+  activity: number;
 }
 
 interface Track {
@@ -85,6 +88,7 @@ export class RemotePoseBuffer {
       const state = decodePose(peer.lastPose, bounds);
       if (!state) continue;
       const at = peer.lastPoseAt;
+      const activity = decodeActivity(peer.lastPose);
       const existing = this.tracks.get(peer.id);
       if (!existing) {
         this.tracks.set(peer.id, {
@@ -92,7 +96,7 @@ export class RemotePoseBuffer {
           name: peer.name,
           look: peer.look ?? "",
           prev: null,
-          next: { state, at },
+          next: { state, at, activity },
         });
         continue;
       }
@@ -102,9 +106,9 @@ export class RemotePoseBuffer {
       // Only advance the sample window when the peer actually sent a newer pose.
       if (at > existing.next.at) {
         existing.prev = existing.next;
-        existing.next = { state, at };
+        existing.next = { state, at, activity };
       } else if (at === existing.next.at) {
-        existing.next = { state, at };
+        existing.next = { state, at, activity };
       }
     }
     for (const id of [...this.tracks.keys()]) if (!live.has(id)) this.forget(id);
@@ -128,6 +132,7 @@ export class RemotePoseBuffer {
         name: track.name,
         look: track.look,
         state,
+        activity: track.next.activity,
         distance,
         showLabel: distance <= LABEL_RANGE_M,
       });

@@ -172,7 +172,7 @@ export class TestSocket {
   }
 }
 
-export function pose(x: number, z: number, extra: Partial<PlayerState> = {}): Uint8Array {
+export function pose(x: number, z: number, extra: Partial<PlayerState> = {}, activity = 0): Uint8Array {
   const state: PlayerState = {
     position: { x, y: 10, z },
     verticalSpeed: 0,
@@ -184,5 +184,5 @@ export function pose(x: number, z: number, extra: Partial<PlayerState> = {}): Ui
     airJumps: 0,
     ...extra,
   };
-  return encodePose(state, campusBounds());
+  return encodePose(state, campusBounds(), activity);
 }

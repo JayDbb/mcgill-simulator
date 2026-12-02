@@ -20,6 +20,7 @@ import {
   type ServerControl,
   type WsErrorCode,
 } from "../src/net/protocol.ts";
+import { decodeActivity } from "../src/player/poseCodec.ts";
 import { checkMovementPlausibility, type PoseSample } from "../src/player/plausibility.ts";
 import { hashToken, sessionUser } from "./auth.ts";
 import type { Config } from "./config.ts";
@@ -78,7 +79,7 @@ export function plausible(history: readonly PoseSample[], next: PoseSample): boo
   return [last, anchor].every((from) => {
     // Packets can arrive bunched, so a gap has a floor as well as a ceiling.
     const dt = Math.min(MAX_GAP_S, Math.max(1 / 30, next.time - from.time));
-    return checkMovementPlausibility({ state: from.state, time: next.time - dt }, next).ok;
+    return checkMovementPlausibility({ ...from, time: next.time - dt }, next).ok;
   });
 }
 
@@ -388,7 +389,8 @@ export class Gateway {
       this.warn(peer, "bad-message");
       return this.strike(peer);
     }
-    const sample = { state, time: this.deps.now() / 1000 };
+    const activity = decodeActivity(data);
+    const sample = { state, time: this.deps.now() / 1000, activity };
     // Implausible poses are not relayed, but earn no strike: lag can cause them.
     if (!plausible(peer.history, sample)) return this.warn(peer, "implausible-movement");
     peer.history.push(sample);
@@ -396,6 +398,8 @@ export class Gateway {
     const frame = Buffer.allocUnsafe(PEER_ID_BYTES + data.length);
     frame.writeUInt32LE(peer.id, 0);
     data.copy(frame, PEER_ID_BYTES);
+    // Unknown activity codes are dropped, not relayed.
+    frame[PEER_ID_BYTES + 12] = activity;
     for (const other of this.roommates(peer)) {
       if (other.socket.bufferedAmount > MAX_BUFFER) this.drop(other, WS_CLOSE.policy);
       else if (other.socket.bufferedAmount <= SKIP_POSE_BUFFER) other.socket.send(frame);

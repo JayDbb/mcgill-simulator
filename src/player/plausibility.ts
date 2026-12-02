@@ -1,10 +1,13 @@
 import { PLAYER, type PlayerState } from "./controller.ts";
 import { BIKE } from "./bike.ts";
+import { activityTopSpeed } from "./poseActivity.ts";
 
 export interface PoseSample {
   state: PlayerState;
   /** Seconds since an arbitrary epoch; only deltas matter. */
   time: number;
+  /** Activity code of the pose frame (poseActivity.ts); omitted is 0, none. */
+  activity?: number;
 }
 
 export interface PlausibilityResult {
@@ -43,14 +46,19 @@ export function checkMovementPlausibility(
   const walkingTop = fun
     ? Math.max(PLAYER.rollSpeed, PLAYER.webZipSpeed, PLAYER.sprintSpeed)
     : PLAYER.sprintSpeed;
-  const maxSpeed = (to.state.mounted || from.state.mounted ? BIKE.maxSpeed : walkingTop) * 1.35;
+  // An activity (sled, skis, flight) has its own top speed; either end of the step may claim it.
+  const activityTop = Math.max(activityTopSpeed(from.activity ?? 0), activityTopSpeed(to.activity ?? 0));
+  const onBike = to.state.mounted || from.state.mounted;
+  const maxSpeed = Math.max(onBike ? BIKE.maxSpeed : walkingTop, activityTop) * 1.35;
   if (horizontal > maxSpeed * Math.max(dt, 1 / 30) + 1.5) {
     reasons.push("horizontal-speed");
   }
 
   const dy = to.state.position.y - from.state.position.y;
   const jumpBoost = fun ? 1 + PLAYER.chargeJumpBoost : 1;
-  const maxUp = PLAYER.jumpSpeed * jumpBoost * 1.25 * Math.max(dt, 1 / 30) + PLAYER.stepHeight + 0.5;
+  // Climbing on skis or in flight can be as fast as the craft; on foot only a jump goes up fast.
+  const climbSpeed = Math.max(PLAYER.jumpSpeed * jumpBoost * 1.25, activityTop * 1.35);
+  const maxUp = climbSpeed * Math.max(dt, 1 / 30) + PLAYER.stepHeight + 0.5;
   if (dy > maxUp) reasons.push("vertical-ascent");
 
   // Instant mount/dismount without proximity is suspicious when both samples are dense.

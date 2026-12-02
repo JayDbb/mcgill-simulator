@@ -98,9 +98,9 @@ export class MpClient {
   }
 
   /** Upload a quantized pose while joined. */
-  sendPose(state: PlayerState, bounds: Bounds): void {
+  sendPose(state: PlayerState, bounds: Bounds, activity = 0): void {
     if (this.status !== "joined" || !this.socket) return;
-    const bytes = encodePose(state, bounds);
+    const bytes = encodePose(state, bounds, activity);
     this.socket.send(bytes);
   }
 
