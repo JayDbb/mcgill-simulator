@@ -367,7 +367,7 @@ try {
     await key("Escape");
     await page.waitForTimeout(300);
     // A "Where on campus?" round: the panel with the clue picture, then with the hint, then the answer.
-    await page.locator("#whereis-open").tap();
+    await key("KeyI"); // Where is opened from the menu or its key now; the permanent button is retired (quiet HUD).
     await page.locator("#whereis-start").tap();
     await page.waitForFunction(() => !document.querySelector<HTMLElement>("#whereis-round")?.hidden, null, { timeout: 30_000 });
     assert.ok(await page.evaluate(() => !document.querySelector<HTMLElement>("#whereis-clue")?.hidden), "the clue picture is shown");
