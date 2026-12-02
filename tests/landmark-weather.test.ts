@@ -12,7 +12,8 @@ import { loadRealWorld } from "./helpers.ts";
 // Raised to 250_000 when Bronfman landed after the tennis / Forbes / McTavish pass at 245_000;
 // landmarks stay a small share of a spawn view.
 // Raised to 258_000 when Alice Graham mansion detail landed after the Rabinovitch bay pass at 255_000.
-const TRIANGLE_BUDGET = { total: 258_000, perLandmark: { libraries: 30_000, macdonald: 12_500, arts: 12_000 } } as const;
+// Raised to 270_000 (measured 259_441) when Education and Stewart Biology landed on top of the 255_170 already on main.
+const TRIANGLE_BUDGET = { total: 270_000, perLandmark: { libraries: 30_000, macdonald: 12_500, arts: 12_000 } } as const;
 
 let world: WorldData;
 let first: BuiltLandmarks;
