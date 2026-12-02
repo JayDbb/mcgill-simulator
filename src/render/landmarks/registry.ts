@@ -11,6 +11,7 @@ import { gates } from "./gates.ts";
 import { harrington } from "./harrington.ts";
 import { hall } from "./hall.ts";
 import { james } from "./james.ts";
+import { jamesMcGill } from "./jamesMcGill.ts";
 import { leacock } from "./leacock.ts";
 import { libraries } from "./libraries.ts";
 import { lowerField } from "./lowerField.ts";
@@ -71,6 +72,7 @@ export const LANDMARKS: readonly Landmark[] = [
   athletics,
   mccall,
   adams,
+  jamesMcGill,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
