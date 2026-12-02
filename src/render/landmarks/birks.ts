@@ -37,8 +37,8 @@ const FRONT = edgeWall([-126.22, -317.71], [-144.61, -290.46]);
 
 const WALL: Paint = stone("greystone", "#d2ccc0");
 const TRIM: Paint = stone("smooth", "#b8b2a4");
-/** Mid grey slate — too-dark slate reads as a floating black chevron under the pixel look. */
-const SLATE: Paint = { surface: "smooth", color: "#6a727a", kind: KIND.bare };
+/** Mid grey slate (the slate atlas surface, so the roof is textured); too dark reads as a floating black chevron. */
+const SLATE: Paint = { surface: "slate", color: "#8a929c", kind: KIND.bare };
 const SHADE: Paint = { surface: "smooth", color: "#2a2a30", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
 const FRAME = "#4a5048";
@@ -98,21 +98,32 @@ export const birks: Landmark = {
     const roofPlan = inset(outline, 1.2);
     const cx = roofPlan.reduce((s, p) => s + p[0], 0) / roofPlan.length;
     const cz = roofPlan.reduce((s, p) => s + p[1], 0) / roofPlan.length;
+    // Hip roof in the frame of the street face: the ridge runs along the face and is shortened by the
+    // half-width at each end, so every slope has one pitch. (The old ridge was a fixed +/-14 m segment,
+    // so the end quads were twisted into a spike that pierced the roof.)
     const [ax, az] = FRONT.along;
-    const half = 14;
-    const r0 = [cx - ax * half, ridge, cz - az * half] as const;
-    const r1 = [cx + ax * half, ridge, cz + az * half] as const;
+    const along = (p: P2): number => (p[0] - cx) * ax + (p[1] - cz) * az;
+    const across = (p: P2): number => -(p[0] - cx) * az + (p[1] - cz) * ax;
+    const lo = Math.min(...roofPlan.map(along));
+    const hi = Math.max(...roofPlan.map(along));
+    const mid = (Math.min(...roofPlan.map(across)) + Math.max(...roofPlan.map(across))) / 2;
+    const half = (Math.max(...roofPlan.map(across)) - Math.min(...roofPlan.map(across))) / 2;
+    const r0 = Math.min(lo + half, (lo + hi) / 2);
+    const r1 = Math.max(hi - half, (lo + hi) / 2);
+    const onRidge = (p: P2): readonly [number, number, number] => {
+      const t = Math.min(r1, Math.max(r0, along(p)));
+      return [cx + t * ax - mid * az, ridge, cz + t * az + mid * ax];
+    };
     const ring = ccw(roofPlan);
     for (let i = 0; i < ring.length; i++) {
       const a = ring[i]!;
       const b = ring[(i + 1) % ring.length]!;
-      const mid: [number, number, number] = [(a[0] + b[0]) / 2, eave + (ridge - eave) * 0.5, (a[1] + b[1]) / 2];
-      const toward = [mid[0] - cx, 1, mid[2] - cz] as const;
-      kit.quad(
-        [[a[0], eave, a[1]], [b[0], eave, b[1]], [r1[0], r1[1], r1[2]], [r0[0], r0[1], r0[2]]],
-        toward,
-        SLATE,
-      );
+      const [ra, rb] = [onRidge(a), onRidge(b)];
+      const toward = [(a[0] + b[0]) / 2 - cx, 1, (a[1] + b[1]) / 2 - cz] as const;
+      const eaveA = [a[0], eave, a[1]] as const;
+      const eaveB = [b[0], eave, b[1]] as const;
+      if (Math.hypot(ra[0] - rb[0], ra[2] - rb[2]) < 0.05) kit.triangle([eaveA, eaveB, ra], toward, SLATE);
+      else kit.quad([eaveA, eaveB, rb, ra], toward, SLATE);
     }
     porch(kit);
   },
