@@ -31,9 +31,10 @@ const WING = -240.3;
 const MID = 35;
 const FLOOR = 1.9;
 
-const WALL: Paint = { ...stone("limestone", "#e4e0d8"), mottle: 0.25 };
-const BASE: Paint = stone("rusticated", "#ddd8cc");
-const TRIM: Paint = stone("smooth", "#d4d0c6");
+// Review 9: the photograph's stone is paler and patchier than the first model; lifted and mottled as arts.ts does.
+const WALL: Paint = { ...stone("limestone", "#e4e0d8", 1.2, 1.3), mottle: 0.45 };
+const BASE: Paint = { ...stone("rusticated", "#ddd8cc", 1.2, 1.25), mottle: 0.3 };
+const TRIM: Paint = stone("smooth", "#d9d5cb", 1, 1.2);
 const SHADE: Paint = { surface: "smooth", color: "#2d2a27", kind: KIND.bare };
 const SLATE: Paint = { surface: "slate", color: "#aab0c4" };
 const BANNER: Paint = { surface: "smooth", color: "#c2252c", kind: KIND.bare };
@@ -45,6 +46,7 @@ const ORANGE = "#b9602c";
 /** Windows along one wall: a plain row, with an arched orange-framed window in some bays. */
 function facade(kit: Kit, wall: Wall, length: number, ground: boolean): void {
   const { deck, eave } = MUSIC_HEIGHT;
+  const rear = wall.out[1] < -0.5;
   const count = Math.max(1, Math.floor(length / 3.4));
   const width = length / count;
   for (let i = 0; i < count; i++) {
@@ -54,14 +56,16 @@ function facade(kit: Kit, wall: Wall, length: number, ground: boolean): void {
       continue;
     }
     framed(kit, wall, u, 7.7, 10.4, 1.35, TRIM, { lit: 0.4, frame: GREEN });
-    if (i % 2) headed(kit, wall, u, 11.4, 13.3, 1.2, TRIM, { lit: 0.5, frame: ORANGE });
+    // The north walls face the back lane and the hill: plain rectangular windows, no arched heads or dentils.
+    if (rear) framed(kit, wall, u, 11.5, 14.1, 1.35, TRIM, { lit: 0.4, frame: GREEN });
+    else if (i % 2) headed(kit, wall, u, 11.4, 13.3, 1.2, TRIM, { lit: 0.5, frame: ORANGE });
     else framed(kit, wall, u, 11.5, 14.1, 1.35, TRIM, { lit: 0.4, frame: GREEN });
   }
   if (ground) return;
   kit.slab(wall, 0, length, deck, deck + 0.3, 0.25, TRIM);
   kit.slab(wall, 0, length, 10.9, 11.1, 0.1, TRIM);
   kit.slab(wall, 0, length, eave - 0.5, eave + 0.2, 0.5, TRIM);
-  if (length > 4) dentils(kit, wall, 0.3, length - 0.3, eave - 0.9, TRIM, 1, 0.3, 0.35);
+  if (length > 4 && !rear) dentils(kit, wall, 0.3, length - 0.3, eave - 0.9, TRIM, 1, 0.3, 0.35);
 }
 
 /** The arcade: crenellated parapet, four arches with red banners, two doors, and the steps up to them. */
@@ -101,6 +105,20 @@ function gable(kit: Kit, wall: Wall, u0: number, u1: number, rise: number, windo
   for (const u of windows) headed(kit, wall, u, eave + 1.8, eave + 3.6, 1.2, TRIM, { lit: 0.5, frame: ORANGE });
 }
 
+/** A three-sided oriel bay on a corbelled base, standing out from the recessed upper front (photograph: four across). */
+function oriel(kit: Kit, s: number): void {
+  const [y0, y1] = [8.3, 13.2];
+  const out = UPPER + 0.9;
+  kit.box(s - 1.75, s + 1.75, UPPER, out, y0, y1, WALL, TRIM);
+  // The corbel: a block under the bay.
+  kit.box(s - 0.9, s + 0.9, UPPER, UPPER + 0.55, y0 - 0.7, y0, TRIM, null);
+  const wall = frontWall(out + 0.01);
+  // Stone bands round the bay's foot and head, so the bay reads against the wall, then three windows.
+  kit.panel(wall, s - 1.85, s + 1.85, y0, y0 + 0.5, 0.1, TRIM);
+  kit.panel(wall, s - 1.85, s + 1.85, y1 - 0.4, y1 + 0.1, 0.1, TRIM);
+  for (const du of [-1.15, 0, 1.15]) kit.window(wall, s + du, y0 + 0.9, y1 - 0.6, 0.8, { lit: 0.4, surround: null, frame: GREEN });
+}
+
 function dormer(kit: Kit, s: number, d: number, front: number): void {
   const { eave } = MUSIC_HEIGHT;
   kit.box(s - 0.9, s + 0.9, d, front, eave + 0.1, eave + 2.3, WALL, null);
@@ -126,9 +144,18 @@ function roofs(kit: Kit): void {
   kit.box(MID - 0.4, MID + 0.4, UPPER - 0.2, UPPER + 0.5, ridge + 0.6, ridge + 2, TRIM);
   // Little pointed dormers either side of the gable, and on the wings' fronts.
   for (const s of [24.7, 45.5]) dormer(kit, s, UPPER - 2.2, UPPER + 0.4);
+  for (const s of [26.2, 31.8, 37.2, 42.7]) oriel(kit, s);
   // The east wing's gable: arched attic windows and a finial at each corner.
   gable(kit, frontWall(WING), 48.8, 72.2, ridge - eave - 0.5, [53.5, 56.5, 60.2, 63.9, 67.6]);
   for (const s of [48.5, 72.5]) kit.box(s - 0.5, s + 0.5, WING - 0.9, WING + 0.4, eave, eave + 1.5, TRIM);
+  // Crow steps up both rakes of the big end gable (photograph: stepped, stone-capped edges).
+  const rise = ridge - eave - 0.5;
+  for (const side of [-1, 1]) {
+    for (let k = 1; k <= 5; k++) {
+      const u = 60 + side * (11.6 - k * 2.1);
+      kit.box(u - 0.75, u + 0.75, WING - 0.55, WING + 0.3, eave + (rise * (6 - k)) / 6 - 0.55 + 0.2, eave + (rise * (6 - k)) / 6 + 0.35, TRIM, TRIM);
+    }
+  }
   kit.box(60 - 0.4, 60 + 0.4, WING - 0.6, WING + 0.2, ridge + 0.1, ridge + 1.6, TRIM);
 }
 
