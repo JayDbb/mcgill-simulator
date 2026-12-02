@@ -7,12 +7,20 @@
 import assert from "node:assert/strict";
 import { chromium, type Page } from "playwright-core";
 import { preview } from "vite";
+import { blockLayout, courtPlaces } from "../src/activities/tennis/court.ts";
 
 const VIEWPORTS = [
   { name: "390x844", width: 390, height: 844 },
   { name: "360x640", width: 360, height: 640 },
   { name: "844x390", width: 844, height: 390 },
 ];
+
+/** Nine metres behind the net of one court, looking at it (the same spot tests/tennis.browser.ts uses). */
+const tennisBlock = blockLayout();
+const tennisCourt = courtPlaces(tennisBlock)[3]!;
+const COURT_X = tennisCourt.x + tennisBlock.along.x * 9;
+const COURT_Z = tennisCourt.z + tennisBlock.along.z * 9;
+const COURT_YAW = Math.atan2(-tennisBlock.along.x, tennisBlock.along.z);
 
 const web = await preview({ preview: { port: 0, strictPort: false }, logLevel: "warn" });
 const url = web.resolvedUrls!.local[0]!;
@@ -32,7 +40,8 @@ type Mode = "foot" | "riding" | "sledding";
 async function collectBoxes(page: Page, within?: string): Promise<Box[]> {
   return page.evaluate((within) => {
     const vw = window.innerWidth, vh = window.innerHeight;
-    const modal = ".sheet, #title, #directory, #full-map, #settings, #credits, #status, #title-progress, [role='dialog']";
+    // #credits is the corner footer of the HUD, not a modal: it is measured like any other HUD box.
+    const modal = ".sheet, #title, #directory, #full-map, #settings, #status, #title-progress, [role='dialog']";
     const label = (el: Element): string => el.id ? `#${el.id}` : `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`;
     const shown = (el: Element): boolean => {
       for (let n: Element | null = el; n; n = n.parentElement) {
@@ -113,6 +122,35 @@ async function hudBoxes(page: Page, mode: Mode): Promise<Box[]> {
   return collectBoxes(page);
 }
 
+/** Every transient toast, with a realistic long text. The game hides them again after a few seconds; this keeps them on. */
+const TOASTS: Record<string, string> = {
+  "passport-toast": "Campus Passport: Redpath Museum visited (12 of 40 places)",
+  "area-banner": "Roddick Gates and Lower Field",
+  "hud-dash": "Dash: checkpoint 3 of 12 · 41.2 s · keep going",
+};
+
+async function showToasts(page: Page, on: boolean): Promise<void> {
+  await page.evaluate(async ([on, toasts]) => {
+    const w = window as unknown as { __toastObs?: MutationObserver[] };
+    for (const o of w.__toastObs ?? []) o.disconnect();
+    w.__toastObs = [];
+    for (const [id, text] of Object.entries(toasts as Record<string, string>)) {
+      const el = document.getElementById(id);
+      if (!el) throw new Error(`no #${id}`);
+      if (!on) { el.hidden = true; continue; }
+      const force = (): void => {
+        if (el.hidden) el.hidden = false;
+        if (el.textContent !== text) el.textContent = text;
+      };
+      const obs = new MutationObserver(force);
+      obs.observe(el, { attributes: true, attributeFilter: ["hidden"], childList: true, characterData: true, subtree: true });
+      w.__toastObs.push(obs);
+      force();
+    }
+    await new Promise((r) => setTimeout(r, 450)); // the entry animation ends
+  }, [on, TOASTS] as const);
+}
+
 /** Ten more contextual touch buttons at once (tennis, skiing, bike and so on): the layout must still hold. */
 async function addContextButtons(page: Page, n: number): Promise<void> {
   await page.evaluate(async (n) => {
@@ -182,6 +220,26 @@ try {
     const modes: Mode[] = ["foot", "riding", "sledding"];
     // The real state with the game's own buttons, before any are forced on.
     report("on foot (real buttons)", await collectBoxes(page));
+    // Tennis: a real game on a court, with the score board and the Swing button, then with toasts and every button.
+    await page.evaluate(() => { for (const el of document.querySelectorAll<HTMLElement>("#hud-bike")) el.hidden = true; });
+    await blur();
+    const home = await page.evaluate(() => { const p = window.__sim!.snapshot().position; return { x: p.x, z: p.z }; });
+    const placed = await page.evaluate(([px, pz, heading]) => window.__sim!.place(px!, pz!, heading!), [COURT_X, COURT_Z, COURT_YAW]);
+    assert.ok(placed, "tennis court: teleport refused");
+    await page.waitForTimeout(900);
+    await page.locator(".touch-tennis").tap();
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>("#tennis-hud")?.hidden && !document.querySelector<HTMLElement>(".touch-tennis-swing")?.hidden, null, { timeout: 10_000 });
+    await page.waitForTimeout(500);
+    report("tennis", await collectBoxes(page));
+    await showToasts(page, true);
+    report("tennis + toasts", await collectBoxes(page));
+    await showToasts(page, false);
+    report("tennis + every foot button", await hudBoxes(page, "foot"), await reachProblems(page, [".touch-tennis-swing"]));
+    await page.locator(".touch-tennis").tap();
+    await page.waitForFunction(() => document.querySelector<HTMLElement>("#tennis-hud")?.hidden === true, null, { timeout: 10_000 });
+    // Back where we started, so no court prompt is left over for the other states.
+    await page.evaluate(([px, pz]) => window.__sim!.place(px!, pz!, 0), [home.x, home.z]);
+    await page.waitForTimeout(700);
     for (const mode of modes) report(mode, await hudBoxes(page, mode));
     // Many contextual buttons at once (tennis, skiing, sled, bike ...): ten extra ones.
     await addContextButtons(page, 10);
@@ -193,12 +251,30 @@ try {
     await page.waitForFunction(() => !document.querySelector<HTMLElement>(".touch-emote-menu")?.hidden);
     report("emote list open", await collectBoxes(page));
     await page.locator(".touch-emote").tap();
+    // Every transient toast at once (passport, area banner, dash line), on foot, riding and sledding.
+    await showToasts(page, true);
+    for (const mode of modes) report(`${mode} + toasts`, await hudBoxes(page, mode));
+    await showToasts(page, false);
+    // The credits footer closed and open, on foot, riding (the bike hint) and sledding.
+    for (const mode of modes) {
+      report(`${mode} + credits closed`, await hudBoxes(page, mode));
+      await page.locator("#credits-toggle").tap();
+      await page.waitForTimeout(300);
+      // Open, the footer is a popover that grows over the corner on purpose: only the bike hint must stay clear of it.
+      const open = (await hudBoxes(page, mode)).filter((b) => b.id === "#hud-bike" || b.id === "#credits");
+      report(`${mode} + credits open`, open);
+      await page.locator("#credits-toggle").tap();
+      await page.waitForTimeout(300);
+    }
     // Free flight: the game's own state, with its touch buttons.
     await blur();
     await key("Digit5");
     await page.waitForFunction(() => window.__flight?.state() != null, null, { timeout: 30_000 });
     await page.waitForTimeout(800);
     report("flying", await collectBoxes(page));
+    await showToasts(page, true);
+    report("flying + toasts", await collectBoxes(page));
+    await showToasts(page, false);
     await key("Escape");
     await page.waitForFunction(() => window.__flight?.state() == null, null, { timeout: 30_000 });
     // Escape also opens Settings in the game's usual way; close it so control returns.

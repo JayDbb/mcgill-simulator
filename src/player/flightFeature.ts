@@ -116,7 +116,11 @@ export function flightFeature(host: FlightHost): FlightFeature {
   shade.setAttribute("aria-hidden", "true");
   shade.hidden = true;
   readout.append(altitude);
-  host.hud.append(readout, edge, lines, shade);
+  host.hud.append(edge, lines, shade);
+  // The readout is a line of the transient band, so it never covers another panel.
+  const band = host.hud.querySelector<HTMLElement>("#toast-stack");
+  if (band) band.append(readout);
+  else host.hud.append(readout);
 
   // Touch: Jump (already there) climbs; these two hold dive and boost while flying.
   const touchButtons: HTMLButtonElement[] = [];

@@ -1,9 +1,6 @@
 /* Free flight (src/player/flightFeature.ts): readout, edge-of-the-map cue, speed lines and two touch buttons. */
 #flight-hud {
-  position: fixed;
-  top: calc(var(--edge-top) + 3.4rem);
-  left: 50%;
-  transform: translateX(-50%);
+  /* A line of the transient band (#toast-stack), which places it. */
   padding: 0.25rem 0.8rem;
   font-weight: 600;
   white-space: nowrap;
@@ -42,9 +39,4 @@ html.reduced-motion #flight-lines { display: none; }
   opacity: 0;
   box-shadow: inset 0 0 8rem 2rem rgb(255 160 60 / 55%);
 }
-/* On a phone it sits under the minimap, clear of the time, weather and season panel. */
-body.touch-hud #flight-hud { top: calc(var(--edge-top) + 10.5rem); left: var(--edge-left); transform: none; }
-/* On its side: right of the minimap, under the status row. */
-@media (max-height: 500px) {
-  body.touch-hud #flight-hud { top: calc(var(--edge-top) + 7.5rem); left: calc(var(--edge-left) + 9.5rem); }
-}
+/* Placed by the transient band (#toast-stack); on a phone it is one compact line like the others. */
