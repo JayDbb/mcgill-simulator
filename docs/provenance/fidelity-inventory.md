@@ -36,7 +36,7 @@ Dedicated Overpass pull 2026-12-02 (not in the campus building extract). Candida
 | Give Peace a Chance | node/4515421356 | Artwork |
 | Monument à Simon McTavish | node/6022681412 | Monument |
 | The Falcon | node/11837836601 → `src/render/landmarks/falcon.ts` | [Q] recognition APPROVE (FEAT-215) |
-| Three Graces / Friendship Fountain | Commons GPS → `src/render/landmarks/threeGraces.ts` | Pale marble fountain; awaiting recognition reviewer |
+| Three Graces / Friendship Fountain | Commons GPS → `src/render/landmarks/threeGraces.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Square Forms and Circles | node/11837836602 | Sculpture |
 | Exaltation | node/11837836603 | Sculpture |
 | Polypède | node/11837836616 | Sculpture |
@@ -60,8 +60,9 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Birks Building | `src/render/landmarks/birks.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Brown Student Services | `src/render/landmarks/brown.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Elizabeth Wirth Music | `src/render/landmarks/wirth.ts` | [Q] recognition APPROVE (FEAT-215) |
+| Frank Dawson Adams | `src/render/landmarks/adams.ts` | Light panel grid + olive frames; awaiting recognition reviewer |
 
-Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next after Wirth: sculptures (James McGill / Falcon) or remaining generics without Commons stay generic. No Commons yet for Stewart Biology / Ferrier.
+Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next: Tomlinson / Sports Complex, Bronfman, James McGill statue. No Commons yet for Stewart Biology / Ferrier.
 
 ## Rules (from fidelity.md)
 
