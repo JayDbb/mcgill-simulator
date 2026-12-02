@@ -105,4 +105,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   aj: { eye: { x: 42, z: -255, height: 14 }, target: { x: 12, z: -221, height: 11 } },
   /** James McGill statue: side view — stride, coat, cane and hat fill the frame. */
   ak: { eye: { x: 29.5, z: -46.6, height: 3.5 }, target: { x: 21.1, z: -46.6, height: 4.0 } },
+  /** Bronfman / Desautels: garden-side concrete columns (no branded gateway). */
+  al: { eye: { x: -130, z: 190, height: 14 }, target: { x: -75, z: 145, height: 12 } },
 };
