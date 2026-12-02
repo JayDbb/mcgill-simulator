@@ -829,6 +829,7 @@ body:has(#chat-panel:not([hidden])) #chat-feed {
 }
 #toast-stack > .panel, #toast-stack > #tennis-hud, #toast-stack > #flight-hud { position: static; transform: none; top: auto; left: auto; }
 #toast-stack > #tennis-hud { order: -1; }
+#toast-stack > #snowfight-hud { position: static; transform: none; top: auto; left: auto; }
 #toast-stack > [hidden] { display: none; }
 #area-banner {
   max-width: none;

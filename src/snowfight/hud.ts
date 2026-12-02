@@ -70,7 +70,9 @@ export function createSnowFightHud(stack: HTMLElement, layer: HTMLElement = docu
       fill.style.width = `${pct}%`;
       fill.style.background = `hsl(${Math.round(pct * 1.2)} 70% 50%)`;
       box.classList.toggle("sf-low", pct <= 30);
-      splat.style.opacity = hud.flash > 0.01 ? String(Math.min(1, hud.flash)) : "0";
+      // Reduced motion: a short static tint (on, then off), no fade.
+      const still = document.documentElement.classList.contains("reduced-motion");
+      splat.style.opacity = hud.flash > 0.01 ? (still ? (hud.flash > 0.5 ? "1" : "0") : String(Math.min(1, hud.flash))) : "0";
       if (hud.hitIndicator > 0.01) {
         arc.style.opacity = String(0.7 * hud.hitIndicator);
         arc.style.transform = `translate(-50%, -50%) rotate(${hud.hitAngle}rad)`;
