@@ -56,18 +56,8 @@ function porch(kit: Kit): void {
     kit.slab(face, mid + side * 2.8 - 0.35, mid + side * 2.8 + 0.35, 0.2, BIRKS_HEIGHT.porch - 0.1, 0.4, TRIM);
   }
   kit.pediment(face, mid - 4.0, mid + 4.0, BIRKS_HEIGHT.porch, 2.4, 0.15, WALL, TRIM, 0.35);
-  // Small gable roof over the porch.
-  const a = onWall(face, mid - 4.0, 0.2);
-  const b = onWall(face, mid + 4.0, 0.2);
-  kit.hipRoof(
-    Math.min(a[0], b[0]) - 0.5,
-    Math.max(a[0], b[0]) + 0.5,
-    Math.min(a[1], b[1]) - 0.5,
-    Math.max(a[1], b[1]) + depth,
-    BIRKS_HEIGHT.porch,
-    3.2,
-    SLATE,
-  );
+  // Slate lid on the porch (flat prism — avoids a stray hip-roof triangle in world space).
+  kit.prism(porchPlan, BIRKS_HEIGHT.porch, BIRKS_HEIGHT.porch + 0.45, SLATE, SLATE, SLATE);
 }
 
 export const birks: Landmark = {
