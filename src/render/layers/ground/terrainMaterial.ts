@@ -6,6 +6,8 @@ import * as THREE from "three";
 import type { WorldData } from "../../../world/types.ts";
 import { landmarkOutlines } from "./build.ts";
 import { driftTexture, rippleTexture } from "./textures.ts";
+import { landmarkPaved } from "../../landmarks/build.ts";
+import { MAX_SLOPE, FORECOURT_MARGIN, pavingOf, slopeAt } from "./paving.ts";
 import { snowStrokes, type Stroke } from "./tracks.ts";
 
 const TEXEL = 0.5;
@@ -41,8 +43,62 @@ function drawStrokes(ctx: CanvasRenderingContext2D, strokes: Stroke[], green: nu
   ctx.globalCompositeOperation = "source-over";
 }
 
+/** Blue alone marks paving that OSM does not map (see `pavingOf`), drawn on the verge before lawn areas. */
+function drawPaving(
+  ctx: CanvasRenderingContext2D, world: WorldData, rings: readonly Float32Array[], minX: number, minZ: number,
+): void {
+  const layer = document.createElement("canvas");
+  layer.width = ctx.canvas.width;
+  layer.height = ctx.canvas.height;
+  const pave = layer.getContext("2d")!;
+  const { lines, discs, polys } = pavingOf(world, rings, landmarkPaved(world));
+  pave.fillStyle = "#00f";
+  pave.strokeStyle = "#00f";
+  pave.lineJoin = "round";
+  pave.lineCap = "round";
+  for (const line of lines) {
+    pave.lineWidth = line.width / TEXEL;
+    pave.beginPath();
+    for (let i = 0; i < line.points.length; i += 2) {
+      const x = (line.points[i]! - minX) / TEXEL, y = (line.points[i + 1]! - minZ) / TEXEL;
+      if (i === 0) pave.moveTo(x, y);
+      else pave.lineTo(x, y);
+    }
+    pave.stroke();
+  }
+  pave.beginPath();
+  for (const disc of discs) {
+    const x = (disc.x - minX) / TEXEL, y = (disc.z - minZ) / TEXEL;
+    pave.moveTo(x + disc.radius / TEXEL, y);
+    pave.arc(x, y, disc.radius / TEXEL, 0, Math.PI * 2);
+  }
+  pave.fill();
+  pave.lineWidth = (FORECOURT_MARGIN * 2) / TEXEL;
+  for (const ring of polys) {
+    pave.beginPath();
+    for (let i = 0; i < ring.length; i += 2) {
+      const x = (ring[i]! - minX) / TEXEL, y = (ring[i + 1]! - minZ) / TEXEL;
+      if (i === 0) pave.moveTo(x, y);
+      else pave.lineTo(x, y);
+    }
+    pave.closePath();
+    pave.fill();
+    pave.stroke();
+  }
+  // Banks stay lawn: clear every painted pixel on ground steeper than a plaza.
+  const image = pave.getImageData(0, 0, layer.width, layer.height);
+  for (let y = 0; y < layer.height; y++) {
+    for (let x = 0; x < layer.width; x++) {
+      const at = (y * layer.width + x) * 4 + 3;
+      if (image.data[at] && slopeAt(world.terrain, minX + (x + 0.5) * TEXEL, minZ + (y + 0.5) * TEXEL) > MAX_SLOPE) image.data[at] = 0;
+    }
+  }
+  pave.putImageData(image, 0, 0);
+  ctx.drawImage(layer, 0, 0);
+}
+
 /**
- * Red where OSM maps a lawn, park or garden; red and blue on pitches; black elsewhere. Green marks
+ * Red where OSM maps a lawn, park or garden; red and blue on pitches; blue alone on paving; black elsewhere. Green marks
  * snow that is heaped (about a third) or trodden flat (full): see `snowStrokes`.
  */
 function lawnMask(world: WorldData, minX: number, minZ: number, width: number, depth: number): THREE.CanvasTexture {
@@ -57,7 +113,8 @@ function lawnMask(world: WorldData, minX: number, minZ: number, width: number, d
   ctx.lineWidth = (VERGE * 2) / TEXEL;
   ctx.lineJoin = "round";
   ctx.beginPath();
-  for (const building of [...world.buildings, ...landmarkOutlines(world)]) {
+  const footprints = [...world.buildings, ...landmarkOutlines(world)];
+  for (const building of footprints) {
     for (const ring of building.rings) {
       for (let i = 0; i < ring.length; i += 2) {
         const x = (ring[i]! - minX) / TEXEL, y = (ring[i + 1]! - minZ) / TEXEL;
@@ -68,6 +125,7 @@ function lawnMask(world: WorldData, minX: number, minZ: number, width: number, d
     }
   }
   ctx.stroke();
+  drawPaving(ctx, world, footprints.flatMap((building) => building.rings), minX, minZ);
   for (const patch of world.areas) {
     ctx.beginPath();
     for (const ring of patch.rings) {
@@ -99,6 +157,8 @@ export interface TerrainTextures {
   /** The lawn without snow; swapped between seasons. */
   lawn: THREE.Texture;
   soil: THREE.Texture;
+  /** Hard ground that OSM does not map, in summer. */
+  paved: THREE.Texture;
 }
 
 export interface TerrainMaterial extends THREE.MeshLambertMaterial {
@@ -106,7 +166,7 @@ export interface TerrainMaterial extends THREE.MeshLambertMaterial {
   setSurface(cover: number, lawn: THREE.Texture): void;
 }
 
-export function terrainMaterial(world: WorldData, { snow, packed, lawn, soil }: TerrainTextures): TerrainMaterial {
+export function terrainMaterial(world: WorldData, { snow, packed, lawn, soil, paved }: TerrainTextures): TerrainMaterial {
   const { minX, minZ, cellSize, cols, rows } = world.terrain;
   const width = (cols - 1) * cellSize;
   const depth = (rows - 1) * cellSize;
@@ -118,6 +178,7 @@ export function terrainMaterial(world: WorldData, { snow, packed, lawn, soil }: 
     rippleMap: { value: rippleTexture() },
     grassMap: { value: lawn },
     soilMap: { value: soil },
+    pavedMap: { value: paved },
     snowCover: { value: 1 },
     maskOrigin: { value: new THREE.Vector2(minX, minZ) },
     maskSize: { value: new THREE.Vector2(Math.ceil(width / TEXEL) * TEXEL, Math.ceil(depth / TEXEL) * TEXEL) },
@@ -136,7 +197,7 @@ export function terrainMaterial(world: WorldData, { snow, packed, lawn, soil }: 
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvGround = (modelMatrix * vec4(transformed, 1.0)).xz;");
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>
-uniform sampler2D lawnMask, snowMap, packedMap, driftMap, rippleMap, grassMap, soilMap;
+uniform sampler2D lawnMask, snowMap, packedMap, driftMap, rippleMap, grassMap, soilMap, pavedMap;
 uniform float snowCover;
 uniform vec2 maskOrigin, maskSize;
 varying vec2 vGround;`)
@@ -165,7 +226,8 @@ surface = surface * (1.0 + heaped * 0.05);
 if (snowCover < 1.0) {
   vec3 grass = texture2D(grassMap, vGround / 4.0).rgb;
   vec3 turf = grass * mix(vec3(1.0), vec3(0.88, 1.06, 0.9), step(0.5, lawn.g));
-  vec3 bare = mix(texture2D(soilMap, vGround / 4.0).rgb, turf, step(0.5, lawn.r));
+  vec3 hard = mix(texture2D(soilMap, vGround / 4.0).rgb, texture2D(pavedMap, vGround / 4.0).rgb, step(0.5, lawn.g));
+  vec3 bare = mix(hard, turf, step(0.5, lawn.r));
   // A dusting lies in patches a few metres across and thins on open ground.
   float patches = texture2D(driftMap, vGround / 11.0).g * 0.65 + texture2D(driftMap, vGround / 3.3).g * 0.35;
   float dusted = snowCover <= 0.0 ? 0.0 : smoothstep(-0.1, 0.1, snowCover - 0.2 - patches) * 0.88;

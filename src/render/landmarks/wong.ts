@@ -101,6 +101,8 @@ export const wong: Landmark = {
     kit.prism(wing, roof - 6, roof + 0.3, WING, DECK, WING_SOFFIT);
     kit.solid(wing, roof - 6, roof + 0.3);
     // Flat canopy seated in the L notch (axis box clipped to the cut), posts on the plaza floor.
+    // The forecourt in the notch is paved (ground layer), not lawn.
+    kit.paved(ccw([[-258, -354], [-224, -354], [-224, -320], [-258, -320]]));
     kit.box(-252, -230, -348, -326, lobby - 0.1, lobby + 0.55, CANOPY_PAINT, CANOPY_PAINT);
     for (const [sx, sz] of [
       [-248, -344],

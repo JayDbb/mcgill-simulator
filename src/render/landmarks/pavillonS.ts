@@ -26,7 +26,7 @@ const PLANT: Paint = { surface: "smooth", color: "#aaa59b" };
 /** The end bay: darker brick and a dark glazed slot, so the wing does not read as a twin of its neighbours. */
 const BAY: Paint = brick("#8a5646", 0.6, 0.8);
 const SLOT: Paint = { surface: "smooth", color: "#3f5563", kind: KIND.bare };
-const DECK: Paint = { surface: "flat", color: "#74726f" };
+const DECK: Paint = { surface: "flat", color: "#8d8a85" };
 
 export const pavillonS: Landmark = {
   name: "pavillon-s",

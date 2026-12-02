@@ -25,7 +25,7 @@ export const ADMIN_PAVILION_HEIGHT = { base: 4.0, storey: 3.9, roof: 20.7 } as c
 const WALL: Paint = stone("greystone", "#a09c94", 0.8);
 const TRIM: Paint = stone("smooth", "#c6c1b6", 0.5);
 const SLATE: Paint = { surface: "smooth", color: "#5c646e", kind: KIND.bare };
-const DECK: Paint = { surface: "flat", color: "#6d6b69" };
+const DECK: Paint = { surface: "flat", color: "#8a8884" };
 
 const SKIRT_RISE = 2.6;
 const SKIRT_IN = 1.6;

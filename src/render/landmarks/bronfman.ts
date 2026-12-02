@@ -68,7 +68,8 @@ export const bronfman: Landmark = {
       const count = 7;
       const width = wall.length / count;
       const pierHalf = 0.55;
-      const pierDepth = 1.35;
+      // 1.35 m deep piers pinched the passage along the garden face to under a capsule width at the neighbouring building (pockets in the world fuzz).
+      const pierDepth = 1.0;
       for (let i = 0; i < count; i++) {
         const u = (i + 0.5) * width;
         const u0 = i * width + pierHalf + 0.1;

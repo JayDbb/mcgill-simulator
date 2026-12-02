@@ -26,7 +26,7 @@ export const NEURO_HEIGHT = { base: 4.5, storey: 3.9, roof: 30 } as const;
 const ID = "relation/15982217";
 const WALL: Paint = stone("greystone", "#a8a49a", 0.8);
 const TRIM: Paint = stone("smooth", "#cbc6ba", 0.5);
-const DECK: Paint = { surface: "flat", color: "#6d6b69" };
+const DECK: Paint = { surface: "flat", color: "#8a8884" };
 /** Verdigris copper of the pitched roofs and the tower cap (bare kind: it never takes snow). */
 const COPPER: Paint = { surface: "smooth", color: "#6a9a86", kind: KIND.bare };
 const LOUVRE = "#3a4a46";
