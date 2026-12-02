@@ -2,6 +2,7 @@
 import { arts } from "./arts.ts";
 import { burnside } from "./burnside.ts";
 import { currie } from "./currie.ts";
+import { douglas } from "./douglas.ts";
 import { gates } from "./gates.ts";
 import { james } from "./james.ts";
 import { leacock } from "./leacock.ts";
@@ -31,6 +32,7 @@ export const LANDMARKS: readonly Landmark[] = [
   mcintyre,
   molson,
   currie,
+  douglas,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
