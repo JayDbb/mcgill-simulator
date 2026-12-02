@@ -14,6 +14,7 @@ import { douglas } from "./douglas.ts";
 import { gates } from "./gates.ts";
 import { harrington } from "./harrington.ts";
 import { hall } from "./hall.ts";
+import { hosmer } from "./hosmer.ts";
 import { james } from "./james.ts";
 import { jamesMcGill } from "./jamesMcGill.ts";
 import { leacock } from "./leacock.ts";
@@ -85,6 +86,7 @@ export const LANDMARKS: readonly Landmark[] = [
   purvis,
   wilson,
   chancellorDay,
+  hosmer,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];

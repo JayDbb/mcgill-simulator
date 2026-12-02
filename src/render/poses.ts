@@ -113,4 +113,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   an: { eye: { x: -86, z: -322, height: 14 }, target: { x: -100.4, z: -298.3, height: 13 } },
   /** Chancellor Day Hall: pullback stair front — twin turrets, arches, steps. */
   ao: { eye: { x: -372, z: 120, height: 12 }, target: { x: -401.5, z: 97.9, height: 12 } },
+  /** Hosmer House: street front — porch columns and mansard dormers. */
+  ap: { eye: { x: -492, z: 222, height: 8 }, target: { x: -512.2, z: 206.5, height: 9 } },
 };
