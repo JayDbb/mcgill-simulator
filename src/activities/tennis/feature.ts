@@ -17,6 +17,7 @@ export function tennisFeatures(tennis: Tennis): Feature[] {
       where: { onFoot: true, near: (ctx) => onCourt(ctx.x, ctx.z) },
       available: () => tennis.offered(),
       contextPriority: 5,
+      bar: { icon: "tennis", key: "interact", hint: { en: "Stand on a court", fr: "Place-toi sur un court" } },
       prompt: () => tennis.prompt(),
       touch: { label: { en: "Tennis", fr: "Tennis" } },
       // Left mouse is the racket: hold to wind up, let go to swing (the same virtual key as the touch button).

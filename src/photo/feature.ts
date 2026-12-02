@@ -7,6 +7,7 @@ export function photoFeature(photo: PhotoMode): Feature {
     id: "photo",
     title: { en: "Photo mode", fr: "Mode photo" },
     action: "photo",
+    bar: { icon: "photo", label: { en: "Photo", fr: "Photo" } },
     blocksMovement: true,
     isActive: () => photo.isOpen(),
     start: () => photo.open(),

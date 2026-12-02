@@ -33,6 +33,7 @@ export function bikeFeature(host: BikeFeatureHost): Feature {
     title: { en: "Bike", fr: "Vélo" },
     action: "interact",
     contextPriority: 20,
+    bar: { icon: "bike", hint: { en: "Stand beside a bike", fr: "Place-toi près d'un vélo" } },
     where: { onFoot: true },
     available: () => host.player().rideAvailable || host.offeredRack() !== null,
     isActive: () => host.player().mounted,

@@ -3,6 +3,7 @@ import { Activities } from "./activities/activities.ts";
 import { makeSnowFeature, skiFeature, sledFeature, snowballFeature } from "./activities/features.ts";
 import { FeatureRegistry } from "./features/registry.ts";
 import { mountFeatureMenu } from "./features/menu.ts";
+import { mountActionBar } from "./features/actionBar.ts";
 import { bikeFeature } from "./player/bikeFeature.ts";
 import { flightFeature, type FlightFeature } from "./player/flightFeature.ts";
 import { whereIsFeature } from "./ui/whereis/feature.ts";
@@ -137,7 +138,6 @@ import { WhereIs } from "./ui/whereis/whereis.ts";
 import { GameHud } from "./ui/hud.ts";
 import { BikeHud } from "./ui/bikeHud.ts";
 import { CreditsPanel } from "./ui/credits.ts";
-import { HelpHint } from "./ui/helpHint.ts";
 import { SettingsSheet } from "./ui/settings.ts";
 import { MpClient } from "./net/mpClient.ts";
 import { fetchNotes, postNote } from "./net/notesClient.ts";
@@ -489,7 +489,6 @@ async function start(): Promise<void> {
       ["map-open", "mapOpen"],
       ["settings-open", "settingsOpen"],
       ["chat-entry", "chatEntry"],
-      ["help-toggle", "helpToggle"],
     ] as const) {
       const button = element<HTMLButtonElement>(id);
       const label = locale.t(key);
@@ -514,7 +513,6 @@ async function start(): Promise<void> {
   const fullMap = new FullMap(element("full-map"), world, locale);
   const settings = new SettingsSheet(element("settings"));
   const overlay = new DebugOverlay(element("debug"));
-  const helpHint = new HelpHint(element("help"));
   const touchControls = new TouchControls(input, locale);
   const social = mountSocial({ trigger: element<HTMLButtonElement>("social-open"), locale, beforeOpen: () => settings.hide() });
 
@@ -1029,14 +1027,34 @@ async function start(): Promise<void> {
     }
   });
   window.addEventListener("blur", () => { draggingCanvas = false; registry.primaryUp(); });
-  canvas.addEventListener("click", async () => {
-    if (!title.isPlaying() || panelOpen()) return;
-    if (document.pointerLockElement || !canvas.requestPointerLock) return;
+  /**
+   * Hands the keyboard and the mouse to the game, from inside a click or key press (a user gesture, which pointer lock
+   * needs): focus leaves whatever button or select held it (a focused select swallows W, J and Z), and on a mouse
+   * device the pointer locks, so no second click on the canvas is ever needed. Touch never locks.
+   */
+  const giveToGame = (lock = true): void => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active !== document.body && !active.closest("input:not([type=checkbox]):not([type=range]), textarea")) active.blur();
+    window.focus();
+    if (!lock || matchMedia("(pointer: coarse)").matches || document.pointerLockElement || !canvas.requestPointerLock) return;
     try {
-      await canvas.requestPointerLock();
+      void Promise.resolve(canvas.requestPointerLock()).catch(() => undefined);
     } catch {
       // A browser can deny pointer lock; dragging the canvas still orbits.
     }
+  };
+  canvas.addEventListener("click", () => {
+    if (!title.isPlaying() || panelOpen()) return;
+    giveToGame();
+  });
+  // Escape leaves pointer lock before the page sees the key, so the first Escape would do nothing: read the unlock as that Escape.
+  document.addEventListener("pointerlockchange", () => {
+    if (document.pointerLockElement || !title.isPlaying() || transitionT !== null || panelOpen() || !document.hasFocus()) return;
+    settings.show();
+  });
+  // Keys must work right after a HUD select or a closed panel: a select that keeps focus eats the game's keys.
+  document.addEventListener("change", (event) => {
+    if (event.target instanceof HTMLSelectElement && title.isPlaying() && !settings.isOpen()) event.target.blur();
   });
   window.addEventListener("mousemove", (event) => {
     if (!title.isPlaying() || panelOpen()) return;
@@ -1137,13 +1155,6 @@ async function start(): Promise<void> {
   element<HTMLButtonElement>("title-character").addEventListener("click", () => {
     if (!title.isPlayEnabled()) return;
     settings.show("character");
-  });
-  const helpWrap = element("help-wrap");
-  const helpToggle = element<HTMLButtonElement>("help-toggle");
-  decorateIconButton(helpToggle, "controls");
-  helpToggle.addEventListener("click", () => {
-    const collapsed = helpWrap.classList.toggle("is-collapsed");
-    helpToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
   });
   const chatEntry = element<HTMLButtonElement>("chat-entry");
   chatEntry.hidden = true;
@@ -1327,7 +1338,17 @@ async function start(): Promise<void> {
     hud,
     touchRoot: touchControls.dock,
   }));
-  mountFeatureMenu({ registry, input, locale, hud, touchRoot: touchControls.dock });
+  const featureMenu = mountFeatureMenu({ registry, input, locale, hud, touchRoot: touchControls.dock });
+  // The bottom action bar: what every key does, each slot also a button; "?" opens the full list (Settings, Controls).
+  mountActionBar({
+    registry, input, locale, hud,
+    openMenu: () => (featureMenu.isOpen() ? featureMenu.close() : featureMenu.open()),
+    openControls: () => {
+      if (!title.isPlaying() || transitionT !== null) return;
+      if (document.pointerLockElement) document.exitPointerLock();
+      settings.show("controls");
+    },
+  });
   window.addEventListener("keydown", (event) => {
     if (event.code !== "Escape" || event.defaultPrevented || !title.isPlaying()) return;
     if (fullMap.isOpen() || settings.isOpen()) return;
@@ -1531,7 +1552,11 @@ async function start(): Promise<void> {
     remotes.ingest(mp.peers.values(), world.bounds, performance.now());
   });
 
+  // Resume and every other way out of Settings: the game has the keys again at once, not after a click on the canvas.
+  settings.onClosed(() => { if (title.isPlaying()) giveToGame(false); });
+  element("settings-resume").addEventListener("click", () => { if (title.isPlaying()) giveToGame(); });
   title.onStart(() => {
+    giveToGame();
     hud.hidden = false;
     element("terrain-notice").hidden = !manifest.terrainSynthetic;
     avatar.visible = true;
@@ -1540,7 +1565,6 @@ async function start(): Promise<void> {
     ambientView.sync(ambient);
     steamView.sync(steam);
     ambientAudio.unlock();
-    helpHint.start();
     touchControls.start();
     chat.setTouchChatVisible(window.matchMedia("(pointer: coarse)").matches);
     chat.setFeedVisible(true);
@@ -1565,7 +1589,6 @@ async function start(): Promise<void> {
     settings.hide();
     photo.close();
     hud.hidden = true;
-    helpHint.stop();
     touchControls.stop();
     const audioSettings = ambientAudio.settings();
     ambientAudio.dispose();

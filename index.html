@@ -226,7 +226,7 @@
           <p id="online-connection" class="settings-note" data-text="onlineStatusOff" role="status">Not connected</p>
         </section>
         <section id="settings-display" role="tabpanel" hidden>
-          <label id="sensitivity-control" for="sensitivity">
+          <label class="setting-row" id="sensitivity-control" for="sensitivity">
             <span data-text="sensitivity">Camera sensitivity</span>
             <input type="range" id="sensitivity" min="0.25" max="3" step="0.05" value="1" />
           </label>
@@ -255,7 +255,7 @@
             <input type="checkbox" id="pixel-look" checked />
             <span data-text="pixelLook">Pixel look</span>
           </label>
-          <label id="frame-cap-control" for="frame-cap">
+          <label class="setting-row" id="frame-cap-control" for="frame-cap">
             <span data-text="frameCap">Frame cap</span>
             <select id="frame-cap">
               <option value="30" data-text="frameCap30">30 fps</option>
@@ -263,7 +263,7 @@
               <option value="0" data-text="frameCapUncapped">Uncapped</option>
             </select>
           </label>
-          <label id="quality-control" for="quality">
+          <label class="setting-row" id="quality-control" for="quality">
             <span data-text="quality">Quality</span>
             <select id="quality">
               <option value="auto" selected data-text="qualityAuto">Auto</option>
@@ -272,7 +272,7 @@
               <option value="high" data-text="qualityHigh">High</option>
             </select>
           </label>
-          <label id="life-density-control" for="life-density">
+          <label class="setting-row" id="life-density-control" for="life-density">
             <span data-text="lifeDensity">Campus life</span>
             <select id="life-density">
               <option value="auto" data-text="lifeDensityAuto">Auto</option>
@@ -286,7 +286,7 @@
             <input type="checkbox" id="audio-mute" />
             <span data-text="audioMute">Mute ambient sound</span>
           </label>
-          <label id="audio-volume-control" for="audio-volume">
+          <label class="setting-row" id="audio-volume-control" for="audio-volume">
             <span data-text="audioVolume">Ambient volume</span>
             <input type="range" id="audio-volume" min="0" max="1" step="0.05" value="0.55" />
           </label>
@@ -362,10 +362,6 @@
       <pre id="debug" class="panel" hidden aria-hidden="true"></pre>
       <div id="fps" class="panel" hidden aria-live="polite">—</div>
       <button type="button" id="chat-entry" class="icon-btn" data-label="chatEntry" aria-label="Chat" title="Chat" hidden></button>
-      <div id="help-wrap" class="is-collapsed">
-        <button type="button" id="help-toggle" class="icon-btn" data-label="helpToggle" aria-label="Controls" title="Controls" aria-expanded="false" aria-controls="help"></button>
-        <div id="help" class="panel" data-text="help">Click to look around, Esc settings · WASD move · Shift sprint · Space jump · wheel zoom · M map · ` debug</div>
-      </div>
     </div>
     <footer id="credits" class="panel">
       <div id="credits-bar">

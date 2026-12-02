@@ -13,6 +13,7 @@ export function sledFeature(activities: Activities): Feature {
     // The spot, the season and the Campus Dash are all checked by the activity itself.
     available: () => activities.sledOffered(),
     contextPriority: 10,
+    bar: { icon: "sled", hint: { en: "Stand at a sled spot", fr: "Va à un point de luge" } },
     // One text for both activities: sled hints while riding, snowball hints while packing.
     prompt: () => activities.prompt(),
     touch: { label: { en: "Sled", fr: "Luge" } },
@@ -32,6 +33,7 @@ export function skiFeature(activities: Activities): Feature {
     // The spot, the season, the Campus Dash and the sled are all checked by the activity itself.
     available: () => activities.skiOffered(),
     contextPriority: 10,
+    bar: { icon: "ski", hint: { en: "Stand at a ski spot", fr: "Va à un point de ski" } },
     prompt: () => activities.prompt(),
     touch: { label: { en: "Skis", fr: "Skis" } },
     isActive: () => activities.skiState() !== null,
@@ -48,6 +50,7 @@ export function snowballFeature(activities: Activities, yieldsTo: () => boolean 
     action: "snowball",
     // Snow to take: winter, snow weather or snow-covered ground (the activity checks it).
     where: { onFoot: true },
+    bar: { icon: "snowball", hint: { en: "Not while riding", fr: "Pas en roulant" } },
     available: () => activities.snowOffered(),
     prompt: () => activities.prompt(),
     touch: { label: { en: "Snow", fr: "Neige" }, className: "touch-snow", hold: true },

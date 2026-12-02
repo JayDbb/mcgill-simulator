@@ -1758,3 +1758,43 @@ body.touch-hud #settings-open {
 #title-customise-open { text-decoration: underline; text-underline-offset: 3px; }
 #title-customise-dismiss { min-width: 2.75rem; font-size: 1.1rem; }
 .title-customise button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+
+/* Display tab: one label and one control per row, in two aligned columns. */
+#settings-display .setting-row {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+  margin-top: 0.85rem;
+  color: inherit;
+  font: inherit;
+}
+#settings-display .setting-row select {
+  width: 100%;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  background: var(--panel-solid);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  padding: 0.35rem 0.55rem;
+}
+#settings-display .setting-row input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--ui-focus);
+}
+#settings-display #audio-mute-control {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+  cursor: pointer;
+}
+#settings-display #audio-mute { accent-color: var(--ui-focus); }
+
+/* Narrow screens: the empty chat hint would sit on the credits, which wrap to several lines; it returns with the first message. */
+@media (max-width: 760px) {
+  #chat-feed:not(:has(#chat-log p)) { display: none; }
+}
+body.touch-hud #chat-feed:not(:has(#chat-log p)) { display: none; }

@@ -152,6 +152,28 @@ async function desktop(): Promise<void> {
   await page.close();
 }
 
+/** No click first: keys work straight after Enter Campus and after Resume, with focus left wherever the click put it. */
+async function noClickFirst(): Promise<void> {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: "en-CA" });
+  page.setDefaultTimeout(60_000);
+  await page.goto(url);
+  await page.locator("#play:enabled").click({ timeout: 180_000 });
+  await page.locator("#minimap").waitFor();
+  await page.waitForTimeout(1500);
+  await page.keyboard.press("KeyZ");
+  await page.locator("#features-menu").waitFor({ state: "visible", timeout: 5000 });
+  step("desktop: Z opens the quick menu right after Enter Campus, with no other input");
+  await page.keyboard.press("Escape");
+  await until(page, "menu closed", async () => !(await visible(page, "#features-menu")));
+  await page.locator("#settings-open").click();
+  await page.locator("#settings-resume").click();
+  await until(page, "settings closed", async () => !(await visible(page, "#settings")));
+  await page.keyboard.press("KeyJ");
+  await until(page, "snowball started by J after Resume", async () => (await snapshot(page)).activity.snow.hand !== "empty", 5000);
+  step("desktop: J starts a snowball right after Resume, with no click on the canvas");
+  await page.close();
+}
+
 async function phone(): Promise<void> {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   const page = await context.newPage();
@@ -190,6 +212,7 @@ async function phone(): Promise<void> {
 try {
   mkdirSync("artifacts", { recursive: true });
   await desktop();
+  await noClickFirst();
   await phone();
   assert.deepEqual(problems.filter((p) => !/GPU stall|ReadPixels/.test(p)), []);
   console.log("features menu browser check passed");

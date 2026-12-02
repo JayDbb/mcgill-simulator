@@ -1,6 +1,7 @@
 /** Text for the quick menu, merged into the locale tables (src/ui/locale.ts). */
 export const featEnglish = {
   bindMenu: "Quick menu",
+  barLabel: "Actions and keys",
   menuOpen: "Menu",
   menuOpenLabel: "Open the quick menu",
   menuTitle: "Quick menu",
@@ -15,6 +16,7 @@ export const featEnglish = {
 
 export const featFrench: typeof featEnglish = {
   bindMenu: "Menu rapide",
+  barLabel: "Actions et touches",
   menuOpen: "Menu",
   menuOpenLabel: "Ouvrir le menu rapide",
   menuTitle: "Menu rapide",

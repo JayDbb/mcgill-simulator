@@ -216,7 +216,7 @@ try {
         };
         return {
           prompt: rect("#hud-prompts"),
-          others: ["#help", "#credits", "#settings-open", "#minimap", "#hud-status", "#area-banner", ".touch-stick", ".touch-jump",
+          others: ["#action-bar", "#credits", "#settings-open", "#minimap", "#hud-status", "#area-banner", ".touch-stick", ".touch-jump",
             ".touch-bike", ".touch-sled", ".touch-snow", ".touch-chat"].map(rect).filter((b) => b !== null),
         };
       });

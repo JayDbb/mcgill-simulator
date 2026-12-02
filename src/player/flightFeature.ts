@@ -232,6 +232,7 @@ export function flightFeature(host: FlightHost): FlightFeature {
     id: "fly",
     title: { en: "Fly", fr: "Voler" },
     action: "fly",
+    bar: { icon: "fly", hint: { en: "Get off the bike first", fr: "Descends du vélo d'abord" } },
     where: { onFoot: true },
     touch: {
       get label(): Bilingual {

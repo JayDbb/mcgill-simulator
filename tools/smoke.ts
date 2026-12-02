@@ -545,10 +545,7 @@ const sections: Record<SectionName, () => Promise<void>> = {
     check(await page.locator("html").getAttribute("lang") === "fr" &&
       (await page.locator("#credits").innerText()).includes("Données cartographiques"),
     "French selection updates document language and HUD copy");
-    // The controls hint is collapsed behind its toggle since the HUD rework, so it has no box until it is opened.
-    await page.locator("#help-toggle").click();
-    await page.locator("#help").waitFor({ state: "visible" });
-    const helpBox = await page.locator("#help").boundingBox();
+    const helpBox = await page.locator("#action-bar").boundingBox();
     const creditsBox = await page.locator("#credits").boundingBox();
     // Since the HUD rework (ART-119) #help-wrap sits above the credits (bottom: --credits-clearance), both
     // right-aligned, so "left of the credits" is obsolete; what matters is that the two boxes do not overlap.

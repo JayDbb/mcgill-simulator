@@ -28,7 +28,9 @@ export class FocusTrap {
   activate(): void {
     if (this.active) return;
     this.active = true;
-    this.previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    // Only a keyboard user gets focus back where it was; after a mouse click (or on a select, which eats the game's keys) it goes to the page.
+    const active = document.activeElement;
+    this.previous = active instanceof HTMLElement && active.matches(":focus-visible") && !(active instanceof HTMLSelectElement) ? active : null;
     this.root.removeAttribute("inert");
     const nodes = this.focusable();
     (nodes[0] ?? this.root).focus();

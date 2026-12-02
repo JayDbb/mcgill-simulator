@@ -199,8 +199,77 @@ function overlaps(boxes: Box[]): string[] {
   return found;
 }
 
+const DESKTOP = [
+  { name: "1280x720", width: 1280, height: 720 },
+  { name: "1920x1080", width: 1920, height: 1080 },
+  { name: "390x844", width: 390, height: 844 },
+  { name: "844x390", width: 844, height: 390 },
+];
+
+/** The bottom action bar is present, labelled, and clear of Share, the credits and the minimap (all measured as HUD boxes anyway). */
+async function barProblems(page: Page, vw: number): Promise<string[]> {
+  return page.evaluate((vw) => {
+    const out: string[] = [];
+    const bar = document.querySelector<HTMLElement>("#action-bar");
+    if (!bar || bar.getClientRects().length === 0) return ["#action-bar is not shown"];
+    const r = bar.getBoundingClientRect();
+    for (const sel of ["#share", "#credits", "#minimap"]) {
+      const el = document.querySelector<HTMLElement>(sel);
+      if (!el || el.hidden || el.getClientRects().length === 0) continue;
+      const b = el.getBoundingClientRect();
+      if (Math.min(r.right, b.right) - Math.max(r.left, b.left) > 1 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1) out.push(`#action-bar overlaps ${sel}`);
+    }
+    const slots = [...bar.querySelectorAll<HTMLElement>("[data-slot]")].map((el) => el.dataset.slot);
+    for (const need of ["move", "sprint", "jump", "interact", "menu"]) if (!slots.includes(need)) out.push(`core slot ${need} missing`);
+    for (const el of bar.querySelectorAll<HTMLElement>("button")) {
+      if (!el.getAttribute("aria-label")) out.push(`a bar button has no aria-label: ${el.textContent}`);
+      const b = el.getBoundingClientRect();
+      if (b.width < 20 || b.height < 20) out.push(`${el.dataset.slot ?? el.id} is too small to click (${b.width.toFixed(0)}x${b.height.toFixed(0)})`);
+      const top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+      if (!top || !(el === top || el.contains(top))) out.push(`${el.dataset.slot ?? el.id} is covered by ${top?.id || top?.tagName}`);
+    }
+    const wide = vw >= 1200 && window.innerHeight >= 600;
+    const labelled = [...bar.querySelectorAll<HTMLElement>(".bar-label")].every((l) => getComputedStyle(l).display !== "none");
+    if (wide !== labelled) out.push(`labels ${labelled ? "shown" : "hidden"} on a ${wide ? "wide" : "compact"} bar`);
+    return out;
+  }, vw);
+}
+
 const problems: string[] = [];
 try {
+  // Desktop (a mouse, no touch): the bottom action bar at four sizes, with the prompt, the bike hint and the credits open.
+  for (const vp of DESKTOP.filter((v) => !process.env.HUD_VP || v.name === process.env.HUD_VP)) {
+    const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    await page.goto(url);
+    await page.waitForFunction(() => !(document.querySelector("#play") as HTMLButtonElement | null)?.disabled, null, { timeout: 90_000 });
+    await page.locator("#play").click();
+    await page.waitForFunction(() => !!document.querySelector("#action-bar [data-slot='menu']"), null, { timeout: 30_000 });
+    await page.waitForTimeout(1500);
+    const report = (label: string, boxes: Box[], extra: string[] = []): void => {
+      if (process.env.HUD_DUMP) for (const b of boxes) console.log(`  ${vp.name} ${label} ${b.id} ${b.x.toFixed(0)},${b.y.toFixed(0)} ${b.w.toFixed(0)}x${b.h.toFixed(0)}`);
+      const found = [...overlaps(boxes), ...outside(boxes, vp.width, vp.height), ...extra];
+      console.log(`${found.length === 0 ? "ok  " : "FAIL"} desktop ${vp.name} ${label}: ${boxes.length} HUD boxes checked`);
+      for (const f of found) problems.push(`desktop ${vp.name} ${label}: ${f}`);
+    };
+    report("action bar (real state)", await collectBoxes(page), await barProblems(page, vp.width));
+    await page.screenshot({ path: `artifacts/action-bar-${vp.name}.png` });
+    // The bike hint and every toast at once, then the credits open.
+    await page.evaluate(() => { const b = document.querySelector<HTMLElement>("#hud-bike"); if (b) b.hidden = false; });
+    // (A phone-sized window with a mouse has no toast layout of its own: the toasts are measured on touch below.)
+    if (vp.width >= 1200) {
+      await showToasts(page, true);
+      report("action bar + bike hint + toasts", await collectBoxes(page), await barProblems(page, vp.width));
+      await showToasts(page, false);
+    } else {
+      report("action bar + bike hint", await collectBoxes(page), await barProblems(page, vp.width));
+    }
+    await page.evaluate(() => { const b = document.querySelector<HTMLElement>("#hud-bike"); if (b) b.hidden = true; });
+    // A dimmed slot carries its reason (shown on hover and focus).
+    const reasons = await page.locator('#action-bar [aria-disabled="true"] .bar-tip').allTextContents();
+    assert.ok(reasons.every((r) => r.length > 0), `${vp.name}: every dimmed slot has a reason`);
+    await context.close();
+  }
   for (const vp of VIEWPORTS.filter((v) => !process.env.HUD_VP || v.name === process.env.HUD_VP)) {
     const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
     const page = await context.newPage();
@@ -219,7 +288,7 @@ try {
     const blur = (): Promise<void> => page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     const modes: Mode[] = ["foot", "riding", "sledding"];
     // The real state with the game's own buttons, before any are forced on.
-    report("on foot (real buttons)", await collectBoxes(page));
+    report("on foot (real buttons)", await collectBoxes(page), (await page.evaluate(() => document.querySelector("#action-bar")?.getClientRects().length ?? 0)) === 0 ? [] : ["the action bar is drawn on touch (the dock replaces it)"]);
     // Tennis: a real game on a court, with the score board and the Swing button, then with toasts and every button.
     await page.evaluate(() => { for (const el of document.querySelectorAll<HTMLElement>("#hud-bike")) el.hidden = true; });
     await blur();

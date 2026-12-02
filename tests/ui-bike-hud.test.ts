@@ -43,7 +43,7 @@ describe("bicycle HUD", () => {
     for (const key of ["bikeHint", "bikeHintTouch", "touchBell", "speedUnit", "rackPrompt"]) {
       expect(strings.match(new RegExp(`^  ${key}: `, "gm")), key).toHaveLength(2);
     }
-    for (const key of ["bikeHint", "help", "controlsNote"]) {
+    for (const key of ["bikeHint", "controlsNote"]) {
       const lines = strings.match(new RegExp(`^  ${key}: .*$`, "gm"))!;
       for (const line of lines) expect(line, key).toMatch(/\bG\b/);
     }

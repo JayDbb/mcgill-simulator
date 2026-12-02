@@ -527,9 +527,9 @@ async function a11y(): Promise<void> {
   await g.selectOption("#language", "fr");
   await g.waitForTimeout(600);
   const lang = await g.evaluate(() => document.documentElement.lang);
-  const help = await g.locator("#help").innerText();
+  const help = await g.locator('#action-bar [data-slot="sprint"]').getAttribute("aria-label") ?? "";
   await shot(g, "french-hud");
-  result("a11y.french", lang === "fr" && !/Click to look/.test(help), `html lang ${lang}; help "${help.slice(0, 60)}"`);
+  result("a11y.french", lang === "fr" && /Courir/.test(help), `html lang ${lang}; help "${help.slice(0, 60)}"`);
   await g.selectOption("#language", "en");
   // Inactive dialogs absent from the accessibility tree
   const hidden = await g.evaluate(() => ["settings", "full-map"].map((id) => { const e = document.getElementById(id)!; return `${id}: hidden=${e.hidden}`; }));

@@ -36,6 +36,9 @@ export interface FeatureWhere {
   near?: (ctx: FeatureContext) => boolean;
 }
 
+/** Pixel icons the action bar can draw (src/features/barIcons.ts). */
+export type BarIcon = "bike" | "snowball" | "sled" | "ski" | "tennis" | "fly" | "photo" | "dot";
+
 /** A feature's left-mouse (primary) action. `up` always follows `down`, even when the feature stopped in between. */
 export interface PrimaryAction {
   /** Where the click belongs to this feature besides while it is active. */
@@ -68,6 +71,12 @@ export interface Feature {
   blocksMovement?: boolean;
   /** An on-screen button for touch; `className` defaults to `touch-<id>`. */
   touch?: { label: Bilingual; className?: string; /** Held: pointer down runs `primary.down`, up runs `primary.up`. */ hold?: boolean };
+  /**
+   * A slot in the bottom action bar (src/features/actionBar.ts), with a pixel icon. The bar shows it while the feature is
+   * available or running, in contextPriority order, and dimmed with a reason when it is relevant but not available here.
+   * `key` names the action whose key the cap shows when it is not `action` (tennis starts with E); `label` defaults to the title.
+   */
+  bar?: { icon: BarIcon; label?: Bilingual; key?: Action; hint?: Bilingual };
   /** Kept out of the quick menu (the menu itself). */
   unlisted?: boolean;
   start(): void;

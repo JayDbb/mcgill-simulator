@@ -7,14 +7,14 @@ import type { Input } from "../player/input.ts";
 import { FocusTrap } from "../ui/focusTrap.ts";
 import type { Locale } from "../ui/locale.ts";
 import "./menu.css";
-import { keyLabel, menuEntries, menuKey } from "./menuModel.ts";
+import { menuEntries, menuKey } from "./menuModel.ts";
 import type { Feature, FeatureRegistry } from "./registry.ts";
 
 export interface FeatureMenuHost {
   registry: FeatureRegistry;
   input: Input;
   locale: Locale;
-  /** The HUD layer the desktop button joins. */
+  /** The HUD layer. */
   hud: HTMLElement;
   /** The touch controls' root, which the touch buttons join. */
   touchRoot: HTMLElement;
@@ -156,32 +156,18 @@ export function mountFeatureMenu(host: FeatureMenuHost): FeatureMenu {
     if (!opened) open();
   });
 
-  // Desktop and touch buttons that open it.
-  const desktop = make("button", { type: "button", id: "features-open", className: "panel" });
-  locale.setText(desktop, "menuOpen");
-  locale.setLabel(desktop, "menuOpenLabel");
-  desktop.setAttribute("aria-haspopup", "dialog");
+  // The touch button that opens it (desktop has the Menu slot of the action bar, actionBar.ts).
   const touch = make("button", { type: "button", className: "touch-btn touch-menu" });
   touch.dataset.dockPrimary = "1";
   locale.setText(touch, "touchMenu");
   locale.setLabel(touch, "menuOpenLabel");
-  desktop.addEventListener("click", open);
   // A click, not a pointerdown: the dialog opens under the finger, and the click that follows the touch would
   // otherwise land on its first entry and start that feature.
   touch.addEventListener("click", (event) => {
     event.preventDefault();
     open();
   });
-  // Keep Map / Passport / Settings as the quiet top-right triad (ART-119.3); Menu sits with Controls.
-  const helpWrap = host.hud.querySelector<HTMLElement>("#help-wrap");
-  if (helpWrap) helpWrap.prepend(desktop);
-  else host.hud.append(desktop);
   host.touchRoot.append(touch);
-  const syncKeyTitle = (): void => {
-    const key = keyLabel(input.getBindings().menu[0]);
-    desktop.title = key ? `${locale.t("menuOpenLabel")} (${key})` : locale.t("menuOpenLabel");
-  };
-  syncKeyTitle();
 
   // Touch buttons the features declare: made when first seen, shown while they would work.
   const made = new Map<string, HTMLButtonElement>();
@@ -217,7 +203,6 @@ export function mountFeatureMenu(host: FeatureMenuHost): FeatureMenu {
     return button;
   };
   registry.onUpdate((ctx) => {
-    syncKeyTitle();
     if (host.touchRoot.closest("[hidden]")) return;
     for (const feature of registry.all()) {
       if (!feature.touch) continue;
