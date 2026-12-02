@@ -44,7 +44,7 @@ import { applyEnvironment } from "./render/weatherLight.ts";
 import { configureShadows } from "./render/lighting.ts";
 import { createLook } from "./render/look.ts";
 import { sliced, yieldToEventLoop } from "./core/slice.ts";
-import { forgetLandmarks, landmarkSteps, rememberLandmarks } from "./render/landmarks/build.ts";
+import { adoptLandmarks, forgetLandmarks, landmarkSteps, rememberLandmarks } from "./render/landmarks/build.ts";
 import { fetchCullCache, useCullCache } from "./render/landmarks/cullCache.ts";
 import { stairTreads } from "./render/layers/ground/build.ts";
 import { POSES, REVIEW_POSES, type Pose } from "./render/poses.ts";
@@ -286,8 +286,10 @@ async function start(): Promise<void> {
   let shown = 0;
   // PERF-505: the face culling of the landmarks, done at build time; fetched while the pack downloads.
   const cullCache = gray ? null : fetchCullCache("data/cull-cache.json");
-  const { world, manifest, props, propsError } = await loadWorld({
+  const { world, manifest, props, propsError, landmarks: builtAside } = await loadWorld({
     props: gray ? null : { url: "data/props.json", bytes: __PROPS_BYTES__ },
+    // PERF-506: the decode worker builds the landmarks too, beside this thread.
+    ...(cullCache ? { landmarks: { cullCache } } : {}),
     onProgress: ({ loaded, total }) => {
       if (!total) return;
       shown = Math.max(shown, loaded / total);
@@ -348,6 +350,8 @@ async function start(): Promise<void> {
   rememberLandmarks(world);
   useCullCache(await cullCache);
   const endLandmarks = span("step:landmarks");
+  const aside = await builtAside;
+  if (aside) adoptLandmarks(world, aside);
   const landmarks = gray ? undefined : await sliced(landmarkSteps(world));
   endLandmarks();
   landmarks?.geometry.dispose();
