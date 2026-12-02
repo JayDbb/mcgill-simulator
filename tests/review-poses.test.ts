@@ -38,6 +38,9 @@ const SUBJECT: Record<string, string | null> = {
   ae: "way/21341787", // Birks
   af: "way/30176563", // Brown Student Services
   ag: "way/80263149", // Elizabeth Wirth (New Music Building)
+  bi: "relation/19015291", // 1140 Pine
+  bj: "way/30176550", // Trottier Space Institute (the pose is labelled Trottier Space / Maison Adams)
+  bk: "way/340072817", // La Citadelle
   aj: "way/112976640", // Adams
   al: "way/20169169", // Bronfman
   am: "way/340262486", // Purvis Hall
