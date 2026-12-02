@@ -89,6 +89,7 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | FACE / Montreal High School | `src/render/landmarks/faceSchool.ts` | [Q] recognition APPROVE (FEAT-215; colonnade + pediment + arches) |
 | 1140 Avenue des Pins | `src/render/landmarks/pine1140.ts` | [Q] recognition APPROVE (FEAT-215; oriel bay + arch + chimney) |
 | Trottier Space / Maison Adams | `src/render/landmarks/trottierSpace.ts` | [Q] recognition APPROVE (FEAT-215; greystone mansard + bay) |
+| Residence La Citadelle | `src/render/landmarks/citadelle.ts` | [Q] recognition APPROVE (FEAT-215; white pier-grid tower) |
 
 Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Seagram/Martlet (1430 Peel) is outside pack bounds; Harrisson Commons GPS overlaps Angus; Ludmer missing from pack. Avoid swarm residence cluster.
 
