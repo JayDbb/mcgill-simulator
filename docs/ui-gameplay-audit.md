@@ -144,3 +144,34 @@ Findings: 17 responsive (R1-R17) and 14 uniformity (U1-U14), 31 in all.
 - High: 3 (R1, R2, R3).
 - Medium: 15 (R4-R10, R12, R15, R16, U1, U2, U3, U5, U6).
 - Low: 13 (R11, R13, R14, R17, U4, U7-U14).
+
+## Conclusions for the owner (summary recorded 2026-12-02)
+
+Scope: 8 screen sizes, about 23 states each, real key presses. 31 findings: 3 high, 15 medium, 13 low. The audit agent stopped when the owner asked; the report was already written and pushed. Status: none of the fixes below was taken by anyone at the time of writing; they are listed in `.tasktree/journal.md` for the gameplay seat and Justin.
+
+**Snowball.** It works: on level, open winter ground the left mouse button packs and throws, and J packs and throws again. The owner's complaint is about discovery, with four causes:
+- E does nothing on open ground, and it is the natural key for "pick up".
+- Keys are ignored without any message for 1 to 2 seconds after Play, and also on the bike, sled, skis and tennis court.
+- The bar's "Throw" button cannot be clicked while the pointer is captured; only Esc releases it.
+- `docs/controls.md` still listed the old keys (the key work of d754577 and later changed the keys again: check it against `DEFAULT_BINDINGS` before trusting it).
+
+**Clear bugs, the three high ones first.**
+1. The snow fight health bar overlaps the touch buttons, the joystick and the credits box (548 overlaps in 83 scenarios; `hud-layout.browser.ts` fails). The 83 desktop ones are the intended ghost trail over the bar and must be exempted in the test.
+2. `features-menu.browser.ts` fails at the phone step: the quick menu's close button is off screen on phones.
+3. The full map's Teleport footer is off screen at 844x390.
+4. The minimap covers the clock between 360 and 844 px wide.
+5. `viewport-fit=cover` is missing from the viewport meta, so the notch safe-area inset is always zero on iPhone. Found from source only, because headless Chrome does not emulate a notch.
+
+**Uniformity with the new interface.**
+- The "Account and safety" button and the language select are unstyled native controls.
+- Some panels use the old navy and snow-blue colours instead of `--panel-glass` and `--panel-border`.
+- The headings of Search, Photo, Share, Account and Tour are not in Cormorant, and "Save photo" is scarlet instead of burgundy.
+
+**Control discovery.**
+- Tell the player that the mouse is captured and that Esc releases it.
+- Put the M and K keys on the top-right buttons.
+- Add a line such as "hold the left click or J to pack and throw snow" and explain the cases where it does not respond.
+
+Already done by the gameplay seat before the second baseline, so not counted as findings: the bottom action bar, the "Click to throw snowballs" prompt, and the shorter camera names.
+
+The full list, with screenshots kept local, is in the sections above.
