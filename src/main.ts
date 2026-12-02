@@ -165,6 +165,7 @@ import { chooseStart } from "./ui/spawnPoints.ts";
 import { KEY_BINDING_ROWS } from "./ui/bindingRows.ts";
 import { TitleScreen, collisionPlayReady } from "./ui/title.ts";
 import { decorateIconButton } from "./ui/icons.ts";
+import { setBindingsSource } from "./ui/keyLabel.ts";
 import "./ui/fonts.css";
 import "./ui/style.css";
 import { FootprintCollision } from "./world/collision.ts";
@@ -510,6 +511,8 @@ async function start(): Promise<void> {
   const steamSites = collectSteamSites(world, (x, z) => collision.terrainHeight(x, z));
   let steam: SteamState = createSteamState(steamSites, "off");
   const input = new Input(window);
+  // Strings carry {k:action} tokens: they read the live bindings, so a remap changes the text.
+  setBindingsSource(() => input.getBindings());
   const orbit = new OrbitCamera(START.facing);
   let rideCamera = createRideCamera();
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
@@ -707,6 +710,7 @@ async function start(): Promise<void> {
   });
   element<HTMLButtonElement>("reset-keys").addEventListener("click", () => {
     input.resetBindings();
+    locale.refresh();
     refreshFunBindings();
   });
 
@@ -776,6 +780,7 @@ async function start(): Promise<void> {
     event.preventDefault();
     event.stopPropagation();
     const result = input.setBinding(listeningAction, 0, event.code);
+    locale.refresh();
     const rebound = listeningAction;
     listeningAction = null;
     if (result.ok) {

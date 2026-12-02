@@ -4,6 +4,7 @@
  * main.ts builds one, features register themselves with one line, and main.ts calls `update` once per frame.
  * The quick menu and the touch buttons (menu.ts) and the context action are built on what is declared.
  */
+import { resolveKeys } from "../ui/keyLabel.ts";
 import { featureAllowed } from "../core/progressive.ts";
 import type { Action } from "../player/input.ts";
 
@@ -139,7 +140,7 @@ export class FeatureRegistry {
   }
 
   text(text: Bilingual | string): string {
-    return typeof text === "string" ? text : text[this.host.language()];
+    return resolveKeys(typeof text === "string" ? text : text[this.host.language()], this.host.language());
   }
 
   /** Whether the feature's conditions hold here (whether or not it already runs). */

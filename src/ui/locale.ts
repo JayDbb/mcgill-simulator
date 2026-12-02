@@ -1,4 +1,5 @@
 import { activityEnglish, activityFrench } from "../activities/strings.ts";
+import { resolveKeys } from "./keyLabel.ts";
 import { tennisEnglish, tennisFrench } from "../activities/tennis/strings.ts";
 import { winterEnglish, winterFrench } from "../winterfun/strings.ts";
 import { emoteEnglish, emoteFrench } from "../emotes/strings.ts";
@@ -176,7 +177,7 @@ const english = {
   characterPreview: "Preview of your character",
   characterTurnLeft: "Turn left",
   characterTurnRight: "Turn right",
-  controlsNote: "Desktop defaults: WASD move, Shift sprint, Space jump, E bike (call, ride, dismount), F use, V camera, G bell, H Campus Dash, M map, Backquote debug.",
+  controlsNote: "Desktop keys: {k:forward}{k:left}{k:back}{k:right} move, {k:sprint} sprint, {k:jump} jump, {k:bike} bike (call, ride, dismount), {k:interact} use, {k:camera} first person, {k:bell} bell, {k:dash} Campus Dash, {k:toggleMap} map, {k:toggleDebug} debug.",
   funBindingsNote: "Fun Mode keys (click a row, then press a key):",
   funMaster: "Enable Fun Mode",
   funMasterNote: "Abilities stay off until Fun Mode is enabled. Each toggle works alone.",
@@ -223,12 +224,12 @@ const english = {
   bindRefusedOther: "That key was not accepted.",
   bindReserved: "Key taken by the game (chat, notes and tag use Enter, /, N and T).",
   bindTaken: "Key taken from",
-  ridePrompt: "E Ride",
-  rackPrompt: "E Take a bike",
-  bikeHint: "W pedal · S brake, hold to back up · A/D steer · Shift sprint · Space hop · G bell",
+  ridePrompt: "{k:bike} Ride",
+  rackPrompt: "{k:bike} Take a bike",
+  bikeHint: "{k:forward} pedal · {k:back} brake, hold to back up · {k:left}/{k:right} steer · {k:sprint} sprint · {k:jump} hop · {k:bell} bell",
   bikeHintTouch: "Stick: pedal, brake and steer · Tap Bike to get off",
   speedUnit: "km/h",
-  dismountPrompt: "E Dismount",
+  dismountPrompt: "{k:bike} Dismount",
   snowHint: "Click to throw snowballs · students will throw back",
   dashName: "Campus Dash",
   dashNameFun: "Fun Campus Dash",
@@ -236,9 +237,9 @@ const english = {
   dashFinishedFun: "Fun Campus Dash done",
   dashAbandoned: "Campus Dash abandoned",
   dashBest: "best",
-  dashRetry: "H to retry",
-  dashAgain: "H again",
-  dashHoldAbandon: "Hold H to abandon",
+  dashRetry: "{k:dash} to retry",
+  dashAgain: "{k:dash} again",
+  dashHoldAbandon: "Hold {k:dash} to abandon",
   dashAbandoning: "Abandoning",
   touchJump: "Jump",
   touchBike: "Bike",
@@ -438,7 +439,7 @@ const french: Record<Message, string> = {
   characterPreview: "Aperçu de votre personnage",
   characterTurnLeft: "Tourner à gauche",
   characterTurnRight: "Tourner à droite",
-  controlsNote: "Touches par défaut : WASD pour se déplacer, Maj pour courir, Espace pour sauter, E pour le vélo (appeler, monter, descendre), F pour agir, V pour la caméra, G pour la sonnette, H pour la course du campus, M pour la carte et accent grave pour le débogage.",
+  controlsNote: "Touches : {k:forward}{k:left}{k:back}{k:right} pour se déplacer, {k:sprint} pour courir, {k:jump} pour sauter, {k:bike} pour le vélo (appeler, monter, descendre), {k:interact} pour agir, {k:camera} pour la vue subjective, {k:bell} pour la sonnette, {k:dash} pour la course du campus, {k:toggleMap} pour la carte et {k:toggleDebug} pour le débogage.",
   funBindingsNote: "Touches du mode fun (cliquer une ligne, puis une touche) :",
   funMaster: "Activer le mode fun",
   funMasterNote: "Les capacités restent désactivées tant que le mode fun est éteint. Chaque bascule fonctionne seule.",
@@ -485,12 +486,12 @@ const french: Record<Message, string> = {
   bindRefusedOther: "Cette touche n’a pas été acceptée.",
   bindReserved: "Touche prise par le jeu (le clavardage, les notes et le jeu de tag utilisent Entrée, /, N et T).",
   bindTaken: "Touche retirée à",
-  ridePrompt: "E Monter à vélo",
-  rackPrompt: "E Prendre un vélo",
-  bikeHint: "W pédaler · S freiner, maintenir pour reculer · A/D tourner · Maj sprint · Espace sauter · G sonnette",
+  ridePrompt: "{k:bike} Monter à vélo",
+  rackPrompt: "{k:bike} Prendre un vélo",
+  bikeHint: "{k:forward} pédaler · {k:back} freiner, maintenir pour reculer · {k:left}/{k:right} tourner · {k:sprint} sprint · {k:jump} sauter · {k:bell} sonnette",
   bikeHintTouch: "Manette : pédaler, freiner et tourner · Toucher Vélo pour descendre",
   speedUnit: "km/h",
-  dismountPrompt: "E Descendre du vélo",
+  dismountPrompt: "{k:bike} Descendre du vélo",
   snowHint: "Cliquez pour lancer des boules de neige · les étudiants riposteront",
   dashName: "Course du campus",
   dashNameFun: "Course fun du campus",
@@ -498,9 +499,9 @@ const french: Record<Message, string> = {
   dashFinishedFun: "Course fun du campus terminée",
   dashAbandoned: "Course du campus abandonnée",
   dashBest: "meilleur temps",
-  dashRetry: "H pour réessayer",
-  dashAgain: "H pour rejouer",
-  dashHoldAbandon: "Maintenez H pour abandonner",
+  dashRetry: "{k:dash} pour réessayer",
+  dashAgain: "{k:dash} pour rejouer",
+  dashHoldAbandon: "Maintenez {k:dash} pour abandonner",
   dashAbandoning: "Abandon en cours",
   touchJump: "Sauter",
   touchBike: "Vélo",
@@ -610,7 +611,12 @@ export class Locale {
   }
 
   private text(message: Message): string {
-    return messages[this.language][message];
+    return resolveKeys(messages[this.language][message], this.language);
+  }
+
+  /** Draws the static texts again (a key was remapped, so the {k:action} tokens read differently). */
+  refresh(): void {
+    this.apply();
   }
 
   private apply(): void {

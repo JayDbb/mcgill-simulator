@@ -22,9 +22,9 @@ export interface BikeFeatureHost {
 }
 
 const PROMPTS = {
-  ride: { en: "E Ride", fr: "E Monter à vélo" },
-  rack: { en: "E Take a bike", fr: "E Prendre un vélo" },
-  dismount: { en: "E Dismount", fr: "E Descendre du vélo" },
+  ride: { en: "{k:bike} Ride", fr: "{k:bike} Monter à vélo" },
+  rack: { en: "{k:bike} Take a bike", fr: "{k:bike} Prendre un vélo" },
+  dismount: { en: "{k:bike} Dismount", fr: "{k:bike} Descendre du vélo" },
 } as const;
 
 export function bikeFeature(host: BikeFeatureHost): Feature {

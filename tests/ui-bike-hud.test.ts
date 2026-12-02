@@ -37,7 +37,7 @@ describe("bicycle HUD", () => {
     expect(keys.textContent).toBe("bikeHintTouch");
   });
 
-  it("is in the page, with both languages naming the bell key", () => {
+  it("is in the page, with both languages naming the bell key (as a token that resolves to G)", () => {
     expect(html).toContain('id="hud-bike-speed"');
     expect(html).toContain('id="hud-bike-keys"');
     for (const key of ["bikeHint", "bikeHintTouch", "touchBell", "speedUnit", "rackPrompt"]) {
@@ -45,7 +45,7 @@ describe("bicycle HUD", () => {
     }
     for (const key of ["bikeHint", "controlsNote"]) {
       const lines = strings.match(new RegExp(`^  ${key}: .*$`, "gm"))!;
-      for (const line of lines) expect(line, key).toMatch(/\bG\b/);
+      for (const line of lines) expect(line, key).toContain("{k:bell}");
     }
   });
 
