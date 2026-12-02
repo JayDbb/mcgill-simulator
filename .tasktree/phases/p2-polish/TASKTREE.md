@@ -66,9 +66,9 @@ p2-polish/
 │   ├── [Q] FEAT-215.5 Open grounds, including Lower Field and the Molson Stadium field {owner:justin-cursor}
 │   └── [I] FEAT-215.6 Keep improving the next generic building or area {owner:justin-cursor}
 ├── [I] FEAT-220 Foundations: one context action and a quick menu instead of more keys, feature registry for main.ts -> ../../details/p2-polish/feature-registry.md {owner:brik}
-├── [I] FEAT-221 Play tennis on the four courts beside Forbes Field -> ../../details/p2-polish/tennis.md {owner:brik}
-├── [ ] FEAT-222 Skiing in winter: downhill and cross-country -> ../../details/p2-polish/skiing.md {owner:brik}
-├── [ ] FEAT-223 Free flight explorer mode -> ../../details/p2-polish/flight-explorer.md {owner:brik}
+├── [Q] FEAT-221 Play tennis on the four courts beside Forbes Field -> ../../details/p2-polish/tennis.md
+├── [Q] FEAT-222 Skiing in winter: downhill and cross-country -> ../../details/p2-polish/skiing.md
+├── [Q] FEAT-223 Free flight explorer mode -> ../../details/p2-polish/flight-explorer.md
 ├── [ ] FEAT-224 Minimal character presets: skin tone, presets, randomise -> ../../details/p2-polish/character-presets.md {owner:brik}
 ├── [Q] FEAT-225 More winter fun: build a snowman, campus tour with our own texts -> ../../details/p2-polish/winter-fun.md {owner:brik-swarm}
 ├── [I] ART-118 The avatar's foot hides in the ground while walking -> ../../details/p2-polish/foot-clipping.md {owner:brik}
