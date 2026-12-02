@@ -274,9 +274,17 @@ const sections: Record<SectionName, () => Promise<void>> = {
     await page.screenshot({ path: "artifacts/01-spawn.png" });
     // Works whether the panel starts shown or hidden: open it with its key if needed.
     if (await page.locator("#debug").isHidden()) await page.keyboard.press("Backquote");
-    await page.waitForTimeout(600);
-    const debug = await page.locator("#debug").innerText();
-    check(/fps \d+/.test(debug) && /draws \d+/.test(debug) && /tris \d+/.test(debug) && /x -?[\d.]+/.test(debug), "debug overlay shows fps, draws, triangles and position");
+    // The overlay refreshes on its own cadence, which is slow on the CI renderer (llvmpipe): wait up to 3 s for all four
+    // readings, with the same pattern as before, instead of one read after a fixed wait.
+    const hasReadings = (text: string): boolean =>
+      /fps \d+/.test(text) && /draws \d+/.test(text) && /tris \d+/.test(text) && /x -?[\d.]+/.test(text);
+    let debug = "";
+    for (let waited = 0; waited <= 3000; waited += 200) {
+      await page.waitForTimeout(200);
+      debug = await page.locator("#debug").innerText();
+      if (hasReadings(debug)) break;
+    }
+    check(hasReadings(debug), "debug overlay shows fps, draws, triangles and position");
 
     await page.keyboard.press("Space");
     // The key is read by the next simulation frame, so the wait is for that frame, not a fixed 150 ms: on the CI
