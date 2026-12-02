@@ -19,8 +19,10 @@ export function quoins(kit: Kit, walls: readonly [Wall & { length: number }, Wal
   for (let y = y0, k = 0; y + course <= y1 + 1e-6; y += course, k++) {
     const long = k % 2 === 0 ? 0.95 : 0.55;
     const short = k % 2 === 0 ? 0.55 : 0.95;
-    kit.slab(a, a.length - long, a.length, y, y + course - 0.08, 0.1, paint);
-    kit.slab(b, 0, short, y, y + course - 0.08, 0.1, paint);
+    // PERF-503: a quoin stands 10 cm proud, so its sides, top and underside are under 3 art pixels from 15 m;
+    // one front quad carries the long-and-short pattern that reads.
+    kit.panel(a, a.length - long, a.length, y, y + course - 0.08, 0.1, paint);
+    kit.panel(b, 0, short, y, y + course - 0.08, 0.1, paint);
   }
 }
 
