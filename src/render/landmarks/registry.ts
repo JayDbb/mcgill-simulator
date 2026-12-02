@@ -15,6 +15,7 @@ import { morrice } from "./morrice.ts";
 import { schulich } from "./schulich.ts";
 import { strathcona } from "./strathcona.ts";
 import { strathconaMusic } from "./strathconaMusic.ts";
+import { trottier } from "./trottier.ts";
 import { victoria } from "./victoria.ts";
 import { wong } from "./wong.ts";
 import type { Landmark } from "./landmark.ts";
@@ -41,6 +42,7 @@ export const LANDMARKS: readonly Landmark[] = [
   mcconnell,
   victoria,
   duff,
+  trottier,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];

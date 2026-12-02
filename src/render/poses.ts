@@ -85,4 +85,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   z: { eye: { x: 175, z: -230, height: 3 }, target: { x: 179, z: -216, height: 3.2 } },
   /** Duff Medical Building from University Street. */
   aa: { eye: { x: -360, z: -500, height: 8 }, target: { x: -390, z: -560, height: 14 } },
+  /** Lorne M. Trottier Building from the street. */
+  ab: { eye: { x: -250, z: -360, height: 6 }, target: { x: -280, z: -400, height: 12 } },
 };
