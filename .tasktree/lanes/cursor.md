@@ -447,3 +447,5 @@ none after this commit
 - 2026-12-02T04:41Z FEAT-215 claimed (owner brief said FEAT-214; water collision already holds that id). Starting .1 inventory + Molson north-bound prep.
 - 2026-12-02T05:30Z FEAT-215 progress: Molson north bound + pack rebuilt; Molson field, Lower Field, Burnside, James, Strathcona Music, Wong hand meshes pushed; Commons refs recorded; recognition reviewers running. No [Q] until reviewer APPROVE. Sculptures need a dedicated Overpass pull. Next generic: Stewart Biology / Ferrier / McConnell.
 - 2026-12-02T05:36Z FEAT-215 continued: McConnell Engineering, Queen Victoria statue (+ sculpture inventory from Overpass), McIntyre face variation. Reviewers still pending for [Q]. Next: Stewart Biology / Ferrier if Commons refs exist; else keep improving named heroes (.2).
+
+- 2026-12-02T05:40Z FEAT-215 continued: Duff Medical, Trottier; many recognition reviews pending. INF-306 done. Next: process reviewer APPROVE/REJECT then Stewart Biology/Ferrier if refs appear, else keep improving named heroes.
