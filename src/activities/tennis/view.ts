@@ -24,7 +24,7 @@ function block(color: string, w: number, h: number, d: number, x: number, y: num
 }
 
 /** The racket at the hand, handle down, face toward -z and up. */
-function racketGeometry(): THREE.BufferGeometry {
+export function racketGeometry(): THREE.BufferGeometry {
   return mergeGeometries([
     block("#2b2f36", 0.035, 0.3, 0.035, 0, 0.15, 0),
     block(PALETTE.accent, 0.26, 0.03, 0.03, 0, 0.45, 0),

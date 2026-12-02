@@ -21,7 +21,9 @@ const SPRAY = 10;
 const SKI_SPRAY = 18;
 /** Ski signs are drawn only this close, so a walk past the sled signs never adds a draw call. */
 const SKI_SIGN_RANGE = 60;
-const MAX_FLAKES = 1 + SNOWBALL.maxInFlight + SNOWBALL.maxPuffs * BITS + SPRAY + SKI_SPRAY;
+/** Other players' balls and puffs (remoteSnowballs.ts) are drawn from the same mesh. */
+const REMOTE_FLAKES = SNOWBALL.maxInFlight + SNOWBALL.maxPuffs * BITS;
+const MAX_FLAKES = 1 + SNOWBALL.maxInFlight + SNOWBALL.maxPuffs * BITS + SPRAY + SKI_SPRAY + REMOTE_FLAKES;
 
 function block(color: string, w: number, h: number, d: number, x: number, y: number, z: number, tilt = 0): THREE.BufferGeometry {
   const geometry = new THREE.BoxGeometry(w, h, d);
@@ -36,6 +38,10 @@ function block(color: string, w: number, h: number, d: number, x: number, y: num
 }
 
 /** A small red sled facing -z, with its origin on the snow. */
+export function sledGeometry(): THREE.BufferGeometry {
+  return mergeGeometries(sledBlocks());
+}
+
 function sledBlocks(x = 0): THREE.BufferGeometry[] {
   return [
     block(PALETTE.accent, 0.54, 0.07, 1.05, x, 0.2, 0.05),
@@ -65,6 +71,9 @@ export interface ActivityFrame {
   skiGear?: SkiGearFrame | null;
   /** Seconds, for the spray. */
   time: number;
+  /** Balls and puffs other players threw, drawn like the local ones. */
+  remoteBalls?: SnowballState["balls"];
+  remotePuffs?: SnowballState["puffs"];
 }
 
 export interface ActivityView {
@@ -147,7 +156,7 @@ export function createActivityView(collision: WorldCollision): ActivityView {
 
   return {
     root,
-    sync({ winter, player, held, facing, sled: riding, snow, reducedMotion, time, ski = null, skiSpray = 0, skiGear = null }) {
+    sync({ winter, player, held, facing, sled: riding, snow, reducedMotion, time, ski = null, skiSpray = 0, skiGear = null, remoteBalls = [], remotePuffs = [] }) {
       root.visible = winter;
       if (!winter) return;
 
@@ -223,8 +232,8 @@ export function createActivityView(collision: WorldCollision): ActivityView {
         const grown = snow.hand === "packing" ? Math.min(1, snow.packed / SNOWBALL.packSeconds) : 1;
         flake(held.x, held.y + 0.04, held.z, 0.4 + grown * 0.8);
       }
-      for (const ball of snow.balls) flake(ball.position.x, ball.position.y, ball.position.z, 1.2 * ballScale(ball.power));
-      for (const puff of snow.puffs) {
+      for (const ball of [...snow.balls, ...remoteBalls]) flake(ball.position.x, ball.position.y, ball.position.z, 1.2 * ballScale(ball.power));
+      for (const puff of [...snow.puffs, ...remotePuffs]) {
         const t = puff.age / SNOWBALL.puffSeconds;
         const { x, y, z } = puff.position;
         if (reducedMotion) {

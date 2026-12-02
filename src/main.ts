@@ -98,7 +98,9 @@ import {
   type DashState,
 } from "./player/dash.ts";
 import { CONTEXT_SPLIT_OVERLAPS, Input, type Action } from "./player/input.ts";
-import { funWinnerApplies, loadFunSettings } from "./ui/funSettings.ts";
+import { funWinnerApplies, loadFunSettings, toPlayerAbilities } from "./ui/funSettings.ts";
+import { RemoteSnowballs, shouldDrawThrow } from "./activities/remoteSnowballs.ts";
+import { CAPS } from "./net/protocol.ts";
 import { callBike, parkBike, withRideAvailability } from "./player/ride.ts";
 import { blendBike, createBikeMesh, syncBikeMesh } from "./life/bikeMesh.ts";
 import { createBikeRackView } from "./life/bikeRackView.ts";
@@ -1624,9 +1626,13 @@ async function start(): Promise<void> {
       if (target) mp.sendTag({ t: "tagask", to: target.id });
     }
   });
+  let fightSent = { id: -1, on: false };
+  const remoteBalls = new RemoteSnowballs();
   /** What the local player is doing, as the activity code of the pose frame (src/player/poseActivity.ts). */
   const poseActivity = (): number => {
     if (flight.active()) return ACTIVITY.fly;
+    // The Fun Mode glider: canopy held open in the air (the controller's own condition).
+    if (current.mode === "air" && input.isDown("glider") && toPlayerAbilities(loadFunSettings()).glider) return ACTIVITY.glider;
     if (activities.sledState()) return ACTIVITY.sled;
     const ski = activities.skiAction();
     if (ski) return ski.stance === "glide" ? ACTIVITY.skiCrossCountry : ACTIVITY.skiDownhill;
@@ -1695,7 +1701,13 @@ async function start(): Promise<void> {
       jumpQueued = false;
       current = withRideAvailability(current, bike);
     }
+    const snowBefore = activities.snowState();
     activities.stepSnow(current, FIXED_DT);
+    // A ball left the hand this step: tell opted-in peers (visual only; sent only if the server relays it).
+    const swing = snowBefore.hand === "throwing" ? snowBefore.swing : null;
+    if (swing && activities.snowState().hand !== "throwing") {
+      mp.sendThrow({ x: current.position.x, y: current.position.y, z: current.position.z, yaw: swing.yaw, pitch: swing.pitch, p: swing.power });
+    }
     fight.auto(activities.snowAvailable() || environmentOf(scene).season === "winter", mp.status === "joined");
     fight.step(FIXED_DT);
     tennis.step(current, FIXED_DT);
@@ -1749,6 +1761,12 @@ async function start(): Promise<void> {
     if (mp.status === "joined" && poseUploadAccum >= 1 / 12) {
       poseUploadAccum = 0;
       mp.sendPose(current, world.bounds, poseActivity());
+      // The snow fight opt-in goes out only if the server advertises it (never to an older server).
+      if (mp.has(CAPS.fight)) {
+        const on = fight.isOn();
+        if (fightSent.id !== mp.selfId ? on : fightSent.on !== on) mp.sendFight(on);
+        fightSent = { id: mp.selfId, on };
+      }
     }
     remotes.ingest(mp.peers.values(), world.bounds, performance.now());
   });
@@ -2044,11 +2062,19 @@ async function start(): Promise<void> {
     racks?.sync(takenSlot, camera.position);
     const remoteViews = remotes.views(feet, performance.now(), online.hidePlayers);
     peerAvatars.sync(remoteViews, !online.hidePlayers, drawnSeconds);
+    remoteBalls.step(collision, world.bounds, drawnSeconds);
     chat.setSelf(mp.selfId);
     while (mp.inbox.length) {
       const message = mp.inbox.shift()!;
       if (message.t === "say" || message.t === "g") {
         chat.receive(message.t === "say" ? "nearby" : "campus", message.name, message.text, message.from);
+      }
+      else if (message.t === "throw") {
+        const sender = mp.peers.get(message.from);
+        const muted = sender ? social.isMuted(sender.publicId) : false;
+        if (shouldDrawThrow({ hidePlayers: online.hidePlayers, serverThrow: mp.has(CAPS.throw), senderKnown: sender !== undefined, senderMuted: muted })) {
+          remoteBalls.spawn(message, collision);
+        }
       }
       else if (message.t === "tagask") gameHud.setPrompt(`${message.name} · Tag?`);
       else if (message.t === "tagover") gameHud.setDash(message.results.map((r) => r.name).join(" · "));
@@ -2195,6 +2221,8 @@ async function start(): Promise<void> {
       facing: current.facing,
       sled: activities.sledState(),
       snow: activities.snowState(),
+      remoteBalls: remoteBalls.balls,
+      remotePuffs: remoteBalls.puffs,
       ski: activities.skiState(),
       skiSpray: activities.skiSpray(),
       skiGear: handShown ? null : character.skiGear(),

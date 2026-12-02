@@ -42,6 +42,8 @@ export interface SocialPanel {
   /** True when the signed-in account opted into room presence. Hide-me still applies to accounts. */
   presenceOptIn(): boolean;
   onSessionChange(listener: () => void): void;
+  /** Whether the signed-in account muted this person (their relayed snowballs are not drawn). */
+  isMuted(publicId: string): boolean;
 }
 
 export interface SocialPanelOptions {
@@ -63,6 +65,7 @@ export function mountSocial(options: SocialPanelOptions): SocialPanel {
       serverUrl: () => origin,
       presenceOptIn: () => false,
       onSessionChange: () => {},
+      isMuted: () => false,
     };
   }
   const dialog = new SocialDialog(options.locale, new SocialController());
@@ -85,6 +88,10 @@ interface ListRow {
 }
 
 class SocialDialog implements SocialPanel {
+  isMuted(publicId: string): boolean {
+    return this.controller.state().mutes.some((user) => user.publicId === publicId);
+  }
+
   private readonly locale: Locale;
   private readonly controller: SocialController;
   private readonly roster: Roster;
