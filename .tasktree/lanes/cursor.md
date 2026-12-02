@@ -445,3 +445,4 @@ none after this commit
 
 - 2026-12-02T04:41Z INF-306 [Q]. Railway Postgres adapter + schema on boot; SQLite local/CI; `server:start` serves dist + WS; empty env.example; attach notes. No Railway account, no deploy, social off, loopback stays. Reviewer: tests/server-host-ready + server-security/storage.
 - 2026-12-02T04:41Z FEAT-215 claimed (owner brief said FEAT-214; water collision already holds that id). Starting .1 inventory + Molson north-bound prep.
+- 2026-12-02T05:30Z FEAT-215 progress: Molson north bound + pack rebuilt; Molson field, Lower Field, Burnside, James, Strathcona Music, Wong hand meshes pushed; Commons refs recorded; recognition reviewers running. No [Q] until reviewer APPROVE. Sculptures need a dedicated Overpass pull. Next generic: Stewart Biology / Ferrier / McConnell.

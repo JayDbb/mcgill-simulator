@@ -7,6 +7,7 @@ import { leacock } from "./leacock.ts";
 import { libraries } from "./libraries.ts";
 import { lowerField } from "./lowerField.ts";
 import { macdonald } from "./macdonald.ts";
+import { mcconnell } from "./mcconnell.ts";
 import { mcintyre } from "./mcintyre.ts";
 import { molson } from "./molson.ts";
 import { morrice } from "./morrice.ts";
@@ -35,6 +36,7 @@ export const LANDMARKS: readonly Landmark[] = [
   lowerField,
   strathconaMusic,
   wong,
+  mcconnell,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
