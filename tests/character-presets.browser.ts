@@ -41,21 +41,22 @@ for (const vp of [{ name: "1280x720", width: 1280, height: 720 }, { name: "390x8
   const id = (name: string): string => `${vp.name}.${name}`;
 
   await page.goto(url);
-  await page.locator("#title-customise-open").waitFor({ state: "visible" });
+  await page.locator("#title-character").waitFor({ state: "visible" });
   await page.locator("#play:enabled").waitFor({ timeout: 180_000 });
 
-  // The title link: visible, clear of Play and the other title text, and Play still works.
-  const link = (await box(page, "#title-customise"))!;
-  const others = ["#play", "#product-title", "#title-detail"];
+  // Character sits clear of Play. Explore and the old look link are gone.
+  const character = (await box(page, "#title-character"))!;
+  const others = ["#play", "#product-title"];
   const clashes: string[] = [];
-  for (const sel of others) { const b = await box(page, sel); if (b && overlap(link, b)) clashes.push(sel); }
+  for (const sel of others) { const b = await box(page, sel); if (b && overlap(character, b)) clashes.push(sel); }
   const credits = await box(page, "#credits-bar");
-  if (credits && overlap(link, credits)) clashes.push("#credits-bar");
-  result(id("title.link"), clashes.length === 0 && link.x >= 0 && link.x + link.w <= vp.width && link.y + link.h <= vp.height, `link at ${JSON.stringify(link)} clashes ${clashes.join(",") || "none"}`);
+  if (credits && overlap(character, credits)) clashes.push("#credits-bar");
+  const gone = await page.locator("#title-explore, #title-customise, .wordmark-tag").count();
+  result(id("title.link"), clashes.length === 0 && gone === 0 && character.x >= 0 && character.x + character.w <= vp.width && character.y + character.h <= vp.height, `character at ${JSON.stringify(character)} clashes ${clashes.join(",") || "none"}`);
   await page.screenshot({ path: `${OUT}/title-${vp.name}.png` });
 
   // Open the Character tab straight from the title.
-  await page.locator("#title-customise-open").click();
+  await page.locator("#title-character").click();
   await page.locator("#settings-character:not([hidden])").waitFor();
   result(id("tab.open"), await page.locator("#settings-tabs [data-tab=character]").getAttribute("aria-selected") === "true", "Character tab is selected");
   const firstScreen = {
@@ -129,7 +130,6 @@ for (const vp of [{ name: "1280x720", width: 1280, height: 720 }, { name: "390x8
   const saved = JSON.stringify(await stored(page));
   await page.reload();
   await page.locator("#play:enabled").waitFor({ timeout: 180_000 });
-  result(id("link.remembered"), !(await page.locator("#title-customise").isVisible()), "the link is gone after it was used");
   result(id("persist"), JSON.stringify(await stored(page)) === saved, "saved look unchanged after reload");
 
   // The game uses it: Play, then the avatar carries the saved look, on foot.
@@ -141,18 +141,6 @@ for (const vp of [{ name: "1280x720", width: 1280, height: 720 }, { name: "390x8
   const look = (snap.avatar as unknown as { look: Record<string, string>; outfit: string });
   result(id("in-game"), look.look.skin === want.skin && look.look.body === want.body && look.outfit === want.outfit, `avatar ${JSON.stringify(look)}`);
   result(id("errors"), errors.length === 0, errors.slice(0, 3).join(" | ") || "no console errors");
-  await context.close();
-}
-
-// A dismissed link stays dismissed, and a blocked localStorage does not break the title.
-{
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  const page = await context.newPage();
-  await page.goto(url);
-  await page.locator("#title-customise-dismiss").click();
-  await page.reload();
-  await page.locator("#title").waitFor();
-  result("dismiss", !(await page.locator("#title-customise").isVisible()), "hidden after dismissal and a reload");
   await context.close();
 }
 

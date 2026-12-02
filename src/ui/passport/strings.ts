@@ -24,6 +24,8 @@ export const passportEnglish = {
   passportClose: "Close",
   bindCampusPassport: "Campus passport",
   bindOthersNote: "Other keys (click a row, then press a key):",
+  bindPagePrev: "Previous",
+  bindPageNext: "Next",
   passportKeys: "{key} opens or closes this panel, Esc closes it.",
 };
 
@@ -52,5 +54,7 @@ export const passportFrench: typeof passportEnglish = {
   passportClose: "Fermer",
   bindCampusPassport: "Passeport du campus",
   bindOthersNote: "Autres touches (cliquer une ligne, puis une touche) :",
+  bindPagePrev: "Précédent",
+  bindPageNext: "Suivant",
   passportKeys: "{key} ouvre ou ferme ce panneau, Échap le ferme.",
 };

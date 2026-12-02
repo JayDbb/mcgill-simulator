@@ -43,26 +43,32 @@ try {
     const panel = page.locator(".settings-panel");
     const box = (await panel.boundingBox())!;
     assert.ok(box.y >= 0 && box.y + box.height <= vp.height + 1, `${vp.name}: panel ${box.height}px must fit the ${vp.height}px viewport`);
-    assert.ok(await panel.evaluate((el) => el.scrollHeight > el.clientHeight), `${vp.name}: test needs overflowing content`);
     assert.ok(await panel.evaluate((el) => ["auto", "scroll"].includes(getComputedStyle(el).overflowY)), `${vp.name}: panel must scroll`);
 
     const rows = page.locator("#key-binding-list button");
     const count = await rows.count();
-    const last = rows.nth(count - 1);
+    const visible = page.locator("#key-binding-list button:not([hidden])");
+    assert.ok(await visible.count() < count, `${vp.name}: keys are paged`);
+    assert.match((await page.locator("#key-page-status").textContent()) ?? "", /^1 \//, `${vp.name}: page starts at 1`);
+    assert.equal((await page.locator("#key-page-prev").textContent())?.trim(), "←", `${vp.name}: previous is an arrow`);
+    assert.equal((await page.locator("#key-page-next").textContent())?.trim(), "→", `${vp.name}: next is an arrow`);
+    const next = page.locator("#key-page-next");
+    while (await next.isEnabled()) await next.click();
+    const last = page.locator("#key-binding-list button:not([hidden])").last();
     const lastAction = await last.getAttribute("data-action");
     await panel.hover();
     await page.mouse.wheel(0, 4000);
     await page.waitForTimeout(150);
-    assert.ok(await panel.evaluate((el) => el.scrollTop > 0), `${vp.name}: wheel must scroll the panel`);
-    // The close button stays reachable at any scroll offset.
+    if (await panel.evaluate((el) => el.scrollHeight > el.clientHeight + 2)) {
+      assert.ok(await panel.evaluate((el) => el.scrollTop > 0), `${vp.name}: wheel must scroll the panel`);
+    }
     assert.ok(await inView(page, "#settings-resume"), `${vp.name}: Resume stays in view while scrolled`);
-    assert.ok(await inView(page, `#key-binding-list button[data-action="${lastAction}"]`), `${vp.name}: last row visible after scrolling`);
+    assert.ok(await inView(page, `#key-binding-list button[data-action="${lastAction}"]`), `${vp.name}: last page row visible`);
 
-    // Click the last row, rebind it, see the result.
     await last.click();
     await page.keyboard.press("KeyU");
-    const shown = page.locator(`#key-binding-list button[data-action="${lastAction}"] span`).nth(1);
-    assert.equal((await shown.textContent())?.trim(), "KeyU", `${vp.name}: ${lastAction} rebound to KeyU`);
+    const reboundCap = page.locator(`#key-binding-list button[data-action="${lastAction}"] .keycap`).first();
+    assert.equal((await reboundCap.textContent())?.trim(), "U", `${vp.name}: ${lastAction} rebound to U`);
 
     // KeyU belonged to "Share this place": the panel says who lost it, and focus stays on the edited row.
     assert.match((await page.locator("#key-binding-status").textContent()) ?? "", /Share this place/, `${vp.name}: lost key is announced`);
@@ -84,8 +90,8 @@ try {
       assert.ok(info.visible, `${vp.name}: focused control scrolled into view`);
       if (info.action) seen.add(info.action);
     }
-    const all = await rows.evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.action!));
-    for (const action of all) assert.ok(seen.has(action), `${vp.name}: Tab never reached ${action}`);
+    const visibleActions = await page.locator("#key-binding-list button:not([hidden])").evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.action!));
+    for (const action of visibleActions) assert.ok(seen.has(action), `${vp.name}: Tab never reached ${action}`);
 
     await page.keyboard.press("Escape");
     await page.locator("#settings").waitFor({ state: "hidden" });

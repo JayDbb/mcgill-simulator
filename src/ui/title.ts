@@ -214,6 +214,7 @@ export class TitleScreen {
   private collisionReady = false;
   private contentReady = false;
   private playing = false;
+  private bootLeft = false;
   private onPlay: (() => void) | null = null;
 
   constructor(root: HTMLElement, setCaption: (key: TitleCaption) => void) {
@@ -221,8 +222,8 @@ export class TitleScreen {
     this.setCaption = setCaption;
     this.play = root.querySelector("#play") as HTMLButtonElement;
     this.caption = root.querySelector("#title-caption") as HTMLElement;
-    this.progress = root.querySelector("#title-progress") as HTMLElement;
-    this.bar = root.querySelector("#title-progress-bar") as HTMLElement;
+    this.progress = document.getElementById("title-progress") as HTMLElement;
+    this.bar = document.getElementById("title-progress-bar") as HTMLElement;
     if (!this.play || !this.caption || !this.progress || !this.bar) {
       throw new Error("Title screen is missing required controls");
     }
@@ -291,7 +292,93 @@ export class TitleScreen {
   private syncPlayEnabled(): void {
     const enabled = this.isPlayEnabled();
     this.play.disabled = !enabled;
-    if (enabled) this.setProgress(1, false);
+    if (enabled) this.leaveBoot();
+  }
+
+  /** Move the wordmark down into the title and fade the loading background. */
+  private leaveBoot(): void {
+    if (this.bootLeft) return;
+    this.bootLeft = true;
+    this.bar.style.width = "100%";
+    this.progress.setAttribute("aria-valuenow", "100");
+    const boot = document.getElementById("boot");
+    const word = document.getElementById("title-lockup");
+    let ghost: HTMLElement | null = null;
+    const reduced = document.documentElement.classList.contains("reduced-motion")
+      || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const finish = (): void => {
+      ghost?.remove();
+      ghost = null;
+      if (boot) boot.hidden = true;
+      this.progress.hidden = true;
+      document.documentElement.classList.remove("is-booting", "is-revealing");
+      if (!word) return;
+      word.style.position = "";
+      word.style.zIndex = "";
+      word.style.left = "";
+      word.style.top = "";
+      word.style.width = "";
+      word.style.margin = "";
+      word.style.transform = "";
+      word.style.transformOrigin = "";
+      word.style.willChange = "";
+      word.style.transition = "";
+    };
+    if (reduced || !boot || !word) {
+      document.documentElement.classList.remove("is-booting");
+      finish();
+      return;
+    }
+    const from = word.getBoundingClientRect();
+    const painted = getComputedStyle(word);
+    // Hold the centered title with inline styles before the boot class lets go,
+    // so it cannot flash into its resting place between frames.
+    word.style.position = "fixed";
+    word.style.zIndex = "27";
+    word.style.margin = "0";
+    word.style.left = painted.left;
+    word.style.top = painted.top;
+    word.style.width = painted.width;
+    word.style.transform = painted.transform;
+    word.style.transformOrigin = "center center";
+    ghost = word.cloneNode(true) as HTMLElement;
+    ghost.removeAttribute("id");
+    for (const node of ghost.querySelectorAll("[id]")) node.removeAttribute("id");
+    ghost.style.cssText = "visibility:hidden";
+    word.after(ghost);
+    document.documentElement.classList.remove("is-booting");
+    document.documentElement.classList.add("is-revealing");
+    const to = ghost.getBoundingClientRect();
+    const scale = to.width > 0 ? from.width / to.width : 1;
+    const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+    const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+    const start = `translate(${dx}px, ${dy}px) scale(${scale})`;
+    const easing = "cubic-bezier(0.4, 0, 0.2, 1)";
+    word.style.left = `${to.left}px`;
+    word.style.top = `${to.top}px`;
+    word.style.width = `${to.width}px`;
+    word.style.transformOrigin = "center center";
+    word.style.willChange = "transform";
+    word.style.transform = start;
+    boot.classList.add("is-leaving");
+    const motion = word.animate(
+      [{ transform: start }, { transform: "translate(0px, 0px) scale(1)" }],
+      { duration: 1700, easing, fill: "both" },
+    );
+    const fade = boot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1700, easing, fill: "both" });
+    motion.pause();
+    fade.pause();
+    motion.currentTime = 0;
+    fade.currentTime = 0;
+    const timer = window.setTimeout(finish, 1900);
+    motion.onfinish = () => {
+      window.clearTimeout(timer);
+      finish();
+    };
+    window.requestAnimationFrame(() => {
+      motion.play();
+      fade.play();
+    });
   }
 
   isPlaying(): boolean {

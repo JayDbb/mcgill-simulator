@@ -18,6 +18,23 @@ export function keyLabel(code: string | undefined): string | null {
   return code.replace(/^(Key|Digit|Arrow)/, "").replace(/(Left|Right)$/, "") || code;
 }
 
+const KEY_ICON: Record<string, string> = {
+  ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→",
+  ShiftLeft: "⇧", ShiftRight: "⇧",
+  Space: "␣",
+  Escape: "Esc",
+  Enter: "↵",
+  Tab: "⇥",
+  Backquote: "`",
+  Backslash: "\\",
+};
+
+/** A short mark for a keycap. Letters stay as keyLabel draws them. */
+export function keyIcon(code: string | undefined): string | null {
+  if (!code) return null;
+  return KEY_ICON[code] ?? keyLabel(code);
+}
+
 /** The entries for the features available now, in registration order. */
 export function menuEntries(registry: FeatureRegistry, bindings: Readonly<Record<Action, readonly string[]>>): MenuEntry[] {
   const entry = (feature: Feature, waiting: boolean): MenuEntry => ({

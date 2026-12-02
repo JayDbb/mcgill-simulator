@@ -23,7 +23,7 @@ import { rollTrailOf } from "./winterfun/rollTrail.ts";
 import { Snowmen } from "./winterfun/snowman.ts";
 import { createSnowmanView } from "./winterfun/snowmanView.ts";
 import { Tour } from "./winterfun/tour.ts";
-import { keyLabel } from "./features/menuModel.ts";
+import { keyIcon, keyLabel } from "./features/menuModel.ts";
 import { Emotes } from "./emotes/emotes.ts";
 import { imprintStoreOf } from "./emotes/imprints.ts";
 import { addEmoteButtons } from "./emotes/touch.ts";
@@ -63,7 +63,7 @@ import { drawnSurface } from "./render/character/feet.ts";
 import type { OutfitName } from "./render/character/colorways.ts";
 import { LOOK_KEYS, readLook, type LookOptions } from "./render/character/look.ts";
 import { createCharacterPreview } from "./ui/characterPreview.ts";
-import { mountCharacterQuick, mountTitleCustomise } from "./ui/characterQuick.ts";
+import { mountCharacterQuick } from "./ui/characterQuick.ts";
 import { createUndo } from "./ui/characterUndo.ts";
 import { BIKE_SEAT } from "./render/character/bikeFit.ts";
 import type { RideMotion } from "./render/character/pose.ts";
@@ -274,6 +274,7 @@ async function start(): Promise<void> {
   const query = new URLSearchParams(location.search);
   if (query.get("view") === "directory") {
     canvas.hidden = true;
+    document.documentElement.classList.remove("is-booting");
     document.documentElement.classList.add("directory-view");
     const { world } = await loadWorld();
     new CampusDirectory(element("directory"), world, locale);
@@ -668,8 +669,28 @@ async function start(): Promise<void> {
   });
 
   let listeningAction: Action | null = null;
+  const KEY_PAGE_SIZE = 8;
+  let keyPage = 0;
   const keyBindingList = element("key-binding-list");
   const keyBindingStatus = element("key-binding-status");
+  const keyPageStatus = element("key-page-status");
+  const keyPagePrev = element<HTMLButtonElement>("key-page-prev");
+  const keyPageNext = element<HTMLButtonElement>("key-page-next");
+  const showKeyPage = (reveal?: Action): void => {
+    const buttons = [...keyBindingList.querySelectorAll<HTMLButtonElement>("button")];
+    const pages = Math.max(1, Math.ceil(buttons.length / KEY_PAGE_SIZE));
+    if (reveal) {
+      const index = buttons.findIndex((button) => button.dataset.action === reveal);
+      if (index >= 0) keyPage = Math.floor(index / KEY_PAGE_SIZE);
+    }
+    keyPage = Math.max(0, Math.min(pages - 1, keyPage));
+    buttons.forEach((button, index) => {
+      button.hidden = Math.floor(index / KEY_PAGE_SIZE) !== keyPage;
+    });
+    keyPagePrev.disabled = keyPage === 0;
+    keyPageNext.disabled = keyPage >= pages - 1;
+    keyPageStatus.textContent = `${keyPage + 1} / ${pages}`;
+  };
   const refreshFunBindings = (): void => {
     keyBindingList.replaceChildren();
     const map = input.getBindings();
@@ -679,9 +700,16 @@ async function start(): Promise<void> {
       button.dataset.action = row.action;
       const label = document.createElement("span");
       locale.setText(label, row.label);
-      const codes = document.createElement("span");
-      codes.textContent = (map[row.action] ?? []).join(" / ") || "—";
-      button.append(label, codes);
+      const icons = document.createElement("span");
+      icons.className = "key-icons";
+      const codes = map[row.action] ?? [];
+      for (const code of codes.length > 0 ? codes : [""]) {
+        const cap = document.createElement("kbd");
+        cap.className = "keycap";
+        cap.textContent = keyIcon(code) ?? "—";
+        icons.append(cap);
+      }
+      button.append(label, icons);
       button.addEventListener("click", () => {
         listeningAction = row.action;
         for (const child of keyBindingList.querySelectorAll("button")) child.classList.remove("is-listening");
@@ -689,7 +717,18 @@ async function start(): Promise<void> {
       });
       keyBindingList.append(button);
     }
+    showKeyPage();
   };
+  keyPagePrev.addEventListener("click", () => {
+    listeningAction = null;
+    keyPage -= 1;
+    showKeyPage();
+  });
+  keyPageNext.addEventListener("click", () => {
+    listeningAction = null;
+    keyPage += 1;
+    showKeyPage();
+  });
   window.addEventListener("keydown", (event) => {
     if (!listeningAction || event.defaultPrevented) return;
     event.preventDefault();
@@ -713,7 +752,7 @@ async function start(): Promise<void> {
       keyBindingStatus.hidden = false;
     }
     refreshFunBindings();
-    // The rows were rebuilt: put keyboard focus back on the one just edited so Tab carries on from it.
+    showKeyPage(rebound);
     document.querySelector<HTMLElement>(`.key-binding-list button[data-action="${rebound}"]`)?.focus();
   }, true);
   refreshFunBindings();
@@ -778,13 +817,6 @@ async function start(): Promise<void> {
     if (decoded) persistCharacter(decoded, true);
     else syncCharacterUi();
   });
-  mountTitleCustomise(
-    element("title-customise"),
-    element<HTMLButtonElement>("title-customise-open"),
-    element<HTMLButtonElement>("title-customise-dismiss"),
-    () => settings.show("character"),
-  );
-
   const sensitivityInput = element<HTMLInputElement>("sensitivity");
   let multiplier = loadSensitivityMultiplier();
   sensitivityInput.value = String(multiplier);
@@ -1081,15 +1113,11 @@ async function start(): Promise<void> {
   settingsOpen.addEventListener("click", openSettings);
   element<HTMLButtonElement>("title-settings").addEventListener("click", () => {
     if (!title.isPlayEnabled()) return;
-    openSettings();
+    settings.show("controls");
   });
   element<HTMLButtonElement>("title-character").addEventListener("click", () => {
     if (!title.isPlayEnabled()) return;
-    openSettings();
-    document.querySelector<HTMLButtonElement>('#settings-tabs [data-tab="character"]')?.click();
-  });
-  element<HTMLButtonElement>("title-explore").addEventListener("click", () => {
-    if (title.isPlayEnabled()) element<HTMLButtonElement>("play").click();
+    settings.show("character");
   });
   const helpWrap = element("help-wrap");
   const helpToggle = element<HTMLButtonElement>("help-toggle");

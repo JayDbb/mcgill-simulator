@@ -1,6 +1,6 @@
 /** FEAT-220: the quick menu's entries and keyboard, with no DOM. */
 import { describe, expect, it } from "vitest";
-import { menuEntries, menuKey, keyLabel } from "../src/features/menuModel.ts";
+import { menuEntries, menuKey, keyIcon, keyLabel } from "../src/features/menuModel.ts";
 import { FeatureRegistry, type Feature, type FeatureContext } from "../src/features/registry.ts";
 import { ACTIONS, DEFAULT_BINDINGS } from "../src/player/input.ts";
 import { KEY_BINDING_ROWS } from "../src/ui/bindingRows.ts";
@@ -62,6 +62,17 @@ describe("FEAT-220 menu keyboard", () => {
   it("leaves Enter, Space and Tab to the buttons and the focus trap", () => {
     for (const code of ["Enter", "Space", "Tab", "KeyW", "KeyL"]) expect(menuKey(code, 0, 3, close)).toEqual({ kind: "none" });
     expect(menuKey("ArrowDown", -1, 0, close)).toEqual({ kind: "none" });
+  });
+});
+
+describe("key icons", () => {
+  it("draws arrows and shift as marks, and letters as themselves", () => {
+    expect(keyIcon("KeyW")).toBe("W");
+    expect(keyIcon("ArrowUp")).toBe("↑");
+    expect(keyIcon("ShiftLeft")).toBe("⇧");
+    expect(keyIcon("Space")).toBe("␣");
+    expect(keyIcon(undefined)).toBeNull();
+    expect(keyLabel("ArrowUp")).toBe("Up");
   });
 });
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="is-booting">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -8,7 +8,21 @@
   </head>
   <body>
     <canvas id="view" data-label="view" aria-label="3D campus view"></canvas>
-    <div id="status" class="panel loading-status" role="status" aria-live="polite" data-text="loading">Loading campus data…</div>
+    <div id="status" class="panel loading-status" role="status" aria-live="polite" data-text="loading" hidden>Loading campus data…</div>
+    <div id="boot">
+      <p id="title-detail" data-text="loadingDownload">Downloading campus data</p>
+      <div
+        id="title-progress"
+        role="progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+        data-label="loadingProgress"
+        aria-label="Loading progress"
+      >
+        <div id="title-progress-bar"></div>
+      </div>
+    </div>
     <div id="title" hidden>
       <p id="title-place" data-text="wordmarkPlace">Montréal · Québec</p>
       <label class="title-lang title-lang-corner" for="title-language"><span class="visually-hidden" data-text="language">Language</span>
@@ -18,35 +32,19 @@
         </select>
       </label>
       <div id="title-centre">
-        <p id="title-eyebrow" data-text="titleEyebrow">Discover the campus</p>
-        <h1 id="product-title">
-          <span class="wordmark-name" data-text="wordmarkName">McGill</span>
-          <span class="wordmark-product" data-text="wordmarkProduct">Simulator</span>
-        </h1>
+        <div id="title-lockup">
+          <p id="title-eyebrow" data-text="titleEyebrow">Discover the campus</p>
+          <h1 id="product-title">
+            <span class="wordmark-name" data-text="wordmarkName">McGill</span>
+            <span class="wordmark-product" data-text="wordmarkProduct">Simulator</span>
+          </h1>
+        </div>
         <div class="title-divider" aria-hidden="true"></div>
-        <p class="wordmark-tag" data-text="wordmarkTag">Walk the downtown campus in every season</p>
         <button type="button" id="play" class="btn-primary" data-text="play" disabled>Enter Campus</button>
-        <p id="title-detail" data-text="loadingDownload">Downloading campus data</p>
         <p id="title-online" hidden role="status"></p>
         <div id="title-actions">
           <button type="button" id="title-character" class="btn-secondary" data-text="titleCharacter">Character</button>
-          <button type="button" id="title-explore" class="btn-secondary" data-text="titleExplore">Explore</button>
           <button type="button" id="title-settings" class="btn-secondary" data-text="settingsOpen">Settings</button>
-        </div>
-        <div id="title-customise" class="title-customise" hidden>
-          <button type="button" id="title-customise-open" data-text="customiseLook">Customise your look</button>
-          <button type="button" id="title-customise-dismiss" aria-label="Hide this link" data-label="customiseDismiss">&times;</button>
-        </div>
-        <div
-          id="title-progress"
-          role="progressbar"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          aria-valuenow="0"
-          data-label="loadingProgress"
-          aria-label="Loading progress"
-        >
-          <div id="title-progress-bar"></div>
         </div>
       </div>
       <p id="title-caption" data-text="captionLowerField">Lower Field</p>
@@ -110,6 +108,11 @@
           <div id="key-bindings" class="fun-bindings">
             <p class="settings-note" data-text="bindOthersNote">Other keys (click a row, then press a key):</p>
             <div id="key-binding-list" class="key-binding-list"></div>
+            <div class="key-page">
+              <button type="button" id="key-page-prev" data-label="bindPagePrev" aria-label="Previous">←</button>
+              <p id="key-page-status" role="status" aria-live="polite">1 / 4</p>
+              <button type="button" id="key-page-next" data-label="bindPageNext" aria-label="Next">→</button>
+            </div>
           </div>
         </section>
         <section id="settings-character" role="tabpanel" hidden>
