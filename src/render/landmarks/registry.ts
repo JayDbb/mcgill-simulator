@@ -52,6 +52,7 @@ import { rabinovitch } from "./rabinovitch.ts";
 import { royalVictoriaCollege } from "./royalVictoriaCollege.ts";
 import { genome } from "./genome.ts";
 import { coursMontRoyal } from "./coursMontRoyal.ts";
+import { newResidenceHall } from "./newResidenceHall.ts";
 import { rutherfordPhysics } from "./rutherfordPhysics.ts";
 import { schulich } from "./schulich.ts";
 import { strathcona } from "./strathcona.ts";
@@ -141,6 +142,7 @@ export const LANDMARKS: readonly Landmark[] = [
   forget,
   genome,
   coursMontRoyal,
+  newResidenceHall,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
