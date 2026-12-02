@@ -24,15 +24,15 @@ const AXIS: readonly [number, number] = [15.31, -22.36];
 const ORIGIN: readonly [number, number] = [-507.42, -38.42];
 const FRONT = edgeWall([0, 0], [27.10, 0]);
 
-const WALL: Paint = brick("#a04038");
-const BASE: Paint = stone("rusticated", "#b8a090");
+const WALL: Paint = brick("#c47a4a");
+const BASE: Paint = stone("rusticated", "#a89c8c");
 const BAND: Paint = stone("smooth", "#c8c0b4");
 const TRIM: Paint = stone("smooth", "#d4ccc0");
-const SLATE: Paint = { surface: "slate", color: "#3a4048", kind: KIND.bare };
-const DECK: Paint = { surface: "slate", color: "#3a4048", kind: KIND.bare };
+const SLATE: Paint = { surface: "slate", color: "#4c4640", kind: KIND.bare };
+const DECK: Paint = { surface: "slate", color: "#4c4640", kind: KIND.bare };
 const FRAME = "#2a2826";
 const IRON: Paint = { surface: "smooth", color: "#1c1f27", kind: KIND.bare };
-const BRICK_CHIMNEY: Paint = brick("#8a4038");
+const BRICK_CHIMNEY: Paint = brick("#a65a3e");
 
 type LongWall = Wall & { length: number };
 
@@ -48,11 +48,8 @@ export const ladyMeredith: Landmark = {
     const building = kit.world.buildings.find((b) => b.id === "way/340257818");
     if (!building) return;
     const outline = kit.outline(building);
-    const centre = outline.reduce(
-      (s, p) => [s[0] + p[0] / outline.length, s[1] + p[1] / outline.length] as const,
-      [0, 0] as const,
-    );
-    kit.datum = kit.ground(centre);
+    // Datum at the courtyard front (0.8 m above the centroid) so the base and ground-floor openings are not buried.
+    kit.datum = kit.ground(onWall(FRONT, FRONT.length / 2, 0));
     const { base, lobby, storey, storeys, eave, attic, ridge, chimney } = LADY_MEREDITH_HEIGHT;
     kit.mass(outline, eave, WALL, DECK);
 
@@ -62,6 +59,8 @@ export const ladyMeredith: Landmark = {
       const front = isFront(wall);
       const bays = front ? 7 : Math.max(1, Math.floor(wall.length / 5.2));
       const bayW = wall.length / bays;
+      // Stone surrounds on the courtyard front only; the other walls get plain glass (PERF-503).
+      const dressing = front ? { surround: "#d4ccc0", hood: "flat" as const } : {};
       for (let i = 0; i < bays; i++) {
         const u = (i + 0.5) * bayW;
         if (front && i >= 2 && i <= 3) continue; // projecting bay
@@ -74,13 +73,13 @@ export const ladyMeredith: Landmark = {
           });
         }
         opening(kit, wall, u, base + 0.45, lobby - 0.4, Math.min(1.4, bayW - 0.8), {
-          lit: 0.4, frame: FRAME, surround: "#d4ccc0", hood: "flat",
+          lit: 0.4, frame: FRAME, ...dressing,
         });
         for (let k = 0; k < storeys; k++) {
           const y0 = lobby + k * storey + 0.35;
           const y1 = lobby + (k + 1) * storey - 0.4;
           opening(kit, wall, u, y0, y1, Math.min(1.3, bayW - 0.85), {
-            lit: 0.35, frame: FRAME, surround: "#d4ccc0", hood: "flat",
+            lit: 0.35, frame: FRAME, ...dressing,
           });
         }
       }
@@ -97,7 +96,7 @@ export const ladyMeredith: Landmark = {
         lit: 0.4, frame: FRAME, surround: "#d4ccc0", hood: "pediment",
       });
     }
-    kit.slab(FRONT, L - 7.6, L - 1.4, lobby + storey - 0.12, lobby + storey + 0.08, 1.5, IRON);
+    kit.slab(FRONT, L - 7.6, L - 1.4, lobby + storey + 0.4, lobby + storey + 0.6, 1.0, IRON);
 
     // Centre ribbon of five windows — Commons centre (stone surround only, no flush panel).
     for (let i = 0; i < 5; i++) {
@@ -120,6 +119,8 @@ export const ladyMeredith: Landmark = {
       onWall(FRONT, 5.8, 3.2),
     ]);
     kit.prism(bay, -0.05, eave - 0.2, WALL, TRIM, WALL);
+    // A low slate hip caps the bay under the main eave line.
+    kit.hipRoof(5.3, 11.9, -4.5, 0.0, eave - 0.2, 1.7, SLATE);
     kit.panel({ ...FRONT, origin: onWall(FRONT, 0, 0.05) }, 5.5, 11.8, -0.05, base, 4.1, BASE);
     for (const [u, depth] of [[6.8, 3.6], [8.5, 4.1], [10.2, 3.6]] as const) {
       const face: Wall = { ...FRONT, origin: onWall(FRONT, 0, depth) };
@@ -149,8 +150,8 @@ export const ladyMeredith: Landmark = {
     }
 
     for (const [s, d] of [[5.0, 4.5], [13.5, 6.0], [21.0, 5.0]] as const) {
-      kit.box(s - 0.65, s + 0.65, d - 0.65, d + 0.65, ridge - 2.0, chimney, BRICK_CHIMNEY, TRIM);
-      kit.box(s - 0.85, s + 0.85, d - 0.85, d + 0.85, chimney - 0.4, chimney, TRIM, TRIM);
+      kit.box(s - 0.8, s + 0.8, d - 0.8, d + 0.8, ridge - 2.0, chimney + 0.4, BRICK_CHIMNEY, TRIM);
+      kit.box(s - 1.0, s + 1.0, d - 1.0, d + 1.0, chimney, chimney + 0.65, TRIM, TRIM);
     }
   },
 };

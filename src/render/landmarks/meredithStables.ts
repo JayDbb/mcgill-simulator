@@ -14,6 +14,7 @@
  */
 import { KIND } from "../facades/geometry.ts";
 import { skirtRoof } from "./campusShared.ts";
+import { mansardDormer, type MansardSlope } from "./houseRoofs.ts";
 import { ccw, edgeWall, onWall, type Kit, type Paint, type Wall } from "./kit.ts";
 import { brick, stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
@@ -28,24 +29,21 @@ const ORIGIN: readonly [number, number] = [-480.96, 10.90];
 /** South courtyard envelope (OSM recesses sit near d = −12…−16). */
 const FRONT = edgeWall([0, -13], [32.49, -13]);
 
-const WALL: Paint = brick("#8a4038");
+const WALL: Paint = brick("#82463e");
 const TRIM: Paint = stone("smooth", "#d4ccc0");
-const SLATE: Paint = { surface: "slate", color: "#3a4048", kind: KIND.bare };
+const SLATE: Paint = { surface: "slate", color: "#40444a", kind: KIND.bare };
 const METAL: Paint = { surface: "smooth", color: "#3a3e44", kind: KIND.bare };
-const PAVE: Paint = brick("#7a5044");
 const DECK: Paint = { surface: "flat", color: "#6a6860" };
 const GLASS: Paint = { surface: "smooth", color: "#101218", kind: KIND.bare };
 const FRAME = "#2a2826";
 
 function canopy(kit: Kit, wall: Wall, u: number, y: number, span = 1.6, out = 2.4): void {
   kit.slab(wall, u - span, u + span, y, y + 0.22, out, METAL);
-  kit.slab(wall, u - span, u + span, y - 0.08, y, out * 0.92, METAL);
-  const [s0, d0] = onWall(wall, u - span + 0.12, 0.05);
-  const [s1, d1] = onWall(wall, u + span - 0.12, 0.05);
-  const [s0o, d0o] = onWall(wall, u - span + 0.12, out - 0.15);
-  const [s1o, d1o] = onWall(wall, u + span - 0.12, out - 0.15);
-  kit.box(Math.min(s0, s0o), Math.max(s0, s0o), Math.min(d0, d0o), Math.max(d0, d0o), 0.15, y, METAL);
-  kit.box(Math.min(s1, s1o), Math.max(s1, s1o), Math.min(d1, d1o), Math.max(d1, d1o), 0.15, y, METAL);
+  // Two slim posts at the outer corners (the inner side rests on the wall).
+  for (const side of [-1, 1] as const) {
+    const [s, d] = onWall(wall, u + side * (span - 0.12), out - 0.15);
+    kit.box(s - 0.07, s + 0.07, d - 0.07, d + 0.07, 0.1, y, METAL);
+  }
 }
 
 export const meredithStables: Landmark = {
@@ -84,36 +82,30 @@ export const meredithStables: Landmark = {
 
     const L = FRONT.length;
 
-    // Courtyard brick paving south of the envelope.
-    kit.prism(ccw([
-      onWall(FRONT, 0.4, 0.2),
-      onWall(FRONT, L - 0.4, 0.2),
-      onWall(FRONT, L - 0.4, 10),
-      onWall(FRONT, 0.4, 10),
-    ]), -0.04, 0.1, PAVE, PAVE, PAVE);
+    // The courtyard walls as the outline has them: the gable end (d = -13), the mansard wing stepped out to
+    // d = -16.6 and the east return at d = -11.9. Doors, canopies and dormers go on these, not on the d = -13
+    // envelope, which lies inside the wing (an earlier version buried them there).
+    const WING_A = edgeWall([12.6, -16.6], [22.2, -16.6]);
+    const WING_B = edgeWall([22.2, -11.9], [32.49, -11.9]);
+    // The unmapped ground in front of the wings is brick paving (no geometry, so it follows the slope).
+    kit.paved([[12.0, -16.8], [33.0, -16.8], [33.0, -21.5], [12.0, -21.5]]);
 
-    // Metal canopies over courtyard doors.
-    for (const t of [0.12, 0.55, 0.75] as const) {
-      const u = L * t;
-      canopy(kit, FRONT, u, lobby + 0.15, t < 0.2 ? 1.35 : 1.55, 2.6);
-      opening(kit, FRONT, u, 0.2, lobby - 0.15, t < 0.2 ? 1.35 : 1.55, {
+    // Metal canopies over the courtyard doors.
+    for (const wall of [WING_A, WING_B] as const) {
+      const u = wall.length / 2;
+      canopy(kit, wall, u, lobby + 0.15, 1.55, 2.6);
+      opening(kit, wall, u, 0.2, lobby - 0.15, 1.55, {
         lit: 0.5, frame: FRAME, surround: "#d4ccc0", opening: "portal",
       });
     }
 
-    // Mansard wing with three projecting dormers (pose bg → left / high u).
-    skirtRoof(kit, outline, eave, 2.0, mansard - eave, SLATE, DECK);
-    for (const [u0, u1] of [[0.42, 0.56], [0.60, 0.74], [0.78, 0.92]] as const) {
-      const face = ccw([
-        onWall(FRONT, L * u0, -0.2),
-        onWall(FRONT, L * u1, -0.2),
-        onWall(FRONT, L * u1, 2.8),
-        onWall(FRONT, L * u0, 2.8),
-      ]);
-      kit.prism(face, eave + 0.05, mansard + 0.45, TRIM, SLATE, TRIM);
-      const mid = L * ((u0 + u1) / 2);
-      const glassWall: Wall = { ...FRONT, origin: onWall(FRONT, 0, 2.75) };
-      kit.panel(glassWall, mid - 0.7, mid + 0.7, eave + 0.55, mansard - 0.15, 0.12, GLASS);
+    // Mansard wing: a sloped slate skirt with two gabled dormers on each courtyard wall.
+    const slope: MansardSlope = { eave, inset: 2.0, rise: mansard - eave };
+    skirtRoof(kit, outline, eave, slope.inset, slope.rise, SLATE, DECK);
+    for (const wall of [WING_A, WING_B] as const) {
+      for (const t of [0.22, 0.78] as const) {
+        mansardDormer(kit, wall, slope, wall.length * t, 1.7, 0.3, 1.6, 0.8, TRIM, SLATE, { lit: 0.3, frame: FRAME });
+      }
     }
 
     // Projecting brick gable bay with fat arched window (pose bg → right / low u).
@@ -154,7 +146,5 @@ export const meredithStables: Landmark = {
         lit: 0.25, frame: FRAME, surround: "#d4ccc0", hood: "flat",
       });
     }
-
-    kit.slab(FRONT, 0.3, L - 0.3, 0.05, 0.85, 2.4, { surface: "smooth", color: "#1a1c20", kind: KIND.bare });
   },
 };
