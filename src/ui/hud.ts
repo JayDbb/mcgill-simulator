@@ -83,10 +83,12 @@ export class GameHud {
   private seasonName: (season: Season) => string = (s) => s;
 
   constructor(root: HTMLElement) {
-    // Selects moved into Settings; still found by id for photo mode and preferences.
-    this.timeSelect = document.querySelector("#hud-time") as HTMLSelectElement;
-    this.weatherSelect = document.querySelector("#hud-weather") as HTMLSelectElement;
-    this.seasonSelect = document.querySelector("#hud-season") as HTMLSelectElement;
+    // Selects moved into Settings, outside the HUD root: look in the root first, then the whole page.
+    const find = (selector: string): Element | null =>
+      root.querySelector(selector) ?? (typeof document === "undefined" ? null : document.querySelector(selector));
+    this.timeSelect = find("#hud-time") as HTMLSelectElement;
+    this.weatherSelect = find("#hud-weather") as HTMLSelectElement;
+    this.seasonSelect = find("#hud-season") as HTMLSelectElement;
     this.prompts = root.querySelector("#hud-prompts") as HTMLElement;
     this.dash = root.querySelector("#hud-dash");
     this.clock = root.querySelector("#hud-clock");
