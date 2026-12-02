@@ -61,6 +61,8 @@ export const REVIEW_POSES: Record<string, Pose> = {
   n: { eye: { x: -280, z: -370, height: 16 }, target: { x: -335, z: -400, height: 10 } },
   /** McIntyre Medical: from the south-east. */
   o: { eye: { x: -494, z: 150, height: 8 }, target: { x: -545, z: 80, height: 28 } },
+  /** McIntyre Medical: the whole curved tower, from further south-east. */
+  s: { eye: { x: -430, z: 215, height: 22 }, target: { x: -545, z: 80, height: 30 } },
   /** The Y-intersection, looking toward the Arts Building. */
   p: { eye: { x: -55, z: -70, height: 14 }, target: { x: -95, z: -115, height: 0 } },
   /** The long mapped retaining wall below the Lower Field. */
