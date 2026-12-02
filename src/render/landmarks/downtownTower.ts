@@ -10,7 +10,7 @@
 import { KIND } from "../facades/geometry.ts";
 import { type P2, type Paint, type Wall } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
-import { groundAt, opening, eachWall } from "./stonework.ts";
+import { groundAt, opening, eachWall, spire } from "./stonework.ts";
 
 export const bare = (color: string): Paint => ({ surface: "smooth", color, kind: KIND.bare });
 export const DECK: Paint = { surface: "flat", color: "#6e7176" };
@@ -27,7 +27,19 @@ export interface TowerTier {
   /** Vertical glass-coloured mullion lines every `spacing` metres. */
   mullion?: { paint: Paint; spacing: number };
   /** Stone piers standing proud of the glass every `spacing` metres. */
-  pier?: { paint: Paint; spacing: number; width: number; depth: number };
+  pier?: { paint: Paint; spacing: number; width: number; depth: number; flat?: boolean };
+  /** One full-height glass quad per bay between the piers (a ribbed tower) instead of a strip per storey. */
+  columns?: boolean;
+}
+
+/** One step of a crown, stacked on the roof (or on the step below); `roof` adds a pyramid on top. */
+export interface CrownStep {
+  scale: number;
+  height: number;
+  paint: Paint;
+  /** Glass-coloured strips round the step (a lit lantern), metres from its foot to its head. */
+  glass?: Paint;
+  roof?: { height: number; paint: Paint };
 }
 
 export interface TowerSpec {
@@ -40,7 +52,13 @@ export interface TowerSpec {
   trim: Paint;
   storey: number;
   tiers: readonly TowerTier[];
-  plant: { scale: number; height: number; paint: Paint };
+  plant?: { scale: number; height: number; paint: Paint };
+  /** Stepped crown above the roof, built before the plant box. */
+  crown?: readonly CrownStep[];
+  /** A stone podium: glazing only to this height above the street, solid stone above. Default: glazed to the cornice. */
+  podiumGlassTop?: number;
+  /** Width of the stone piers between podium bays (default 1.4) and their spacing (default 14). */
+  podiumPier?: { width: number; spacing: number };
 }
 
 type LongWall = Wall & { length: number };
@@ -72,13 +90,15 @@ export function downtownTower(spec: TowerSpec): Landmark {
         if (wall.length < 3) return;
         const low = Math.max(groundAt(kit, wall, 0), groundAt(kit, wall, wall.length)) + 0.5;
         if (podium - low > 3.2) {
-          kit.panel(wall, 0.5, wall.length - 0.5, low, podium - 1.6, 0.1, spec.podiumGlass);
+          const glassTop = spec.podiumGlassTop ? Math.min(podium - 1.6, low + spec.podiumGlassTop) : podium - 1.6;
+          kit.panel(wall, 0.5, wall.length - 0.5, low, glassTop, 0.1, spec.podiumGlass);
           // Stone piers between the glazing bays: flat quads, so the base reads as stone, not a dark sheet.
           // Door bays sit midway between piers (same count as the doors below).
-          const bays = Math.max(1, Math.floor(wall.length / 14));
+          const pier = spec.podiumPier ?? { width: 1.4, spacing: 14 };
+          const bays = Math.max(1, Math.floor(wall.length / pier.spacing));
           for (let i = 0; i <= bays; i++) {
             const u = (i * wall.length) / bays;
-            kit.panel(wall, Math.max(0, u - 0.7), Math.min(wall.length, u + 0.7), low, podium - 1.6, 0.14, spec.trim);
+            kit.panel(wall, Math.max(0, u - pier.width / 2), Math.min(wall.length, u + pier.width / 2), low, glassTop, 0.14, spec.trim);
           }
         }
         if (wall.length > 14) {
@@ -99,8 +119,17 @@ export function downtownTower(spec: TowerSpec): Landmark {
         kit.solid(poly, from, to);
         eachWall(poly, (wall: LongWall) => {
           if (wall.length < 3) return;
-          for (let y = from + 0.8; y + tier.strip[1] < to - 0.3; y += spec.storey) {
-            kit.panel(wall, 0.3, wall.length - 0.3, y + tier.strip[0], y + tier.strip[1], 0.08, tier.glass);
+          if (tier.columns && tier.pier && wall.length > 5) {
+            const bays = Math.max(2, Math.round(wall.length / tier.pier.spacing));
+            for (let i = 0; i < bays; i++) {
+              const u = ((i + 0.5) * wall.length) / bays;
+              const half = Math.max(0.3, tier.pier.spacing / 2 - tier.pier.width / 2 - 0.35);
+              kit.panel(wall, u - half, u + half, from + 0.8, to - 0.9, 0.08, tier.glass);
+            }
+          } else {
+            for (let y = from + 0.8; y + tier.strip[1] < to - 0.3; y += spec.storey) {
+              kit.panel(wall, 0.3, wall.length - 0.3, y + tier.strip[0], y + tier.strip[1], 0.08, tier.glass);
+            }
           }
           const line = (u: number): number => Math.min(wall.length - 0.4, Math.max(0.4, u));
           if (tier.mullion && wall.length > 4) {
@@ -111,11 +140,12 @@ export function downtownTower(spec: TowerSpec): Landmark {
             }
           }
           if (tier.pier && wall.length > 5) {
-            const { paint, spacing, width, depth } = tier.pier;
+            const { paint, spacing, width, depth, flat } = tier.pier;
             const bays = Math.max(2, Math.round(wall.length / spacing));
             for (let i = 0; i <= bays; i++) {
               const u = line((i * wall.length) / bays);
-              kit.slab(wall, u - width / 2, u + width / 2, from, to, depth, paint);
+              if (flat) kit.panel(wall, u - width / 2, u + width / 2, from, to, depth, paint);
+              else kit.slab(wall, u - width / 2, u + width / 2, from, to, depth, paint);
             }
           }
           kit.slab(wall, 0, wall.length, to - 0.6, to + 0.1, 0.3, spec.trim);
@@ -123,9 +153,25 @@ export function downtownTower(spec: TowerSpec): Landmark {
         from = to;
       }
 
-      const box = scaled(outline, spec.plant.scale);
-      kit.prism(box, roof, roof + spec.plant.height, spec.plant.paint, DECK);
-      kit.solid(box, roof, roof + spec.plant.height);
+      let top = roof;
+      for (const step of spec.crown ?? []) {
+        const poly = scaled(outline, step.scale);
+        const next = top + step.height;
+        kit.prism(poly, top, next, step.paint, step.roof ? step.paint : DECK);
+        kit.solid(poly, top, next);
+        if (step.glass) {
+          eachWall(poly, (wall: LongWall) => {
+            if (wall.length > 3) kit.panel(wall, 0.4, wall.length - 0.4, top + 0.5, next - 0.7, 0.08, step.glass!);
+          });
+        }
+        if (step.roof) spire(kit, poly, next, next + step.roof.height, step.roof.paint);
+        top = next;
+      }
+      if (spec.plant) {
+        const box = scaled(outline, spec.plant.scale);
+        kit.prism(box, top, top + spec.plant.height, spec.plant.paint, DECK);
+        kit.solid(box, top, top + spec.plant.height);
+      }
     },
   };
 }
