@@ -24,13 +24,18 @@ export const citadelle = downtownTower({
   storey: 3.2,
   tiers: [
     {
-      to: 0.92, scale: 0.98, wall: WHITE, glass: GLASS, strip: [0.55, 2.75],
+      to: 0.92, scale: 0.98, wall: WHITE, glass: GLASS, strip: [0.55, 2.75], columns: true,
       pier: { paint: PIER, spacing: 3.4, width: 0.85, depth: 0.35 },
     },
     {
-      to: 1, scale: 0.9, wall: WHITE, glass: GLASS, strip: [0.55, 2.75],
+      to: 1, scale: 0.9, wall: WHITE, glass: GLASS, strip: [0.55, 2.75], columns: true,
       pier: { paint: PIER, spacing: 3.4, width: 0.85, depth: 0.35 },
     },
   ],
-  plant: { scale: 0.35, height: 4, paint: bare("#8a8880") },
+  // A wide pale parapet crown, a glazed terrace lantern and a slim mast: no louvre box (2001), ribs (2020) or pyramid (Mercantile).
+  crown: [
+    { scale: 0.9, height: 1.8, paint: PIER },
+    { scale: 0.62, height: 3.6, paint: WHITE, glass: GLASS },
+    { scale: 0.1, height: 9, paint: bare("#c9c6bf") },
+  ],
 });
