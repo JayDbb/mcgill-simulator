@@ -225,7 +225,19 @@ varying vec2 vGround;`)
 vec3 fresh = texture2D(snowMap, vGround / 4.0).rgb;
 vec3 trodden = texture2D(packedMap, vGround / 4.0).rgb;
 vec4 maskAt = texture2D(lawnMask, (vGround - maskOrigin) / maskSize);
-vec2 lawn = maskAt.rb;
+// The mask is a nearest-filtered half-metre grid, but its edges are antialiased, so the lawn and paving
+// channels (red, blue) are interpolated between the four nearest texels before they are thresholded: the
+// edge then follows the painted line to a fraction of a texel instead of climbing in half-metre steps.
+// The green channel carries codes (rink, snow tracks) that must not be blended, so it stays as it was.
+vec2 maskRes = maskSize / ${TEXEL.toFixed(2)};
+vec2 maskP = (vGround - maskOrigin) / maskSize * maskRes - 0.5;
+vec2 maskF = fract(maskP);
+vec2 maskC = (floor(maskP) + 0.5) / maskRes;
+vec2 maskStep = 1.0 / maskRes;
+vec2 lawn = mix(
+  mix(texture2D(lawnMask, maskC).rb, texture2D(lawnMask, maskC + vec2(maskStep.x, 0.0)).rb, maskF.x),
+  mix(texture2D(lawnMask, maskC + vec2(0.0, maskStep.y)).rb, texture2D(lawnMask, maskC + maskStep).rb, maskF.x),
+  maskF.y);
 vec3 pitch = fresh * vec3(0.9, 0.94, 1.0);
 vec3 surface = mix(trodden, mix(fresh, pitch, step(0.5, lawn.g)), step(0.5, lawn.r));
 // Broad soft drifts hide the repeat.

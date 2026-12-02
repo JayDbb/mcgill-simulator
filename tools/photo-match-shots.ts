@@ -3,9 +3,12 @@
  * Usage: SHOTS_PORT=4511 node tools/photo-match-shots.ts outDir name=ex,ez,eh,tx,tz,th ...
  * Coordinates are world metres (x, z, height above ground); keep the eye outside every footprint.
  */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
+import { pointInRings } from "../src/core/geometry2d.ts";
+import { decodeWorld } from "../src/pack/worldPack.ts";
 
 const out = process.argv[2] ?? "artifacts/pm";
 const shots = process.argv.slice(3).map((arg) => {
@@ -13,6 +16,14 @@ const shots = process.argv.slice(3).map((arg) => {
   const [ex, ez, eh, tx, tz, th] = nums!.split(",").map(Number);
   return { name: name!, pose: { eye: { x: ex!, z: ez!, height: eh! }, target: { x: tx!, z: tz!, height: th! } } };
 });
+// From inside a footprint the walls are back-face culled and what is left (ledges, sills, piers) hangs in the
+// sky as thin diagonal lines and dark boxes (landmark review 6: both "sky artefact" poses were inside a solid).
+// The game keeps its camera out of solids, so a pose in one is a bad pose, not a rendering fault.
+const world = decodeWorld(new Uint8Array(gunzipSync(readFileSync("public/data/pack/world.pack.gz"))));
+for (const { name, pose } of shots) {
+  const hit = world.buildings.find((b) => b.solid && pointInRings(pose.eye.x, pose.eye.z, b.rings));
+  if (hit) console.warn(`WARNING ${name}: the eye (${pose.eye.x}, ${pose.eye.z}) is inside ${hit.name ?? hit.id}; expect sky artefacts`);
+}
 const server = await createServer({ server: { port: Number(process.env.SHOTS_PORT ?? 4511), strictPort: false }, logLevel: "warn" });
 await server.listen();
 const url = server.resolvedUrls!.local[0]!;
