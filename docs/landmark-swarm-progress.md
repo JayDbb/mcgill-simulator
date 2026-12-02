@@ -13,11 +13,26 @@ Running log of the landmark reconstruction swarm in Brik's lane: what is on `mai
 | Macdonald Engineering and Strathcona Anatomy detail | `macdonald.ts`, `strathcona.ts`, `thrift.ts` | Pale patchwork stone; beige tall bays with green copper edge. |
 | Currie Gymnasium (McGill Sports Complex) and Douglas Hall | `currie.ts`, `douglas.ts`, `athleticsFrame.ts`, `clip.ts` | Frame constants come from the stadium pitch quad (`way/166433461`). |
 
+## Waves 2 and 3 (also on main)
+
+| Change | Files | Notes |
+|---|---|---|
+| McConnell, McIntyre, Burnside replaced by the swarm's versions | `mcconnell.ts`, `mcintyre.ts`, `burnside.ts` | Chosen after side-by-side screenshots against the reference photos; landmark triangles dropped 244.7k to 233.2k. JayDbb's versions are in git history. |
+| Macdonald-Harrington, Strathcona Music, Molson stadium replaced | `harrington.ts`, `strathconaMusic.ts`, `molson.ts` | Same reason; his goal posts kept. Royal Victoria College (`way/46867133`) draws as a generic building again. |
+| Redpath library wing: duplicate bell tower removed | `libraries.ts` | The slate pyramid tower is Redpath Hall's (`hall.ts`). Library dormers got slate cheeks. |
+| Macdonald Engineering | `macdonald.ts` | Red door, larger arched gable windows, paler mottled stone. Gables still not stepped. |
+| McCord Stewart Museum, Faculty Club, University Centre | `mccord.ts`, `facultyClub.ts`, `universityCentre.ts` | No photos exist for them; massing from public knowledge, marked approximate. |
+| Molson Hall, McConnell Hall, Bishop Mountain Hall; snow over the stadium field in winter | `molsonHall.ts` family, `residenceBlocks.ts`, `layers/stadiumSnow.ts` | Winter layer lays a pale sheet over the track and lines while snow covers the ground. |
+| Global look: daytime window glow, snow on slate roofs, dark hillside faces near landmarks, ring glyph on carved panels | `windowLight.ts`, `lighting.ts`, `layers/roofSnow.ts`, `layers/ground/walls.ts`, `ornament.ts` | Window glow now follows the light level (was always on). Snow on slate down to about 63 degrees. |
+| McCall MacBain ivy, Leacock glazing, library dormers | `mccall.ts`, `leacock.ts`, `libraries.ts` | Leacock's black slab was a winding bug (panes faced inward and were culled). |
+
+Also: `docs/landmark-recognition-review.md` (blind review of main) and the tennis rows in `docs/controls.md`. The tennis game itself (FEAT-221) was built by the other seat and landed first, so the swarm's duplicate was dropped.
+
 ## Checks
 
 - Each merge: `npm run lint`, `npm run typecheck`, then `landmark-weather`, `collision-proxies`, `landmark-ornament`, `stair-walk` and `golden` tests, with the golden fixtures regenerated for the new landmarks (diffs reviewed: only landmark entries and one walk-surface probe changed).
-- Landmark triangle budget: 245k (was 230k); measured 231,852 when the athletics set landed.
-- Passport: 71 campus places (Station de pompage McTavish and Douglas Hall are new).
+- Landmark triangle budget: raised from 230k as landmarks landed, now 250k; each raise followed a measurement.
+- Passport: 75 campus places (McTavish pumping station, Douglas Hall, one of the three coverage buildings, Molson Hall, McConnell Hall, Bishop Mountain Hall are new). Landmark triangle ceiling is 250k on main (measured about 241k).
 - **Not run:** `npm run smoke` and the full suite on the integrated tree (the machine was overloaded; the agents' own smoke runs failed the same way on the unmodified base). Treat browser behaviour as unverified.
 - **Known red before this work, not caused by it:** `tests/landmarks.test.ts` "no invisible or inward-facing walls" takes minutes and looks like a hang since the Lower Field landmark joined; plus failing: activities-game south sled spot, barriers-routes named-building reachability, 4 more in landmarks.test.ts, world-fuzz solid buildings.
 
@@ -33,7 +48,9 @@ Both seats built McConnell, McIntyre, Burnside, Strathcona Music, Macdonald-Harr
 
 ## Open
 
-- Redpath tower: `libraries.ts` draws its own pyramid-roofed tower on the library wing about 50 m from the new Hall's tower; one of them is probably wrong (wave 2).
+- The second blind review (`scratchpad`, wave 4) will replace the list below as the source of what is weakest.
+- Mapped street trees hide the McCall MacBain corner from the usual approach; they are pack data, not deleted.
+- Leacock's real entrance is probably on the McTavish side; the model has one on the south-east bay.
 - Winter outdoor skating rink on the Lower Field, taller entrance spruces at the Arts Building: both need a season-gated layer or pack data.
 - Ivy cannot follow the seasons (static facade mesh).
 - Tennis: courts are modelled; playing is FEAT-221.
