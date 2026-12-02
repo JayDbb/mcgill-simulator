@@ -128,8 +128,9 @@ export function mountChatPanel(locale: Locale, send: ChatSend): ChatPanel {
       event.preventDefault();
       panel.open("nearby");
     } else if (event.code === "Enter" && !event.shiftKey) {
-      // Avoid starting chat while a sheet owns focus elsewhere; callers gate play mode.
-      if (!open) {
+      // Avoid starting chat while a sheet owns focus elsewhere; callers gate play mode. Enter on a
+      // focused button presses that button (keyboard users), it does not open the chat.
+      if (!open && !(target instanceof HTMLElement && target.closest("button, a[href]"))) {
         event.preventDefault();
         panel.open("campus");
       }

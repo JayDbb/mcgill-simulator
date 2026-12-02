@@ -156,7 +156,7 @@ describe("the look code", () => {
     expect(name.length).toBe(24);
     const settings = {
       name, outfit: "slate" as const, body: "broad" as const, top: "vest" as const, hair: "ponytail" as const,
-      hairColor: "auburn" as const, pants: "brown" as const, hat: "bare" as const,
+      hairColor: "auburn" as const, pants: "brown" as const, hat: "bare" as const, skin: "medium" as const,
     };
     const code = encodeLookCode(settings);
     expect(code.startsWith("c2.")).toBe(true);

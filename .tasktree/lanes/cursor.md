@@ -456,3 +456,5 @@ none after this commit
 - 2026-12-02T07:05Z FEAT-215: Brown recognition APPROVE → [Q]. Next Commons-backed generic or sculpture.
 - 2026-12-02T07:10Z FEAT-215.6: Elizabeth Wirth Music Building hand-built (Commons refs recorded); recognition reviewer launched.
 - 2026-12-02T07:15Z FEAT-215: Wirth recognition APPROVE → [Q] (after east-pose + glass-wing fix). Next sculpture or Commons-backed generic.
+- 2026-12-02T07:25Z FEAT-215.4: The Falcon recognition APPROVE → [Q]. Next sculpture (James McGill / Three Graces) or hero fidelity (.2).
+- 2026-12-02T07:40Z FEAT-215.4: Three Graces / Friendship Fountain hand-built (Commons refs + GPS); pose `ai`. Recognition reviewer pending.

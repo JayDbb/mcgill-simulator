@@ -35,7 +35,8 @@ Dedicated Overpass pull 2026-12-02 (not in the campus building extract). Candida
 | Queen Victoria | way/143873202 → `src/render/landmarks/victoria.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Give Peace a Chance | node/4515421356 | Artwork |
 | Monument à Simon McTavish | node/6022681412 | Monument |
-| The Falcon | node/11837836601 → `src/render/landmarks/falcon.ts` | Winged bronze on pedestal; awaiting recognition reviewer |
+| The Falcon | node/11837836601 → `src/render/landmarks/falcon.ts` | [Q] recognition APPROVE (FEAT-215) |
+| Three Graces / Friendship Fountain | Commons GPS → `src/render/landmarks/threeGraces.ts` | Pale marble fountain; awaiting recognition reviewer |
 | Square Forms and Circles | node/11837836602 | Sculpture |
 | Exaltation | node/11837836603 | Sculpture |
 | Polypède | node/11837836616 | Sculpture |

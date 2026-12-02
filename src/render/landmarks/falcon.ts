@@ -1,23 +1,21 @@
 /**
- * The Falcon (1951) by Robert Tait McKenzie (FEAT-215.4): a dark bronze winged figure on a
- * sphere atop a dark stone pedestal, behind the Redpath–McLennan library complex.
+ * The Falcon (1951) by Robert Tait McKenzie (FEAT-215.4): a dark bronze winged athlete on a
+ * sphere atop a dark stone pedestal, south of McLennan Library.
  *
- * Plan: Commons object location near OSM node/11837836601. Openly licensed photographs
- * (docs/provenance/landmark-references.json). Pedestal lettering and fine anatomy are left out.
+ * Plan: Commons photos (docs/provenance/landmark-references.json). Pedestal lettering is left
+ * out. Proportions are exaggerated so the standing figure + raised arm + back-wing read under
+ * the pixel look.
  */
 import { KIND } from "../facades/geometry.ts";
-import { ngon, rect, type Paint } from "./kit.ts";
+import { ngon, rect, type At, type Paint } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
 
-const PEDESTAL: Paint = { surface: "smooth", color: "#2a2a2e", kind: KIND.bare };
-const TRIM: Paint = { surface: "smooth", color: "#3a3a40", kind: KIND.bare };
-const BRONZE: Paint = { surface: "smooth", color: "#2e3a30", kind: KIND.bare };
-const PATINA: Paint = { surface: "smooth", color: "#3a5a48", kind: KIND.bare };
+const PEDESTAL: Paint = { surface: "smooth", color: "#1e1e22", kind: KIND.bare };
+const TRIM: Paint = { surface: "smooth", color: "#323238", kind: KIND.bare };
+const BRONZE: Paint = { surface: "smooth", color: "#1f3226", kind: KIND.bare };
+const PATINA: Paint = { surface: "smooth", color: "#456650", kind: KIND.bare };
 
-/**
- * South of McLennan (Commons lat/lon lands inside the McLennan footprint in our frame).
- * Placed on the paved court just outside the south face so the sculpture is walkable.
- */
+/** South of McLennan south face (z < 14.2) on the library court. */
 const CX = -40;
 const CZ = 8;
 
@@ -27,23 +25,45 @@ export const falcon: Landmark = {
   build(kit) {
     kit.frame("the-falcon");
     kit.datum = kit.ground([CX, CZ]);
-    const base = rect(CX - 1.1, CX + 1.1, CZ - 1.1, CZ + 1.1);
-    const plinth = rect(CX - 0.7, CX + 0.7, CZ - 0.55, CZ + 0.55);
-    kit.prism(base, 0, 0.35, PEDESTAL, TRIM, PEDESTAL);
-    kit.solid(base, 0, 0.35);
-    kit.prism(plinth, 0.35, 1.55, PEDESTAL, TRIM, PEDESTAL);
-    kit.solid(plinth, 0.35, 1.55);
-    // Sphere the figure stands on.
-    const ball = ngon(CX, CZ, 0.38, 14);
-    kit.prism(ball, 1.55, 2.25, BRONZE, BRONZE, BRONZE);
-    // Legs / torso / head as fused upright masses.
-    kit.prism(rect(CX - 0.22, CX + 0.22, CZ - 0.18, CZ + 0.18), 2.2, 3.5, BRONZE, PATINA, BRONZE);
-    kit.prism(rect(CX - 0.32, CX + 0.32, CZ - 0.22, CZ + 0.22), 3.5, 4.55, BRONZE, PATINA, BRONZE);
-    kit.prism(ngon(CX, CZ, 0.22, 10), 4.55, 5.05, BRONZE, BRONZE, BRONZE);
-    // Outstretched arms (simple bars) and a wing plane behind the torso.
-    kit.box(CX - 1.35, CX - 0.3, CZ - 0.08, CZ + 0.08, 4.0, 4.25, BRONZE, BRONZE);
-    kit.box(CX + 0.3, CX + 1.35, CZ - 0.08, CZ + 0.08, 4.05, 4.3, BRONZE, BRONZE);
-    const wing = rect(CX - 0.15, CX + 0.15, CZ - 0.95, CZ + 0.35);
-    kit.prism(wing, 3.6, 5.1, PATINA, PATINA, BRONZE);
+    // Tall dark pedestal — Commons cue.
+    kit.prism(rect(CX - 1.35, CX + 1.35, CZ - 1.35, CZ + 1.35), 0, 0.4, PEDESTAL, TRIM, PEDESTAL);
+    kit.solid(rect(CX - 1.35, CX + 1.35, CZ - 1.35, CZ + 1.35), 0, 0.4);
+    kit.prism(rect(CX - 0.85, CX + 0.85, CZ - 0.6, CZ + 0.6), 0.4, 1.9, PEDESTAL, TRIM, PEDESTAL);
+    kit.solid(rect(CX - 0.85, CX + 0.85, CZ - 0.6, CZ + 0.6), 0.4, 1.9);
+    // Globe.
+    kit.prism(ngon(CX, CZ, 0.55, 16), 1.75, 2.8, BRONZE, BRONZE, BRONZE);
+    // Exaggerated mannequin so limbs stay readable at distance.
+    // Left / right legs.
+    kit.prism(rect(CX - 0.38, CX - 0.08, CZ - 0.14, CZ + 0.14), 2.7, 4.0, BRONZE, BRONZE, BRONZE);
+    kit.prism(rect(CX + 0.08, CX + 0.38, CZ - 0.14, CZ + 0.14), 2.7, 4.0, BRONZE, BRONZE, BRONZE);
+    // Pelvis wider than legs.
+    kit.prism(rect(CX - 0.45, CX + 0.45, CZ - 0.2, CZ + 0.2), 3.9, 4.45, BRONZE, PATINA, BRONZE);
+    // Torso + shoulders (widest).
+    kit.prism(rect(CX - 0.4, CX + 0.4, CZ - 0.22, CZ + 0.22), 4.4, 5.6, BRONZE, PATINA, BRONZE);
+    kit.prism(rect(CX - 0.55, CX + 0.55, CZ - 0.24, CZ + 0.24), 5.5, 5.95, BRONZE, PATINA, BRONZE);
+    // Big head.
+    kit.prism(ngon(CX, CZ + 0.05, 0.28, 12), 5.9, 6.55, BRONZE, BRONZE, BRONZE);
+    // Raised left arm holding a ring (thick vertical then short horizontal).
+    kit.prism(rect(CX - 0.7, CX - 0.42, CZ - 0.12, CZ + 0.12), 5.55, 7.0, BRONZE, BRONZE, BRONZE);
+    kit.prism(ngon(CX - 0.56, CZ, 0.22, 10), 6.9, 7.3, PATINA, PATINA, PATINA);
+    // Right arm outstretched to the side.
+    kit.prism(rect(CX + 0.5, CX + 1.55, CZ - 0.12, CZ + 0.12), 5.55, 5.85, BRONZE, BRONZE, BRONZE);
+    // Back wing: two large triangular fans behind the shoulders (negative Z only).
+    const wingL: [At, At, At] = [
+      [CX - 0.1, 5.4, CZ - 0.2],
+      [CX - 1.4, 7.2, CZ - 1.4],
+      [CX - 0.1, 6.0, CZ - 0.9],
+    ];
+    const wingR: [At, At, At] = [
+      [CX + 0.1, 5.4, CZ - 0.2],
+      [CX + 1.4, 7.2, CZ - 1.4],
+      [CX + 0.1, 6.0, CZ - 0.9],
+    ];
+    kit.triangle(wingL, [0, 0.2, -1], PATINA);
+    kit.triangle([wingL[0], wingL[2], wingL[1]], [0, 0.2, 1], BRONZE);
+    kit.triangle(wingR, [0, 0.2, -1], PATINA);
+    kit.triangle([wingR[0], wingR[2], wingR[1]], [0, 0.2, 1], BRONZE);
+    // Thick wing root so the triangles have body.
+    kit.prism(rect(CX - 0.2, CX + 0.2, CZ - 0.7, CZ - 0.15), 5.2, 6.3, PATINA, PATINA, BRONZE);
   },
 };

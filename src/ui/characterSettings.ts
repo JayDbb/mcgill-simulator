@@ -2,6 +2,7 @@
 import { DEFAULT_OUTFIT, OUTFITS, type OutfitName } from "../render/character/colorways.ts";
 import {
   DEFAULT_LOOK,
+  CODE_KEYS,
   isDefaultLook,
   isLookChoice,
   LOOK_KEYS,
@@ -39,13 +40,16 @@ export function lookOf(settings: CharacterSettings): LookOptions {
 /**
  * Compact look code. With every option at its default it is the original `c.<coat>.<name>`, which
  * older clients read; otherwise `c2.<coat>.<body>.<top>.<hair>.<hair colour>.<trousers>.<hat>.<name>`.
+ * FEAT-224: a skin tone other than the default adds one field and the form `c3`, so every code made
+ * without it stays byte for byte what it was and still reads.
  */
 export function encodeLookCode(settings: CharacterSettings): string {
   const name = encodeURIComponent(clampName(settings.name));
   const outfit = isOutfit(settings.outfit) ? settings.outfit : DEFAULT_OUTFIT;
   const look = readLook(settings);
   if (isDefaultLook(look)) return `c.${outfit}.${name}`;
-  return `c2.${outfit}.${LOOK_KEYS.map((key) => look[key]).join(".")}.${name}`;
+  const keys = look.skin === DEFAULT_LOOK.skin ? CODE_KEYS : LOOK_KEYS;
+  return `${keys === CODE_KEYS ? "c2" : "c3"}.${outfit}.${keys.map((key) => look[key]).join(".")}.${name}`;
 }
 
 export function decodeLookCode(code: string): CharacterSettings | null {
@@ -63,14 +67,16 @@ export function decodeLookCode(code: string): CharacterSettings | null {
     const name = decodeName(old[2] ?? "");
     return isOutfit(outfit) && name !== null ? { name, outfit, ...DEFAULT_LOOK } : null;
   }
-  const parts = /^c2\.([a-z]+)((?:\.[a-z]+){6})\.(.*)$/i.exec(text);
+  const parts = /^c([23])\.([a-z]+)((?:\.[a-z]+){6,7})\.(.*)$/i.exec(text);
   if (!parts) return null;
-  const outfit = parts[1]!;
-  const name = decodeName(parts[3] ?? "");
+  const keys = parts[1] === "2" ? CODE_KEYS : LOOK_KEYS;
+  const outfit = parts[2]!;
+  const name = decodeName(parts[4] ?? "");
   if (!isOutfit(outfit) || name === null) return null;
-  const values = parts[2]!.slice(1).split(".");
-  const look: Record<string, string> = {};
-  for (const [i, key] of LOOK_KEYS.entries()) {
+  const values = parts[3]!.slice(1).split(".");
+  if (values.length !== keys.length) return null;
+  const look: Record<string, string> = { ...DEFAULT_LOOK };
+  for (const [i, key] of keys.entries()) {
     if (!isLookChoice(key, values[i])) return null;
     look[key] = values[i]!;
   }
