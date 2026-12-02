@@ -1580,9 +1580,9 @@
    "points": 111
   },
   "libraries": {
-   "prisms": 34,
+   "prisms": 33,
    "floors": 0,
-   "points": 204
+   "points": 200
   },
   "redpath-hall": {
    "prisms": 3,
