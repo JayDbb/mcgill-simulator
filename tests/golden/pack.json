@@ -1929,9 +1929,9 @@
    "points": 16
   },
   "sherbrooke-680": {
-   "prisms": 1,
+   "prisms": 2,
    "floors": 0,
-   "points": 11
+   "points": 22
   },
   "university-2020": {
    "prisms": 6,
@@ -1984,9 +1984,9 @@
    "points": 21
   },
   "la-citadelle": {
-   "prisms": 4,
+   "prisms": 6,
    "floors": 0,
-   "points": 32
+   "points": 48
   },
   "genome": {
    "prisms": 1,
