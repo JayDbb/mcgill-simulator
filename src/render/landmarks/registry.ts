@@ -1,6 +1,7 @@
 /** One line per hand-built landmark. */
 import { arts } from "./arts.ts";
 import { burnside } from "./burnside.ts";
+import { duff } from "./duff.ts";
 import { gates } from "./gates.ts";
 import { james } from "./james.ts";
 import { leacock } from "./leacock.ts";
@@ -39,6 +40,7 @@ export const LANDMARKS: readonly Landmark[] = [
   wong,
   mcconnell,
   victoria,
+  duff,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];

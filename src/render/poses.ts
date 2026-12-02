@@ -83,4 +83,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   y: { eye: { x: -20, z: -220, height: 5 }, target: { x: -55, z: -250, height: 18 } },
   /** Queen Victoria statue at Strathcona Music. */
   z: { eye: { x: 175, z: -230, height: 3 }, target: { x: 179, z: -216, height: 3.2 } },
+  /** Duff Medical Building from University Street. */
+  aa: { eye: { x: -360, z: -500, height: 8 }, target: { x: -390, z: -560, height: 14 } },
 };

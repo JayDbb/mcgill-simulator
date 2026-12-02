@@ -52,6 +52,7 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Strathcona Music Building | `src/render/landmarks/strathconaMusic.ts` | Portico, gable, bays; awaiting recognition reviewer |
 | M. H. Wong Building | `src/render/landmarks/wong.ts` | Horizontal bands, canopy, cantilever; awaiting recognition reviewer |
 | McConnell Engineering | `src/render/landmarks/mcconnell.ts` | Vertical pale strips / dark window bays; awaiting recognition reviewer |
+| Duff Medical Building | `src/render/landmarks/duff.ts` | Copper roof, crow-steps, corner turret; awaiting recognition reviewer |
 
 Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Next largest near paths: Stewart Biology, Ferrier, Faculty of Education.
 
