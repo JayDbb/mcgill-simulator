@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { PALETTE } from "../tokens.ts";
 import { LAYER_COUNT, openingLayer, paintAtlas, surfaceLayer, TILE_METRES, TILE_PIXELS } from "./atlas.ts";
 import { KIND } from "./geometry.ts";
+import { WINDOW_LIGHT } from "../windowLight.ts";
 
 const BOUNCE = [0.24, 0.18, 0.14] as const;
 /** Height of the rough base course above the ground, in metres. */
@@ -187,7 +188,7 @@ export interface FacadeMaterial extends THREE.MeshLambertMaterial {
 }
 
 export function facadeMaterial(atlas: THREE.DataArrayTexture): FacadeMaterial {
-  const windowLight = { value: 1 };
+  const windowLight = WINDOW_LIGHT;
   const material = new THREE.MeshLambertMaterial({ vertexColors: true }) as FacadeMaterial;
   material.windowLight = windowLight;
   material.onBeforeCompile = (shader) => {

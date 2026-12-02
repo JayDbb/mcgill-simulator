@@ -11,6 +11,7 @@ import { MeshBuilder } from "../src/render/layers/ground/mesh.ts";
 import { STAIRS, stairs } from "../src/render/layers/ground/stairs.ts";
 import { steepTriangles, WALL_EDGE_SLOPE } from "../src/render/layers/ground/walls.ts";
 import { crossingPaint, ribbonOf, ribbonsOf } from "../src/render/layers/ground/ways.ts";
+import { surfaceLayer } from "../src/render/facades/atlas.ts";
 import { roofSnowGeometry } from "../src/render/layers/roofSnow.ts";
 import { reducedMotion } from "../src/render/layers/snowfall.ts";
 import { buildingGeometry, terrainGeometry } from "../src/world/scene.ts";
@@ -222,6 +223,22 @@ describe("winter", () => {
     // The facade kit's usual gable and hip pitch, and its mansards.
     expect(capped(36)).toBe(0);
     expect(capped(48)).toBe(0);
+  });
+
+  it("lets a steep slate pitch hold snow, but not steep copper", () => {
+    const pitched = (layer: number, degrees: number): number => {
+      const rise = Math.tan((degrees * Math.PI) / 180) * 4;
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute([
+        0, 12, 0, 6, 12 + rise, -4, 0, 12 + rise, -4, 0, 12, 0, 6, 12, 0, 6, 12 + rise, -4,
+      ], 3));
+      geometry.setAttribute("aInfo", new THREE.Float32BufferAttribute(Array.from({ length: 6 }, () => [layer, 0, 1, 0]).flat(), 4));
+      return roofSnowGeometry(new THREE.Mesh(geometry), () => 0).triangles;
+    };
+    expect(pitched(surfaceLayer("slate"), 45)).toBeGreaterThan(0);
+    expect(pitched(surfaceLayer("slate"), 60)).toBeGreaterThan(0);
+    expect(pitched(surfaceLayer("slate"), 75)).toBe(0);
+    expect(pitched(surfaceLayer("brick"), 45)).toBe(0);
   });
 
   it("prints one foot per stride, alternating, only on the ground, and fades them away", () => {

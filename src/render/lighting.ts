@@ -1,9 +1,10 @@
 /** Day / dusk / night lighting presets (FEAT-106.1–.2, SPEC §9.2). */
 import * as THREE from "three";
 import { toLocal } from "../core/coords.ts";
-import type { TimePreset } from "../ui/hud.ts";
+import type { TimePreset, WeatherPreset } from "../ui/hud.ts";
 import { HAZE, skyDirection, SUN } from "./layers/sky.ts";
 import { NIGHT_RIM } from "./nightRim.ts";
+import { WINDOW_LIGHT, windowLightFor } from "./windowLight.ts";
 import { LIGHT, PALETTE } from "./tokens.ts";
 
 export interface LightingPreset {
@@ -161,6 +162,8 @@ export function applyLighting(
     if (child instanceof THREE.PointLight) child.intensity = lighting.buildingLightIntensity;
   }
   NIGHT_RIM.value = scene.userData.timePreset === "night" ? 1 : 0;
+  const chosen = scene.userData.environment as { weather: WeatherPreset } | undefined;
+  WINDOW_LIGHT.value = windowLightFor((scene.userData.timePreset as TimePreset | undefined) ?? "dusk", chosen?.weather ?? "snow");
   renderer.toneMapping = lighting.toneMapping;
   renderer.toneMappingExposure = lighting.exposure;
 }
