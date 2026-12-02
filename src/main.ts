@@ -157,7 +157,8 @@ import { loadOnlineSettings, saveOnlineSettings } from "./ui/onlineSettings.ts";
 import { fetchTitleOnline, formatOnlineCount } from "./ui/titleOnline.ts";
 import { TouchControls } from "./ui/touchControls.ts";
 import { Share, readSharedStart } from "./ui/share/share.ts";
-import { PLAY_SPAWN, TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn.ts";
+import { TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn.ts";
+import { chooseStart } from "./ui/spawnPoints.ts";
 import { KEY_BINDING_ROWS } from "./ui/bindingRows.ts";
 import { TitleScreen, collisionPlayReady } from "./ui/title.ts";
 import { decorateIconButton } from "./ui/icons.ts";
@@ -296,6 +297,12 @@ async function start(): Promise<void> {
   }).observe(credits);
   new CreditsPanel(element("credits-details"), element<HTMLButtonElement>("credits-toggle"), locale);
   const query = new URLSearchParams(location.search);
+  /** Where this visit starts, chosen before any loading so the first built ring is centred on it. */
+  const START = chooseStart({
+    query,
+    webdriver: navigator.webdriver,
+    storage: (() => { try { return localStorage; } catch { return null; } })(),
+  });
   if (query.get("view") === "directory") {
     canvas.hidden = true;
     document.documentElement.classList.remove("is-booting");
@@ -393,7 +400,7 @@ async function start(): Promise<void> {
   // What the ring loader splits into cells: kept until the culling and release lists below exist, then passed on.
   const splitsSeen: ChunkedMesh[] = [];
   let takeSplits: ((splits: ChunkedMesh[]) => void) | null = null;
-  const world_build = new WorldBuild(PLAY_SPAWN);
+  const world_build = new WorldBuild(START);
   // Where the player may go while the rest of the world is built: the world's own bounds, read live by everything that moves.
   const playBounds = { ...world.bounds };
   world_build.onChange(() => world_build.applyTo(playBounds, world.bounds));
@@ -427,7 +434,7 @@ async function start(): Promise<void> {
     scene.add(racks.root);
   }
   title.setCollision(collision);
-  title.setCollisionReady(collisionPlayReady(collision, PLAY_SPAWN.x, PLAY_SPAWN.z));
+  title.setCollisionReady(collisionPlayReady(collision, START.x, START.z));
   const poseName = query.get("pose") ?? "";
   let pose = POSES[poseName] ?? REVIEW_POSES[poseName];
   let characterSettings: CharacterSettings = loadCharacterSettings(query.get("coat"));
@@ -500,7 +507,7 @@ async function start(): Promise<void> {
   const steamSites = collectSteamSites(world, (x, z) => collision.terrainHeight(x, z));
   let steam: SteamState = createSteamState(steamSites, "off");
   const input = new Input(window);
-  const orbit = new OrbitCamera(PLAY_SPAWN.facing);
+  const orbit = new OrbitCamera(START.facing);
   let rideCamera = createRideCamera();
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
   const hud = element("hud");
@@ -1108,9 +1115,9 @@ async function start(): Promise<void> {
   }, { passive: false });
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
-  let current: PlayerState = createPlayer(collision, PLAY_SPAWN.x, PLAY_SPAWN.z, PLAY_SPAWN.facing);
+  let current: PlayerState = createPlayer(collision, START.x, START.z, START.facing);
   let previous = current;
-  let bike: BikeState = createBike(collision, PLAY_SPAWN.x + 2.5, PLAY_SPAWN.z + 1.5, PLAY_SPAWN.facing);
+  let bike: BikeState = createBike(collision, START.x + 2.5, START.z + 1.5, START.facing);
   let previousBike = bike;
   // --- Share this place (src/ui/share/): a link starts the player at a shared spot. ---
   const share = new Share({
@@ -1127,8 +1134,8 @@ async function start(): Promise<void> {
     },
   });
   /** Where a visit starts: the shared link's spot for this whole session, else the default spawn. */
-  let sessionSpawn: { x: number; z: number; facing: number } = PLAY_SPAWN;
-  const sharedStart = pose ? null : readSharedStart({ applyEnvironment: (choice) => gameHud.applyForSession(choice), collision, bounds: world.bounds, spawn: PLAY_SPAWN }, query);
+  let sessionSpawn: { x: number; z: number; facing: number } = START;
+  const sharedStart = pose ? null : readSharedStart({ applyEnvironment: (choice) => gameHud.applyForSession(choice), collision, bounds: world.bounds, spawn: START }, query);
   if (sharedStart) {
     const s = sharedStart.start;
     sessionSpawn = s;
