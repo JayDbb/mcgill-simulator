@@ -10,7 +10,7 @@ import { emoteFree, emoteSeat, withEmote, type EmoteAction } from "./emotePose.t
 import { flightSeat, withFlight, type FlightAction } from "./flightPose.ts";
 import { createAnimator, mixPose, stepAnimator, type PoseClip, type RideMotion, type SnowAction } from "./pose.ts";
 import { createContactShadow } from "./shadow.ts";
-import type { SkiGearFrame } from "./skiGear.ts";
+import { skiFloor, type SkiGearFrame } from "./skiGear.ts";
 import { skiSeat, withSki, type SkiAction } from "./skiPose.ts";
 
 /** Read-only state for browser tests. */
@@ -124,8 +124,10 @@ export function createCharacter(
       if (!skiing) return null;
       return { ...drawnAt, hands: { L: hand("L"), R: hand("R") }, action: skiing, pose: mixPose(previous.pose, current.pose, 1) };
     },
-    update(feet, facing, alpha, ride) {
+    update(at, facing, alpha, ride) {
       const bike = ride ?? lying;
+      // Rigid skis rest on the highest drawn ground under them (paving, a stair's tread), never in it.
+      const feet = skiing ? { ...at, y: skiFloor(at, facing, bike?.pitch ?? 0, drawn) } : at;
       object.position.set(feet.x, feet.y, feet.z);
       object.rotation.y = -facing;
       let pose = mixPose(previous.pose, current.pose, Math.max(0, Math.min(1, alpha)));

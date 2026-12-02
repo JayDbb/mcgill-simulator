@@ -165,3 +165,27 @@ export function createSkiGear(): SkiGear {
   };
 }
 
+
+/**
+ * How high the figure stands so that no part of the skis is under the drawn ground: the highest
+ * ground under any point along both skis, less the rise of the skis' tilt at that point. `drawn` is
+ * the drawn ground height at (x, z) for a skier at height `fromY`.
+ */
+export function skiFloor(
+  feet: Vec3, facing: number, pitch: number, drawn: (x: number, z: number, fromY: number) => number,
+): number {
+  let y = feet.y;
+  // Every 10 cm along the flat of each ski, so a stair's tread edge is never stepped over.
+  const tail = -(SKI_GEAR.length - SKI_GEAR.tipLength) / 2 + SKI_GEAR.ahead;
+  const nose = (SKI_GEAR.length - SKI_GEAR.tipLength) / 2 + SKI_GEAR.ahead;
+  // The scissoring legs of a glide slide a ski up to 0.25 m along its length, so the range reaches that far too.
+  for (let d = tail - 0.25; d <= nose + 0.25 + 1e-6; d += 0.075) {
+    for (const side of [-1, 1].flatMap((sign) => [-1, 0, 1].map((edge) => sign * SKI_GEAR.gap / 2 + edge * SKI_GEAR.width / 2))) {
+      const x = feet.x + Math.sin(facing) * d + Math.cos(facing) * side;
+      const z = feet.z - Math.cos(facing) * d + Math.sin(facing) * side;
+      y = Math.max(y, drawn(x, z, feet.y) - d * Math.sin(pitch));
+    }
+  }
+  // A few millimetres of air, so rounding never leaves a ski in the snow.
+  return y + 0.004;
+}
