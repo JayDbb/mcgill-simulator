@@ -1,6 +1,6 @@
 /**
- * The Falcon (1951) by Robert Tait McKenzie (FEAT-215.4): a dark bronze winged athlete on a
- * sphere atop a dark stone pedestal, south of McLennan Library.
+ * The Falcon (1951) by Robert Tait McKenzie (FEAT-215.4): a verdigris-green winged athlete on a
+ * sphere atop a grey stone pedestal, south of McLennan Library.
  *
  * Plan: Commons photos (docs/provenance/landmark-references.json). Pedestal lettering is left
  * out. Proportions are exaggerated so the standing figure + raised arm + back-wing read under
@@ -10,10 +10,10 @@ import { KIND } from "../facades/geometry.ts";
 import { ngon, rect, type At, type Paint } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
 
-const PEDESTAL: Paint = { surface: "smooth", color: "#1e1e22", kind: KIND.bare };
-const TRIM: Paint = { surface: "smooth", color: "#323238", kind: KIND.bare };
-const BRONZE: Paint = { surface: "smooth", color: "#1f3226", kind: KIND.bare };
-const PATINA: Paint = { surface: "smooth", color: "#456650", kind: KIND.bare };
+const PEDESTAL: Paint = { surface: "smooth", color: "#9a978f", kind: KIND.bare };
+const TRIM: Paint = { surface: "smooth", color: "#b3b0a6", kind: KIND.bare };
+const BRONZE: Paint = { surface: "smooth", color: "#4e7b65", kind: KIND.bare };
+const PATINA: Paint = { surface: "smooth", color: "#80ae98", kind: KIND.bare };
 
 /** South of McLennan south face (z < 14.2) on the library court. */
 const CX = -40;
