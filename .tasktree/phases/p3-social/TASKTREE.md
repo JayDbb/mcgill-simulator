@@ -10,6 +10,13 @@ p3-social/
 │   ├── [Q] SEC-301.4 Privacy notice, terms, community policy and age rules
 │   ├── [Q] SEC-301.5 Retention schedule
 │   └── [Q] SEC-301.6 Decide opt-in or opt-out multiplayer #decision
+├── [Q] INF-306 Public host readiness (Railway + Postgres) -> ../../details/p3-social/deploy-railway.md {owner:justin-cursor}
+│   ├── [Q] INF-306.1 Record Railway Postgres, not Supabase #decision {owner:justin-cursor}
+│   ├── [Q] INF-306.2 Postgres storage adapter using DATABASE_URL {owner:justin-cursor}
+│   ├── [Q] INF-306.3 Apply schema.postgres.sql on boot; keep SQLite for local and CI {owner:justin-cursor}
+│   ├── [Q] INF-306.4 One process serves dist/ and the WebSocket on the same origin {owner:justin-cursor}
+│   ├── [Q] INF-306.5 Env example with empty values, and the Railway attach notes {owner:justin-cursor}
+│   └── [Q] INF-306.6 Launch checklist; social stays off; no live deploy {owner:justin-cursor}
 ├── [Q] INF-301 Server foundation -> ../../details/p3-social/server.md
 │   ├── [Q] INF-301.1 Shared protocol types
 │   ├── [Q] INF-301.2 HTTP API and PostgreSQL schema

@@ -10,7 +10,7 @@ import { hashEmail } from "./auth.ts";
 import { backupDatabase } from "./backup.ts";
 import { loadConfig, MIN_SECRET_LENGTH, type Config } from "./config.ts";
 import { RETENTION } from "./retention.ts";
-import { SqliteStorage } from "./storage/sqlite.ts";
+import { openStorage } from "./storage/open.ts";
 import type { Storage } from "./storage/types.ts";
 import * as v from "./validate.ts";
 
@@ -106,10 +106,10 @@ async function main(args: string[]): Promise<number> {
     console.log(USAGE);
     return 1;
   }
-  const storage = new SqliteStorage(config.dbPath);
+  const storage = await openStorage(config);
   try {
     if (command === "retention") console.log(await storage.runRetention(Date.now(), RETENTION));
-    else if (command === "backup") console.log(await backupDatabase(storage, config.backupDir, Date.now()));
+    else if (command === "backup") console.log(await backupDatabase(storage, config.backupDir, Date.now(), Boolean(config.databaseUrl)));
     else console.log(`${command}: ${await setModerator(config, storage, argument ?? "", command === "grant-moderator")}`);
   } finally {
     await storage.close();

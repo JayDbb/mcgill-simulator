@@ -1,11 +1,12 @@
-/** Server entry point: `node server/main.ts`. Local use only; nothing deploys it. */
+/** Server entry point: `node server/main.ts`. Serves API (+ optional dist/) on one port. */
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
 import { consoleMailer } from "./mailer.ts";
-import { SqliteStorage } from "./storage/sqlite.ts";
+import { openStorage } from "./storage/open.ts";
 
 const config = loadConfig();
-const app = createApp({ config, storage: new SqliteStorage(config.dbPath), mailer: consoleMailer });
+const storage = await openStorage(config);
+const app = createApp({ config, storage, mailer: consoleMailer });
 // Handlers go in before listening, so a signal sent as soon as the server reports ready is not lost.
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
@@ -22,4 +23,8 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
 
 const started = app.listen();
 const port = await started;
-console.log(`server listening on ${config.host}:${port}; social features ${config.socialEnabled ? "ON (local only)" : "OFF"}`);
+const site = config.staticRoot ? `; static ${config.staticRoot}` : "";
+const db = config.databaseUrl ? "postgres" : "sqlite";
+console.log(
+  `server listening on ${config.host}:${port}; social features ${config.socialEnabled ? "ON (local only)" : "OFF"}; storage ${db}${site}`,
+);

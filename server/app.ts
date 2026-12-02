@@ -6,6 +6,7 @@ import type { Config } from "./config.ts";
 import { Gateway, type GatewayDeps } from "./gateway.ts";
 import type { Mailer } from "./mailer.ts";
 import { RETENTION, RETENTION_INTERVAL_MS } from "./retention.ts";
+import { tryServeStatic } from "./static.ts";
 import type { Storage } from "./storage/types.ts";
 
 export interface AppOptions extends Pick<GatewayDeps, "authTimeoutMs" | "heartbeatMs"> {
@@ -30,6 +31,8 @@ export function createApp(options: AppOptions): App {
   const gateway = new Gateway({ ...options, now });
   const api = createApi({ config, storage, mailer, gateway, now, secret: config.secret, publicUrl: config.publicUrl });
   const server = createServer({ maxHeaderSize: 8192, requestTimeout: 10_000, headersTimeout: 5000 }, (req, res) => {
+    // Same origin as the WebSocket: static site first, then /api.
+    if (tryServeStatic(config.staticRoot, req, res)) return;
     api.handle(req, res).catch((error: unknown) => {
       console.error("response failed:", (error as Error).message);
       res.destroy();

@@ -45,17 +45,17 @@ Ground steeper than `MAX_WALKABLE_SLOPE` (45 degrees) cannot be walked, jumped o
 
 `npm test` runs a sample of the world and camera fuzzes; `npm run test:robustness` runs them in full, and `npm run session` drives the built app in Chrome for ten minutes.
 
-## Server (local only)
+## Server (local + host-ready)
 
-`server/` is a separate Node program for the social features in `SPEC.md` §13. Node 24 runs its TypeScript directly; its only runtime dependency is `ws`. Nothing deploys it, and exploring works without it.
+`server/` is a separate Node program for the social features in `SPEC.md` §13. Node 24 runs its TypeScript directly; runtime dependencies are `ws` and `pg`. Exploring the campus stays a static site and works with the server stopped. Agents do not create a Railway project or deploy (`OPS-900.9`, `OPS-900.4`).
 
 - The only client code that calls it is `src/ui/social/`, the account and safety dialog, opened from Settings. It is off by default, accepts only a loopback server address, hides itself unless the page is also on loopback, and sends nothing until the player turns it on. `SERVER_ALLOWED_ORIGINS` must name the page's exact origin; the server answers CORS preflights only for those. The session token is kept in `sessionStorage` with the address that issued it. `roster.ts` joins a room to list names for mute, block and report; it sends no position and leaves when the dialog closes. Browser check: `npm run build && node tests/ui-social.browser.ts`.
 
-- Start with `npm run server` (listens on `127.0.0.1:8787`). Social features are off unless `SERVER_SOCIAL_ENABLED=true`; see `server/env.example`. Moderator and operator commands: `npm run server:cli`.
+- Start with `npm run server` (listens on `127.0.0.1:8787`). After `npm run build`, the same process can serve `dist/` and `/api` (and `/api/mp/ws`) on one origin. Social features are off unless `SERVER_SOCIAL_ENABLED=true`; the loopback `SERVER_HOST` refusal stays. See `server/env.example` (empty values; no connection strings). Moderator and operator commands: `npm run server:cli`.
 - `src/net/protocol.ts` holds the wire types for both sides. The server reuses `src/player/poseCodec.ts`, `src/player/plausibility.ts` and `src/core/coords.ts`: changing them changes the server.
-- Storage sits behind `server/storage/types.ts`. Only the `node:sqlite` implementation exists. `schema.postgres.sql` has never been run.
-- Presence and rate limits are held in memory, so it is one process. Redis is not needed at this scale.
-- It speaks plain HTTP on loopback. A real deployment would need TLS, a proxy-aware client address, a real mailer and the work listed in `docs/policy/`, which holds **drafts** only.
+- Storage sits behind `server/storage/types.ts`. Local and CI use SQLite (`SERVER_DB_PATH`). When `DATABASE_URL` is set, `PostgresStorage` applies `schema.postgres.sql` on boot. How a person attaches Railway Postgres later is in `.tasktree/details/p3-social/deploy-railway.md`.
+- Presence and rate limits are held in memory, so it is one process. Redis waits until more than one process shares a room.
+- It speaks plain HTTP. A public launch still needs TLS termination on the host, a real mailer, and the human decisions in `docs/policy/` (drafts only). Do not add a mailer in INF-306.
 - Tests: `tests/server-*.test.ts`, part of `npm test`.
 - Known limit to fix before any launch: a reported person can delete the account before a moderator acts. The ban then fails (404), and signing up again gives a new id, which also removes other people's blocks of them. Fixing it means keeping something about deleted accounts, which needs a privacy decision. Sign-in links are not tied to the requesting browser, and a new email address evades a ban.
 

@@ -24,7 +24,9 @@ Read the new rules in [AGENT.md](AGENT.md) first: the `ART` and `TEST-5xx` track
 | Seat | New tasks, in order |
 |---|---|
 | Codex | `TEST-501` keep main green, `ART-109` real character instead of the capsule, `TEST-502` wire built modules into the game, `ART-110` HUD, `DOC-501` handoff |
-| Cursor | `TEST-503` verify the `[Q]` backlog, `ART-111` campus life, `ART-112` sound |
+| Cursor | `TEST-503` verify the `[Q]` backlog, `ART-111` campus life, `ART-112` sound, `INF-306` Railway host readiness, `FEAT-215` real-life buildings, sculptures and grounds, including Molson Stadium field |
+
+`INF-306` and `FEAT-215` are Justin's. Brik is only told about them. He does not take them. The host plan is `.tasktree/details/p3-social/deploy-railway.md`. The fidelity pass is `.tasktree/details/p2-polish/fidelity.md` (tree id `FEAT-215`; `FEAT-214` is already water collision). Do not create the Railway project or deploy.
 
 `ART-111` and `ART-112` need hooks in files Codex owns: request them in `.tasktree/lanes/codex.md` as usual. Check `npm run data:check` on your machine: terrain heights are now rounded to 1 mm because builds differed between machines.
 

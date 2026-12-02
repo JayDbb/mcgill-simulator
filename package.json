@@ -38,15 +38,18 @@
     "test:robustness": "ROBUSTNESS=full vitest run tests/world-fuzz.test.ts tests/camera-fuzz.test.ts tests/prop-trap.test.ts --disableConsoleIntercept",
     "session": "node tools/session.ts",
     "server": "node server/main.ts",
+    "server:start": "npm run build && SERVER_STATIC_ROOT=dist node server/main.ts",
     "server:cli": "node server/cli.ts"
   },
   "dependencies": {
+    "pg": "^8.23.1",
     "three": "0.187.0",
     "ws": "8.23.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "24.19.4",
+    "@types/pg": "^8.23.1",
     "@types/three": "0.187.0",
     "@types/ws": "8.18.2",
     "eslint": "10.16.0",

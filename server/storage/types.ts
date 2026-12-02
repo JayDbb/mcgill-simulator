@@ -1,7 +1,6 @@
 /**
- * Storage contract. `SqliteStorage` is the only implementation. `schema.postgres.sql`
- * is for a future PostgreSQL one, which has not been written or run.
- * Methods that must be atomic are single calls, so no caller needs a transaction.
+ * Storage contract. Implementations: `SqliteStorage` (local/CI) and `PostgresStorage`
+ * (DATABASE_URL / Railway Postgres). Methods that must be atomic are single calls.
  * Times are milliseconds since the Unix epoch.
  */
 import type { Me, ModerationReason, ReportReason } from "../../src/net/protocol.ts";

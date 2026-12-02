@@ -1,5 +1,6 @@
 /** Server settings. Everything comes from environment variables; secrets have no defaults. */
 import { resolve } from "node:path";
+import { resolveStaticRoot } from "./static.ts";
 
 export interface Config {
   /** Off unless SERVER_SOCIAL_ENABLED is exactly "true". */
@@ -7,7 +8,17 @@ export interface Config {
   host: string;
   port: number;
   dbPath: string;
+  /**
+   * When set, storage uses Postgres (`schema.postgres.sql`) instead of SQLite.
+   * Empty keeps local/CI SQLite. Never commit a real value.
+   */
+  databaseUrl: string;
   backupDir: string;
+  /**
+   * Directory of the Vite `dist/` build to serve from this process.
+   * Empty disables static serving (API-only). Default `dist` when that folder exists.
+   */
+  staticRoot: string | undefined;
   /** Keys the email hashes. May be empty only while social features are off. */
   secret: string;
   publicUrl: string;
@@ -51,12 +62,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (metricsToken && metricsToken.length < MIN_SECRET_LENGTH) {
     throw new Error(`SERVER_METRICS_TOKEN must have at least ${MIN_SECRET_LENGTH} characters`);
   }
+  const databaseUrl = (env.DATABASE_URL ?? "").trim();
+  // Static serving is opt-in (SERVER_STATIC_ROOT=dist). API-only remains the local default.
+  const staticEnv = env.SERVER_STATIC_ROOT;
   return {
     socialEnabled,
     host,
     port: integer(env, "SERVER_PORT", 8787, 0, 65535),
     dbPath: resolve(env.SERVER_DB_PATH || "server/data/social.db"),
+    databaseUrl,
     backupDir: resolve(env.SERVER_BACKUP_DIR || "server/data/backups"),
+    staticRoot: staticEnv === undefined || staticEnv === "" ? undefined : resolveStaticRoot(staticEnv),
     secret,
     publicUrl: new URL(publicUrl).origin,
     allowedOrigins: (env.SERVER_ALLOWED_ORIGINS || publicUrl)

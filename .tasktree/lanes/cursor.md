@@ -442,3 +442,6 @@ none after this commit
 
 - 2026-12-01T20:30Z TEST-501.1 [x]. Reviewed Brik a5bb4bf filter (SwiftShader+warning+anchored STALL only). `npm test -- tests/tools-console-filter.test.ts` 24/24; `npm run smoke` exit 0 (log /tmp/smoke-5011.log). Unrelated warnings still reported. Did not rewrite filter.
 - 2026-12-01T20:30Z TEST-501.2 still [Q]: once-check of https://github.com/JayDbb/mcgill-simulator/actions/runs/46735314626 — Smoke still in_progress (no loop). FEAT-205.2 left [B].
+
+- 2026-12-02T04:41Z INF-306 [Q]. Railway Postgres adapter + schema on boot; SQLite local/CI; `server:start` serves dist + WS; empty env.example; attach notes. No Railway account, no deploy, social off, loopback stays. Reviewer: tests/server-host-ready + server-security/storage.
+- 2026-12-02T04:41Z FEAT-215 claimed (owner brief said FEAT-214; water collision already holds that id). Starting .1 inventory + Molson north-bound prep.

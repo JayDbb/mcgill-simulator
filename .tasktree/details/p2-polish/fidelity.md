@@ -1,0 +1,37 @@
+# FEAT-215 Real-life fidelity of buildings, sculptures and grounds
+
+Status: [ ]
+Updated: 2026-12-01
+Tasktree path: phases/p2-polish/TASKTREE.md
+Spec: SPEC.md landmark and art-direction sections
+
+Owner: Justin's lane (`JUSTIN.md`). Brik is informed and does not take this task.
+
+## Goal
+
+A person who knows the campus should recognize each hero building, the Phase 2 landmarks, the campus sculptures, and the open grounds from the model. Match the real massing, roofs, entrances, sculpture, and the shape of fields and lawns. This pass improves what is already built. It does not start those models over.
+
+After the named list, keep going. The next place is whichever building or area on campus is still a generic box, a flat polygon, or missing. Do not stop when the named list is done.
+
+## Already on main
+
+`FEAT-102`: Roddick Gates, Arts, Redpath Museum, Redpath and McLennan, Leacock, Lower Field and the Y-intersection. `FEAT-201`: Burnside, Schulich Library, Macdonald Engineering, Strathcona, James Administration, Morrice Hall, McIntyre.
+
+Percival Molson Stadium was `[-]` under OPS-001.5 and FEAT-403 because it is north of Pine and outside the current extract. On 2026-12-01 the owner asked for the stadium field. That reopens this one area only. Other expansion areas stay `[-]`. Adding it means raising the north bound to at least 45.5113, fetching stadiums in the Overpass query, refetching OSM and terrain, recording provenance, and rebuilding the pack. Do that before modelling the field.
+
+## Rules
+
+- One building or sculpture at a time. Pull before editing it. Read Brik's mesh before changing it. Keep both intents.
+- Do not edit files for `FEAT-208`, `FEAT-209`, `FEAT-211`, `FEAT-212`, or `FEAT-213`. Brik has those in progress.
+- Reference photos must be openly licensed, or taken for this project by the owner. Record source, licence, and date before use. Do not trace or paste a copyrighted photo into a texture.
+- No McGill logos, crests, or flags.
+- A fresh reviewer compares screenshots with the reference photos and says whether the place is recognizable. Mark `[Q]` only after that. Do not mark `[x]` while `REL-001` is blocked.
+- "Almost 1:1" is the goal. A reviewer rejection stays open. Do not call a model finished because the mesh exists.
+
+## Done when
+
+Each item has a reference record, an updated reachable model, and a reviewer note that the screenshot matches the reference in massing and the features a visitor uses to recognize it.
+
+## Verification
+
+Not started.

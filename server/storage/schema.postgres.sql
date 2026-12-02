@@ -1,6 +1,5 @@
--- PostgreSQL schema for a future Storage implementation (INF-301.2).
--- NEVER RUN: no PostgreSQL server was available. The server uses SQLite.
--- Keep tables and columns equal to schema.sqlite.sql (tests/server-storage.test.ts).
+-- PostgreSQL schema for PostgresStorage (INF-306). Applied on boot when DATABASE_URL is set.
+-- Local and CI keep SQLite (schema.sqlite.sql). Keep tables and columns equal (tests/server-storage.test.ts).
 -- Times are milliseconds since the Unix epoch.
 CREATE TABLE IF NOT EXISTS users (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
