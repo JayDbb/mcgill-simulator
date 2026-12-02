@@ -13,6 +13,8 @@ import { FootprintCollision } from "../src/world/collision.ts";
 import { PLAY_SPAWN } from "../src/ui/spawn.ts";
 import type { Way, WorldData } from "../src/world/types.ts";
 import { PROPS_PATHS } from "../tools/pipeline/props/paths.ts";
+import { createSite } from "../tools/pipeline/props/rules.ts";
+import { inSightWindow, sightWindows, type FaceOverride } from "../tools/pipeline/props/sight.ts";
 import { inVistaCorridor } from "../tools/pipeline/props/vista.ts";
 import { loadRealWorld } from "./helpers.ts";
 
@@ -142,6 +144,17 @@ describe("ART-107 props data", () => {
     expect(file.props.tree.filter(([x, z]) => inVistaCorridor(x, z))).toEqual([]);
     for (const type of PROP_TYPES) {
       for (const [x, z] of file.props[type]) expect(Math.hypot(x - PLAY_SPAWN.x, z - PLAY_SPAWN.z)).toBeGreaterThan(1);
+    }
+  });
+
+  it("keeps trees and lamps out of the sight window in front of each landmark's main face", () => {
+    const placement = JSON.parse(readFileSync(PROPS_PATHS.placement, "utf8")) as { sightFaces: FaceOverride[] };
+    const windows = sightWindows(world, createSite(world.buildings, world.ways), placement.sightFaces);
+    // The Anatomy and McCall MacBain doors are named by hand, so they are always there.
+    expect(windows.map((w) => w.name)).toEqual(expect.arrayContaining(["strathcona", "mccall-macbain-house"]));
+    expect(windows.length).toBeGreaterThan(50);
+    for (const type of ["tree", "lamp"] as const) {
+      for (const [x, z] of file.props[type]) expect(inSightWindow(windows, x, z), `${type} at ${x}, ${z}`).toBe(false);
     }
   });
 
