@@ -57,6 +57,8 @@ export interface Chunk {
   mesh: THREE.Mesh;
   sphere: THREE.Sphere;
   detail: boolean;
+  /** Kept hidden until it is let go (PERF-506): the first draw of a cell uploads its whole batch of buffers. */
+  held?: boolean;
 }
 
 export const triangleCount = (geometry: THREE.BufferGeometry): number =>
@@ -334,7 +336,11 @@ export function cullByDistance(
   chunks: readonly Chunk[], camera: THREE.Camera, fogFar: number, detailDistance: number = CHUNKING.detailDistance,
 ): void {
   camera.getWorldDirection(forward);
-  for (const { mesh, sphere, detail } of chunks) {
+  for (const { mesh, sphere, detail, held } of chunks) {
+    if (held) {
+      mesh.visible = false;
+      continue;
+    }
     offset.subVectors(sphere.center, camera.position);
     const fogged = offset.dot(forward) - sphere.radius > fogFar;
     const tiny = detail && offset.length() - sphere.radius > detailDistance;
