@@ -1,6 +1,6 @@
 # Performance report (PERF-501, PERF-101.3-.5, ART-102.2, ART-102.5)
 
-Measured by hand and rewritten as one document on 2026-12-01, after an independent review. This file is not generated. Numbers come from several runs on different builds and conditions; each section says which. Budgets are SPEC 12.3 and **no budget was changed to pass**. The owner's decision on the integrated-GPU budget is OPS-900.8.
+Measured by hand and rewritten as one document on 2026-12-01, after an independent review. This file is not generated. Numbers come from several runs on different builds and conditions; each section says which. Budgets are SPEC 12.3 and **no budget was changed to pass**. The owner's decision on the integrated-GPU budget is OPS-900.8. **Read the section "Clean window, 2026-12-02" at the end first: it supersedes every Intel number below, which were taken under contention (a deliberate second Chrome load alone makes a quiet 14 ms GPU median read 45 ms).**
 
 ## Summary: met, missed, not measured
 
@@ -11,7 +11,7 @@ Measured by hand and rewritten as one document on 2026-12-01, after an independe
 - PERF-501.3 (quality levels): Low was reworked and now changes canvas size (427x240 against 640x360 for High at 720p), draws (about 13% fewer), triangles (about 20% fewer) and GPU time (12-15% less in the reviewer's runs, measured under contention). It is a modest gain, not a restored frame rate on the integrated GPU.
 
 **Missed:**
-- **The Intel integrated GPU misses the 45 and 60 fps budgets in every quality** in the runs made here (High, Medium and Low; 720p and 1080p). All were under contention from other programs on the shared iGPU (the tool's `otherGpu` field, 0-88% in the runs below). **The cause was not separated** (the build, the other GPU load, or headless against headed).
+- **The Intel integrated GPU misses the 45 and 60 fps budgets in every quality** in the runs made here (High, Medium and Low; 720p and 1080p). All were under contention from other programs on the shared iGPU (the tool's `otherGpu` field, 0-88% in the runs below). **The cause was not separated** (the build, the other GPU load, or headless against headed). Separated on 2026-12-02: mostly the other GPU load; on a quiet GPU the Intel iGPU is at 48-54 fps mean and misses only a p95 reading of 45 fps and the 60 fps stretch (last section).
 - "No long task over 100 ms after the title": about ten tasks of 100-282 ms remain, mostly native waits. The 50 ms stretch is far off.
 - The 5 s play-ready stretch on cold runs.
 
@@ -336,3 +336,192 @@ Medium saves 4% of the triangles and Low 22%. Facade time was 12-13 ms in every 
 ### What would lower the triangles, not built
 
 Finer culling (BatchedMesh, per-cell occlusion by building prisms) and far facade LOD were not prototyped beyond the cell test. Estimated from the exact counts: dropping cornices beyond 250 m saves at most 45,000 of 1.77 M triangles (2.5%); the larger sources are the landmark roofs (160,000, other lane) and the ground surfaces (about 400,000 in 60 draws). The free-flight view (about 1.5-1.7 M triangles at any altitude) needs LOD of the ground and tree cards, which would be the first thing to build; the frame budget for the integrated GPU itself is the owner's decision (OPS-900.8).
+
+## Clean window, 2026-12-02 (PERF-504)
+
+The first measurements here that were mostly taken without our own contention. **Headline: on a quiet Intel iGPU the frame is about 12-15 ms of GPU time at every quality and window size, so the earlier "30-50 ms" Intel numbers were mostly our own contention (second test below: a deliberate second Chrome load alone moves High from 13.8 to 45.5 ms GPU median).** Intel then runs at about 48-54 fps on average at 1080p/720p High, with a 16.7 ms median and a 33 ms p95 in headless 60 Hz pacing. It meets 45 fps on average, misses 60 fps, and misses a p95-based reading of 45 fps (OPS-900.8 below).
+
+### Conditions, and what else was on the machine
+
+- Build: `5650154` (origin/main at the start; `npm ci`, `npm run build`) for views, flight and routes. The load-time comparison used three other builds (last section). Headless Chrome 151.0.7922.173 with `--use-angle=gl` for **both** GPUs, no window ever opened. Intel: `ANGLE (Intel, Mesa Intel(R) Graphics (ARL), OpenGL 4.6)`, clock 1900 MHz while rendering (1000 idle). NVIDIA: `ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)` through PRIME render offload (`GPU=nvidia`); the run stops if the renderer is not the one asked for. Power profile power-saver (not changed). Pixel look on (default), frame cap off in views and flight, 60 on the route.
+- **Gate before every run** (`uptime` at 3 or below, else wait up to 10 minutes; `otherGpu` from the tool's own fdinfo probe; `nvidia-smi`): every run started with the 1-minute load at 1.0-2.9 and the Intel GPU 1.3-1.6% used by others, except where stated. There is no `intel_gpu_top` and `gpu_busy_percent` does not exist on this kernel; the fdinfo probe (render-engine nanoseconds per client) is what is available. The desktop compositor (Xorg, gnome-shell) is excluded by the tool.
+- Always present: the user's own desktop Chrome gpu-process (pid 21592, running since Nov 30, about 4% CPU, not touched), the Zed editor (1.9-4.8% of the Intel GPU), Xorg. Together 1.5-6% of the Intel GPU. NVIDIA: no other compute process (`nvidia-smi --query-compute-apps` empty, 0% busy before each run).
+- **The window was not fully clean.** (1) Another agent ran `node artifacts/review4/ring.ts` (a headless Chrome on the Intel GPU) from about 05:04 to 05:20 and used 35-70% of the Intel GPU; a different set of Intel runs also saw 20-50% at times. The tool records `otherGpu` per row; **every Intel row below uses only repetitions with other use under 10%** and shows how many of the 3 (or more) were usable. I did not stop that process (not mine). The first Intel flight run and parts of the views run were taken during it and were repeated. (2) The test-fixing agent's vitest runs used 1-2 cores, so the load average reached 3-6 during some runs (route Intel 3.0-3.95, views NVIDIA 3.0-6.4). Load above 3 therefore appears in some rows; I give it per run rather than hide it. (3) Some Intel repetitions with other use under 10% still had a GPU median of 20-40 ms (for example 720p Low libraries 39 ms): something not visible in fdinfo; the medians over repetitions are given with the range so this shows.
+- Repetitions: each view table row is a median over repetitions, with min-max in brackets. Intel pools up to 3 rounds from the first run, 3 from a second full run, and 3 more at 1080p High and Low from the pairing test, keeping only the clean ones. NVIDIA is 3 rounds, all kept (the Intel other-use column for NVIDIA rows is the desktop's card, not the GPU measured). Each view is 240 frames after a 0.7 s warm-up; GPU time is the timer query around the game's frame callback (leaves out compositing). Frame times are multiples of 16.7 ms because headless paces at 60 Hz.
+- Raw JSON (not committed): `artifacts/perf/{intel,nvidia}-clean*.json`, `intel-pair-{clean,hog}.json`, `flight-*-clean*.json`, `route-*-clean.{json,md}`, `*-load-*.json`. New tool: `tools/perf-flight.ts` (`node tools/perf-flight.ts`, `GPU=nvidia`; free flight at fixed altitude over spawn and downtown; the altitude is held every 100 ms, the craft keeps flying at cruise speed so it drifts 75-300 m during the 240 frames, which is why draws and triangles differ between repetitions).
+
+### (1) Views: spawn, lawn, libraries, 720p and 1080p, High / Medium / Low
+
+Times in ms. Counts are the maximum seen. Canvas is the internal render size (pixel look): it does not change with the window size at High and Medium.
+
+
+**Intel integrated (Arrow Lake, Mesa), reps with other programs under 10% of the GPU**
+
+| Size | Quality | View | Canvas | Draws | Triangles | GPU median ms | GPU p95 ms | Frame median ms | Frame p95 ms | Frame p99 ms | Reps used | Other GPU use % (used reps) |
+|---|---|---|---|---:|---:|---|---|---|---|---|---|---|
+| 1280x720 | high | spawn | 640x360 | 156 | 1,760,506 | 14.45 (14.22-15.83) | 14.64 (14.36-25.33) | 16.7 (16.7-16.7) | 33.4 (33.3-33.4) | 33.4 (33.4-49.9) | 5 of 6 | 0.4-6.8 |
+| 1280x720 | high | lawn | 640x360 | 128 | 1,560,535 | 13.22 (12.83-14.35) | 13.32 (13-17.33) | 16.7 (16.7-16.7) | 33.3 (16.8-33.4) | 33.4 (33.3-33.4) | 5 of 6 | 0.5-1.5 |
+| 1280x720 | high | libraries | 640x360 | 148 | 1,707,026 | 13.91 (13.75-15.03) | 14.04 (13.87-19.9) | 16.7 (16.7-16.7) | 33.3 (33.3-33.4) | 33.4 (33.4-33.4) | 4 of 6 | 0.4-3.6 |
+| 1280x720 | medium | spawn | 640x360 | 149 | 1,695,284 | 13.71 (13.63-21.6) | 15.75 (13.86-31.24) | 16.7 (16.7-33.3) | 33.3 (33.2-50) | 33.4 (33.3-50.1) | 6 of 6 | 0.5-4.2 |
+| 1280x720 | medium | lawn | 640x360 | 127 | 1,507,495 | 12.66 (12.65-19.99) | 13.48 (12.88-20.41) | 16.7 (16.7-16.7) | 16.8 (16.7-33.4) | 33.4 (33.3-33.4) | 4 of 6 | 0.5-1.7 |
+| 1280x720 | medium | libraries | 640x360 | 143 | 1,646,138 | 13.83 (13.49-25.96) | 17.39 (13.78-29.66) | 16.7 (16.7-33.3) | 33.4 (16.8-33.4) | 33.4 (33.3-50) | 4 of 6 | 0.5-0.6 |
+| 1280x720 | low | spawn | 427x240 | 134 | 1,384,030 | 12.99 (12.79-21.97) | 13.1 (13.08-87.76) | 16.7 (16.7-33.4) | 16.8 (16.8-100) | 33.3 (16.8-100) | 4 of 6 | 0.5-6.1 |
+| 1280x720 | low | lawn | 427x240 | 107 | 1,173,905 | 11.57 (11.13-19.31) | 11.64 (11.31-21.94) | 16.7 (16.7-16.7) | 16.7 (16.7-33.4) | 16.8 (16.8-33.4) | 5 of 6 | 0.5-1.5 |
+| 1280x720 | low | libraries | 427x240 | 122 | 1,324,192 | 12.64 (12.4-39.2) | 12.69 (12.67-42.3) | 16.7 (16.7-50) | 16.8 (16.7-50.1) | 33.3 (16.8-50.1) | 5 of 6 | 0.5-0.5 |
+| 1920x1080 | high | spawn | 640x360 | 156 | 1,760,506 | 14.55 (14.09-16.11) | 14.93 (14.25-33.86) | 16.7 (16.7-33.3) | 33.4 (33.4-50) | 33.4 (33.4-50.1) | 9 of 9 | 0.5-0.6 |
+| 1920x1080 | high | lawn | 640x360 | 128 | 1,560,535 | 13.31 (12.85-14.02) | 13.55 (13.07-27.43) | 16.7 (16.7-33.2) | 33.4 (33.3-33.4) | 33.4 (33.4-50.1) | 9 of 9 | 0.4-0.6 |
+| 1920x1080 | high | libraries | 640x360 | 148 | 1,707,026 | 14.08 (13.79-15.31) | 14.39 (13.91-16.08) | 16.7 (16.7-16.7) | 33.4 (33.4-33.4) | 33.4 (33.4-33.4) | 9 of 9 | 0.5-0.6 |
+| 1920x1080 | medium | spawn | 640x360 | 149 | 1,695,284 | 13.56 (13.5-22.4) | 13.8 (13.66-41.67) | 16.7 (16.7-33.3) | 33.4 (33.4-50) | 33.4 (33.4-50.1) | 5 of 6 | 0.5-8.5 |
+| 1920x1080 | medium | lawn | 640x360 | 127 | 1,507,495 | 12.37 (12.32-20.8) | 12.77 (12.46-39.51) | 16.7 (16.7-33.3) | 33.4 (33.3-50) | 33.4 (33.4-50.1) | 6 of 6 | 0.4-9.4 |
+| 1920x1080 | medium | libraries | 640x360 | 143 | 1,646,138 | 13.52 (13.31-21.98) | 13.89 (13.43-40.84) | 16.7 (16.7-33.3) | 33.4 (33.4-50.1) | 33.4 (33.4-83.3) | 6 of 6 | 0.5-0.5 |
+| 1920x1080 | low | spawn | 480x270 | 134 | 1,384,030 | 12.46 (12.23-29.56) | 12.58 (12.37-32.49) | 16.7 (16.7-33.3) | 33.3 (33.3-50) | 33.4 (33.4-50.1) | 7 of 9 | 0.5-0.6 |
+| 1920x1080 | low | lawn | 480x270 | 107 | 1,173,905 | 11.22 (10.81-20.05) | 11.57 (10.97-41.39) | 16.7 (16.7-33.3) | 33.3 (16.8-50) | 33.4 (33.2-50.1) | 9 of 9 | 0.5-0.6 |
+| 1920x1080 | low | libraries | 480x270 | 122 | 1,324,192 | 12.2 (11.91-35.91) | 12.32 (12.02-42.26) | 16.7 (16.7-33.4) | 33.3 (33.3-50.1) | 33.4 (33.4-50.1) | 9 of 9 | 0.4-1.7 |
+
+**NVIDIA RTX 5060 Laptop, all reps**
+
+| Size | Quality | View | Canvas | Draws | Triangles | GPU median ms | GPU p95 ms | Frame median ms | Frame p95 ms | Frame p99 ms | Reps used | Other GPU use % (used reps) |
+|---|---|---|---|---:|---:|---|---|---|---|---|---|---|
+| 1280x720 | high | spawn | 640x360 | 156 | 1,760,506 | 1.55 (1.5-1.58) | 1.69 (1.69-1.76) | 16.7 (16.7-16.7) | 16.7 (16.7-16.7) | 16.8 (16.8-16.8) | 3 of 3 | 1.6-3.3 |
+| 1280x720 | high | lawn | 640x360 | 128 | 1,560,535 | 1.44 (1.42-1.46) | 1.58 (1.57-1.71) | 16.7 (16.7-16.7) | 16.7 (16.7-16.7) | 16.8 (16.8-16.8) | 3 of 3 | 1.6-38.2 |
+| 1280x720 | high | libraries | 640x360 | 148 | 1,707,026 | 1.51 (1.44-1.51) | 1.66 (1.64-1.77) | 16.7 (16.7-16.7) | 16.8 (16.8-16.8) | 16.8 (16.8-16.8) | 3 of 3 | 1.6-2.8 |
+| 1280x720 | medium | spawn | 640x360 | 149 | 1,695,284 | 1.43 (1.28-1.47) | 1.59 (1.58-1.74) | 16.7 (16.7-16.7) | 16.7 (16.7-16.8) | 16.8 (16.8-16.8) | 3 of 3 | 1.6-2.4 |
+| 1280x720 | medium | lawn | 640x360 | 127 | 1,507,495 | 1.25 (1.09-1.41) | 1.56 (1.48-1.69) | 16.7 (16.7-16.7) | 16.7 (16.7-16.8) | 16.8 (16.8-16.8) | 3 of 3 | 1.6-24.5 |
+| 1280x720 | medium | libraries | 640x360 | 143 | 1,646,138 | 1.39 (1.37-1.45) | 1.63 (1.53-1.72) | 16.7 (16.7-16.7) | 16.7 (16.7-16.7) | 16.8 (16.8-16.8) | 3 of 3 | 1.6-15 |
+| 1280x720 | low | spawn | 427x240 | 134 | 1,384,030 | 1.33 (1.24-1.34) | 1.48 (1.46-1.55) | 16.7 (16.7-16.7) | 16.7 (16.7-16.8) | 16.8 (16.8-16.8) | 3 of 3 | 1.6-89.6 |
+| 1280x720 | low | lawn | 427x240 | 107 | 1,173,905 | 1.16 (0.74-1.22) | 1.42 (1.4-1.44) | 16.7 (16.7-16.7) | 16.7 (16.7-16.7) | 16.8 (16.8-16.8) | 3 of 3 | 1.6-90 |
+| 1280x720 | low | libraries | 427x240 | 122 | 1,324,192 | 1.28 (1.17-1.41) | 1.52 (1.39-1.55) | 16.7 (16.7-16.7) | 16.8 (16.7-16.8) | 16.8 (16.8-16.8) | 3 of 3 | 1.6-89.3 |
+| 1920x1080 | high | spawn | 640x360 | 156 | 1,760,506 | 1.48 (1.45-1.57) | 1.63 (1.61-1.7) | 16.7 (16.7-16.7) | 16.8 (16.8-16.8) | 16.8 (16.8-16.8) | 3 of 3 | 1.6-91.2 |
+| 1920x1080 | high | lawn | 640x360 | 128 | 1,560,535 | 1.33 (1.31-1.43) | 1.55 (1.53-1.63) | 16.7 (16.7-16.7) | 16.7 (16.7-16.7) | 16.8 (16.8-16.8) | 3 of 3 | 0.5-2 |
+| 1920x1080 | high | libraries | 640x360 | 148 | 1,707,026 | 1.39 (1.37-1.46) | 1.6 (1.58-1.67) | 16.7 (16.7-16.7) | 16.8 (16.7-16.8) | 16.8 (16.8-16.8) | 3 of 3 | 1.5-1.6 |
+| 1920x1080 | medium | spawn | 640x360 | 149 | 1,695,284 | 1.32 (0.93-1.56) | 1.59 (1.53-1.87) | 16.7 (16.7-16.7) | 16.8 (16.7-16.8) | 16.8 (16.8-16.8) | 3 of 3 | 1.6-74.4 |
+| 1920x1080 | medium | lawn | 640x360 | 127 | 1,507,495 | 1.27 (1.26-1.35) | 1.55 (1.46-1.56) | 16.7 (16.7-16.7) | 16.7 (16.7-16.8) | 16.8 (16.8-16.8) | 3 of 3 | 1.6-82.5 |
+| 1920x1080 | medium | libraries | 640x360 | 143 | 1,646,138 | 1.34 (1.32-1.42) | 1.59 (1.46-1.62) | 16.7 (16.7-16.7) | 16.8 (16.7-16.8) | 16.8 (16.8-16.8) | 3 of 3 | 1.6-76.1 |
+| 1920x1080 | low | spawn | 480x270 | 134 | 1,384,030 | 0.8 (0.79-1.22) | 0.84 (0.8-1.44) | 16.7 (16.7-16.7) | 16.7 (16.7-16.7) | 16.8 (16.8-16.8) | 3 of 3 | 1.6-81.4 |
+| 1920x1080 | low | lawn | 480x270 | 107 | 1,173,905 | 0.71 (0.7-1.23) | 0.75 (0.72-1.37) | 16.7 (16.7-16.7) | 16.8 (16.7-16.8) | 16.8 (16.8-16.8) | 3 of 3 | 0.6-2 |
+| 1920x1080 | low | libraries | 480x270 | 122 | 1,324,192 | 0.77 (0.77-1.3) | 0.81 (0.78-1.51) | 16.7 (16.7-16.7) | 16.7 (16.7-16.7) | 16.8 (16.8-16.8) | 3 of 3 | 1.6-2.2 |
+
+Reading:
+- **Intel (clean reps): GPU median 11-15 ms in every setting.** Window size does not matter (720p and 1080p are the same internal 640x360 canvas, same draws), Medium is within 0.5 ms of High, and Low (427x240 at 720p, 480x270 at 1080p, no shadow pass) is 1.5-2.5 ms lower (about 12-17%). The frame is bound by 1.4-1.8 million triangles, as the pass breakdown said; the quality levels change little of that on this GPU.
+- **Frame interval on Intel: median 16.7 ms, p95 33.3-33.4 ms, p99 33.4 (some reps 50).** Mean frame time (clean reps, median of reps): 1080p High 20.7 ms (48 fps), Medium 19.7 (51 fps), Low 18.6 (54 fps); 720p High 18.6 (54 fps), Medium 18.2 (55 fps), Low 16.9 (59 fps). The GPU takes 12-15 ms of each 16.7 ms tick plus compositing, so a tick is missed often enough that p95 lands on two ticks.
+- **NVIDIA: GPU 0.7-1.6 ms median, frame 16.7 / 16.7-16.8 / 16.8 ms**, the pacing cap, in every setting. Low at 1080p is the cheapest (0.7-0.8 ms). 16.7 ms is the headless cap, not a measurement of headroom; the GPU time is the headroom evidence.
+- Draws are 107-156 and triangles 1.17-1.76 million; draws at most 156 (budget 450).
+
+### (2) Free flight at 100 and 250 m, spawn and downtown (1280x720, High)
+
+3 rounds each, 240 frames, looking down (pitch +0.25) and at the horizon (-0.2). Times in ms.
+
+
+**Intel integrated, reps with other programs under 10%**
+
+| Spot | Altitude | View | Draws | Triangles | GPU median ms | GPU p95 ms | Frame median ms | Frame p95 ms | Frame p99 ms | Reps used | Other GPU use % (used reps) |
+|---|---:|---|---:|---:|---|---|---|---|---|---|---|
+| downtown | 100 m | down | 128 (127-128) | 1436254 (1436254-1436518) | 11.74 (11.53-11.78) | 12.76 (12.61-21.93) | 16.7 (16.7-16.7) | 16.8 (16.7-33.3) | 16.8 (16.8-33.4) | 3 of 6 | 0.5-0.5 |
+| downtown | 100 m | horizon | 118 (107-120) | 1383786 (1255608-1383947) | 10.95 (9.85-11.27) | 11.88 (10.93-12.28) | 16.7 (16.7-16.7) | 16.7 (16.7-16.8) | 16.8 (16.8-16.8) | 4 of 6 | 0.5-1.6 |
+| downtown | 250 m | down | 100 (99-119) | 1255833 (1170956-1411555) | 8.92 (8.79-11.51) | 10.36 (9.3-12.56) | 16.7 (16.7-16.7) | 16.7 (16.7-16.8) | 16.8 (16.8-16.8) | 4 of 6 | 0.5-2 |
+| downtown | 250 m | horizon | 88 (88-118) | 1042706 (1042514-1418152) | 9.8 (8.7-12.33) | 10.75 (9.01-12.82) | 16.7 (16.7-16.7) | 16.8 (16.7-16.8) | 16.8 (16.8-33.3) | 4 of 6 | 0.5-1.5 |
+| spawn | 100 m | down | 91 (79-143) | 1144595 (953212-1616166) | 12.93 (8.42-17.18) | 20.55 (18.42-27.58) | 16.7 (16.7-16.7) | 33.4 (33.3-33.4) | 33.4 (33.4-33.4) | 3 of 6 | 0.4-0.6 |
+| spawn | 100 m | horizon | 124 (124-124) | 1428914 (1428914-1428914) | 11.97 (11.97-11.97) | 12.95 (12.95-12.95) | 16.7 (16.7-16.7) | 16.8 (16.8-16.8) | 33.3 (33.3-33.3) | 1 of 6 | 0.5-0.5 |
+| spawn | 250 m | down | n/a | n/a | n/a | n/a | n/a | n/a | n/a | 0 of 6 | n/a |
+| spawn | 250 m | horizon | 82 (82-82) | 1017946 (1017946-1017946) | 13.42 (13.42-13.42) | 16.4 (16.4-16.4) | 16.7 (16.7-16.7) | 33.4 (33.4-33.4) | 33.4 (33.4-33.4) | 1 of 6 | 0.6-0.6 |
+
+**NVIDIA RTX 5060 Laptop, all reps (the Intel share is the desktop's card and not this run's GPU)**
+
+| Spot | Altitude | View | Draws | Triangles | GPU median ms | GPU p95 ms | Frame median ms | Frame p95 ms | Frame p99 ms | Reps used | Other GPU use % (used reps) |
+|---|---:|---|---:|---:|---|---|---|---|---|---|---|
+| downtown | 100 m | down | 127 (101-127) | 1436254 (1212660-1436254) | 1.29 (1.16-1.29) | 1.55 (1.42-1.59) | 16.7 (16.7-16.7) | 16.8 (16.8-16.8) | 16.8 (16.8-16.8) | 3 of 3 | 56.4-68 |
+| downtown | 100 m | horizon | 120 (107-120) | 1383947 (1255154-1383947) | 1.34 (1.17-1.36) | 1.48 (1.41-1.51) | 16.7 (16.7-16.7) | 16.7 (16.7-16.7) | 16.8 (16.8-16.8) | 3 of 3 | 57.4-63.6 |
+| downtown | 250 m | down | 100 (100-119) | 1256013 (1256013-1411555) | 1.17 (0.95-1.39) | 1.39 (1.32-1.53) | 16.7 (16.7-16.7) | 16.7 (16.7-16.7) | 16.8 (16.8-16.8) | 3 of 3 | 51.3-68.7 |
+| downtown | 250 m | horizon | 88 (88-118) | 1043048 (1042524-1418152) | 1.12 (0.99-1.28) | 1.24 (1.23-1.49) | 16.7 (16.7-16.7) | 16.7 (16.7-16.8) | 16.8 (16.8-16.8) | 3 of 3 | 46.3-70.1 |
+| spawn | 100 m | down | 143 (117-143) | 1616166 (1409496-1616166) | 1.34 (0.88-1.51) | 1.56 (1.49-1.7) | 16.7 (16.7-16.7) | 16.7 (16.7-16.7) | 16.8 (16.8-16.8) | 3 of 3 | 58.6-67.9 |
+| spawn | 100 m | horizon | 125 (121-125) | 1436221 (1420322-1436221) | 1.1 (0.81-1.34) | 1.54 (0.87-1.56) | 16.7 (16.7-16.7) | 16.7 (16.7-16.8) | 16.8 (16.8-16.8) | 3 of 3 | 46.1-63.1 |
+| spawn | 250 m | down | 120 (120-125) | 1419855 (1419801-1436046) | 1.3 (0.81-1.43) | 1.57 (0.85-1.58) | 16.7 (16.7-16.7) | 16.7 (16.7-16.8) | 16.8 (16.8-16.8) | 3 of 3 | 57.1-72.4 |
+| spawn | 250 m | horizon | 102 (101-125) | 1358870 (1340282-1452183) | 1.31 (0.73-1.42) | 1.46 (0.79-1.58) | 16.7 (16.7-16.7) | 16.7 (16.7-16.7) | 16.8 (16.8-16.8) | 3 of 3 | 54.3-60 |
+
+Reading: **Intel in flight is no worse than on foot**: GPU median 9-13 ms at 100 and 250 m over the spawn and downtown (fewer triangles when the camera looks to the horizon from 250 m over downtown, 1.04 M), frame median 16.7 ms, p95 16.7-33.4. Where there were 3 usable repetitions the p95 was 16.7-16.8 ms at downtown and 33.4 ms at spawn 100 m down. Spawn 250 m looking down has no clean repetition (all 6 had other use of 30-70% from the other agent); 6 of the 24 Intel configurations have a single clean repetition, so their spread is not shown. NVIDIA: GPU 0.7-1.5 ms, frame 16.7 / 16.7-16.8 / 16.8 ms, everywhere. Draw and triangle ranges are wide because the craft drifts (75 m on NVIDIA, up to 300 m under contention, per 240 frames) and the scene differs by position.
+
+### (3) The 10-minute scripted route (`npm run perf:route`, once per GPU, 1280x720, High at the start)
+
+| | Intel (ARL) | NVIDIA RTX 5060 |
+|---|---|---|
+| Frame p50 / p95 / p99 | 16.7 / 33.3 / 33.4 ms | 16.7 / 16.8 / 16.8 ms |
+| Mean frame (fps) | 18.59 ms (53.8 fps) | 16.94 ms (59.0 fps, including the 8 s context-loss stall) |
+| GPU timer median / p95 / p99 | 10.22 / 21.93 / 26.1 ms | 0.95 / 1.49 / 3.5 ms |
+| Long tasks over 50 / over 100 ms | 15 / 6 | 15 / 5 |
+| Of those over 100 ms | 114 and 119 ms (first summer, autumn) and 4 at the context restore (372 ms at most) | all 5 at the context restore (478 and 499 ms the longest); one of 98 ms at 180 s (first summer) |
+| Draws max / triangles max | 171 / 1.88 M | 171 / 1.88 M |
+| JS heap after GC, start to end | 246.9 to 259.1 MiB (0.66 MiB/min after 330 s, rise 2.5: below the flag of 3) | 246.9 to 259.3 MiB (0.57 MiB/min after 330 s, rise 2.8: below the flag of 3) |
+| GPU content estimate | 259-261 MiB (232-246 after the restore, Low) | 259 MiB |
+| Load, other use | 1.25-3.95; other programs 0.6% of the Intel GPU | 2.0-3.6; other programs 1% of the Intel GPU (not this GPU) |
+| Teleports refused / console problems | 3 / 0 | 3 / 0 |
+
+(The NVIDIA run's heap and per-window rows are in `route-nvidia-clean.md`; the route tool does not report tab PSS, so the working-set budget stays unmeasured.) On Intel, from the start to 450 s (High then Medium) the p50 is 16.7 ms and p95 33.3-33.4 ms in nearly every 30 s window, with 1,370-1,720 frames in 30 s (46-57 fps); after the context loss the game runs at Low and the p95 is 16.7-16.8 in most windows. The context-loss stall of the first frame is 8 s in both runs (the frame max).
+
+### (4) Load time, long tasks over 50 and over 100 ms (`perf-report load`, 1080p, cold cache, localhost, build `9b6144b` = origin/main later in the day)
+
+| GPU | Run | Title paint | Play-ready | Long tasks > 50 / > 100 ms | Longest |
+|---|---|---:|---:|---|---:|
+| Intel | 1 (cold browser start) / 2 / 3 | 160 / 56 / 48 ms | 9,047 / 8,315 / 8,573 ms | 30 / 22 / 24 and 9 / 6 / 5 | 205-217 ms |
+| Intel | repeat 1 / 2 / 3 | 164 / 68 / 56 ms | 9,112 / 8,581 / 8,341 ms | 27 / 24 / 23 and 8 / 8 / 7 | 204-214 ms |
+| NVIDIA | 1 / 2 / 3 | 384 / 80 / 80 ms | 8,943 / 8,553 / 8,418 ms | 24 / 22 / 22 and 9 / 8 / 7 | 427-446 ms |
+
+**Play-ready is 8.3-9.1 s on both GPUs: over the 8 s budget, and not the 4.7-5.6 s of the 2026-12-01 load work.** The earlier figure was on a different build (that branch was a few hours old); on the build just before the PERF-503 culling it is already 7.8-8.6 s (last section), so it was not only that change. Long tasks over 100 ms: 5-9 per load, longest 205-217 ms on Intel and 427-446 ms on NVIDIA (a shader link or first upload; NVIDIA-specific and not examined). No long task over 100 ms in the 3 s after Play was enabled, except one of 66 ms.
+
+### (2b) Contention test: was the earlier Intel slowness our own load? (yes, mostly)
+
+Same build, same machine, back to back (1080p, look on, spawn / lawn / libraries, 3 rounds each = 9 numbers per row). First the clean window (other use 0.4-0.6%, load 1.3-2.4), then with a **deliberate second headless Chrome** (`--use-angle=gl`, a full-screen shader loop, 1920x1080, same GPU) held on during the whole run. The tool measured that second load as 43-54% of the Intel GPU (a separate 3 s probe read 71%), within the 40-85% of the earlier "contended" runs.
+
+| Quality | Condition | GPU median ms (mean of 9) | Frame mean ms (fps) | Frame median / p95 ms |
+|---|---|---:|---:|---|
+| High | clean | 13.8 | 20.4 (49 fps) | 16.7 / 33.4 |
+| High | second Chrome, 43-54% | **45.5** (3.3x) | **55.8** (18 fps, 2.7x) | 50 / 66.7 (up to 100 / 116.7) |
+| Low | clean | 11.9 | 18.2 (55 fps) | 16.7 / 33.3 |
+| Low | second Chrome, 43-45% | **28.6** (2.4x) | **41.8** (24 fps, 2.3x) | 33.3 / 50 (up to 100) |
+
+Effect size: a competitor using 40-55% of the GPU multiplies GPU time by 2.4-3.3 and the mean frame by 2.3-2.7, and spreads the rounds (High GPU median 25-90 ms between rounds, against 12.9-14.5 clean). That reproduces the earlier published values (Intel 1080p High: GPU median 30-39 ms, frame median 33-50 ms, "slower than the baseline"), and shows the ordering Medium slower than High there was noise. **So the earlier Intel failure was mostly contention, not the build.** What is left on a quiet GPU is the 12-15 ms figure above. Not separated: headed against headless on this GPU, and the effect of a real display.
+
+### (5) SPEC 12.3 budgets against the clean window
+
+| Budget (MVP / stretch) | Result | Status |
+|---|---|---|
+| Title render < 4 s / 2.5 s | First contentful paint 48-384 ms on localhost (cold start 164-384 ms) | Met on localhost; broadband unmeasured |
+| Play-ready < 8 s / 5 s | **8.3-9.1 s** on both GPUs, build `9b6144b` (7.8-8.6 s one commit before the culling) | **Missed** (MVP and stretch) |
+| Core packs < 8 MiB / 5 MiB | world pack 0.40 MiB, props 0.03 MiB gzip | Met, with stretch |
+| JS + CSS < 1.5 MiB / 900 KiB | 0.417 MiB gzip | Met, with stretch |
+| Desktop High p95 < 20 ms / 16.7 ms | NVIDIA, 720p and 1080p, standing and in the 10-minute route: p95 16.7-16.8 ms, GPU 0.7-1.7 ms | Met, with the stretch within the 0.1 ms of the 60 Hz pacing; real display unmeasured |
+| Integrated-GPU Medium 45 fps / 60 fps | Intel, quiet: Medium mean frame 19.7 ms at 1080p (51 fps) and 18.2 ms at 720p (55 fps); High 48-54 fps; the route High 720p 53.8 fps mean. Median frame 16.7 ms (60 fps) but p95 33.4 ms (30 fps) | **45 fps: met as a mean, missed as a p95. 60 fps: missed** (needs the owner's definition, OPS-900.8). Headless only |
+| Mobile Low: 30 fps / 45 fps | No phone | Unmeasured |
+| Long tasks after title: none > 100 ms / none > 50 ms | 5-9 over 100 ms in every load (longest 205-446 ms), 15 over 50 ms in the route, 5-6 over 100 ms in the route (4-5 at the context restore) | **Missed** (both) |
+| Draw calls, Medium < 450 / 300 | at most 156 in views, 171 in the route | Met, with stretch |
+| GPU texture memory, Medium < 512 MiB / 384 MiB | game's own estimate 259-261 MiB for textures, render buffers and vertex buffers (232-246 at Low) | Met by estimate; real GPU memory unmeasured |
+| Tab working set < 700 MiB / 500 MiB | JS heap 247-259 MiB only; no tab PSS in this window | Unmeasured |
+
+### (6) OPS-900.8 (integrated-GPU frame-rate budget): status with the real numbers
+
+**Status: still open, owner's decision, but the premise changed.** The text "the Intel iGPU measures 33 ms median and 67 ms p95 at 1080p High" came from runs with other programs using 40-85% of the GPU. On a quiet GPU (other use under 10%, 3 repetitions or more per row): 1080p High **GPU 13.3-14.6 ms median, frame median 16.7 ms, p95 33.4 ms, mean 20.7 ms (48 fps)**; Medium 51 fps mean; Low 54 fps mean; 720p 54-59 fps mean; the 10-minute route 53.8 fps mean with p50 / p95 16.7 / 33.3 ms. A second Chrome using about half the GPU turns this into the old numbers (45 ms GPU, 18-24 fps mean). So:
+- the 45 fps budget is met on average on the Intel iGPU when nothing else uses it, at every quality, but not as a p95 and not with any headroom (14 ms of GPU in a 16.7 ms tick; GPU p95 is 14-15 ms, so frames that take 33 ms are the ticks where compositing and the page's CPU time push past one tick); 60 fps is not met;
+- any other GPU use by the player's machine (a browser tab, a video, a second game window) takes it below 45 fps, and quality levels do not help much (Low saves 1.5-2.5 ms of 14);
+- options for the owner, with the real numbers: (a) keep 45 fps as a mean on a quiet GPU and document that, since it is already true; (b) fund triangle reduction (the frame is triangle-bound, 1.4-1.8 M triangles into 0.1-0.2 M pixels), where the first targets are the landmark roofs, ground surfaces and far facade LOD, a gain of tens of percent at best; (c) lower the target to 30 fps p95 for integrated GPUs, which is already met with margin. Not measured: a real display, a different iGPU, battery or balanced power profile (power-saver here), a phone.
+
+
+### (7) Browser load cost of the PERF-503 face culling (`flush.ts`, commit `8bd2b42`)
+
+Three production builds, same window rules (gate before each: load 1.9-2.8, other GPU use 1.3-2.7%, except the parent's second pass which started at 68% other use and is marked), `perf-report load` on the Intel GPU, 1080p, cold cache, 2 passes of 3 loads = 6 per build (the first load of each pass includes a cold browser start). Builds: the parent of `8bd2b42` (`83c4b6f`), `8bd2b42` itself, and origin/main (`9b6144b`, which also adds two later landmark commits).
+
+| Build | Play-ready, median (range) | Tasks over 50 ms, median | Tasks over 100 ms, median (range) | Longest task, median (range) |
+|---|---|---:|---|---|
+| `83c4b6f` (before the culling) | 8,035 ms (7,846-8,566) | 27 | 5.5 (4-7) | 183 ms (151-334; 334 in the contended pass) |
+| `8bd2b42` (the culling) | 8,915 ms (8,438-9,303) | 26 | 9 (6-11) | 267 ms (200-281) |
+| `9b6144b` (origin/main) | 8,577 ms (8,315-9,112) | 24 | 7.5 (5-9) | 207 ms (204-217) |
+
+The culling costs **about 0.6-0.9 s of play-ready** (8.0 to 8.6-8.9 s), 2-4 more tasks over 100 ms and a longest task 25-85 ms longer. That matches the 0.7 s measured in Node. Tasks over 50 ms are not more numerous (the cost is in fewer, larger tasks: per landmark the call is one task, since `landmarkSteps` yields between landmarks and not inside one). Together with the 8 s budget this build is over: the parent was already at 7.8-8.6 s.
+
+**Recommendation: time-slice it with `src/core/slice.ts`, do not move it off the main thread, do not cache it at build time.**
+- Off the main thread is the expensive option: the `Kit` state (buffers, volumes, solid ranges) is built incrementally by about 150 landmark functions and is not transferable cheaply, and a worker would need the whole landmark kit and the world.
+- Caching at build time means storing each built landmark's removed face ranges in the pack, but the faces come from code (landmark builders) that is not part of the data pipeline; it would need a build step that runs the kit in Node and writes the result, and the pack would hold a list of ranges that goes stale on every landmark edit (the landmarks change daily). Poor fit.
+- Slicing fits: `cullFlush` has one call site (`construct`, in `src/render/landmarks/build.ts`, which is already a generator run by `sliced`), and `coveredRanges` has two natural phases (build the face index, about half the cost, then test candidates one by one), so making `cullFlush` a generator that yields after the index and every few hundred candidates, called with `yield*`, gives turns of a few milliseconds and keeps the output identical (the candidates are tested in the same order, and `gone[f]` is set in order). It would not help the landmark builders themselves (`landmark.build(kit)`), which for the big landmarks (libraries) are also one task; check that with `perf:longtasks` after. I did not change the code: the change is small but wants a test that the sliced and unsliced results are equal for every landmark, and the coordinator asked for a change only when it is small and tested.
+
+
+### What was not measured here
+
+Phones and other browsers; a real display (headless 60 Hz pacing throughout); the power profiles other than power-saver; pixel look off; the route at 1080p, and at Medium or Low on Intel; an hour-long leak run; broadband loading; real GPU memory and tab working set; NVIDIA Medium and Low in motion. Intel flight configurations with fewer than 3 clean repetitions are marked in the table.

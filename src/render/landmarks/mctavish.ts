@@ -23,11 +23,13 @@ export const MCTAVISH_ID = "way/21340755";
 export const MCTAVISH_AXIS: P2 = [-0.105, -0.9945];
 /** Reservoir top, the level of the lawn on the west side. */
 export const MCTAVISH_DATUM = 26.4;
-export const MCTAVISH_HEIGHT = { eave: 6.2, deck: 11.6, tower: 7.6, towerTip: 17.6, pavilionTip: 14.6, coneTip: 21 } as const;
+export const MCTAVISH_HEIGHT = { eave: 6.2, deck: 11.6, tower: 7.6, towerTip: 21.2, pavilionTip: 17, coneTip: 25.5 } as const;
 
-const WALL: Paint = stone("smooth", "#ddd2b6", 0.7);
-const TRIM: Paint = stone("smooth", "#d3ccba", 0.6);
-const SLATE: Paint = { surface: "slate", color: "#c9d0e4" };
+// Pale cool limestone (the dusk aerial reads it near white against dark slate) and steep dark grey-blue slate.
+const WALL: Paint = stone("smooth", "#ece8dc", 0.7);
+const TRIM: Paint = stone("smooth", "#f2efe6", 0.5);
+const SLATE: Paint = { surface: "slate", color: "#aab1be" };
+const FINIAL: Paint = { surface: "smooth", color: "#2a2d38", kind: KIND.bare };
 const DECK: Paint = { surface: "flat", color: "#9a9ea8", kind: KIND.bare };
 const PORTAL: Paint = { surface: "smooth", color: "#1c1f2a", kind: KIND.bare };
 
@@ -100,6 +102,8 @@ function tower(kit: Kit, b: Block, wallTop: number, tip: number, windowRowsAt: r
   kit.solid(outline, "ground", wallTop);
   eachWall(ccw(outline), (wall) => {
     kit.slab(wall, 0, wall.length, wallTop - 0.55, wallTop, 0.5, TRIM);
+    // A second pale band under the windows, so the tower reads as a stone keep.
+    kit.slab(wall, 0, wall.length, wallTop - 6.1, wallTop - 5.8, 0.28, TRIM);
     // Windows on the faces that look out, one over the other, narrower than the wings'.
     if (wall.length > 6) {
       for (const [y0, y1] of windowRowsAt) opening(kit, wall, wall.length / 2, y0, y1, 1.0, { lit: 0.3, surround: "#d9d3c0", frame: "#4a4f5c" });
@@ -107,6 +111,12 @@ function tower(kit: Kit, b: Block, wallTop: number, tip: number, windowRowsAt: r
   });
   const over = 0.55;
   kit.hipRoof(b.s[0] - over, b.s[1] + over, b.d[0] - over, b.d[1] + over, wallTop - 0.15, tip - wallTop + 0.15, SLATE);
+  finial(kit, (b.s[0] + b.s[1]) / 2, (b.d[0] + b.d[1]) / 2, tip);
+}
+
+/** A thin iron needle on a roof tip, so that the pointed towers keep their silhouette from far off. */
+function finial(kit: Kit, s: number, d: number, tip: number): void {
+  kit.prism(ngon(s, d, 0.14, 4), tip - 0.2, tip + 2.4, FINIAL, FINIAL, FINIAL);
 }
 
 /** A round tower standing on the roof deck, from `base` up to `wallTop`, with a spire to `tip`. */
@@ -121,6 +131,7 @@ function conicalTower(kit: Kit, s: number, d: number, radius: number, base: numb
     }
   });
   spire(kit, ngon(s, d, radius + 0.45, 8, Math.PI / 8), wallTop - 0.15, tip, SLATE);
+  finial(kit, s, d, tip);
 }
 
 export const mctavish: Landmark = {
@@ -171,6 +182,7 @@ export const mctavish: Landmark = {
     });
     kit.hipRoof(PAVILION.s[0] - 0.55, PAVILION.s[1] + 0.55, PAVILION.d[0] - 0.55, PAVILION.d[1] + 0.55, towerTop - 1.35,
       pavilionTip - towerTop + 1.35, SLATE);
+    finial(kit, (PAVILION.s[0] + PAVILION.s[1]) / 2, (PAVILION.d[0] + PAVILION.d[1]) / 2, pavilionTip);
 
     tower(kit, TOWER_NORTH, towerTop, towerTip, [[0.9, 3.0], [3.7, 5.6]]);
     tower(kit, TOWER_SOUTH, towerTop - 0.4, towerTip - 1.2, [[0.9, 3.0], [3.7, 5.6]]);

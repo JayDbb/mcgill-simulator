@@ -1,9 +1,10 @@
 /**
- * The Strathcona Anatomy and Dentistry Building (FEAT-201.4), modelled by hand: beige
+ * The Strathcona Anatomy and Dentistry Building (FEAT-201.4), modelled by hand: grey-brown
  * stone, tall steel windows in threes between stone mullions over three storeys, stepped
- * buttresses, a flat roof behind a parapet edged with green copper and shallow arched
- * gables over the long walls (from the roofline photograph in assets/README.md, local only),
- * and a broad flat arch over the doors under a dark moulding that steps up round it.
+ * buttresses, a flat roof behind a parapet edged with green copper and shallow segmental
+ * gables over the long walls (from the roofline photograph in assets/README.md, local only;
+ * no spires, no pointed gable), and a broad flat arch over the doors under a dark moulding
+ * that steps up round it.
  *
  * Plan: the OSM outline of way/21341172. The only openly licensed photograph found shows
  * the doorway (docs/provenance/landmark-references.json): everything else, including
@@ -14,7 +15,7 @@ import { KIND } from "../facades/geometry.ts";
 import { onWall, sideWall, type At, type Kit, type Paint, type Wall } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, groundAt, opening } from "./stonework.ts";
-import { carvedPanel, cornerTurret, dentils, outlineQuoins } from "./ornament.ts";
+import { dentils, outlineQuoins } from "./ornament.ts";
 import { stone } from "./weather.ts";
 
 export const STRATHCONA_HEIGHT = { eave: 17.4, parapet: 18.6, ridge: 21.6 } as const;
@@ -22,16 +23,15 @@ export const STRATHCONA_HEIGHT = { eave: 17.4, parapet: 18.6, ridge: 21.6 } as c
 const FRONT = -494.75;
 const DOOR = -140.5;
 
-const WALL: Paint = { ...stone("smooth", "#d8c9a8"), mottle: 0.4 };
-const PLINTH: Paint = { surface: "rusticated", color: "#cfc3aa" };
-const TRIM: Paint = { surface: "smooth", color: "#cfc4aa" };
+const WALL: Paint = { ...stone("smooth", "#8f887b"), mottle: 0.4 };
+const PLINTH: Paint = { surface: "rusticated", color: "#a89f8d" };
+const TRIM: Paint = { surface: "smooth", color: "#a49b8a" };
 const DARK: Paint = { surface: "smooth", color: "#3b3834", kind: KIND.bare };
 const SHADE: Paint = { surface: "smooth", color: "#77766f", kind: KIND.bare };
-const SLATE: Paint = { surface: "slate", color: "#c8ccd8" };
 const DECK: Paint = { surface: "flat" };
 /** Green copper edging the parapet and the arched gables, bare so it stays verdigris under snow. */
 const COPPER: Paint = { surface: "copper", color: "#86c2a6", kind: KIND.bare };
-const FRAME = "#46423c";
+const FRAME = "#6b716b";
 
 function facade(kit: Kit, wall: Wall, length: number, skip: (u: number) => boolean): void {
   const count = Math.max(1, Math.floor(length / 4.4));
@@ -43,11 +43,10 @@ function facade(kit: Kit, wall: Wall, length: number, skip: (u: number) => boole
       let drawn = false;
       for (const du of [-1.0, 0, 1.0]) {
         if (du && width < 3) continue;
-        drawn = opening(kit, wall, u + du, y0, y1, 0.8, { lit: 0.35, frame: FRAME }) || drawn;
+        drawn = opening(kit, wall, u + du, y0, y1, 0.8, { lit: 0.2, frame: FRAME }) || drawn;
       }
       if (!drawn) continue;
       const reach = width < 3 ? 0.55 : 1.5;
-      kit.panel(wall, u - reach, u + reach, y1, y1 + 0.26, 0.2, TRIM);
       kit.panel(wall, u - reach, u + reach, y0 - 0.22, y0, 0.2, TRIM);
     }
   }
@@ -64,13 +63,33 @@ function facade(kit: Kit, wall: Wall, length: number, skip: (u: number) => boole
   // A green copper cap along the parapet, and a shallow arched gable over the middle of a long wall.
   const { parapet } = STRATHCONA_HEIGHT;
   kit.slab(wall, 0, length, parapet + 0.1, parapet + 0.45, 0.4, COPPER);
-  if (length > 9 && !skip(length / 2)) {
-    const mid = length / 2;
-    const half = Math.min(4.2, length / 3.5);
-    kit.halfDisc(wall, mid, parapet + 0.45, half + 0.3, 0.12, COPPER);
-    kit.halfDisc(wall, mid, parapet + 0.45, half, 0.17, WALL, 10);
-    for (const du of [-0.9, 0, 0.9]) kit.window(wall, mid + du, parapet + 0.7, parapet + 2.2, 0.55, { lit: 0.3, surround: null, frame: FRAME });
+  if (length > 9) {
+    // Raised end piers capped in copper, as at the corners in the photograph.
+    for (const [u0, u1] of [[0, 1.3], [length - 1.3, length]] as const) {
+      kit.slab(wall, u0, u1, parapet, parapet + 1.2, 0.45, WALL);
+      kit.slab(wall, u0 - 0.05, u1 + 0.05, parapet + 1.2, parapet + 1.45, 0.55, COPPER);
+    }
   }
+  if (length > 9 && !skip(length / 2)) arcGable(kit, wall, length / 2, Math.min(4.2, length / 3.5));
+}
+
+/** A shallow segmental gable over a bay, rimmed in copper, rising from the parapet cap. */
+function arcGable(kit: Kit, wall: Wall, mid: number, half: number): void {
+  const base = STRATHCONA_HEIGHT.parapet + 0.45;
+  const rise = Math.min(1.5, half * 0.3);
+  const curve = (grow: number, out: number, paint: Paint): void => {
+    const n = 8;
+    const pt = (i: number): At => {
+      const t = (2 * i) / n - 1;
+      const [s, d] = onWall(wall, mid + t * (half + grow), out);
+      return [s, base + (rise + grow) * (1 - t * t), d];
+    };
+    const [cs, cd] = onWall(wall, mid, out);
+    for (let i = 0; i < n; i++) kit.triangle([[cs, base, cd], pt(i), pt(i + 1)], [wall.out[0], 0, wall.out[1]], paint);
+  };
+  curve(0.3, 0.12, COPPER);
+  curve(0, 0.17, WALL);
+  kit.window(wall, mid, base + 0.3, base + rise * 0.8, 0.5, { lit: 0.3, surround: null, frame: FRAME });
 }
 
 /** The wide, low arch over a recessed wall with the doors and a small window on each side. */
@@ -101,14 +120,9 @@ function entrance(kit: Kit): void {
   }
   for (const u of [-3, 3]) kit.slab(wall, DOOR + u - 0.18, DOOR + u + 0.18, 7.2, 8.45, 0.45, DARK);
   for (const du of [-1.2, 0, 1.2]) kit.window(wall, DOOR + du, 9.4, 12.6, 0.8, { lit: 0.65, surround: null, frame: FRAME });
-  kit.pediment(wall, DOOR - 5.2, DOOR + 5.2, STRATHCONA_HEIGHT.parapet, 4.4, 0.1, WALL, TRIM, 0.35);
-  // A neutral carved panel in the gable, no arms or lettering.
-  carvedPanel(kit, wall, DOOR, STRATHCONA_HEIGHT.parapet + 0.6, STRATHCONA_HEIGHT.parapet + 2.9, 3, TRIM);
-  // A stone turret on a corbel to each side of the doorway, running up past the parapet.
-  for (const side of [-1, 1]) {
-    const [s, d] = onWall(wall, DOOR + side * 6.6, 0.7);
-    cornerTurret(kit, [s, d], 0.9, 6.4, STRATHCONA_HEIGHT.parapet + 1.2, WALL, SLATE, TRIM, STRATHCONA_HEIGHT.parapet + 5.2, 8);
-  }
+  // A shallow copper-rimmed gable over the doors in place of any pointed one.
+  kit.slab(wall, DOOR - 5.2, DOOR + 5.2, STRATHCONA_HEIGHT.parapet, STRATHCONA_HEIGHT.parapet + 0.5, 0.3, WALL);
+  arcGable(kit, wall, DOOR, 5.2);
 }
 
 export const strathcona: Landmark = {
@@ -129,7 +143,7 @@ export const strathcona: Landmark = {
       kit.slab(wall, 0, wall.length, Math.min(groundAt(kit, wall, 0), groundAt(kit, wall, wall.length)) - 0.4, 2.4, 0.2, PLINTH);
       kit.slab(wall, 0, wall.length, 2.4, 2.65, 0.28, TRIM);
       for (const y of [4.55, 9.85, 15.15]) kit.slab(wall, 0, wall.length, y, y + 0.28, 0.2, TRIM);
-      if (wall.length > 4) dentils(kit, wall, 0.3, wall.length - 0.3, parapet - 1.2, TRIM, 0.9, 0.45, 0.32);
+      if (wall.length > 4) dentils(kit, wall, 0.3, wall.length - 0.3, parapet - 1.2, TRIM, 1.3, 0.45, 0.32);
       facade(kit, wall, wall.length, (u) =>
         wall.out[0] > 0.9 && wall.origin[0] > -496 && Math.abs(wall.origin[1] + wall.along[1] * u - DOOR) < 6.4);
     });

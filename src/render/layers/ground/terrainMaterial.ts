@@ -8,6 +8,7 @@ import { landmarkOutlines } from "./build.ts";
 import { driftTexture, rippleTexture } from "./textures.ts";
 import { landmarkPaved } from "../../landmarks/build.ts";
 import { MAX_SLOPE, FORECOURT_MARGIN, pavingOf, slopeAt } from "./paving.ts";
+import { paintRink } from "./rink.ts";
 import { snowStrokes, type Stroke } from "./tracks.ts";
 
 const TEXEL = 0.5;
@@ -143,6 +144,7 @@ function lawnMask(world: WorldData, minX: number, minZ: number, width: number, d
   const { piles, trodden } = snowStrokes(world);
   drawStrokes(ctx, piles, 96, minX, minZ);
   drawStrokes(ctx, trodden, 255, minX, minZ);
+  paintRink(ctx, minX, minZ, TEXEL);
   const texture = new THREE.CanvasTexture(canvas);
   texture.flipY = false;
   texture.generateMipmaps = false;
@@ -223,6 +225,11 @@ float tread = step(0.85, maskAt.g);
 float heaped = step(0.2, maskAt.g) * step(maskAt.g, 0.6);
 surface = mix(surface, trodden * 1.06, tread * 0.62);
 surface = surface * (1.0 + heaped * 0.05);
+// The Lower Field rink (rink.ts): clean pale-blue ice and a dark board line, only under full snow cover.
+float ice = step(0.6, maskAt.g) * step(maskAt.g, 0.7) * step(1.0, snowCover);
+float board = step(0.7, maskAt.g) * step(maskAt.g, 0.85) * step(1.0, snowCover);
+surface = mix(surface, vec3(0.66, 0.8, 0.94) * (1.0 + ripple * 0.04), ice * 0.92);
+surface = mix(surface, vec3(0.62, 0.22, 0.2), board);
 if (snowCover < 1.0) {
   vec3 grass = texture2D(grassMap, vGround / 4.0).rgb;
   vec3 turf = grass * mix(vec3(1.0), vec3(0.88, 1.06, 0.9), step(0.5, lawn.g));

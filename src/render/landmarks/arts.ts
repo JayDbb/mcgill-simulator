@@ -41,8 +41,10 @@ export const ARTS_PLAN:readonly P2[] = [
   [25.5, -255.9], [25.9, -243.8], [2.2, -243.7], [2, -263.5], [-14.3, -263],
 ];
 
-const WALL: Paint = stone("greystone", "#eef0f4");
-const BASE: Paint = stone("rusticated", "#eef0f4");
+// Pale blue-grey limestone with a patchwork of lighter and darker blocks (reference photos): lifted above
+// the greystone tile's mid grey, with a wider tone spread. Tuned by render against the photos.
+const WALL: Paint = stone("greystone", "#dfe8f6", 1.5, 1.75);
+const BASE: Paint = stone("rusticated", "#dfe8f6", 1.3, 1.6);
 const DECK: Paint = { surface: "flat" };
 const TRIM: Paint = stone("smooth", "#bdbab2");
 const STEP: Paint = { surface: "smooth", color: "#8f8f94" };
