@@ -20,10 +20,14 @@ export interface SightWindow {
   nx: number;
   nz: number;
   half: number;
+  /** How far out from the face the fan reaches. */
+  depth: number;
 }
 
 /** How far out from the face the fan reaches, in metres. */
 export const SIGHT_DEPTH = 10;
+/** The deepest a named door may ask for: trees across a road stay put, the fan never reaches the far pavement. */
+export const SIGHT_DEPTH_MAX = 14;
 /** Half the opening angle of the flare past each end of the face. */
 export const SIGHT_SPREAD = (25 * Math.PI) / 180;
 /** Faces shorter than this are corners and returns, not fronts. */
@@ -40,6 +44,8 @@ export interface FaceOverride {
   /** Compass-free heading of the outward normal: radians, atan2(nx, -nz) like prop headings (0 faces north). */
   heading: number;
   length: number;
+  /** Deeper than SIGHT_DEPTH when the door opens onto a lawn or a plaza with no road in between; at most SIGHT_DEPTH_MAX. */
+  depth?: number;
 }
 
 function mainFace(building: Building, site: Site): { x: number; z: number; nx: number; nz: number; length: number } | null {
@@ -69,6 +75,7 @@ export function sightWindows(world: WorldData, site: Site, overrides: readonly F
   // Entrances named by hand come first: the plane and middle of the door, from the landmark's own constants.
   const windows: SightWindow[] = overrides.map((o) => ({
     name: o.name, x: o.x, z: o.z, nx: Math.sin(o.heading), nz: -Math.cos(o.heading), half: Math.min(MAX_HALF, o.length / 2),
+    depth: Math.min(SIGHT_DEPTH_MAX, o.depth ?? SIGHT_DEPTH),
   }));
   for (const landmark of LANDMARKS) {
     const buildings = landmark.replaces.map((id) => byId.get(id)).filter((b): b is Building => !!b);
@@ -87,7 +94,7 @@ export function sightWindows(world: WorldData, site: Site, overrides: readonly F
     };
     const main = buildings.reduce((a, b) => (area(b) > area(a) ? b : a));
     const face = mainFace(main, site);
-    if (face) windows.push({ name: landmark.name, ...face, half: Math.min(MAX_HALF, face.length / 2) });
+    if (face) windows.push({ name: landmark.name, ...face, half: Math.min(MAX_HALF, face.length / 2), depth: SIGHT_DEPTH });
   }
   return windows;
 }
@@ -98,7 +105,7 @@ export function inSightWindow(windows: readonly SightWindow[], x: number, z: num
     const dx = x - w.x;
     const dz = z - w.z;
     const out = dx * w.nx + dz * w.nz;
-    if (out <= 0 || out > SIGHT_DEPTH) continue;
+    if (out <= 0 || out > w.depth) continue;
     const across = Math.abs(dx * -w.nz + dz * w.nx);
     if (across <= w.half + out * Math.tan(SIGHT_SPREAD)) return true;
   }
