@@ -103,6 +103,21 @@ function outlinesOf(world: WorldData, solids: readonly Solid[]): Building[] {
       ({ id: `landmark/${i}`, rings: solid.rings, height: 0, heightSource: "default", solid: true }));
 }
 
+/**
+ * How far from a hand-built landmark the hillside is left as plain ground. The elevation grid is
+ * steep right where a landmark was levelled into the slope, and the stone faces there read as bare
+ * dark patches around the building, not as a wall. Mapped ground (lawn, snow, paths) shows instead.
+ */
+export const LANDMARK_CLEAR = 24;
+
+const HALO = [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]] as const;
+
+export function nearLandmark(landmarks: BuildingIndex, x: number, z: number): boolean {
+  if (!landmarks.near(x - LANDMARK_CLEAR, z - LANDMARK_CLEAR, x + LANDMARK_CLEAR, z + LANDMARK_CLEAR)) return false;
+  return landmarks.inside(x, z) || [0.5, 1].some((reach) =>
+    HALO.some(([dx, dz]) => landmarks.inside(x + dx * LANDMARK_CLEAR * reach, z + dz * LANDMARK_CLEAR * reach)));
+}
+
 export function edgeContext(world: WorldData): EdgeContext {
   const landmarks = landmarkOutlines(world);
   return {
@@ -150,7 +165,8 @@ export function* detailSteps(world: WorldData, context: EdgeContext) {
     }
     yield;
   }
-  counts.wallTriangles = yield* retainingWallSteps(walls, coping, world.terrain, context.buildings);
+  counts.wallTriangles = yield* retainingWallSteps(walls, coping, world.terrain, context.buildings,
+    (x, z) => nearLandmark(context.landmarks, x, z));
   return { white, yellow, curbs: kerbs, stairs: steps, walls, coping, counts };
 }
 

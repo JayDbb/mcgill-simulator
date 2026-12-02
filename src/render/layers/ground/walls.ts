@@ -28,7 +28,9 @@ export function steepTriangles(grid: TerrainGrid, buildings: BuildingIndex): Tri
 }
 
 /** The same scan in steps of a few rows, for `sliced`. */
-export function* steepTriangleSteps(grid: TerrainGrid, buildings: BuildingIndex): Steps<Triangle[]> {
+export function* steepTriangleSteps(
+  grid: TerrainGrid, buildings: BuildingIndex, keepClear?: (x: number, z: number) => boolean,
+): Steps<Triangle[]> {
   const { cols, rows, cellSize, heights, minX, minZ } = grid;
   const steep: Triangle[] = [];
   for (let r = 0; r < rows - 1; r++) {
@@ -47,7 +49,7 @@ export function* steepTriangleSteps(grid: TerrainGrid, buildings: BuildingIndex)
         if (slopes[half]! <= WALL_EDGE_SLOPE) continue;
         const x = triangle.corners.reduce((sum, i) => sum + minX + (i % cols) * cellSize, 0) / 3;
         const z = triangle.corners.reduce((sum, i) => sum + minZ + Math.floor(i / cols) * cellSize, 0) / 3;
-        if (!buildings.inside(x, z)) steep.push(triangle);
+        if (!buildings.inside(x, z) && !keepClear?.(x, z)) steep.push(triangle);
       }
     }
   }
@@ -88,19 +90,21 @@ const COPING_FACE = rgb(PALETTE.limestone);
 
 export function retainingWalls(
   faces: MeshBuilder, coping: MeshBuilder, grid: TerrainGrid, buildings: BuildingIndex,
+  keepClear?: (x: number, z: number) => boolean,
 ): number {
-  return finish(retainingWallSteps(faces, coping, grid, buildings));
+  return finish(retainingWallSteps(faces, coping, grid, buildings, keepClear));
 }
 
 /** The same build in steps (the scan, then a few patches at a time), for `sliced`. */
 export function* retainingWallSteps(
   faces: MeshBuilder, coping: MeshBuilder, grid: TerrainGrid, buildings: BuildingIndex,
+  keepClear?: (x: number, z: number) => boolean,
 ): Steps<number> {
   const { cols, cellSize, heights, minX, minZ } = grid;
   const point = (i: number, lift: number): Point =>
     [minX + (i % cols) * cellSize, heights[i]! + lift, minZ + Math.floor(i / cols) * cellSize];
   let count = 0;
-  const steep = yield* steepTriangleSteps(grid, buildings);
+  const steep = yield* steepTriangleSteps(grid, buildings, keepClear);
   yield;
   const found = patches(steep);
   yield;

@@ -42,20 +42,20 @@ export function balusters(kit: Kit, wall: Wall, u0: number, u1: number, y0: numb
 }
 
 /**
- * A neutral carved panel: a raised frame round a recessed field, a rosette in the middle and
- * a scroll to either side. It shows no crest, shield, arms or other heraldic charge.
+ * A neutral carved panel: a raised frame round a recessed field with an even row of shallow flutes. It is a
+ * plain repeated pattern, with no ring, rosette, emblem, crest, shield, arms or other heraldic charge.
  */
 export function carvedPanel(kit: Kit, wall: Wall, u: number, y0: number, y1: number, width: number, stone: Paint): void {
   const half = width / 2;
-  const mid = (y0 + y1) / 2;
-  const reach = Math.min(half, (y1 - y0) / 2);
   kit.panel(wall, u - half, u + half, y0, y1, 0.08, stone);
   kit.panel(wall, u - half + 0.22, u + half - 0.22, y0 + 0.22, y1 - 0.22, 0.12, SHADOW);
-  kit.disc(wall, u, mid, reach * 0.46, 0.16, stone, 12);
-  kit.disc(wall, u, mid, reach * 0.26, 0.2, SHADOW, 8);
-  for (const side of [-1, 1]) {
-    kit.disc(wall, u + side * half * 0.62, mid, (y1 - y0) * 0.15, 0.16, stone, 8);
-    kit.panel(wall, u + side * half * 0.25 - 0.1, u + side * half * 0.5 + 0.1, mid - 0.06, mid + 0.06, 0.16, stone);
+  const inner = half - Math.min(0.5, half * 0.2);
+  const lift = Math.min(0.4, (y1 - y0) * 0.25);
+  const flutes = Math.max(2, Math.floor(inner / 0.3));
+  const step = (inner * 2) / flutes;
+  for (let k = 0; k < flutes; k++) {
+    const at = u - inner + (k + 0.5) * step;
+    kit.panel(wall, at - step * 0.28, at + step * 0.28, y0 + lift, y1 - lift, 0.16, stone);
   }
   kit.slab(wall, u - half - 0.12, u + half + 0.12, y1, y1 + 0.2, 0.2, stone);
 }
