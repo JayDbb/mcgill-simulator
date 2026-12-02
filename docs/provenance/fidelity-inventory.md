@@ -56,8 +56,9 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Lorne M. Trottier Building | `src/render/landmarks/trottier.ts` | Stone panels, canopy, vertical glass; Commons refs recorded |
 | Otto Maass Chemistry | `src/render/landmarks/ottoMaass.ts` | Ribbon windows + Sherbrooke canopy; awaiting recognition reviewer |
 | Macdonald-Harrington | `src/render/landmarks/harrington.ts` | Pediment doorway, round-headed windows; awaiting recognition reviewer |
+| Birks Building | `src/render/landmarks/birks.ts` | Chapel windows + porch; awaiting recognition reviewer |
 
-Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Next with Commons refs: Birks. No Commons yet for Stewart Biology / Ferrier.
+Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next: Brown Building / Otto Maass siblings already done. No Commons yet for Stewart Biology / Ferrier.
 
 ## Rules (from fidelity.md)
 
