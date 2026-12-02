@@ -90,9 +90,7 @@ export const ferrier: Landmark = {
     box(L * 0.12, L * 0.42, 6, 14, 3.2, PLANT);
     box(L * 0.55, L * 0.78, 8, 13, 2.2, PLANT);
     box(L * 0.3, L * 0.38, 15, 19, 4.8, PLANT);
-    box(L * 0.1, L * 0.9, 4.2, 4.9, 0.5, DUCT);
-    box(L * 0.12, L * 0.14, 4.5, 20, 0.5, DUCT);
-    box(L * 0.64, L * 0.66, 4.5, 20, 0.5, DUCT);
+    // (The 0.5 m high duct strips that used to run across the roof read as loose plates from above; dropped.)
     const stack = onWall(roofWall, L * 0.7, -17);
     kit.prism(ngon(stack[0], stack[1], 0.9, 8), top, top + 6.2, DUCT, PLANT);
   },
