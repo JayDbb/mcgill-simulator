@@ -6,48 +6,52 @@
  * Plan: the OSM outline of way/340259593. Openly licensed photograph
  * (docs/provenance/landmark-references.json) shows the street front; other sides and heights
  * are guesses.
+ *
+ * Frame: +s along the street front (the 14 m span at d = 0, out toward -d), so that the roofs, which are
+ * axis-aligned boxes, follow the walls. Roofs (guess from the plan): a hip over the street wing and a cross hip
+ * over the set-back east wing, a front gable over the bay, two tall chimneys.
  */
 import { KIND } from "../facades/geometry.ts";
 import { ccw, edgeWall, onWall, type Paint, type Wall } from "./kit.ts";
+import { frontGable } from "./houseRoofs.ts";
 import { brick, stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { outlineQuoins } from "./ornament.ts";
 import { eachWall, opening } from "./stonework.ts";
 
 export const DAVIS_HEIGHT = {
-  basement: 1.8, lobby: 5.6, storey: 3.5, storeys: 2, eave: 13.2, ridge: 17.5,
+  basement: 1.8, lobby: 5.6, storey: 3.5, storeys: 2, eave: 13.2, ridge: 18.2,
 } as const;
 
-/** Street front span carrying the bay and porch (Commons façade). */
-const FRONT = edgeWall([-582.04, 163.40], [-573.66, 151.91]);
+/** World start and direction of the street front span carrying the bay and porch (Commons façade). */
+const AXIS: readonly [number, number] = [8.38, -11.49];
+const ORIGIN: readonly [number, number] = [-582.04, 163.4];
+const FRONT = edgeWall([0, 0], [14.22, 0]);
 
-const WALL: Paint = brick("#9a4a3a");
+const WALL: Paint = brick("#b45a4c");
 const BASE: Paint = stone("rusticated", "#e4ddd0");
 const TRIM: Paint = stone("smooth", "#ebe4d6");
-const SLATE: Paint = { surface: "slate", color: "#5a626a", kind: KIND.bare };
+const SLATE: Paint = { surface: "slate", color: "#4a5870", kind: KIND.bare };
+const CHIMNEY: Paint = brick("#a85a42");
 const DECK: Paint = { surface: "flat", color: "#8a8478" };
 const FRAME = "#2e2a26";
 
 type LongWall = Wall & { length: number };
 
 function isFront(wall: LongWall): boolean {
-  return wall.length > 12 && wall.length < 16;
+  return wall.length > 12 && Math.abs(wall.origin[1]!) < 0.5;
 }
 
 export const davis: Landmark = {
   name: "davis-house",
   replaces: ["way/340259593"],
   build(kit) {
-    kit.frame("davis-house");
+    kit.frame("davis-house", AXIS, 0, ORIGIN);
     const building = kit.world.buildings.find((b) => b.id === "way/340259593");
     if (!building) return;
     const outline = kit.outline(building);
-    const centre = outline.reduce(
-      (s, p) => [s[0] + p[0] / outline.length, s[1] + p[1] / outline.length] as const,
-      [0, 0] as const,
-    );
-    kit.datum = kit.ground(centre);
-    const { basement, lobby, storey, storeys, eave, ridge } = DAVIS_HEIGHT;
+    kit.datum = kit.ground(onWall(FRONT, FRONT.length / 2, 2));
+    const { basement, lobby, storey, storeys, eave } = DAVIS_HEIGHT;
     kit.mass(outline, eave, WALL, DECK);
     // Pale stone basement — Commons cue.
     eachWall(outline, (wall) => {
@@ -58,21 +62,22 @@ export const davis: Landmark = {
     eachWall(outline, (wall) => {
       if (wall.length < 2.5) return;
       const front = isFront(wall);
-      const bays = front ? 5 : Math.max(1, Math.floor(wall.length / 6));
+      const bays = front ? 5 : Math.max(1, Math.floor(wall.length / 4.6));
       const bayW = wall.length / bays;
+      // Stone surrounds only on the street front and east wing front; the other walls get plain glass (PERF-503).
+      const dressing = front || wall.length > 12 ? { surround: "#ebe4d6", hood: "flat" as const } : {};
       for (let i = 0; i < bays; i++) {
         const u = (i + 0.5) * bayW;
         // Skip the bay/porch slots on the front; those get dedicated geometry.
         if (front && (i === 1 || i === 2 || i === 3)) continue;
-        if (!front && i % 2 === 1) continue;
         opening(kit, wall, u, basement + 0.4, lobby - 0.4, Math.min(1.4, bayW - 0.9), {
-          lit: 0.4, frame: FRAME, surround: "#ebe4d6", hood: "flat",
+          lit: 0.4, frame: FRAME, ...dressing,
         });
         for (let k = 0; k < storeys; k++) {
           const y0 = lobby + k * storey + 0.4;
           const y1 = lobby + (k + 1) * storey - 0.45;
           opening(kit, wall, u, y0, y1, Math.min(1.35, bayW - 0.95), {
-            lit: 0.35, frame: FRAME, surround: "#ebe4d6", hood: "flat",
+            lit: 0.35, frame: FRAME, ...dressing,
           });
         }
       }
@@ -122,10 +127,15 @@ export const davis: Landmark = {
     opening(kit, FRONT, porchU, basement + 0.55, lobby - 0.35, 2.2, {
       lit: 0.85, frame: FRAME, opening: "portal", surround: "#ebe4d6",
     });
-    // Slate roof + central dormer.
-    kit.hipRoof(centre[0]! - 12, centre[0]! + 12, centre[1]! - 12, centre[1]! + 12, eave + 0.15, ridge - eave, SLATE);
-    kit.pediment(FRONT, bayU - 2.4, bayU + 2.4, eave + 0.15, 2.8, 1.0, WALL, SLATE, 0.25);
-    opening(kit, FRONT, bayU - 0.9, eave + 0.4, eave + 2.0, 1.1, { lit: 0.3, frame: FRAME, surround: null });
-    opening(kit, FRONT, bayU + 0.9, eave + 0.4, eave + 2.0, 1.1, { lit: 0.3, frame: FRAME, surround: null });
+    // Slate roofs: a hip over the street wing (ridge along d) and a cross hip over the set-back east wing, a front
+    // gable over the bay, two chimneys.
+    kit.hipRoof(-0.3, 14.9, -0.3, 20.2, eave + 0.15, 5.0, SLATE);
+    kit.hipRoof(14.3, 28.5, 3.2, 15.8, eave + 0.15, 4.0, SLATE);
+    frontGable(kit, FRONT, bayU - 2.6, bayU + 2.6, eave + 0.15, 3.4, 5.0, WALL, SLATE);
+    opening(kit, FRONT, bayU, eave + 0.55, eave + 2.3, 1.3, { lit: 0.3, frame: FRAME, surround: null });
+    for (const [s, d, top] of [[7.2, 12.0, eave + 6.9], [21.0, 9.5, eave + 5.8]] as const) {
+      kit.box(s - 0.8, s + 0.8, d - 0.8, d + 0.8, eave, top, CHIMNEY, TRIM);
+      kit.box(s - 1.0, s + 1.0, d - 1.0, d + 1.0, top - 0.3, top + 0.2, TRIM, TRIM);
+    }
   },
 };

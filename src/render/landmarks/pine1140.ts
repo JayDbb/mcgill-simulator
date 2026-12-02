@@ -19,16 +19,16 @@ import type { Landmark } from "./landmark.ts";
 import { eachWall, opening } from "./stonework.ts";
 
 export const PINE1140_HEIGHT = {
-  base: 2.4, lobby: 4.2, storey: 3.5, storeys: 2, eave: 12.4, chimney: 17.2,
+  base: 2.4, lobby: 4.2, storey: 3.5, storeys: 2, eave: 12.4, chimney: 20.4,
 } as const;
 
 const AXIS: readonly [number, number] = [9.66, -35.63];
 const ORIGIN: readonly [number, number] = [-573.65, -237.33];
 const FRONT = edgeWall([0, 0], [36.92, 0]);
 
-const WALL: Paint = brick("#9a4038");
-const BASE: Paint = stone("rusticated", "#8a8680");
-const TRIM: Paint = stone("smooth", "#c8c0b4");
+const WALL: Paint = brick("#c8705a");
+const BASE: Paint = stone("rusticated", "#a29a90");
+const TRIM: Paint = stone("smooth", "#e2dacc");
 const METAL: Paint = { surface: "smooth", color: "#3a4048", kind: KIND.bare };
 const DECK: Paint = { surface: "flat", color: "#6a6860" };
 const FRAME = "#2a2826";
@@ -41,19 +41,19 @@ export const pine1140: Landmark = {
     const building = kit.world.buildings.find((b) => b.id === "relation/19015291");
     if (!building) return;
     const outline = ccw(simplifyRing(kit.outline(building), 3.5));
-    const centre = outline.reduce(
-      (s, p) => [s[0] + p[0] / outline.length, s[1] + p[1] / outline.length] as const,
-      [0, 0] as const,
-    );
-    kit.datum = kit.ground(centre);
+    // The street front stands about 5 m above the centroid: datum is the ground at the front so that its windows,
+    // oriel and arch are above the terrain (opening() drops anything buried) and the stoops are not floating.
+    kit.datum = kit.ground(onWall(FRONT, FRONT.length / 2, -1));
     const { base, lobby, storey, storeys, eave, chimney } = PINE1140_HEIGHT;
     kit.mass(outline, eave, WALL, DECK);
-    kit.prism(outline, 0.02, base, BASE, null, BASE);
 
     eachWall(outline, (wall) => {
       if (wall.length < 3) return;
+      // Rusticated base only where the wall stands near the datum (the front and its returns), not up a rear wall.
+      const foot = kit.ground(onWall(wall, wall.length / 2));
+      if (foot > -2.5) kit.panel(wall, 0.05, wall.length - 0.05, Math.min(0, foot) - 0.3, base, 0.1, BASE);
       const south = wall.out[1]! < -0.7 && wall.length > 20;
-      const bays = Math.max(2, Math.floor(wall.length / (south ? 4.2 : 5.2)));
+      const bays = Math.max(2, Math.floor(wall.length / (south ? 4.2 : 6.6)));
       const bayW = wall.length / bays;
       for (let i = 0; i < bays; i++) {
         const u = (i + 0.5) * bayW;
@@ -84,15 +84,15 @@ export const pine1140: Landmark = {
 
     const L = FRONT.length;
 
-    // Wide arched ground window (Commons left cue). Bypass opening() on the slope.
+    // Wide arched ground window (Commons left cue): tall enough to read from the street, in a pale stone ring.
     const archU = L * 0.22;
-    const archSpring = lobby - 0.15;
-    kit.panel(FRONT, archU - 2.3, archU + 2.3, base + 0.2, archSpring + 0.15, 0.2, TRIM);
-    kit.window(FRONT, archU, base + 0.45, archSpring, 3.6, {
-      lit: 0.5, frame: FRAME, surround: "#ddd6ca",
-    });
-    kit.halfDisc(FRONT, archU, archSpring, 2.15, 0.28, TRIM, 8);
-    kit.halfDisc(FRONT, archU, archSpring, 1.7, 0.35, { surface: "smooth", color: "#101218", kind: KIND.bare }, 8);
+    const archSpring = lobby - 0.1;
+    const archY = 0.7;
+    kit.panel(FRONT, archU - 2.35, archU - 1.85, archY - 0.1, archSpring, 0.14, TRIM);
+    kit.panel(FRONT, archU + 1.85, archU + 2.35, archY - 0.1, archSpring, 0.14, TRIM);
+    kit.window(FRONT, archU, archY, archSpring, 3.7, { lit: 0.5, frame: FRAME, surround: "#ddd6ca" });
+    kit.halfDisc(FRONT, archU, archSpring, 2.35, 0.2, TRIM, 8);
+    kit.halfDisc(FRONT, archU, archSpring, 1.85, 0.28, { surface: "smooth", color: "#101218", kind: KIND.bare }, 8);
 
     // Deep projecting oriel bay with thin metal hood (Commons signature).
     // Hood stays a slim cantilever — never a roof deck that reads as a grey platform.
@@ -105,7 +105,7 @@ export const pine1140: Landmark = {
       onWall(FRONT, bayU - 3.3, depth),
     ]);
     const bayTop = lobby + storey + 0.15;
-    kit.prism(bay, lobby + 0.1, bayTop, WALL, WALL, WALL);
+    kit.prism(bay, lobby + 0.1, bayTop, TRIM, TRIM, TRIM);
     kit.solid(bay, lobby + 0.1, bayTop);
     const bayFace: Wall = { ...FRONT, origin: onWall(FRONT, 0, depth) };
     // Side / sill surrounds only — a full panel at out>window hides the glazing.
@@ -126,29 +126,29 @@ export const pine1140: Landmark = {
     // Twin arched attic windows in a projecting gable (Commons right cue).
     const gableU = L * 0.74;
     const gDepth = 2.2;
-    const gable = ccw([
-      onWall(FRONT, gableU - 4.4, -0.05),
-      onWall(FRONT, gableU + 4.4, -0.05),
-      onWall(FRONT, gableU + 3.8, gDepth),
-      onWall(FRONT, gableU - 3.8, gDepth),
-    ]);
-    kit.prism(gable, eave - 0.3, eave + 3.2, WALL, DECK, WALL);
-    kit.pediment(FRONT, gableU - 4.6, gableU + 4.6, eave + 0.15, 3.6, gDepth + 0.35, WALL, TRIM, 0.4);
+    // A full-height pavilion under a steep front gable (the gable end is the face the photograph shows).
+    const half = 4.4;
+    kit.prism(ccw([
+      onWall(FRONT, gableU - half, -0.05), onWall(FRONT, gableU + half, -0.05),
+      onWall(FRONT, gableU + half, gDepth), onWall(FRONT, gableU - half, gDepth),
+    ]), "ground", eave, WALL, null, null);
+    kit.gableRoof(gableU - half, gableU + half, -gDepth, 0, eave, 5.0, METAL, WALL);
+    kit.sill(FRONT, gableU - half - 0.2, gableU + half + 0.2, eave - 0.3, eave + 0.2, gDepth + 0.2, TRIM);
     const gFace: Wall = { ...FRONT, origin: onWall(FRONT, 0, gDepth) };
-    for (const du of [-1.45, 1.45] as const) {
-      const spring = eave + 2.35;
-      kit.window(gFace, gableU + du, eave + 0.5, spring, 1.55, {
-        lit: 0.35, frame: FRAME, surround: "#ddd6ca",
-      });
-      kit.halfDisc(gFace, gableU + du, spring, 1.05, 0.22, TRIM, 6);
-      kit.halfDisc(gFace, gableU + du, spring, 0.75, 0.28, { surface: "smooth", color: "#101218", kind: KIND.bare }, 6);
+    for (const du of [-2.2, 2.2] as const) {
+      opening(kit, gFace, gableU + du, base + 0.4, lobby - 0.35, 1.5, { lit: 0.4, frame: FRAME, surround: "#ddd6ca", hood: "flat" });
+      opening(kit, gFace, gableU + du, lobby + 0.4, lobby + storey - 0.45, 1.3, { lit: 0.35, frame: FRAME, surround: "#ddd6ca" });
+    }
+    for (const du of [-1.2, 1.2] as const) {
+      const spring = eave + 1.9;
+      kit.window(gFace, gableU + du, eave + 0.4, spring, 1.3, { lit: 0.35, frame: FRAME, surround: "#ddd6ca" });
+      kit.halfDisc(gFace, gableU + du, spring, 0.95, 0.2, TRIM, 6);
+      kit.halfDisc(gFace, gableU + du, spring, 0.65, 0.26, { surface: "smooth", color: "#101218", kind: KIND.bare }, 6);
     }
 
     // Tall brick chimney (Commons left cue).
     const [cs, cd] = onWall(FRONT, L * 0.08, -2.0);
     kit.box(cs - 1.05, cs + 1.05, cd - 1.05, cd + 1.05, eave - 0.8, chimney, WALL, TRIM);
     kit.box(cs - 1.2, cs + 1.2, cd - 1.2, cd + 1.2, chimney - 0.35, chimney + 0.25, TRIM, TRIM);
-
-    kit.slab(FRONT, 0.4, L - 0.4, 0.05, base + 0.2, 2.6, { surface: "smooth", color: "#2a2c30", kind: KIND.bare });
   },
 };
