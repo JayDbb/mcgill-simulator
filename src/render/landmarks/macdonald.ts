@@ -22,12 +22,14 @@ const FRONT = -87.45;
 const DOOR = -170;
 
 /** Pale stone laid in patches of grey and cream: the mottle gives each 1.5 m cell its own tone. */
-const WALL: Paint = { ...stone("smooth", "#d8d2c0"), mottle: 2.2 };
-const TAN: Paint = { ...stone("rusticated", "#e4d9c0"), mottle: 1.4 };
+// Lifted and widened like the Arts Building's ashlar (stone(surface, colour, weather, lift)): the photograph is a
+// patchwork of grey and cream blocks, so each 1.5 m cell gets a strong tone of its own.
+const WALL: Paint = { ...stone("greystone", "#ebe4d2", 1.9, 2), mottle: 3.4 };
+const TAN: Paint = { ...stone("rusticated", "#e8dec6", 1.6, 1.6), mottle: 2.4 };
 const TRIM: Paint = stone("smooth", "#cbc4b2");
 const BAND: Paint = { surface: "smooth", color: "#cdbf9d" };
-/** The red-painted door (in the reference), laid over the portal. */
-const RED: Paint = { surface: "smooth", color: "#a3302c", kind: KIND.bare };
+/** A dark painted door, laid over the portal (the red of the photograph read as a stray colour). */
+const DOOR_PAINT: Paint = { surface: "smooth", color: "#3d3a38", kind: KIND.bare };
 const SHADE: Paint = { surface: "smooth", color: "#565149", kind: KIND.bare };
 /** Dark grey slate, as in the reference photograph (an earlier version drew it as green copper). */
 const SLATE: Paint = { surface: "slate", color: "#aeb4c4" };
@@ -50,7 +52,7 @@ function facade(kit: Kit, wall: Wall, length: number): void {
   }
   kit.slab(wall, 0, length, MACDONALD_HEIGHT.belt - 0.25, MACDONALD_HEIGHT.belt + 0.3, 0.34, BAND);
   kit.slab(wall, 0, length, 14.45, 14.85, 0.7, TRIM);
-  for (let y = 2.2; y < MACDONALD_HEIGHT.belt - 0.5; y += 0.9) {
+  for (let y = 2.2; y < MACDONALD_HEIGHT.belt - 0.5; y += 1.35) {
     if (Math.max(groundAt(kit, wall, 0), groundAt(kit, wall, length)) < y) kit.slab(wall, 0, length, y, y + 0.14, 0.07, BAND);
   }
 }
@@ -60,33 +62,22 @@ function entrance(kit: Kit): void {
   const wall = frontWall(FRONT);
   kit.panel(wall, DOOR - 3.4, DOOR + 3.4, 0.2, 7.2, 0.1, TRIM);
   roundArch(kit, wall, DOOR, 1.3, 4.3, 2.4, SHADE, { lit: 0.9, opening: "portal" });
-  kit.panel(wall, DOOR - 0.95, DOOR + 0.95, 1.3, 3.2, 0.2, RED);
+  kit.panel(wall, DOOR - 0.95, DOOR + 0.95, 1.3, 3.2, 0.2, DOOR_PAINT);
   for (const side of [-1, 1]) {
     for (let k = 0; k < 7; k++) {
       kit.slab(wall, DOOR + side * 2.5 - 0.75, DOOR + side * 2.5 + 0.75, 0.6 + k * 0.86, 1.1 + k * 0.86, 0.55, TRIM);
     }
     kit.pediment(wall, DOOR + side * 2.5 - 0.9, DOOR + side * 2.5 + 0.9, 6.7, 0.9, 0.3, TRIM, TRIM, 0.2);
   }
-  // The balcony: a round, columned bay on four brackets over the door, under a flat copper cap.
-  kit.slab(wall, DOOR - 4, DOOR + 4, 8, 8.35, 1.5, TRIM);
-  for (const du of [-3.4, -1.2, 1.2, 3.4]) kit.slab(wall, DOOR + du - 0.22, DOOR + du + 0.22, 7.25, 8, 1.1, SHADE);
-  // Slim columns stand on the slab in a half circle, carrying a curved entablature.
-  const arc = (i: number): [number, number] => {
-    const a = (i / 6) * Math.PI;
-    return [DOOR + Math.cos(a) * 3.5, FRONT + 0.2 + Math.sin(a) * 1.15];
-  };
-  for (let i = 0; i <= 6; i++) {
-    const [cs, cd] = arc(i);
-    kit.column(cs, cd, 0.2, 8.35, 11.6, "#d6d0c0", 10, 0, 0.8);
+  // The balcony: a slab on three scrolled corbels, ringed by a balustrade between two piers, over the doorway.
+  kit.slab(wall, DOOR - 3.3, DOOR + 3.3, 8, 8.4, 1.5, TRIM);
+  for (const du of [-2.4, 0, 2.4]) {
+    kit.slab(wall, DOOR + du - 0.4, DOOR + du + 0.4, 6.9, 8, 1.2, TRIM);
+    kit.slab(wall, DOOR + du - 0.28, DOOR + du + 0.28, 6.3, 6.9, 0.7, TRIM);
   }
-  for (let i = 0; i < 6; i++) {
-    const [s0, d0] = arc(i);
-    const [s1, d1] = arc(i + 1);
-    kit.quad([[s0, 11.6, d0 + 0.2], [s1, 11.6, d1 + 0.2], [s1, 12.3, d1 + 0.2], [s0, 12.3, d0 + 0.2]], [0, 0, 1], TRIM);
-    kit.quad([[s0, 12.3, d0 + 0.2], [s1, 12.3, d1 + 0.2], [s1, 12.3, d1 - 0.5], [s0, 12.3, d0 - 0.5]], [0, 1, 0], TRIM);
-  }
-  for (let u = DOOR - 3.75; u <= DOOR + 3.76; u += 0.5) kit.slab(wall, u - 0.1, u + 0.1, 8.35, 8.95, 1.4, TRIM, 1.2);
-  kit.slab(wall, DOOR - 4, DOOR + 4, 8.95, 9.2, 1.5, TRIM, 1.15);
+  for (let u = DOOR - 2.8; u <= DOOR + 2.81; u += 0.4) kit.slab(wall, u - 0.08, u + 0.08, 8.4, 9.2, 1.4, TRIM, 1.2);
+  kit.slab(wall, DOOR - 3.3, DOOR + 3.3, 9.2, 9.5, 1.5, TRIM, 1.1);
+  for (const side of [-1, 1]) kit.slab(wall, DOOR + side * 3.3 - 0.25, DOOR + side * 3.3 + 0.25, 8.4, 9.9, 1.5, TRIM, 1);
   for (const du of [-2.7, 0, 2.7]) opening(kit, wall, DOOR + du, 8.4, 11.4, 1.7, { lit: 0.7, frame: FRAME });
   for (const du of [-2.7, 0, 2.7]) {
     opening(kit, wall, DOOR + du, 11.9, 13.6, 1.55, { lit: 0.4, frame: FRAME });
@@ -103,11 +94,20 @@ function pavilion(kit: Kit, s0: number, s1: number, back: number, front: number)
   const mid = (s0 + s1) / 2;
   const half = (s1 - s0) / 2;
   kit.pediment(wall, s0 - 0.1, s1 + 0.1, eave + 1.4, ridge - eave + 1, 0.05, WALL, TRIM, 0.4);
-  // The big arched window fills the gable, as in the photograph; stepped blocks climb each slope.
-  roundArch(kit, wall, mid, eave + 1.8, eave + 3.4, Math.min(3.6, half * 0.7), TRIM, { lit: 0.6, frame: FRAME });
+  // The big half-round window fills the gable inside a heavy pale hood; stepped blocks and shoulder scrolls climb each slope.
+  const span = Math.min(5, half * 0.95);
+  kit.halfDisc(wall, mid, eave + 3.3, span / 2 + 0.85, 0.12, TRIM);
+  roundArch(kit, wall, mid, eave + 1.6, eave + 3.3, span, TRIM, { lit: 0.25, frame: FRAME });
+  kit.panel(wall, mid - 0.06, mid + 0.06, eave + 1.6, eave + 3.3 + span / 2, 0.2, SHADE);
+  kit.panel(wall, mid - span / 2, mid + span / 2, eave + 2.6, eave + 2.75, 0.2, SHADE);
+  const rise = ridge - eave + 1;
   for (const side of [-1, 1]) {
-    const s = mid + side * (half - (half * 3.6) / (ridge - eave + 1));
-    kit.box(s - 0.35, s + 0.35, front - 0.45, front + 0.25, eave + 4.4, eave + 5.6, TRIM);
+    for (let k = 0; k < 4; k++) {
+      const y = eave + 2.1 + k * 1.15;
+      const s = mid + side * (half * (1 - (y + 0.6 - (eave + 1.4)) / rise) + 0.1);
+      kit.box(s - 0.3, s + 0.3, front - 0.4, front + 0.2, y, y + 0.7, TRIM);
+    }
+    kit.box(mid + side * (half + 0.15) - 0.55, mid + side * (half + 0.15) + 0.55, front - 0.5, front + 0.3, eave + 1.4, eave + 2.4, TRIM);
   }
   kit.box(mid - 0.35, mid + 0.35, front - 0.5, front + 0.3, ridge + 2.4, ridge + 3.7, TRIM);
   for (const s of [s0 + 0.4, s1 - 0.4]) kit.box(s - 0.4, s + 0.4, front - 0.6, front + 0.25, eave + 1.4, eave + 2.9, TRIM);

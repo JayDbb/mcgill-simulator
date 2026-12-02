@@ -10,19 +10,20 @@
  * finial crosses and signs are left out.
  */
 import { KIND } from "../facades/geometry.ts";
-import { ccw, ngon, onWall, rect, sideWall, type At, type Kit, type P2, type Paint } from "./kit.ts";
+import { ccw, ngon, rect, sideWall, type At, type Kit, type P2, type Paint } from "./kit.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, pointedArch, spire } from "./stonework.ts";
 import { cornerTurret, dentils } from "./ornament.ts";
 import { PALETTE } from "../tokens.ts";
 
-export const MORRICE_HEIGHT = { eave: 9, ridge: 16.2, tower: 19.5, spire: 31 } as const;
+export const MORRICE_HEIGHT = { eave: 9, ridge: 16.2, tower: 22, spire: 35 } as const;
 /** The tower's square, flush with the south-east face of the wing. */
 export const MORRICE_TOWER = { s0: -156.2, s1: -148.1, d0: 66.6, d1: 74.7 } as const;
 
 // The photograph shows rough warm-grey stone, not the orange-brown the first guess gave.
-const WALL: Paint = stone("greystone", "#d3c5b2");
+// Lifted well above the tile's grey: the photograph shows pale warm grey-beige rock-faced stone.
+const WALL: Paint = stone("greystone", "#e4d8bf", 1.2, 1.7);
 const TRIM: Paint = stone("smooth", "#c9bda6");
 const PALE: Paint = stone("smooth", "#e6e0cc");
 const SLATE: Paint = { surface: "slate", color: "#d9c6c4" };
@@ -39,23 +40,18 @@ function tower(kit: Kit): void {
   kit.prism(square, top - 4, top, PALE, DECK);
   kit.solid(square, top - 4, top);
   eachWall(ccw(square), (wall) => {
-    // A tall pointed doorway under a steep hood, with a stone buttress either side (largest on the faces to the street).
-    pointedArch(kit, wall, wall.length / 2, 0.5, 4.3, 2.8, TRIM, { lit: 0.8, opening: "portal" });
-    for (const side of [-1, 1]) {
-      kit.slab(wall, wall.length / 2 + side * 2.3 - 0.3, wall.length / 2 + side * 2.3 + 0.3, 0.3, 6.4, 0.55, TRIM);
-      const u = wall.length / 2 + side * 2.3;
-      const at = (du: number, y: number, out: number): At => {
-        const [s, d] = onWall(wall, u + du, out);
-        return [s, y, d];
-      };
-      kit.triangle([at(-0.3, 6.4, 0.55), at(0.3, 6.4, 0.55), at(0, 7.1, 0.35)], [wall.out[0], 1, wall.out[1]], TRIM);
+    const mid = wall.length / 2;
+    if (wall.out[0] > 0.9) {
+      porch(kit, s1, (d0 + d1) / 2);
+    } else {
+      for (const du of [-1.4, 1.4]) pointedArch(kit, wall, mid + du, 2.4, 5.4, 1.1, TRIM, { lit: 0.4, frame: FRAME });
     }
-    for (const du of [-1.1, 1.1]) pointedArch(kit, wall, wall.length / 2 + du, 10.6, 12.6, 1.25, TRIM, { lit: 0.5, frame: FRAME });
-    kit.slab(wall, 0, wall.length, 9.1, 9.45, 0.25, TRIM);
+    for (const du of [-1.1, 1.1]) pointedArch(kit, wall, mid + du, 13, 15.3, 1.25, TRIM, { lit: 0.4, frame: FRAME });
+    kit.slab(wall, 0, wall.length, 11.7, 12.05, 0.25, TRIM);
     kit.slab(wall, 0, wall.length, top - 4.25, top - 3.8, 0.4, PALE);
     // The arcade: five narrow dark arches between pale shafts.
     for (let i = 0; i < 5; i++) {
-      const u = wall.length / 2 + (i - 2) * 1.18;
+      const u = mid + (i - 2) * 1.18;
       kit.panel(wall, u - 0.33, u + 0.33, top - 3.2, top - 1.5, 0.05, SHADE);
       kit.halfDisc(wall, u, top - 1.5, 0.33, 0.05, SHADE, 6);
       kit.slab(wall, u + 0.46, u + 0.72, top - 3.3, top - 1.4, 0.22, PALE);
@@ -70,6 +66,21 @@ function tower(kit: Kit): void {
   }
 }
 
+/** The entrance porch on the campus face: a steep stone gablet over a big pointed arch, with a buttress at each corner. */
+function porch(kit: Kit, face: number, mid: number): void {
+  const [back, front, half] = [face - 0.3, face + 1.9, 3.3];
+  kit.box(back, front, mid - half, mid + half, "ground", 6.9, TRIM, PALE);
+  const toward = (side: number): At => [0.5, 1, side];
+  for (const side of [-1, 1] as const) {
+    kit.quad([[back, 6.9, mid + side * half], [front, 6.9, mid + side * half], [front, 12.8, mid], [back, 12.8, mid]], toward(side), TRIM);
+    kit.box(back, front + 0.45, mid + side * half - 0.4, mid + side * half + 0.4, "ground", 8, TRIM, PALE);
+    kit.prism(rect(back, front + 0.45, mid + side * half - 0.4, mid + side * half + 0.4), 8, 9.4, PALE, PALE);
+  }
+  kit.triangle([[front, 6.9, mid - half], [front, 6.9, mid + half], [front, 12.8, mid]], [1, 0, 0], PALE);
+  kit.triangle([[front + 0.05, 7.3, mid - half + 0.6], [front + 0.05, 7.3, mid + half - 0.6], [front + 0.05, 11.6, mid]], [1, 0, 0], WALL);
+  pointedArch(kit, sideWall(front, 1), mid, 0.3, 5.3, 4.4, TRIM, { lit: 0.8, opening: "portal" });
+}
+
 /** A gabled dormer standing in the foot of the long roof, facing along s. */
 function dormer(kit: Kit, d: number, face: number, facing: 1 | -1): void {
   const { eave } = MORRICE_HEIGHT;
@@ -80,10 +91,10 @@ function dormer(kit: Kit, d: number, face: number, facing: 1 | -1): void {
   const ridgeBack = back - facing * 0.4;
   for (const side of [-1, 1]) {
     kit.quad([[face + facing * 0.15, eave + 2.15, d + side * 1.15], [ridgeBack, eave + 2.15, d + side * 1.15],
-      [ridgeBack, apex, d], [face + facing * 0.15, apex, d]], [0, 1, side], GREEN);
+      [ridgeBack, apex, d], [face + facing * 0.15, apex, d]], [0, 1, side], SLATE);
   }
   kit.triangle([[face, eave + 2.3, d - 0.9], [face, eave + 2.3, d + 0.9], [face, apex - 0.15, d]], [facing, 0, 0], PALE);
-  pointedArch(kit, sideWall(face, facing), d, eave + 0.5, eave + 1.7, 0.85, TRIM, { lit: 0.55, frame: FRAME });
+  pointedArch(kit, sideWall(face, facing), d, eave + 0.5, eave + 1.7, 0.85, TRIM, { lit: 0.3, frame: FRAME });
 }
 
 /** Positive where the outline turns left at vertex `i`, which is a convex corner of a positively wound ring. */
@@ -114,7 +125,7 @@ export const morrice: Landmark = {
       const count = Math.max(1, Math.floor(wall.length / 3));
       for (let i = 0; i < count; i++) {
         const u = ((i + 0.5) * wall.length) / count;
-        pointedArch(kit, wall, u, 2, 5.2, 1.4, TRIM, { lit: 0.55, frame: FRAME });
+        pointedArch(kit, wall, u, 2, 5.2, 1.4, TRIM, { lit: 0.35, frame: FRAME });
       }
       for (let i = 0; i <= count; i++) {
         const u = Math.min(wall.length - 0.25, Math.max(0.25, (i * wall.length) / count));
