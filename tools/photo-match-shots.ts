@@ -36,7 +36,7 @@ try {
   page.on("pageerror", (error) => console.error(error.message));
   await page.goto(`${url}?pose=vista`);
   await page.locator("body[data-pose-ready]").waitFor({ timeout: 180_000 });
-  await page.addStyleTag({ content: "#hud, #credits, #fps, #title { display: none !important; }" });
+  await page.addStyleTag({ content: "#hud, #credits, #fps, #title, #boot { display: none !important; }" });
   for (const { name, pose } of shots) {
     await page.evaluate((p) => new Promise<void>((done) => {
       window.__sim!.lookFrom(p);
