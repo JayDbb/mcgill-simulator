@@ -178,6 +178,14 @@ export class Tour {
     this.renderOverview();
   }
 
+  /** The title link: starts the tour at its first unvisited stop with a marker, no card. */
+  begin(): void {
+    this.progress = startTour(this.progress);
+    this.save();
+    const next = this.nextPlace();
+    if (next) this.markerFor(next);
+  }
+
   /** The context action key at a stop: that stop's card when it has been visited, else the overview. */
   openHere(): void {
     const here = this.stopNear(this.x, this.z);

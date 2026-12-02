@@ -329,16 +329,25 @@ describe("tour progress against the stops that resolve", () => {
   });
 });
 
-describe("the tour key at a stop", () => {
-  const fakeTour = { isOpen: () => false, stopNear: () => ({ stop: TOUR_STOPS[0]! }), open() {}, close() {}, openHere() {}, update() {} } as unknown as Tour;
-  const here = (rolling: boolean) => {
-    const registry = new FeatureRegistry({ language: () => "en", context: () => ({ inGame: true, playing: true, onFoot: true, season: "winter", x: 0, z: 0, now: 0 }) });
-    const [, feature] = tourFeatures(fakeTour, () => "E", () => rolling);
-    return registry.isAvailable(feature!, { inGame: true, playing: true, onFoot: true, season: "winter", x: 0, z: 0, now: 0 });
-  };
-  it("reads the stop unless a ball is being rolled; a snowman standing close does not take the key", () => {
-    expect(here(false)).toBe(true);
-    expect(here(true)).toBe(false);
+describe("the idle tour is menu-only", () => {
+  let opened = 0;
+  const fakeTour = { isOpen: () => false, stopNear: () => ({ stop: TOUR_STOPS[0]! }), open: () => { opened += 1; }, close() {}, openHere() {}, update() {}, begin() {} } as unknown as Tour;
+  const ctx = { inGame: true, playing: true, onFoot: true, season: "winter" as const, x: 0, z: 0, now: 0 };
+  it("registers one feature with no prompt, no context claim and no bar slot", () => {
+    const features = tourFeatures(fakeTour);
+    expect(features).toHaveLength(1);
+    const [feature] = features;
+    expect(feature!.contextPriority).toBeUndefined();
+    expect(feature!.prompt).toBeUndefined();
+    expect(feature!.bar).toBeUndefined();
+    expect(feature!.isActive()).toBe(false);
+  });
+  it("starts from the menu entry", () => {
+    const registry = new FeatureRegistry({ language: () => "en", context: () => ctx });
+    const [feature] = tourFeatures(fakeTour);
+    registry.register(feature!);
+    feature!.start();
+    expect(opened).toBe(1);
   });
 });
 

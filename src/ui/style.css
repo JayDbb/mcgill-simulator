@@ -515,6 +515,18 @@ html, body {
   color: var(--ui-notice);
 }
 #title-online[hidden] { display: none; }
+#title-tour {
+  pointer-events: auto;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  opacity: 0.8;
+  cursor: pointer;
+}
+#title-tour:disabled { opacity: 0.4; cursor: default; }
 #title-actions {
   pointer-events: auto;
   display: flex;

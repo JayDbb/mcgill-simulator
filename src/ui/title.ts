@@ -229,6 +229,12 @@ export class TitleScreen {
     }
     this.play.disabled = true;
     this.play.addEventListener("click", () => this.tryPlay());
+    this.tourLink = document.getElementById("title-tour") as HTMLButtonElement | null;
+    this.tourLink?.addEventListener("click", () => {
+      if (!this.isPlayEnabled() || this.playing) return;
+      this.tryPlay();
+      this.onTour?.();
+    });
     window.addEventListener("keydown", (event) => {
       if (event.code !== "Enter" || event.defaultPrevented || this.playing) return;
       const target = event.target;
@@ -292,6 +298,7 @@ export class TitleScreen {
   private syncPlayEnabled(): void {
     const enabled = this.isPlayEnabled();
     this.play.disabled = !enabled;
+    if (this.tourLink) this.tourLink.disabled = !enabled;
     if (enabled) this.leaveBoot();
   }
 
@@ -381,8 +388,16 @@ export class TitleScreen {
     });
   }
 
+  private tourLink: HTMLButtonElement | null = null;
+  private onTour: (() => void) | null = null;
+
   isPlaying(): boolean {
     return this.playing;
+  }
+
+  /** The secondary title link: runs after the campus is entered. */
+  onTourLink(handler: () => void): void {
+    this.onTour = handler;
   }
 
   onStart(handler: () => void): void {

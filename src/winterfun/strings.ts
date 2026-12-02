@@ -23,6 +23,7 @@ export const winterEnglish = {
   wfHat: "hat",
   // Campus tour
   wfTour: "Campus tour",
+  titleTour: "Take the campus tour",
   touchTour: "Tour",
   tourTitle: "Campus tour",
   tourProgress: "Stop {n} of {total}",
@@ -86,6 +87,7 @@ export const winterFrench: typeof winterEnglish = {
   wfButtons: "boutons",
   wfHat: "chapeau",
   wfTour: "Visite du campus",
+  titleTour: "Faire la visite du campus",
   touchTour: "Visite",
   tourTitle: "Visite du campus",
   tourProgress: "Étape {n} sur {total}",

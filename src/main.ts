@@ -1373,7 +1373,7 @@ async function start(): Promise<void> {
     },
   });
   for (const feature of snowmanFeatures(snowmen)) registry.register(feature);
-  for (const feature of tourFeatures(tour, () => keyLabel(input.getBindings().interact[0]) ?? "E", () => snowmen.rolling() !== null)) registry.register(feature);
+  for (const feature of tourFeatures(tour)) registry.register(feature);
   registry.register(whereIsFeature(whereIs));
   registry.register(wayfindingFeature(wayfinding, () => {
     camera.getWorldDirection(wayfindDirection);
@@ -1658,6 +1658,7 @@ async function start(): Promise<void> {
   // Resume and every other way out of Settings: the game has the keys again at once, not after a click on the canvas.
   settings.onClosed(() => { if (title.isPlaying()) giveToGame(false); });
   element("settings-resume").addEventListener("click", () => { if (title.isPlaying()) giveToGame(); });
+  title.onTourLink(() => tour.begin());
   title.onStart(() => {
     giveToGame();
     hud.hidden = false;

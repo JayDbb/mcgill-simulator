@@ -4,7 +4,6 @@
  */
 import type { Feature } from "../features/registry.ts";
 import type { Snowmen } from "./snowman.ts";
-import { say } from "./snowman.ts";
 import type { Tour } from "./tour.ts";
 import { winterEnglish, winterFrench } from "./strings.ts";
 
@@ -50,10 +49,8 @@ export function snowmanFeatures(snowmen: Snowmen): Feature[] {
   ];
 }
 
-/** The tour: the menu (and a touch button) always offers it; the context action reads the card of the stop you stand at unless a snowball is being rolled. */
-export function tourFeatures(tour: Tour, keyOf: () => string, rolling: () => boolean = () => false): Feature[] {
-  let x = 0;
-  let z = 0;
+/** The tour is secondary: only the quick menu (or a touch button, or the title link) starts it, and it claims no key while idle. */
+export function tourFeatures(tour: Tour): Feature[] {
   return [
     {
       id: "campus-tour",
@@ -64,28 +61,8 @@ export function tourFeatures(tour: Tour, keyOf: () => string, rolling: () => boo
       start: () => tour.open(),
       stop: () => tour.close(),
       update: (_dt, ctx) => {
-        x = ctx.x;
-        z = ctx.z;
         if (ctx.inGame) tour.update(ctx.x, ctx.z, ctx.onFoot);
       },
-    },
-    {
-      id: "campus-tour-here",
-      title: title("wfTour"),
-      where: { onFoot: true, near: () => tour.stopNear(x, z) !== null },
-      unlisted: true,
-      blocksMovement: true,
-      // Above the snowman, so E at a stop reads about the stop; a ball being rolled keeps the key (a snowman standing close does not: reading the stop wins).
-      contextPriority: 4,
-      available: () => !rolling(),
-      prompt: () => {
-        const place = tour.stopNear(x, z);
-        if (!place) return null;
-        return say("tourHere", { interact: keyOf(), name: { en: winterEnglish[place.stop.title], fr: winterFrench[place.stop.title] } });
-      },
-      isActive: () => tour.isOpen(),
-      start: () => tour.openHere(),
-      stop: () => tour.close(),
     },
   ];
 }
