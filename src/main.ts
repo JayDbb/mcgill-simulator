@@ -43,6 +43,8 @@ import { drawFrame } from "./render/frame.ts";
 import { applyEnvironment } from "./render/weatherLight.ts";
 import { configureShadows } from "./render/lighting.ts";
 import { createLook } from "./render/look.ts";
+import { setViewmodelOutfit, viewmodelInput } from "./render/viewmodel/viewmodel.ts";
+import { fromPoles, fromRacket, fromSnowball, holdsBall } from "./render/viewmodel/state.ts";
 import { paceByFrame, paceByTurn, pacing, sliced, yieldToEventLoop } from "./core/slice.ts";
 import { featureAllowed, RING_COUNT, WorldBuild } from "./core/progressive.ts";
 import { createRingLoader, type RingLoader } from "./render/progressive/loader.ts";
@@ -235,6 +237,8 @@ export interface SimSnapshot {
   weather: string;
   season: string;
   avatar: AvatarSnapshot;
+  /** The first-person hand (FEAT-227): shown, what it holds and its state. */
+  viewmodel: { visible: boolean; item: string; hand: string; pack: number; swing: number };
   activity: { sled: SledState | null; snow: SnowballState; ski: SkiState | null };
   /** The tennis game, or null when none is on (FEAT-221). */
   tennis: TennisSnapshot | null;
@@ -251,6 +255,8 @@ export interface SimSnapshot {
 export interface SimTestControls {
   /** Keeps the avatar out of the picture, so a test can tell whether it was in it. */
   hideAvatar(hidden: boolean): void;
+  /** Keeps the first-person hand out of the picture, so a test can tell whether it was in it. */
+  hideHand(hidden: boolean): void;
   /** Teleports as the map would, then turns the camera; false where teleport refuses. */
   place(x: number, z: number, cameraYaw: number): boolean;
   /** Moves the fixed camera of a `?pose=` view, so a tool can film a repeatable camera move. */
@@ -413,9 +419,12 @@ async function start(): Promise<void> {
   let avatar = character.object;
   avatar.visible = false;
   scene.add(avatar);
+  setViewmodelOutfit(characterSettings.outfit, readLook(characterSettings));
   const rebuildAvatar = (outfit: OutfitName, look: LookOptions, visible: boolean): void => {
     scene.remove(avatar);
     character = createCharacter(collision, outfit, look, groundSurface);
+    // The first-person hand wears the same sleeve and mitten.
+    setViewmodelOutfit(outfit, look);
     // Settings pause the game, so take the current pose now, not at the next step.
     character.reset(current, activities.rideMotion());
     avatar = character.object;
@@ -1365,8 +1374,8 @@ async function start(): Promise<void> {
   });
   input.onPress("firstPerson", () => {
     if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
+    // The frame hides the body in first person and shows it again in third (see `character.showBody`).
     orbit.toggleFirstPerson();
-    avatar.visible = !orbit.firstPerson;
   });
   window.addEventListener("keydown", (event) => {
     if (!title.isPlaying() || transitionT !== null || panelOpen() || event.defaultPrevented) return;
@@ -1546,6 +1555,10 @@ async function start(): Promise<void> {
   });
 
   let avatarHidden = false;
+  /** For the first-person hand: where the feet were last frame, and how far the ski poles have strode. */
+  const walkedFrom = { x: 0, z: 0 };
+  let poleStride = 0;
+  let handHidden = false;
   element("settings-main-menu").addEventListener("click", () => {
     // A shared link's environment was for that visit only: the menu shows what is saved.
     gameHud.restoreSaved();
@@ -1598,6 +1611,9 @@ async function start(): Promise<void> {
   window.__sim = {
     hideAvatar: (hidden) => {
       avatarHidden = hidden;
+    },
+    hideHand: (hidden) => {
+      handHidden = hidden;
     },
     place: (x, z, cameraYaw) => {
       const next = teleportPlayer(current, x, z, collision, playBounds);
@@ -1652,6 +1668,7 @@ async function start(): Promise<void> {
         weather: prefs.weather,
         season: prefs.season,
         avatar: character.snapshot(),
+        viewmodel: { visible: viewmodelInput.visible, item: viewmodelInput.state.item, hand: viewmodelInput.state.hand, pack: viewmodelInput.state.pack, swing: viewmodelInput.state.swing },
         activity: {
           sled: activities.sledState(),
           snow: activities.snowState(),
@@ -1890,10 +1907,29 @@ async function start(): Promise<void> {
     }
     notesView.project(window.innerWidth, window.innerHeight);
     // The avatar would fill the screen when the camera is pulled right up to it.
-    avatar.visible = !avatarHidden && !orbit.firstPerson &&
-      Math.hypot(eyeX - targetX, eyeY - targetY, eyeZ - targetZ) > 0.9;
+    // In first person the body is hidden (you would see the inside of your own head) but its contact shadow stays.
+    avatar.visible = !avatarHidden && (orbit.firstPerson || Math.hypot(eyeX - targetX, eyeY - targetY, eyeZ - targetZ) > 0.9);
+    character.showBody(!orbit.firstPerson);
+    // The hand of the first-person view (src/render/viewmodel): only where it makes sense, and with the HUD.
+    const skiing = activities.skiState();
+    const handShown = !handHidden && orbit.firstPerson && title.isPlaying() && transitionT === null && !photo.active && !hud.hidden &&
+      !document.body.classList.contains("photo-mode") && !current.mounted && !activities.riding && !flight.active() && !emotes.action();
+    viewmodelInput.visible = handShown;
+    viewmodelInput.reducedMotion = display.reducedMotion;
+    if (handShown) {
+      if (skiing) {
+        poleStride += seconds * Math.min(skiing.speed, 14) * 0.12;
+        fromPoles(poleStride, viewmodelInput.state);
+      } else if (tennis.active) fromRacket(tennis.action(), viewmodelInput.state);
+      else fromSnowball(activities.snowState(), viewmodelInput.state);
+      const moved = seconds > 0 ? Math.hypot(feet.x - walkedFrom.x, feet.z - walkedFrom.z) / seconds : 0;
+      // A teleport or a first frame is not a walk.
+      viewmodelInput.speed = moved > 30 ? 0 : moved / PLAYER.walkSpeed;
+    }
+    walkedFrom.x = feet.x;
+    walkedFrom.z = feet.z;
     // Feet and bike wheels press the grass down (FEAT-204.6).
-    const holding = activities.holding();
+    const holding = handShown && holdsBall(viewmodelInput.state) ? null : activities.holding();
     const mitts = holding === "both" ? [character.hand("L"), character.hand("R")] : holding ? [character.hand("R")] : [];
     activityView.sync({
       winter: environmentOf(scene).season === "winter",
@@ -1910,13 +1946,13 @@ async function start(): Promise<void> {
       snow: activities.snowState(),
       ski: activities.skiState(),
       skiSpray: activities.skiSpray(),
-      skiGear: character.skiGear(),
+      skiGear: handShown ? null : character.skiGear(),
       reducedMotion: display.reducedMotion,
       time: now / 1000,
     });
     snowmanView.sync({ snowmen: snowmen.snowmen(), melt: snowmen.meltFactor(), rolling: snowmen.rollSpot() });
     tennisView.sync(tennis.viewFrame(
-      tennis.active ? character.hand("R") : null,
+      tennis.active && !handShown ? character.hand("R") : null,
       tennis.drawnFacing(activities.drawnFacing(current.facing)),
       now / 1000,
       display.reducedMotion,

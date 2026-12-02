@@ -25,6 +25,8 @@ export interface AvatarSnapshot {
   meshes: string[];
   /** Capsule meshes anywhere in the scene: the old placeholder body. */
   capsules: number;
+  /** False while only the contact shadow is drawn (first person). */
+  body: boolean;
   /** The left thigh's forward angle as last drawn, in radians. */
   leftLeg: number;
 }
@@ -55,6 +57,11 @@ export interface Character {
   /** Call every rendered frame. `alpha` is the fraction of the way to the latest step. */
   update(feet: Vec3, facing: number, alpha: number, bike?: Seat): void;
   snapshot(): AvatarSnapshot;
+  /**
+   * Hides or shows the figure but not its contact shadow: the first-person view hides the body (you would
+   * see the inside of your own head) and keeps the shadow on the ground.
+   */
+  showBody(visible: boolean): void;
 }
 
 /**
@@ -120,6 +127,9 @@ export function createCharacter(
       skiing = undefined;
     },
     hand,
+    showBody(visible) {
+      figure.mesh.visible = visible;
+    },
     skiGear() {
       if (!skiing) return null;
       return { ...drawnAt, hands: { L: hand("L"), R: hand("R") }, action: skiing, pose: mixPose(previous.pose, current.pose, 1) };
@@ -155,6 +165,7 @@ export function createCharacter(
         look,
         meshes: object.children.filter((child) => (child as THREE.Mesh).isMesh).map((child) => child.name),
         capsules,
+        body: figure.mesh.visible,
         leftLeg,
       };
     },
