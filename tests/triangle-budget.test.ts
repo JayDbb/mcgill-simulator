@@ -23,6 +23,17 @@ const SCENE_CEILING: Record<string, number> = {
   vista: 1_695_000, gates: 1_835_000, path: 1_420_000, mountain: 1_615_000, downtown: 1_190_000,
 };
 
+/** What to try, in order of how much it usually saves, shown with every failure. */
+const TRY = [
+  "Reductions to try (docs/performance-budgets.md):",
+  "  1. Faces nobody sees: undersides on the ground, faces against a wall or inside another prism (kit.prism/slab already cull these; check you build solids with kit.prism/box/slab, not loose quads).",
+  "  2. One panel instead of many: dentil teeth, balusters, mullions and window frames below 0.2 m read as texture at 427x240; widen the step or draw one quad.",
+  "  3. Window surrounds (kit.window default) on facades seen only from afar: pass surround: null.",
+  "  4. Cap repeated bays to what reads: a 40-bay run needs the bays near doors and corners, not all of them.",
+  "  5. If the building is a backdrop, move it to a lower tier by prominence, not by count; if it truly is a destination, say so in HERO/MEDIUM in tools/landmark-budget.ts with the reason.",
+  "Run `npm run landmarks:tris` for the table. Do not raise a ceiling to pass.",
+].join("\n");
+
 let measure: Measure;
 beforeAll(async () => {
   measure = measureLandmarks(await loadRealWorld());
@@ -33,13 +44,13 @@ describe("landmark triangle budget", () => {
     const over = measure.rows
       .filter((r) => r.triangles > ceilingOf(r.name))
       .map((r) => `${r.name} (${r.tier}): ${r.triangles} triangles, ceiling ${ceilingOf(r.name)}, over by ${r.triangles - ceilingOf(r.name)}`);
-    expect(over, `landmarks over their ceiling:\n${over.join("\n")}`).toEqual([]);
+    expect(over, `landmarks over their ceiling:\n${over.join("\n")}\n${TRY}`).toEqual([]);
   });
 
   it("keeps all landmarks together under the set ceiling", () => {
     const biggest = [...measure.rows].sort((a, b) => b.triangles - a.triangles).slice(0, 5)
       .map((r) => `${r.name} ${r.triangles}`).join(", ");
-    expect(measure.total, `landmarks total ${measure.total}, ceiling ${LANDMARK_SET_CEILING}; biggest: ${biggest}`)
+    expect(measure.total, `landmarks total ${measure.total}, ceiling ${LANDMARK_SET_CEILING}; biggest: ${biggest}\n${TRY}`)
       .toBeLessThanOrEqual(LANDMARK_SET_CEILING);
   });
 
@@ -52,7 +63,7 @@ describe("landmark triangle budget", () => {
       const scene = recorded[pose]!.triangles - recorded[pose]!.buildings + measure.poses[pose]!.buildings;
       if (scene > SCENE_CEILING[pose]!) over.push(`${pose}: ${scene} triangles, ceiling ${SCENE_CEILING[pose]}, over by ${scene - SCENE_CEILING[pose]!}`);
     }
-    expect(over, `poses over the scene ceiling:\n${over.join("\n")}`).toEqual([]);
+    expect(over, `poses over the scene ceiling:\n${over.join("\n")}\n${TRY}`).toEqual([]);
   });
 
   it("adds no draw calls: every landmark is part of the one buildings mesh", () => {

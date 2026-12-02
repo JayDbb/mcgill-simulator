@@ -34,6 +34,14 @@ Ceilings were set just above the measured values (after the lossless reductions 
 set a target. A landmark seen close may have more detail than one that is a backdrop, hence tiers; a tier
 ceiling is a cap, not an allowance to fill.
 
+## Rule for every new landmark
+
+A new landmark arrives with its tier, named in `HERO` or `MEDIUM` in `tools/landmark-budget.ts` with a one-line reason
+(unlisted means minor, at most 2,700 triangles). At most 2,700 triangles for a house, hall or statue; 5,500 for a full
+named facade; 11,500 for a destination. Measure with `npm run landmarks:tris` before pushing. The whole set has 3% or more
+headroom (236,000 against 227,184 measured after the second round, 3.9%); when the set is within 1% of its ceiling, the next
+landmark pays for itself first by trimming one of the same tier.
+
 ## How to stay inside the budget (fidelity swarm)
 
 1. Run `npm run landmarks:tris` before and after your change; the test fails with the offenders and their numbers.
@@ -58,7 +66,15 @@ ceiling is a cap, not an allowance to fill.
 | 2026-12-02 | kit: no buried undersides, no snow-covered tops, no faces flush against a wall (`kit.ts`, `flush.ts`) | 232,707 (234,752 with the next landmark) | 23,166 / 5,310 / 2,555 |
 | 2026-12-02 | quoins as one front quad (a 10 cm relief is under 3 art pixels, its sides, top and underside were never seen); window sills, hoods and arch sills as a front face plus a top, no sides or underside (`Kit.sill`). Ceilings unchanged: they were not raised, and the 28,493 of headroom is for the incoming downtown towers and campus-coverage-5 | 207,507 (from 237,337; 29,830 saved) | 23,064 / 5,310 / 2,555 |
 
-## What the lossless reductions are
+## What the lossless reductions are (round two)
+
+- Every face of a closed prism (`prism`, `box`, `slab`) is a candidate in `flush.ts`: dropped if a wall, lid or floor of the
+  same landmark faces the other way within 2 mm and covers it, or if it lies wholly inside another solid prism (3 mm in).
+  Single quads (panels, window panes) never hide anything.
+- Verified without a GPU: no triangle is added or recoloured; a ray test of 4,000 removed faces found them enclosed
+  except 31 (0.8%) at wall ends, which are covered by coplanar walls.
+
+## Round one
 
 - `Kit.cap` skips an underside that lies on or under the terrain (0.02 m) at its corners, edge middles and middle.
 - `Kit.slab` skips the top of a slab when its snow ledge, 3 cm above and the same size, covers it.
