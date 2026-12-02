@@ -20,9 +20,11 @@ export const JAMES_HEIGHT = { belt: 6.4, parapet: 22.6 } as const;
 /** The two ends of the front, in an order that makes the wall face outward. */
 const FRONT: readonly [P2, P2] = [[25.4, -297.7], [1.5, -287.1]];
 
-const WALL: Paint = stone("greystone", "#dcd9cf");
-const BASE: Paint = stone("greystone", "#bdb9ae");
+// Cool grey ashlar (the header and the Commons photo), lifted so it stays pale next to the warm cream trim.
+const WALL: Paint = stone("greystone", "#d6d8d4", 1, 1.12);
+const BASE: Paint = stone("greystone", "#bcbeba", 1, 1.05);
 const TRIM: Paint = stone("smooth", "#bfb9a9");
+const GABLE: Paint = { surface: "smooth", color: "#a9aaa4", kind: KIND.bare };
 const SHADE: Paint = { surface: "smooth", color: "#6c675c", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
 const FRAME = "#c8ccc4";
@@ -71,6 +73,17 @@ function front(kit: Kit): void {
   kit.slab(face, mid - 2.85, mid + 2.85, 6.2, 6.6, 0.35, TRIM);
   kit.slab(face, mid - 2.95, mid + 2.95, 14.7, 15.3, 0.35, TRIM);
   kit.halfDisc(face, mid, 15.3, 1.3, 0.02, TRIM, 10);
+  // The curved gable over the middle bays: a stepped stone parapet capped by a round-headed gable
+  // (the header's curved gable; it rises above the roof line so it breaks the skyline from the Lower Field).
+  const top = JAMES_HEIGHT.parapet;
+  kit.slab(wall, mid - 4.9, mid + 4.9, top - 0.2, top + 1.1, 0.65, WALL);
+  kit.slab(wall, mid - 4.9, mid - 3.3, top + 1.1, top + 1.5, 0.75, TRIM);
+  kit.slab(wall, mid + 3.3, mid + 4.9, top + 1.1, top + 1.5, 0.75, TRIM);
+  kit.slab(wall, mid - 3.5, mid + 3.5, top + 1.1, top + 1.5, 0.45, WALL);
+  const gable: Wall = { ...wall, origin: onWall(wall, 0, 0.66) };
+  kit.halfDisc({ ...wall, origin: onWall(wall, 0, 0.5) }, mid, top + 1.5, 3.7, 0.0, TRIM, 8);
+  kit.halfDisc(gable, mid, top + 1.5, 3.3, 0.0, GABLE, 8);
+  kit.disc(gable, mid, top + 2.6, 0.75, 0.02, TRIM, 8);
   // A neutral carved panel (plain flutes, no emblem, arms or lettering) above the bay.
   carvedPanel(kit, wall, mid, 17, 20.9, 6, TRIM);
   // Projecting entrance porch (crest and lettering left off).
@@ -118,7 +131,7 @@ export const james: Landmark = {
       for (const y of [1.1, 2.3, 3.5, 4.7]) kit.slab(wall, 0, wall.length, y, y + 0.12, 0.12, SHADE);
       kit.slab(wall, 0, wall.length, belt - 0.2, belt + 0.2, 0.28, TRIM);
       kit.slab(wall, 0, wall.length, parapet - 1.3, parapet - 0.85, 0.5, TRIM);
-      if (wall.length > 3) dentils(kit, wall, 0.3, wall.length - 0.3, parapet - 1.7, TRIM, 0.6, 0.4, 0.35);
+      if (wall.length > 3) dentils(kit, wall, 0.3, wall.length - 0.3, parapet - 1.7, TRIM, 1.0, 0.55, 0.35);
       for (const y of [2.55, 6.65, 10.85, 14.7, 18.4]) kit.slab(wall, 0, wall.length, y, y + 0.25, 0.18, TRIM);
       kit.slab(wall, 0, wall.length, parapet - 0.25, parapet + 0.1, 0.25, TRIM);
       // The front is drawn as one wall of its own.
