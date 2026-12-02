@@ -40,6 +40,14 @@ describe("ART-101.1 art tokens", () => {
     // The interface palette is separate from the world palette (docs/art-direction.md, "Interface palette").
     const root = /:root\s*\{([^}]*)\}/.exec(read("src/ui/style.css"))![1]!;
     const css = Object.fromEntries([...root.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]!.trim()]));
+    // Aliases may be renamed (ART-119 follow-ups added --brand-* and --ink hops), so each --ui-* token is compared
+    // by the colour it finally resolves to, through any chain of var(...) references.
+    const resolve = (name: string, depth = 0): string => {
+      const value = css[name];
+      if (value === undefined || depth > 8) return "";
+      const ref = /^var\((--[\w-]+)\)$/.exec(value);
+      return ref ? resolve(ref[1]!, depth + 1) : value.toLowerCase();
+    };
     expect(css).toMatchObject({
       "--mc-scarlet": "#ed1b2f",
       "--mc-burgundy": "#821e32",
@@ -50,13 +58,23 @@ describe("ART-101.1 art tokens", () => {
       "--mc-brass": "#c4a46c",
       "--mc-winter": "#faf8f3",
       "--mc-slate": "#30383e",
-      "--ui-background": "var(--mc-ink)",
-      "--ui-text": "var(--mc-winter)",
-      "--ui-link": "var(--mc-limestone)",
-      "--ui-notice": "var(--mc-brass)",
-      "--ui-focus": "var(--mc-burgundy)",
-      "--ui-accent": "var(--mc-scarlet)",
-      "--ui-sky": "var(--mc-limestone)",
+    });
+    expect({
+      background: resolve("--ui-background"),
+      text: resolve("--ui-text"),
+      link: resolve("--ui-link"),
+      notice: resolve("--ui-notice"),
+      focus: resolve("--ui-focus"),
+      accent: resolve("--ui-accent"),
+      sky: resolve("--ui-sky"),
+    }).toEqual({
+      background: "#1c2226",
+      text: "#faf8f3",
+      link: "#b9b1a3",
+      notice: "#c4a46c",
+      focus: "#821e32",
+      accent: "#ed1b2f",
+      sky: "#b9b1a3",
     });
   });
 
