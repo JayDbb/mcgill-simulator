@@ -458,3 +458,5 @@ none after this commit
 - 2026-12-02T07:15Z FEAT-215: Wirth recognition APPROVE → [Q] (after east-pose + glass-wing fix). Next sculpture or Commons-backed generic.
 - 2026-12-02T07:25Z FEAT-215.4: The Falcon recognition APPROVE → [Q]. Next sculpture (James McGill / Three Graces) or hero fidelity (.2).
 - 2026-12-02T07:40Z FEAT-215.4: Three Graces / Friendship Fountain hand-built (Commons refs + GPS); pose `ai`. Recognition reviewer pending.
+- 2026-12-02T07:45Z FEAT-215.4: Three Graces recognition APPROVE → [Q]. Next: Adams Building or Tomlinson / Sports Complex.
+- 2026-12-02T07:50Z FEAT-215.6: Frank Dawson Adams Building hand-built (Commons CC BY-SA 4.0); pose `aj`. Recognition reviewer pending.
