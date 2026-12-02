@@ -30,6 +30,8 @@ const VIEWS: Record<string, Pose> = {
   bed2: P(-142.7, -135.3, 1.7, -149, -158, 4),
   lower: P(-60, 0, 30, -110, -60, 0),
   lower2: P(-40, -20, 14, -100, -60, 4),
+  rink: P(-40, -5, 22, -84, -42, 0),
+  rink2: P(-115, -15, 14, -82, -42, 0),
 };
 const server = await createServer({ server: { port, strictPort: false }, logLevel: "warn" });
 await server.listen();
