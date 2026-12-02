@@ -8,7 +8,7 @@
 import type * as THREE from "three";
 import { inRing, ringBox, RING_COUNT, type WorldBuild } from "../../core/progressive.ts";
 import { span } from "../../core/perf.ts";
-import { sliced, yieldToEventLoop } from "../../core/slice.ts";
+import { sliced, yieldToEventLoop, yieldToFrame } from "../../core/slice.ts";
 import type { WorldData } from "../../world/types.ts";
 import { chunkSome, type CellSizes, type ChunkedMesh } from "../chunks.ts";
 import type { Layer, LookContext } from "../layer.ts";
@@ -17,6 +17,9 @@ import { createGround } from "../layers/ground.ts";
 import { createBuildingRings } from "./buildings.ts";
 import { createRingDecor } from "./decor.ts";
 import { planBuildings, planGround } from "./plan.ts";
+
+/** A buffer of a ring is split to batches of about this many bytes, so that the first draw of each uploads in a short task. */
+const UPLOAD_BYTES = 3_000_000;
 
 export interface RingLoader {
   /** The layers that animate what the rings make (textures by season, weather wetness, snow by season). */
@@ -63,7 +66,11 @@ export function createRingLoader({ context, world, built, build, cell, onSplit }
       let end = span(`ring${ring}:facades`);
       const facades = await sliced(buildings.facadeRing(ring, built));
       end();
-      if (facades) made.push(facades);
+      // What a ring beyond the first makes is not drawn until it is split into cells and let go (below).
+      if (facades) {
+        facades.visible = ring === 0;
+        made.push(facades);
+      }
       end = span(`ring${ring}:mask`);
       if (ring > 0) await ground.paintMask(ringBox(ring, centre, worldBox));
       end();
@@ -73,20 +80,38 @@ export function createRingLoader({ context, world, built, build, cell, onSplit }
         ribbon: (each) => groundPlan.ribbonRing.get(each) === ring,
         walls: ring === 0,
         suffix: String(ring),
+        hidden: ring > 0,
       });
       made.push(...surfaces);
       end();
       end = span(`ring${ring}:snow`);
       const caps = facades ? await decor.roofSnow(ring, facades) : null;
-      if (caps) made.push(caps);
-      await decor.snowbanks(world, ground.edges(), (each) => groundPlan.ribbonRing.get(each) === ring, ring);
+      if (caps) {
+        caps.visible = ring === 0;
+        made.push(caps);
+      }
+      const banks = await decor.snowbanks(world, ground.edges(), (each) => groundPlan.ribbonRing.get(each) === ring, ring);
+      if (ring > 0) for (const bank of banks) bank.visible = false;
       end();
       end = span(`ring${ring}:chunks`);
       // The terrain is whole from the start: it is split with the first ring, and the splits of every ring go to the caller.
       const terrain = ring === 0 ? scene.getObjectByName("terrain") : null;
       if (terrain) made.unshift(terrain as THREE.Mesh);
-      onSplit(await sliced(chunkSome(made, cell)));
+      // The cells take their group's visibility from the mesh they replace.
+      for (const mesh of made) mesh.visible = true;
+      const splits = await sliced(chunkSome(made, cell, UPLOAD_BYTES));
+      // A ring beyond the first comes in one batch of buffers at a time, a frame apart: all of them in one
+      // frame is an upload of tens of megabytes in one task (200 ms). Ring 0 is drawn by the warm-up.
+      if (ring > 0) for (const split of splits) for (const chunk of split.chunks) chunk.held = true;
+      onSplit(splits);
       end();
+      if (ring > 0) {
+        for (const split of splits) {
+          await yieldToFrame();
+          for (const chunk of split.chunks) chunk.held = false;
+        }
+        for (const bank of banks) bank.visible = true;
+      }
       build.markBuilt(ring);
       endRing();
     },

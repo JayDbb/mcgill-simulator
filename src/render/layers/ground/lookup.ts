@@ -97,8 +97,13 @@ export class BuildingIndex {
     for (let i = 0, j = n - 1; i < n; j = i++) {
       const ax = ring[j * 2]!, az = ring[j * 2 + 1]!, bx = ring[i * 2]!, bz = ring[i * 2 + 1]!;
       const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / (FINE / 2)));
+      // Samples are half a cell apart, so most land in the cell of the one before: that one is already marked.
+      let lastC = NaN, lastR = NaN;
       for (let s = 0; s <= steps; s++) {
         const c = Math.floor((ax + ((bx - ax) * s) / steps) / FINE), r = Math.floor((az + ((bz - az) * s) / steps) / FINE);
+        if (c === lastC && r === lastR) continue;
+        lastC = c;
+        lastR = r;
         for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) this.walled.add(fineKey(c + dc, r + dr));
       }
     }

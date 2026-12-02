@@ -386,12 +386,15 @@ async function start(): Promise<void> {
   await yieldToEventLoop();
   // The treads the ground layer draws: the collision walks on them and the avatar's boots stand on them.
   const treads = landmarks ? stairTreads(world, landmarks.solids) : [];
+  // Between the pieces of what follows each gets a turn: together they were one task of 150 ms.
+  await yieldToEventLoop();
   const endCollision = span("step:collision");
   const collision = new PropCollision(new FootprintCollision(world,
     landmarks && { ...landmarks, treads },
     // Mapped walls, fences and water are drawn by layers that the gray-box view does not run.
     { barriers: !gray, water: !gray }));
   endCollision();
+  await yieldToEventLoop();
   // The gray-box comparison view has no street furniture.
   const racks = gray ? null : createBikeRackView(collision);
   if (racks) {
@@ -403,6 +406,7 @@ async function start(): Promise<void> {
   const poseName = query.get("pose") ?? "";
   let pose = POSES[poseName] ?? REVIEW_POSES[poseName];
   let characterSettings: CharacterSettings = loadCharacterSettings(query.get("coat"));
+  await yieldToEventLoop();
   const groundSurface = drawnSurface(world, treads);
   let character = createCharacter(collision, characterSettings.outfit, readLook(characterSettings), groundSurface);
   let avatar = character.object;
@@ -960,7 +964,7 @@ async function start(): Promise<void> {
     if (shadersPending || restoring) return;
     if (shadowFrame % shadowCadence === 0) renderer.shadowMap.needsUpdate = true;
     shadowFrame += 1;
-    if (!distanceCulling) for (const chunk of chunks) chunk.mesh.visible = true;
+    if (!distanceCulling) for (const chunk of chunks) chunk.mesh.visible = !chunk.held;
     else if (scene.fog instanceof THREE.Fog) cullByDistance(chunks, camera, scene.fog.far, profile.detailDistance);
     drawFrame(look, post, renderer.info);
   };

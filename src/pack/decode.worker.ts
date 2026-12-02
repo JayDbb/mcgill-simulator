@@ -12,7 +12,13 @@ export interface DecodeRequest {
    * second of one core and the game needs all of them before its first Play (collision, ground cuts), so
    * building them beside the main thread, not in it, is the largest single cut of the load.
    */
-  landmarks?: { cullCache: CullCache | null };
+  landmarks?: {
+    cullCache: CullCache | null;
+    /** Only these landmarks of the list, by index (`from` up to `to`), when two workers share the work. */
+    part?: { from: number; to: number };
+    /** This worker only builds landmarks: the world is not sent back. */
+    only?: boolean;
+  };
 }
 
 export type DecodeResponse = { ok: true; world: WorldData } | { ok: false; error: string };
@@ -29,7 +35,9 @@ scope.onmessage = async ({ data }) => {
   let world: WorldData;
   try {
     world = await openPack(data.bytes, data.manifest);
-    if (data.landmarks) {
+    if (data.landmarks?.only) {
+      // Nothing to send back yet.
+    } else if (data.landmarks) {
       // Sent as a copy: this thread still needs the world to build the landmarks from.
       scope.postMessage({ ok: true, world });
     } else {
@@ -53,8 +61,13 @@ scope.onmessage = async ({ data }) => {
       import("../render/landmarks/build.ts"), import("../render/landmarks/cullCache.ts"),
     ]);
     useCullCache(data.landmarks.cullCache);
-    const transfer = buildLandmarkTransfer(world);
-    scope.postMessage({ landmarks: transfer }, Object.values(transfer.arrays).map((array) => array.buffer as ArrayBuffer));
+    const transfer = buildLandmarkTransfer(world, data.landmarks.part);
+    const { solids } = transfer;
+    const moved = [
+      ...Object.values(transfer.arrays), transfer.paved, transfer.pavedLengths,
+      solids.base, solids.top, solids.flags, solids.ringCount, solids.ringLength, solids.points,
+    ].map((array) => array.buffer as ArrayBuffer);
+    scope.postMessage({ landmarks: transfer }, moved);
   } catch (error) {
     scope.postMessage({ landmarksError: error instanceof Error ? error.message : String(error) });
   }

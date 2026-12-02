@@ -54,17 +54,32 @@ export interface MaskRegion {
   inner: Box | null;
 }
 
-/** Clips a context to a region, on whole texels so that two regions that meet leave no seam and no overlap. */
+type Rect = [number, number, number, number];
+
+/** A box as whole texels (x, y, width, height), so that two regions that meet leave no seam and no overlap. */
+function texelRect(box: Box, minX: number, minZ: number): Rect {
+  const left = Math.floor((box.minX - minX) / TEXEL);
+  const top = Math.floor((box.minZ - minZ) / TEXEL);
+  return [left, top, Math.ceil((box.maxX - minX) / TEXEL) - left, Math.ceil((box.maxZ - minZ) / TEXEL) - top];
+}
+
+/** Clips a context to a region. */
 function clipTo(ctx: CanvasRenderingContext2D, region: MaskRegion, minX: number, minZ: number): void {
-  const rect = (box: Box): [number, number, number, number] => {
-    const left = Math.floor((box.minX - minX) / TEXEL);
-    const top = Math.floor((box.minZ - minZ) / TEXEL);
-    return [left, top, Math.ceil((box.maxX - minX) / TEXEL) - left, Math.ceil((box.maxZ - minZ) / TEXEL) - top];
-  };
   ctx.beginPath();
-  ctx.rect(...rect(region.outer));
-  if (region.inner) ctx.rect(...rect(region.inner));
+  ctx.rect(...texelRect(region.outer, minX, minZ));
+  if (region.inner) ctx.rect(...texelRect(region.inner, minX, minZ));
   ctx.clip("evenodd");
+}
+
+/** The texels of a region as at most four rectangles: copying only these is much less than the whole canvas. */
+function regionRects(region: MaskRegion, minX: number, minZ: number): Rect[] {
+  const [x, y, w, h] = texelRect(region.outer, minX, minZ);
+  if (!region.inner) return [[x, y, w, h]];
+  const [ix, iy, iw, ih] = texelRect(region.inner, minX, minZ);
+  const rects: Rect[] = [
+    [x, y, w, iy - y], [x, iy + ih, w, y + h - (iy + ih)], [x, iy, ix - x, ih], [ix + iw, iy, x + w - (ix + iw), ih],
+  ];
+  return rects.filter(([, , width, height]) => width > 0 && height > 0);
 }
 
 /** True if something with this box and `reach` metres of paint round it can touch the region. */
@@ -78,7 +93,8 @@ function* drawPaving(
   edges: EdgeIndex, minX: number, minZ: number, region?: MaskRegion,
 ): Steps<void> {
   const pave = layer.getContext("2d", { willReadFrequently: true })!;
-  pave.clearRect(0, 0, layer.width, layer.height);
+  const bounds: Rect = region ? texelRect(region.outer, minX, minZ) : [0, 0, layer.width, layer.height];
+  pave.clearRect(...bounds);
   pave.save();
   if (region) clipTo(pave, region, minX, minZ);
   const forecourts = region
@@ -147,7 +163,11 @@ function* drawPaving(
     }
     yield;
   }
-  ctx.drawImage(layer, 0, 0);
+  // Only the texels of the region are copied over: a ring's four strips, not the whole canvas, which was 100 ms for a far ring.
+  for (const [x, y, w, h] of region ? regionRects(region, minX, minZ) : [[0, 0, layer.width, layer.height] as Rect]) {
+    ctx.drawImage(layer, x, y, w, h, x, y, w, h);
+    yield;
+  }
 }
 
 /**

@@ -30,6 +30,8 @@ export interface GroundPart {
   walls?: boolean;
   /** Added to the names of the meshes, so that a ring's meshes can be told apart. */
   suffix?: string;
+  /** The meshes start hidden (a ring that is not shown until it has been split into cells and let go). */
+  hidden?: boolean;
 }
 
 export interface GroundBuilder {
@@ -104,10 +106,13 @@ export function createGround({ renderer, scene, world }: LookContext): GroundBui
   } as const;
   let coping: THREE.MeshLambertMaterial | null = null;
 
-  const place = (name: string, builder: MeshBuilder, material: THREE.MeshLambertMaterial, suffix: string): THREE.Mesh | null => {
+  const place = (
+    name: string, builder: MeshBuilder, material: THREE.MeshLambertMaterial, suffix: string, hidden: boolean,
+  ): THREE.Mesh | null => {
     if (!builder.triangles) return null;
     const object = new THREE.Mesh(builder.geometry(), material);
     object.name = suffix ? `${name}:${suffix}` : name;
+    object.visible = !hidden;
     // They lie over the terrain, so without this its shadows would stop at every street and path.
     object.receiveShadow = true;
     group.add(object);
@@ -181,7 +186,7 @@ export function createGround({ renderer, scene, world }: LookContext): GroundBui
       endSurfaces();
       for (const [key, { surface, mesh }] of surfaces) {
         if (!mesh.triangles) continue;
-        keep(place(key, mesh, surfaceMaterial(key, surface), suffix));
+        keep(place(key, mesh, surfaceMaterial(key, surface), suffix, part.hidden === true));
       }
       await yieldToEventLoop();
       const endDetails = span("ground:details");
@@ -192,7 +197,7 @@ export function createGround({ renderer, scene, world }: LookContext): GroundBui
         if (!builder.triangles) continue;
         const material = detailMaterials[name]();
         if (name === "wall-coping") coping = material;
-        keep(place(name, builder, material, suffix));
+        keep(place(name, builder, material, suffix, part.hidden === true));
       }
       return made;
     },
