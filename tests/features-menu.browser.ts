@@ -127,6 +127,22 @@ async function desktop(): Promise<void> {
   await controlReturned(page);
   step("desktop: where-is starts from the menu by keyboard; Escape returns control");
 
+  // The panels are in the menu too: the passport, search, share and photo mode.
+  await page.keyboard.press("KeyZ");
+  const all = await items(page);
+  for (const id of ["wayfinding", "passport", "share", "photo", "whereis"]) assert.ok(all.includes(id), `${id} is listed: ${all}`);
+  await page.locator('[data-feature="passport"]').click();
+  await page.locator("#passport-panel").waitFor({ state: "visible" });
+  await page.keyboard.press("Escape");
+  await until(page, "passport closed", async () => !(await visible(page, "#passport-panel")));
+  await page.keyboard.press("KeyZ");
+  await page.locator('[data-feature="photo"]').click();
+  await until(page, "photo mode", async () => (await snapshot(page)).photo);
+  await page.keyboard.press("Escape");
+  await until(page, "photo closed", async () => !(await snapshot(page)).photo);
+  await controlReturned(page);
+  step("desktop: passport and photo mode start from the menu and Escape returns control");
+
   // A direct key still opens the game, and the menu lists it as running.
   await page.keyboard.press("KeyI");
   await page.locator("#whereis-start").waitFor({ state: "visible" });

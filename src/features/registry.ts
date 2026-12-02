@@ -158,9 +158,9 @@ export class FeatureRegistry {
     return true;
   }
 
-  /** True while an active feature takes the movement and the other keys (a panel or dialog is open). */
-  blocking(): boolean {
-    return this.features.some((feature) => feature.blocksMovement === true && feature.isActive());
+  /** True while an active feature takes the movement and the other keys (a panel or dialog is open); `except` leaves one out, so a panel's own key can still close it. */
+  blocking(except?: string): boolean {
+    return this.features.some((feature) => feature.id !== except && feature.blocksMovement === true && feature.isActive());
   }
 
   /** The HUD prompt: running features first, then available ones, each by context priority; null for none. */

@@ -5,6 +5,10 @@ import { FeatureRegistry } from "./features/registry.ts";
 import { mountFeatureMenu } from "./features/menu.ts";
 import { bikeFeature } from "./player/bikeFeature.ts";
 import { whereIsFeature } from "./ui/whereis/feature.ts";
+import { wayfindingFeature } from "./ui/wayfinding/feature.ts";
+import { passportFeature } from "./ui/passport/feature.ts";
+import { shareFeature } from "./ui/share/feature.ts";
+import { photoFeature } from "./photo/feature.ts";
 import type { SledState } from "./activities/sled.ts";
 import type { Body, SnowballState } from "./activities/snowball.ts";
 import { createActivityView } from "./activities/view.ts";
@@ -416,13 +420,16 @@ async function start(): Promise<void> {
       };
     },
   });
+  /** A feature's own key works when the game is on and no other panel is open (its own panel may be). */
+  const canAct = (self: string): boolean =>
+    title.isPlaying() && transitionT === null && !(fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || registry.blocking(self));
   const wayfindDirection = new THREE.Vector3();
   const wayfinding = new Wayfinding({
     hud,
     world,
     locale,
     input,
-    canAct: () => title.isPlaying() && transitionT === null && !(fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || photo.isOpen()),
+    canAct: () => canAct("wayfinding"),
     beforeOpen: () => {
       if (fullMap.isOpen()) fullMap.hide();
       if (settings.isOpen()) settings.hide();
@@ -440,7 +447,7 @@ async function start(): Promise<void> {
     world,
     locale,
     input,
-    canAct: () => title.isPlaying() && transitionT === null && !(fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen() || photo.isOpen()),
+    canAct: () => canAct("passport"),
     beforeOpen: () => {
       if (fullMap.isOpen()) fullMap.hide();
       if (settings.isOpen()) settings.hide();
@@ -449,14 +456,14 @@ async function start(): Promise<void> {
     setWaypoint: (place) => wayfinding.set(place),
   });
   // passport: end
-  const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen() || passport.isOpen() || share.isOpen() || photo.isOpen() || registry.blocking();
+  const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || registry.blocking();
   // Where on campus is this? (src/ui/whereis/): a clue picture from the game's own camera, then a guess.
   const whereIs = new WhereIs({
     hud,
     world,
     locale,
     input,
-    canAct: () => title.isPlaying() && transitionT === null && !(fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen() || passport.isOpen() || share.isOpen() || photo.isOpen()),
+    canAct: () => canAct("whereis"),
     beforeOpen: () => {
       if (fullMap.isOpen()) fullMap.hide();
       if (settings.isOpen()) settings.hide();
@@ -875,7 +882,7 @@ async function start(): Promise<void> {
     locale,
     input,
     view: () => ({ x: current.position.x, z: current.position.z, yaw: orbit.yaw, ...gameHud.preferences() }),
-    canAct: () => title.isPlaying() && transitionT === null && !(fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen() || passport.isOpen() || photo.isOpen()),
+    canAct: () => canAct("share"),
     beforeOpen: () => {
       if (fullMap.isOpen()) fullMap.hide();
       if (settings.isOpen()) settings.hide();
@@ -1037,6 +1044,13 @@ async function start(): Promise<void> {
   registry.register(sledFeature(activities));
   registry.register(snowballFeature(activities));
   registry.register(whereIsFeature(whereIs));
+  registry.register(wayfindingFeature(wayfinding, () => {
+    camera.getWorldDirection(wayfindDirection);
+    return Math.atan2(wayfindDirection.x, -wayfindDirection.z);
+  }));
+  registry.register(passportFeature(passport));
+  registry.register(shareFeature(share));
+  registry.register(photoFeature(photo));
   mountFeatureMenu({ registry, input, locale, hud, touchRoot: touchControls.root });
   window.addEventListener("keydown", (event) => {
     if (event.code !== "Escape" || event.defaultPrevented || !title.isPlaying()) return;
@@ -1576,9 +1590,6 @@ async function start(): Promise<void> {
 
     minimap.setPins(activities.pins());
     minimap.update(feet.x, feet.z, current.facing);
-    camera.getWorldDirection(wayfindDirection);
-    wayfinding.update(feet.x, feet.z, Math.atan2(wayfindDirection.x, -wayfindDirection.z), now);
-    if (title.isPlaying()) passport.update(feet.x, feet.z, now); // passport: frame
     frameFeet.x = feet.x;
     frameFeet.z = feet.z;
     registry.update(drawnSeconds);
