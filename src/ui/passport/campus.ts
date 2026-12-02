@@ -58,6 +58,8 @@ export const CAMPUS_DENY_NAMES: ReadonlySet<string> = new Set([
   // City parks that came inside the bounds when the north edge was raised for the tennis courts (FEAT-221).
   "Parc Jeanne-Mance",
   "Parc Lucia-Kowaluk",
+  // A public high school (FEAT-215 hand-built it as a heritage building), not a McGill place.
+  "Fine Arts Core Education (F.A.C.E.) High School",
 ]);
 
 export function campusPlaces(world: WorldData, heroes: ReadonlySet<string>): Place[] {
