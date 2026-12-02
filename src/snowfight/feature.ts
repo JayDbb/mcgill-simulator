@@ -1,6 +1,6 @@
 /**
  * The Snow fight mode as registered features (FEAT-226): the switch (quick menu, touch button, and the action
- * bar slot through the registry) and, while it is on, the difficulty. On by default nowhere.
+ * bar slot through the registry) and, while it is on, the difficulty. On by default offline in snowy weather (owner decision 2026-12-02), opt-in online.
  */
 import type { Feature } from "../features/registry.ts";
 import type { SnowFight } from "./fight.ts";
@@ -21,8 +21,8 @@ export function snowFightFeatures(fight: SnowFight, snowAvailable: () => boolean
       available: () => fight.isOn() || snowAvailable(),
       touch: { label: t("touch"), className: "touch-snowfight" },
       isActive: () => fight.isOn(),
-      start: () => fight.setOn(true),
-      stop: () => fight.setOn(false),
+      start: () => fight.choose(true),
+      stop: () => fight.choose(false),
     },
     {
       id: "snowfight-level",

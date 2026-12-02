@@ -59,17 +59,27 @@ export interface FightHud {
   score: Scoreboard;
   difficulty: Difficulty;
   opponents: number;
+  /** Seconds of calm left before the students come (the tip shows meanwhile). */
+  calm: number;
 }
 
 const FLASH_SECONDS = 0.9;
 const HIT_INDICATOR_SECONDS = 1.2;
 const RECRUIT_EVERY = 1;
 const TARGET: Record<Difficulty, number> = { easy: 3, normal: 5 };
+/** Seconds of calm after the fight starts, before students show up and the tip is shown. */
+export const CALM_SECONDS = 20;
+/** Owner decision 2026-12-02: offline snow fight is ON by default in snowy weather. Set to false to reverse. */
+export const SNOW_FIGHT_DEFAULT_ON = true;
+const PREF_KEY = "mcgill.snowfight";
 
 export class SnowFight {
   readonly rules: FightRules;
   difficulty: Difficulty = "easy";
   private on = false;
+  private manual = false;
+  private preferred = SNOW_FIGHT_DEFAULT_ON;
+  private calm = 0;
   private live = false;
   private opponents: Opponent[] = [];
   private enemy: SnowballState = createSnowballs();
@@ -87,6 +97,11 @@ export class SnowFight {
   constructor(host: FightHost) {
     this.host = host;
     this.rules = new FightRules(host.storage ?? null);
+    try {
+      const saved = host.storage?.getItem(PREF_KEY);
+      if (saved === "0") this.preferred = false;
+      else if (saved === "1") this.preferred = true;
+    } catch { /* storage unavailable: keep the default */ }
     let s = (host.seed ?? 20261202) >>> 0;
     this.rng = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
     this.move = collisionMover(host.collision);
@@ -94,6 +109,26 @@ export class SnowFight {
   }
 
   isOn(): boolean { return this.on; }
+
+  /** Whether the player wants the fight (remembered); the default is SNOW_FIGHT_DEFAULT_ON. */
+  isPreferred(): boolean { return this.preferred; }
+
+  /** The player's own choice (quick menu, settings): remembered, and it also overrides the online opt-out. */
+  choose(on: boolean): void {
+    this.preferred = on;
+    this.manual = on;
+    try { this.host.storage?.setItem(PREF_KEY, on ? "1" : "0"); } catch { /* ignore */ }
+    this.setOn(on);
+  }
+
+  /** Called every frame: the fight follows the weather by default, and stays off online unless chosen. */
+  auto(snowy: boolean, online: boolean): void {
+    if (this.on) {
+      if (!this.manual && (!snowy || online || !this.preferred)) this.setOn(false);
+      return;
+    }
+    if (this.preferred && snowy && !online && this.host.running()) this.setOn(true);
+  }
 
   setOn(on: boolean): void {
     if (on === this.on) return;
@@ -103,6 +138,7 @@ export class SnowFight {
     this.flash = 0;
     this.hitIndicator = 0;
     this.recruitIn = 0;
+    this.calm = on ? (this.manual ? 5 : CALM_SECONDS) : 0;
     this.rules.reset();
     this.lastPlayerBalls = [];
   }
@@ -134,7 +170,7 @@ export class SnowFight {
     return {
       on: this.on, live: this.live, hp: p.hp, maxHp: 100, snowedUnder: this.snowedUnder(), snowedLeft: Math.max(0, p.down),
       grace: p.grace, flash: this.flash, hitAngle: this.hitAngle, hitIndicator: this.hitIndicator, score: this.rules.score,
-      difficulty: this.difficulty, opponents: this.opponents.length,
+      difficulty: this.difficulty, opponents: this.opponents.length, calm: this.calm,
     };
   }
 
@@ -161,8 +197,10 @@ export class SnowFight {
     // The player's own balls: did one land on an opponent?
     this.landPlayerBalls(feet);
 
-    // Recruit and top up.
+    // Recruit and top up (after the calm).
+    this.calm = Math.max(0, this.calm - dt);
     this.recruitIn -= dt;
+    if (this.calm > 0) this.recruitIn = Math.max(this.recruitIn, 0.5);
     if (this.recruitIn <= 0) {
       this.recruitIn = RECRUIT_EVERY;
       this.topUp(feet);

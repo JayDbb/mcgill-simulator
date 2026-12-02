@@ -55,7 +55,7 @@ export function createSnowFightHud(stack: HTMLElement, layer: HTMLElement = docu
         arc.style.opacity = "0";
         return;
       }
-      const text = `${language}|${hud.hp}|${hud.score.hits}|${hud.snowedUnder}|${hud.grace > 0}|${hud.live}`;
+      const text = `${language}|${hud.hp}|${hud.score.hits}|${hud.snowedUnder}|${hud.grace > 0}|${hud.live}|${hud.calm > 0}`;
       if (text !== lastText) {
         lastText = text;
         label.textContent = t("health");
@@ -63,11 +63,12 @@ export function createSnowFightHud(stack: HTMLElement, layer: HTMLElement = docu
         hits.textContent = `${t("hits")} ${hud.score.hits}`;
         bar.setAttribute("aria-valuenow", String(hud.hp));
         bar.setAttribute("aria-label", t("health"));
-        status.textContent = hud.snowedUnder ? t("snowed") : hud.grace > 0 && hud.live ? t("protected") : "";
+        status.textContent = hud.snowedUnder ? t("snowed") : hud.calm > 0 && hud.live ? t("tip") : hud.grace > 0 && hud.live ? t("protected") : "";
         box.classList.toggle("sf-down", hud.snowedUnder);
       }
       const pct = Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100));
       fill.style.width = `${pct}%`;
+      fill.style.background = `hsl(${Math.round(pct * 1.2)} 70% 50%)`;
       box.classList.toggle("sf-low", pct <= 30);
       splat.style.opacity = hud.flash > 0.01 ? String(Math.min(1, hud.flash)) : "0";
       if (hud.hitIndicator > 0.01) {

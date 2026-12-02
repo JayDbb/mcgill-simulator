@@ -1598,6 +1598,7 @@ async function start(): Promise<void> {
       current = withRideAvailability(current, bike);
     }
     activities.stepSnow(current, FIXED_DT);
+    fight.auto(activities.snowAvailable() || environmentOf(scene).season === "winter", mp.status === "joined");
     fight.step(FIXED_DT);
     tennis.step(current, FIXED_DT);
     emotes.step(current, FIXED_DT);
