@@ -64,7 +64,7 @@ export const pine1140: Landmark = {
         }
         if (!(south && u < wall.length * 0.35)) {
           opening(kit, wall, u, base + 0.4, lobby - 0.35, Math.min(2.0, bayW - 0.7), {
-            lit: 0.4, frame: FRAME, surround: "#c8c0b4", hood: "flat",
+            lit: 0.4, frame: FRAME, surround: south ? "#c8c0b4" : null, ...(south ? { hood: "flat" as const } : {}),
           });
         }
         for (let k = 0; k < storeys; k++) {
@@ -72,13 +72,14 @@ export const pine1140: Landmark = {
           const y1 = lobby + (k + 1) * storey - 0.4;
           if (south && u > wall.length * 0.38 && u < wall.length * 0.55 && k === 0) continue;
           opening(kit, wall, u, y0, y1, Math.min(1.55, bayW - 0.8), {
-            lit: 0.3, frame: FRAME, surround: "#c8c0b4",
+            lit: 0.3, frame: FRAME, surround: south ? "#c8c0b4" : null,
           });
         }
       }
       // Decorative band between storeys (Commons herringbone cue, simplified as stone strip).
-      kit.slab(wall, 0, wall.length, lobby + storey - 0.12, lobby + storey + 0.4, 0.32, TRIM);
-      kit.slab(wall, 0, wall.length, eave - 0.3, eave + 0.22, 0.4, TRIM);
+      // PERF-503: the string course is one flat strip, the cornice a front face plus a top.
+      kit.panel(wall, 0, wall.length, lobby + storey - 0.12, lobby + storey + 0.4, 0.12, TRIM);
+      kit.sill(wall, 0, wall.length, eave - 0.3, eave + 0.22, 0.4, TRIM);
     });
 
     const L = FRONT.length;
@@ -90,8 +91,8 @@ export const pine1140: Landmark = {
     kit.window(FRONT, archU, base + 0.45, archSpring, 3.6, {
       lit: 0.5, frame: FRAME, surround: "#ddd6ca",
     });
-    kit.halfDisc(FRONT, archU, archSpring, 2.15, 0.28, TRIM, 14);
-    kit.halfDisc(FRONT, archU, archSpring, 1.7, 0.35, { surface: "smooth", color: "#101218", kind: KIND.bare }, 14);
+    kit.halfDisc(FRONT, archU, archSpring, 2.15, 0.28, TRIM, 8);
+    kit.halfDisc(FRONT, archU, archSpring, 1.7, 0.35, { surface: "smooth", color: "#101218", kind: KIND.bare }, 8);
 
     // Deep projecting oriel bay with thin metal hood (Commons signature).
     // Hood stays a slim cantilever — never a roof deck that reads as a grey platform.
@@ -108,18 +109,18 @@ export const pine1140: Landmark = {
     kit.solid(bay, lobby + 0.1, bayTop);
     const bayFace: Wall = { ...FRONT, origin: onWall(FRONT, 0, depth) };
     // Side / sill surrounds only — a full panel at out>window hides the glazing.
-    kit.slab(bayFace, bayU - 3.3, bayU - 3.0, lobby + 0.3, bayTop - 0.2, 0.35, TRIM);
-    kit.slab(bayFace, bayU + 3.0, bayU + 3.3, lobby + 0.3, bayTop - 0.2, 0.35, TRIM);
-    kit.slab(bayFace, bayU - 3.3, bayU + 3.3, lobby + 0.25, lobby + 0.5, 0.4, TRIM);
+    kit.panel(bayFace, bayU - 3.3, bayU - 3.0, lobby + 0.3, bayTop - 0.2, 0.1, TRIM);
+    kit.panel(bayFace, bayU + 3.0, bayU + 3.3, lobby + 0.3, bayTop - 0.2, 0.1, TRIM);
+    kit.sill(bayFace, bayU - 3.3, bayU + 3.3, lobby + 0.25, lobby + 0.5, 0.4, TRIM);
     for (const du of [-2.0, 0, 2.0] as const) {
       kit.window(bayFace, bayU + du, lobby + 0.55, bayTop - 0.4, 1.7, {
         lit: 0.6, frame: FRAME, surround: "#ddd6ca",
       });
     }
     // Thin metal hood only (out past the face, shallow vertical thickness).
-    kit.slab(bayFace, bayU - 3.6, bayU + 3.6, bayTop - 0.05, bayTop + 0.22, 1.2, METAL);
+    kit.sill(bayFace, bayU - 3.6, bayU + 3.6, bayTop - 0.05, bayTop + 0.22, 1.2, METAL);
     for (const du of [-2.6, 0, 2.6] as const) {
-      kit.slab(FRONT, bayU + du - 0.35, bayU + du + 0.35, lobby - 0.05, lobby + 0.5, 2.0, TRIM);
+      kit.sill(FRONT, bayU + du - 0.35, bayU + du + 0.35, lobby - 0.05, lobby + 0.5, 2.0, TRIM);
     }
 
     // Twin arched attic windows in a projecting gable (Commons right cue).
@@ -139,8 +140,8 @@ export const pine1140: Landmark = {
       kit.window(gFace, gableU + du, eave + 0.5, spring, 1.55, {
         lit: 0.35, frame: FRAME, surround: "#ddd6ca",
       });
-      kit.halfDisc(gFace, gableU + du, spring, 1.05, 0.22, TRIM, 10);
-      kit.halfDisc(gFace, gableU + du, spring, 0.75, 0.28, { surface: "smooth", color: "#101218", kind: KIND.bare }, 10);
+      kit.halfDisc(gFace, gableU + du, spring, 1.05, 0.22, TRIM, 6);
+      kit.halfDisc(gFace, gableU + du, spring, 0.75, 0.28, { surface: "smooth", color: "#101218", kind: KIND.bare }, 6);
     }
 
     // Tall brick chimney (Commons left cue).
