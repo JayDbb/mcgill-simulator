@@ -476,3 +476,5 @@ none after this commit
 - 2026-12-02T09:05Z FEAT-215.6: Chancellor Day REJECT (clipped pose) → corner turrets on FRONT, stairs, pullback pose; re-review pending.
 - 2026-12-02T09:10Z FEAT-215.6: Chancellor Day recognition APPROVE → [Q]. Next: Hosmer House.
 - 2026-12-02T09:15Z FEAT-215.6: Hosmer House hand-built (Commons CC BY-SA 3.0); pose `ap`. Recognition reviewer pending.
+- 2026-12-02T09:20Z FEAT-215.6: Hosmer recognition APPROVE → [Q]. Next: Thomson House.
+- 2026-12-02T09:25Z FEAT-215.6: Thomson House hand-built (Commons CC BY-SA 3.0); pose `aq`. Recognition reviewer pending.

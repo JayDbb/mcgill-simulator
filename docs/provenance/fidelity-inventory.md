@@ -68,9 +68,10 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Purvis Hall | `src/render/landmarks/purvis.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Wilson Hall | `src/render/landmarks/wilson.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Chancellor Day Hall | `src/render/landmarks/chancellorDay.ts` | [Q] recognition APPROVE (FEAT-215) |
-| Hosmer House | `src/render/landmarks/hosmer.ts` | Mansard porch mansion; awaiting recognition reviewer |
+| Hosmer House | `src/render/landmarks/hosmer.ts` | [Q] recognition APPROVE (FEAT-215) |
+| Thomson House | `src/render/landmarks/thomson.ts` | Limestone townhouse; awaiting recognition reviewer |
 
-Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next: heroes (.2) / Thomson House. No Commons yet for Stewart Biology / Ferrier. Avoid swarm-claimed places listed in `.tasktree/journal.md`.
+Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next: heroes (.2). No Commons yet for Stewart Biology / Ferrier. Avoid swarm-claimed places listed in `.tasktree/journal.md`.
 
 ## Rules (from fidelity.md)
 
