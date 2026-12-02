@@ -133,7 +133,9 @@ describe("capability handshake (deploy order: server first)", () => {
     expect(client.has(CAPS.activity)).toBe(false);
     client.sendPose(state, bounds, ACTIVITY.sled);
     expect(decodeActivity(frame(socket))).toBe(0);
-    client.sendFight(true);
+    client.askFight(2);
+    client.joinFight();
+    client.setFightMute(true);
     client.sendThrow({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, p: 1 });
     expect(socket.sent.filter((m) => typeof m === "string")).toEqual([]);
   });
@@ -142,17 +144,42 @@ describe("capability handshake (deploy order: server first)", () => {
     const { client, socket } = join({ caps: [CAPS.activity] });
     client.sendPose(state, bounds, ACTIVITY.tennis);
     expect(decodeActivity(frame(socket))).toBe(ACTIVITY.tennis);
-    client.sendFight(true);
+    client.askFight(2);
+    client.joinFight();
+    client.setFightMute(true);
     client.sendThrow({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, p: 1 });
     expect(socket.sent.filter((m) => typeof m === "string")).toEqual([]);
   });
 
-  it("sends fight and throw when advertised, and forgets the caps on a new connection", () => {
-    const { client, socket } = join({ caps: [CAPS.activity, CAPS.fight, CAPS.throw] });
-    client.sendFight(true);
+  it("sends fight messages when advertised, never throws from free roam, and forgets the match on a new connection", () => {
+    const { client, socket } = join({ caps: [CAPS.activity, CAPS.match] });
+    client.askFight(2);
+    client.answerFight(2, true);
+    client.answerFight(3, false);
+    client.joinFight("west");
+    client.leaveFight();
     client.sendThrow({ x: 1, y: 2, z: 3, yaw: 0.5, pitch: 0.1, p: 1 });
-    expect(socket.sent.map((m) => JSON.parse(String(m)).t)).toEqual(["fight", "throw"]);
+    expect(socket.sent.map((m) => JSON.parse(String(m)).t)).toEqual(["fightask", "fightyes", "fightno", "fightjoin", "fightleave"]);
+    socket.sent.length = 0;
+    socket.push(JSON.stringify({ t: "fightstart", arena: "west", team: "B", x: 1, z: 2, yaw: 0, roster: [{ id: 1, team: "B" }, { id: 4, team: "A" }] }));
+    expect(client.match).toMatchObject({ arena: "west", team: "B" });
+    client.sendThrow({ x: 1, y: 2, z: 3, yaw: 0.5, pitch: 0.1, p: 1 });
+    expect(socket.sent.map((m) => JSON.parse(String(m)).t)).toEqual(["throw"]);
+    socket.push(JSON.stringify({ t: "fightteam", id: 5, team: "A" }));
+    socket.push(JSON.stringify({ t: "fightleft", id: 4 }));
+    expect([...client.match!.members]).toEqual([[1, "B"], [5, "A"]]);
+    socket.push(JSON.stringify({ t: "fightend" }));
+    expect(client.match).toBeNull();
+    expect(client.inbox.map((m) => m.t)).toEqual(["fightstart", "fightend"]);
     client.disconnect();
     expect(client.has(CAPS.activity)).toBe(false);
+  });
+
+  it("sends mute-all-fights again after a reconnect", () => {
+    const { client, socket } = join({ caps: [CAPS.match] });
+    client.setFightMute(true);
+    socket.sent.length = 0;
+    socket.push(JSON.stringify({ t: "welcome", v: PROTOCOL_VERSION, id: 2, room: "campus", peers: [], caps: [CAPS.match] }));
+    expect(socket.sent.map((m) => JSON.parse(String(m)))).toEqual([{ t: "fightmute", on: true }]);
   });
 });

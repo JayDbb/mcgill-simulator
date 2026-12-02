@@ -225,6 +225,39 @@ export class FightRules {
     return { result: out.result, damage: out.dealt, from, events };
   }
 
+  /**
+   * Online match (FEAT-307): the server decided this hit, so health is what it says. The same protection and
+   * score rules apply as for a local hit; nothing is decided here.
+   */
+  serverHit(by: string, damage: number, hp: number, from: number): PlayerHit {
+    this.player = { ...this.player, hp: Math.max(0, Math.min(FIGHT.maxHp, Math.round(hp))), grace: FIGHT.hitGrace };
+    this.streak = 0;
+    const event = this.log.push("hit", { by, target: PLAYER_ID, damage, hp: this.player.hp, from });
+    return { result: "hit", damage, from, events: [event] };
+  }
+
+  /** Online match: the server says the player is snowed under. */
+  serverKnockout(by: string): FightEvent {
+    this.player = { ...this.player, hp: 0, status: "snowed", down: FIGHT.snowedSeconds, grace: 0 };
+    this.score = { ...this.score, snowedUnder: this.score.snowedUnder + 1 };
+    this.save();
+    return this.log.push("knockout", { by, target: PLAYER_ID });
+  }
+
+  /** Online match: the server says the player is up again, at full health and protected. */
+  serverRespawn(x: number, z: number): RespawnEvent {
+    this.player = { ...createFighter(PLAYER_ID), grace: FIGHT.respawnGrace };
+    return this.log.push("respawn", { target: PLAYER_ID, x, z });
+  }
+
+  /** Online match: the server says the player's ball hit someone. */
+  landedOnPeer(target: string, damage: number, from: number, hp: number): void {
+    this.streak += 1;
+    this.score = { ...this.score, hits: this.score.hits + 1, bestStreak: Math.max(this.score.bestStreak, this.streak) };
+    this.log.push("hit", { by: PLAYER_ID, target, damage, hp, from });
+    this.save();
+  }
+
   /** Time passes; true on the step the player gets up (the caller then moves them to `respawnPoint`). */
   step(dt: number): boolean {
     if (this.paused) return false;

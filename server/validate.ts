@@ -129,6 +129,29 @@ export function clientControl(text: string): ClientControl {
     if (typeof m.on !== "boolean") return fail("bad-message");
     return { t: "fight", on: m.on };
   }
+  if (kind === "fightask") {
+    const m = record(parsed, ["t", "to"]);
+    return { t: "fightask", to: integerIn(m.to, 1, 1_000_000, "bad-message") };
+  }
+  if (kind === "fightyes" || kind === "fightno") {
+    const m = record(parsed, ["t", "from"]);
+    return { t: kind, from: integerIn(m.from, 1, 1_000_000, "bad-message") };
+  }
+  if (kind === "fightjoin") {
+    const m = record(parsed, ["t", "arena"]);
+    if (m.arena === undefined) return { t: "fightjoin" };
+    if (typeof m.arena !== "string" || !/^[a-z0-9-]{1,24}$/.test(m.arena)) return fail("bad-message");
+    return { t: "fightjoin", arena: m.arena };
+  }
+  if (kind === "fightleave") {
+    record(parsed, ["t"]);
+    return { t: "fightleave" };
+  }
+  if (kind === "fightmute") {
+    const m = record(parsed, ["t", "on"]);
+    if (typeof m.on !== "boolean") return fail("bad-message");
+    return { t: "fightmute", on: m.on };
+  }
   if (kind === "fun") {
     const m = record(parsed, ["t", "on"]);
     if (typeof m.on !== "boolean") return fail("bad-message");

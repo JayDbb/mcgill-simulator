@@ -1,44 +1,39 @@
-# Online snow fight: WebSocket events (FEAT-307 spec)
+# Online snow fight: WebSocket events (FEAT-307)
 
-Status: spec. Implemented now: the opt-in flag (`fight`) and a visual-only `throw` relay, both behind `SERVER_SNOWFIGHT_ENABLED=true` (off by default; when off the messages are accepted and ignored, never an error or a strike). **Hits are not implemented and PvP stays off**: hits remain local-NPC only (`src/snowfight/`). Everything else below is the agreed shape for FEAT-307, blocked on the owner decisions in `docs/multiplayer-feature-matrix.md`.
+Status: implemented on the server and in the client, **off everywhere** behind `SERVER_SNOWFIGHT_ENABLED=true` (default off; when off every message below is accepted and ignored, never an error or a strike, and `welcome.caps` lacks `match`). Do not enable it publicly until SEC-301 moderation is decided. Not deployed.
 
-Rules shared with the offline game live in `src/snowfight/rules.ts` (`FIGHT`, `applyHit`, `respawnPoint`, `damageForSize`); the server imports them, so client and server agree. Authority: the server owns health, protection and respawn; a client only predicts. Every message is JSON under 1 KB (`MAX_WS_MESSAGE_BYTES`); these are under 130 bytes. Same room, same `PROTOCOL_VERSION 1`: new `t` values only, so old clients ignore what they do not know. Angles are radians, lengths metres, rounded by the sender (x, y, z to 0.1; yaw, pitch, p to 0.01).
+## Rules (owner, 2026-12-02)
 
-Capabilities: `welcome` carries `caps`, which lists `fight` and `throw` only while the server flag is on (and `activity` always). The client sends `fight` (from its Snow fight setting) and `throw` (when a ball leaves the hand) only for advertised caps and draws a relayed `throw` only then, so nothing shows with the flag off and an old server, whose welcome has no `caps`, is never sent an unknown message. Deploy the server before the client.
+- No peer snowball damage in free roam. A fight starts only from an accepted invite; refusing or timing out leaves both free.
+- Accept moves both players to a Lower Field arena (`src/snowfight/arenas.ts`, four arenas, each with two team pads and temporary snow mounds that stop balls and are solid while the match is live). The challenger is team A, the accepter team B.
+- Someone can join an open match (`fightjoin`); the server puts them on the smaller team (alternating when even) and on that team's pad. Friendly fire is off.
+- A new accepted pair gets an **empty** arena; none empty gives `arenas-full`. Soft cap 8 per match, 4 a side; over it, `match-full` with the other open arenas in `open`.
+- The server decides everything inside a match: origin comes from the server's copy of the thrower's pose, ball flight uses the offline `SNOWBALL` physics, hits use `applyHit`/`damageForSize` (`src/snowfight/rules.ts`), the fallen get up on their own side with `FIGHT.respawnGrace` protection (`respawnPoint`). Only members of the same match, and only the other team, can be hit. A throw from free roam is dropped; match balls never reach free-roam players.
+- Block, hide: no invite either way, a join into a match with a blocked player is refused, and a block raised mid-match removes the later joiner. Mute all fights (`fightmute`): no invites either way, a running match is left. Leaving, disconnecting or `fightmute` frees the player; the match ends with its last member.
+- Cartoon feedback only: no kill feed, no numbers on screen (`hp` drives the bar).
+
+Same room, same `PROTOCOL_VERSION 1`: new `t` values only. Every message is JSON under 1 KB. Rate limits: the control bucket for everything, the throw bucket (4 per 3 s) for throws; invites time out after 20 s, range 25 m.
 
 ## Client to server
 
-| Message | Meaning | Server checks |
-|---|---|---|
-| `{"t":"fight","on":true}` | Opt in or out of the snow fight. Default off on every connection; never remembered by the server. | Flag on. Rebroadcast to roommates only on a change. |
-| `{"t":"throw","x":..,"y":..,"z":..,"yaw":..,"pitch":..,"p":0.8}` | A ball left the hand: origin, camera yaw and pitch, power 0..1 (the `size` of `ThrowEvent`). | Flag on, sender opted in, origin within 4 m horizontally and 6 m vertically of the sender's last accepted pose, bucket of 4 per 3 s, finite numbers in range. Otherwise dropped silently. |
+| Message | Meaning |
+|---|---|
+| `{"t":"fightask","to":7}` | Invite someone nearby (≤ 25 m, visible, not muted). One pending per sender and per receiver. |
+| `{"t":"fightyes","from":7}` / `{"t":"fightno","from":7}` | Answer an invite. Only yes starts a match. |
+| `{"t":"fightjoin"}` / `{"t":"fightjoin","arena":"west"}` | Join an open match (named, or the one with the fewest fighters). |
+| `{"t":"fightleave"}` | Leave the match. |
+| `{"t":"fightmute","on":true}` | Mute all fights for this connection (not stored). |
+| `{"t":"throw","x":..,"y":..,"z":..,"yaw":..,"pitch":..,"p":0.8}` | A ball left the hand inside a match; x, y, z must be within 4 m / 6 m of the server's last pose. Dropped silently from free roam. |
+| `{"t":"fight","on":..}` | Old opt-in, still parsed and ignored. |
 
 ## Server to client
 
-| Message | Meaning |
-|---|---|
-| `{"t":"fight","id":7,"on":true}` | Peer `id` changed the flag. Also `fight:true` on a `PeerInfo` in `welcome` and `join` while it is on. |
-| `{"t":"throw","from":7,"x":..,"y":..,"z":..,"yaw":..,"pitch":..,"p":0.8}` | Visual only: draw a ball flying from that origin, puffing on walls (the local snowball code, no hit test). Sent only to roommates who also opted in and who neither side has blocked or hidden. |
+`fightask {from,name}`, `fightnote {code, open?}` (codes in `FightNote`: refused, timeout, not-nearby, busy, unavailable, muted, arenas-full, match-full, no-match, no-open-match, in-match, not-in-match), `fightstart {arena,team,x,z,yaw,roster}` (teleport to the pad and show the arena mounds), `fightteam {id,team}`, `fightleft {id}`, `fightend` (free roam again), `throw {from,...}` (members only), `hit {eid,by,target,dmg,hp,from}`, `knockout {eid,by,target}`, `respawn {eid,target,x,z}` (members only).
 
-## Reserved for the hit phase (not implemented)
+## Known limits
 
-All server to client, `eid` is the room's counting event id and `ts` the fight clock in seconds, as in `EventLog`.
-
-| Message | Meaning |
-|---|---|
-| `{"t":"hit","eid":41,"by":7,"target":9,"dmg":14,"hp":86,"from":2.1}` | Server decided a hit (`applyHit`). Sent to the target, the thrower and opted-in roommates in range. `hp` is a bar fraction for display; no health numbers or text on screen (cartoon feedback). |
-| `{"t":"knockout","eid":42,"by":7,"target":9}` | Target is snowed under for `FIGHT.snowedSeconds`; it cannot act. Shown as the sit pose (activity code 9). No kill-feed text. |
-| `{"t":"respawn","eid":43,"target":9,"x":..,"z":..}` | Target is up at `respawnPoint` (at least 18 m from throwers), with `FIGHT.respawnGrace` protection. The server also checks the new pose against this point. |
-
-Hit decision, all on the server: both players opted in and neither blocked, muted or hiding the other; ball age and travel within `SNOWBALL.maxRange` (80 m) and `SNOWBALL.speed`; line of sight against the same collision world; target pose within a radius at the ball's time (lag-compensated by at most 200 ms); target not protected (`hitGrace`, `respawnGrace`) and not down; thrower rate limit. A client `hit` message is never accepted; a client cannot send `knockout` or `respawn` either.
-
-## Mute, block, hide
-
-- Blocked or hidden players: no `fight`, `throw`, `hit` between them, in either direction (the same `sees()` check as poses and chat; a block removes them from the room list).
-- "Hide players" on the receiving client: `throw` from hidden peers is not drawn (the peer avatar pool already draws nothing for them).
-- Mute all fights (client switch, planned): the client stops drawing `throw` and sends `fight:false`; nothing is sent to the server for it.
-- Only opted-in players can ever be hit. The opt-in is visible to peers through the flag, and the HUD shows the player that it is on.
-
-## Remaining for FEAT-307
-
-Server-side `Fighter` per opted-in peer, the hit pipeline above, a client toggle that sends `fight`, drawing a received `throw` (the pure ball code in `src/activities/snowball.ts` can take a remote ball), the server's safe respawn, tests for hit authority and for blocked pairs, and the owner decisions (consent text, moderation of grief, age gate). Not enabled anywhere until SEC-301 is decided.
+- Hits use each target's latest accepted pose (no lag compensation) and the server has no terrain model: mounds and the ground are tested against the thrower's feet height, fine on the flat arenas.
+- Only the players in a match see the mounds; a bystander on the lawn does not.
+- A match needs snow to throw (the local snowball rule); the default weather is winter with snow.
+- Hit/knockout of *other* players is not drawn (only your own health bar reacts).
+- Positions are still client claims, as for presence (`docs/multiplayer-feature-matrix.md`).

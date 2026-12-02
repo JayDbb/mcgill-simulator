@@ -125,3 +125,38 @@ body.touch-hud #snowfight-hud .sf-bar { width: 5.5rem; }
   border-top: 4px solid rgb(200 225 255 / 90%);
   clip-path: polygon(30% 0, 70% 0, 70% 28%, 30% 28%);
 }
+
+/* Online snow fight panel (FEAT-307): invite, join, leave, mute. Small, left edge, clear of the bottom bars. */
+#snowfight-online {
+  position: fixed;
+  z-index: 7;
+  left: 12px;
+  top: 38%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: min(15rem, 44vw);
+  font: 13px/1.3 system-ui, sans-serif;
+  color: #1c2530;
+}
+#snowfight-online[hidden] { display: none; }
+#snowfight-online[data-status]::before {
+  content: attr(data-status);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgb(223 230 242 / 92%);
+}
+.sf-online-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.sf-online-btn {
+  padding: 5px 9px;
+  border: 2px solid #1c2530;
+  border-radius: 6px;
+  background: rgb(223 230 242 / 94%);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.sf-online-btn[hidden] { display: none; }
+.sf-online-card { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 8px; background: rgb(223 230 242 / 96%); border: 2px solid #1c2530; }
+.sf-online-card[hidden], .sf-online-line[hidden] { display: none; }
+.sf-online-line { padding: 4px 8px; border-radius: 6px; background: rgb(223 230 242 / 92%); }

@@ -1,6 +1,6 @@
 # FEAT-307 Online snow fight: challenge arenas
 
-Status: [ ]  # {owner:brik}
+Status: [Q]  # {owner:brik}
 Updated: 2026-12-02
 Tasktree path: phases/p3-social/TASKTREE.md
 

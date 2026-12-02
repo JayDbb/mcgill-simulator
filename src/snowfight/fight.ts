@@ -14,7 +14,7 @@ import {
   chooseRecruits, collisionLine, collisionMover, createOpponent, hitOpponent, OPPONENTS, stepOpponent,
   type Difficulty, type Opponent, type OpponentEnv,
 } from "./opponents.ts";
-import { damageForSize, FightRules, respawnPoint, type ScoreStorage, type Scoreboard } from "./rules.ts";
+import { damageForSize, FIGHT, FightRules, respawnPoint, type ScoreStorage, type Scoreboard } from "./rules.ts";
 
 export type FightSound = "throw" | "hit" | "splat" | "knockout" | "respawn";
 
@@ -77,6 +77,8 @@ export class SnowFight {
   readonly rules: FightRules;
   difficulty: Difficulty = "easy";
   private on = false;
+  /** In an online match (FEAT-307): the server decides hits, health and respawn; no students, no local damage. */
+  private matchMode = false;
   private manual = false;
   private preferred = SNOW_FIGHT_DEFAULT_ON;
   private calm = 0;
@@ -123,6 +125,7 @@ export class SnowFight {
 
   /** Called every frame: the fight follows the weather by default, and stays off online unless chosen. */
   auto(snowy: boolean, online: boolean): void {
+    if (this.matchMode) return;
     if (this.on) {
       if (!this.manual && (!snowy || online || !this.preferred)) this.setOn(false);
       return;
@@ -144,6 +147,56 @@ export class SnowFight {
   }
 
   toggle(): void { this.setOn(!this.on); }
+
+  inMatch(): boolean { return this.matchMode; }
+
+  /** An accepted online fight starts: full health and the start protection, the students go home, the server takes over. */
+  enterMatch(): void {
+    this.matchMode = false;
+    this.setOn(false);
+    this.matchMode = true;
+    this.setOn(true);
+    this.calm = 0;
+    this.rules.player = { ...this.rules.player, grace: FIGHT.respawnGrace };
+  }
+
+  /** Match over or left: free roam, and the offline rules decide again (online they keep the fight off). */
+  leaveMatch(): void {
+    this.matchMode = false;
+    this.setOn(false);
+  }
+
+  /** The server decided a ball hit the player. */
+  serverHit(by: string, damage: number, hp: number, from: number): void {
+    if (!this.matchMode) return;
+    this.rules.serverHit(by, damage, hp, from);
+    this.flash = 1;
+    this.hitIndicator = 1;
+    const relative = from - this.host.cameraYaw();
+    this.hitAngle = Math.atan2(Math.sin(relative), Math.cos(relative));
+    this.host.sound("hit");
+  }
+
+  serverKnockout(by: string): void {
+    if (!this.matchMode) return;
+    this.rules.serverKnockout(by);
+    this.host.sound("knockout");
+    this.host.dropHand();
+  }
+
+  /** The server stood the player up at a safe spot of their side. */
+  serverRespawn(x: number, z: number): void {
+    if (!this.matchMode) return;
+    this.rules.serverRespawn(x, z);
+    this.host.sound("respawn");
+  }
+
+  /** The server says the player's ball hit a peer. */
+  serverLanded(target: string, damage: number, from: number, hp: number): void {
+    if (!this.matchMode) return;
+    this.rules.landedOnPeer(target, damage, from, hp);
+    this.host.sound("splat");
+  }
 
   setDifficulty(difficulty: Difficulty): void { this.difficulty = difficulty; }
 
@@ -187,6 +240,14 @@ export class SnowFight {
     this.flash = Math.max(0, this.flash - dt / FLASH_SECONDS);
     this.hitIndicator = Math.max(0, this.hitIndicator - dt / HIT_INDICATOR_SECONDS);
     if (!this.live) {
+      this.lastPlayerBalls = this.host.playerSnow().balls;
+      return;
+    }
+    if (this.matchMode) {
+      // Only protection runs down here; getting up is the server's `respawn`, never a local timer.
+      const p = this.rules.player;
+      this.rules.log.tick(dt);
+      if (p.status === "up" && p.grace > 0) this.rules.player = { ...p, grace: Math.max(0, p.grace - dt) };
       this.lastPlayerBalls = this.host.playerSnow().balls;
       return;
     }

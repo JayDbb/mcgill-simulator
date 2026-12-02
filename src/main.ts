@@ -24,6 +24,10 @@ import { snowmanFeatures, tourFeatures } from "./winterfun/feature.ts";
 import { SnowFight } from "./snowfight/fight.ts";
 import { snowFightFeatures } from "./snowfight/feature.ts";
 import { createSnowFightHud } from "./snowfight/hud.ts";
+import { arenaById } from "./snowfight/arenas.ts";
+import { createArenaView } from "./snowfight/arenaView.ts";
+import { createOnlinePanel, loadFightMute, nearestInvitee, noteText, saveFightMute } from "./snowfight/online.ts";
+import { onlineStrings } from "./snowfight/strings.ts";
 import { createFightView } from "./snowfight/view.ts";
 import { rollTrailOf } from "./winterfun/rollTrail.ts";
 import { Snowmen } from "./winterfun/snowman.ts";
@@ -1729,8 +1733,52 @@ async function start(): Promise<void> {
       if (target) mp.sendTag({ t: "tagask", to: target.id });
     }
   });
-  let fightSent = { id: -1, on: false };
   const remoteBalls = new RemoteSnowballs();
+  // Online snow fight (FEAT-307): invite, join, leave, mute. A fight starts only from an accepted invite; the
+  // server picks the arena and the team, and decides every hit. In free roam nothing here can hurt anyone.
+  const arenaView = createArenaView();
+  scene.add(arenaView.root);
+  const groundAt = (x: number, z: number): number => collision.terrainHeight(x, z);
+  const fightStore = (() => { try { return window.localStorage; } catch { return null; } })();
+  let fightMuted = loadFightMute(fightStore);
+  if (fightMuted) mp.setFightMute(true);
+  const placeAt = (x: number, z: number, yaw: number | null): void => {
+    const next = teleportPlayer(current, x, z, collision, playBounds);
+    if (next === current) return;
+    if (current.mounted) bike = previousBike = parkBike(bike);
+    activities.reset();
+    tennis.reset();
+    emotes.reset();
+    current = next;
+    previous = next;
+    if (yaw !== null) orbit.yaw = yaw;
+    mp.sendTeleport();
+  };
+  const onlinePanel = createOnlinePanel(document.getElementById("hud") ?? document.body, {
+    invite: () => {
+      const here = current.position;
+      const peers = [...mp.peers.values()].flatMap((peer) => {
+        const view = remotes.views(here, performance.now(), false).find((v) => v.id === peer.id);
+        return view ? [{ id: peer.id, name: peer.name, x: view.state.position.x, z: view.state.position.z }] : [];
+      });
+      const target = nearestInvitee(here, peers);
+      if (!target) return onlinePanel.note(onlineStrings.noOne[locale.lang()]);
+      mp.askFight(target.id);
+      onlinePanel.note(`${onlineStrings.sent[locale.lang()]}: ${target.name}`);
+    },
+    answer: (from, yes) => mp.answerFight(from, yes),
+    join: () => mp.joinFight(),
+    leave: () => mp.leaveFight(),
+    mute: (on) => {
+      fightMuted = on;
+      saveFightMute(fightStore, on);
+      mp.setFightMute(on);
+      if (on) onlinePanel.clearInvite();
+    },
+  });
+  window.addEventListener("keydown", (event) => {
+    if (title.isPlaying() && !event.repeat && onlinePanel.key(event.code)) event.preventDefault();
+  });
   /** What the local player is doing, as the activity code of the pose frame (src/player/poseActivity.ts). */
   const poseActivity = (): number => {
     if (flight.active()) return ACTIVITY.fly;
@@ -1868,12 +1916,6 @@ async function start(): Promise<void> {
     if (mp.status === "joined" && poseUploadAccum >= 1 / 12) {
       poseUploadAccum = 0;
       mp.sendPose(current, world.bounds, poseActivity());
-      // The snow fight opt-in goes out only if the server advertises it (never to an older server).
-      if (mp.has(CAPS.fight)) {
-        const on = fight.isOn();
-        if (fightSent.id !== mp.selfId ? on : fightSent.on !== on) mp.sendFight(on);
-        fightSent = { id: mp.selfId, on };
-      }
     }
     remotes.ingest(mp.peers.values(), world.bounds, performance.now());
   });
@@ -2220,13 +2262,61 @@ async function start(): Promise<void> {
       else if (message.t === "throw") {
         const sender = mp.peers.get(message.from);
         const muted = sender ? social.isMuted(sender.publicId) : false;
-        if (shouldDrawThrow({ hidePlayers: online.hidePlayers, serverThrow: mp.has(CAPS.throw), senderKnown: sender !== undefined, senderMuted: muted })) {
+        if (shouldDrawThrow({ hidePlayers: online.hidePlayers, serverThrow: mp.match !== null && !fightMuted, senderKnown: sender !== undefined, senderMuted: muted })) {
           remoteBalls.spawn(message, collision);
+        }
+      }
+      else if (message.t === "fightask") onlinePanel.showInvite(message.from, message.name);
+      else if (message.t === "fightnote") onlinePanel.note(noteText(message.code, locale.lang()));
+      else if (message.t === "fightstart") {
+        const arena = arenaById(message.arena);
+        onlinePanel.clearInvite();
+        fight.enterMatch();
+        remoteBalls.clear();
+        if (arena) {
+          arenaView.show(arena, groundAt);
+          collision.setTemporaryPosts(arenaView.posts(arena, groundAt));
+        }
+        placeAt(message.x, message.z, message.yaw);
+      }
+      else if (message.t === "fightend") {
+        fight.leaveMatch();
+        remoteBalls.clear();
+        arenaView.show(null, groundAt);
+        collision.setTemporaryPosts([]);
+        onlinePanel.note(onlineStrings.back[locale.lang()]);
+      }
+      else if (message.t === "hit") {
+        if (message.target === mp.selfId) fight.serverHit(String(message.by), message.dmg, message.hp, message.from);
+        else if (message.by === mp.selfId) fight.serverLanded(String(message.target), message.dmg, message.from, message.hp);
+      }
+      else if (message.t === "knockout") {
+        if (message.target === mp.selfId) fight.serverKnockout(String(message.by));
+      }
+      else if (message.t === "respawn") {
+        if (message.target === mp.selfId) {
+          fight.serverRespawn(message.x, message.z);
+          placeAt(message.x, message.z, null);
         }
       }
       else if (message.t === "tagask") gameHud.setPrompt(`${message.name} · Tag?`);
       else if (message.t === "tagover") gameHud.setDash(message.results.map((r) => r.name).join(" · "));
     }
+    // The connection dropped inside a match: free roam, the mounds go.
+    if (fight.inMatch() && mp.match === null) {
+      fight.leaveMatch();
+      remoteBalls.clear();
+      arenaView.show(null, groundAt);
+      collision.setTemporaryPosts([]);
+    }
+    onlinePanel.sync({
+      available: mp.status === "joined" && mp.has(CAPS.match),
+      inMatch: mp.match !== null,
+      team: mp.match?.team ?? null,
+      members: mp.match?.members.size ?? 0,
+      muted: fightMuted,
+      language: locale.lang(),
+    });
     // Turning online features on sends one health check; the player's position goes out only once signed in.
     if (social.serverUrl() && social.sessionToken() && performance.now() > notesRefreshAt) {
       notesRefreshAt = performance.now() + 5000;
