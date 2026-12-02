@@ -11,7 +11,7 @@ Updated: 2026-12-01. Openly licensed references live in `docs/provenance/landmar
 | Redpath Museum | `src/render/landmarks/museum.ts` | 2 | Hero |
 | Libraries | `src/render/landmarks/libraries.ts` | 2 | Hero; weak in blind naming |
 | Leacock | `src/render/landmarks/leacock.ts` | 2 | Hero |
-| Burnside | `src/render/landmarks/burnside.ts` | 1 | Thinnest mesh; priority |
+| Burnside | `src/render/landmarks/burnside.ts` | 1 | Deeper fins, recess bays, lobby colonnade; awaiting recognition reviewer |
 | Schulich | `src/render/landmarks/schulich.ts` | 1 | Phase 2 |
 | Macdonald Engineering | `src/render/landmarks/macdonald.ts` | 2 | Phase 2 |
 | Strathcona | `src/render/landmarks/strathcona.ts` | 1 | One doorway photo |
