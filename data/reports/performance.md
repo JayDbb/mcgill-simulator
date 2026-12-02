@@ -4,7 +4,9 @@ Measured by hand on 2026-12-01. Not reviewed. **Partial:** measuring stopped whe
 
 ## Tools
 
-- `npm run perf` builds, then runs `tools/perf-report.ts`: cold load, fixed views (12 spots, weathers and seasons; 720p and 1080p; High, Medium and Low; pixel look on and off) and a fixed 2,768 m route over mapped ways, with draw calls, triangles and memory. `node tools/perf-report.ts load views` runs single parts. `ROUTE_MINUTES=10 ROUTE_SPEED=6` repeats the route for PERF-101.4.
+- `npm run perf` builds, then runs `tools/perf-report.ts`: cold load, fixed views (12 spots, weathers and seasons; 720p and 1080p; High, Medium and Low; pixel look on and off) and a fixed 2,768 m route over mapped ways, with draw calls, triangles and memory. `node tools/perf-report.ts load views` runs single parts. `ROUTE_MINUTES=10 ROUTE_SPEED=6` repeats that fixed-speed route; PERF-101.4 itself is the scripted session below (`npm run perf:route`).
+- `npm run perf:route` builds, then runs `tools/perf-route.ts`: a scripted, deterministic 10-minute session with real keyboard input (script in `tools/perf/script.ts`), frame time p50 / p95 / p99, long tasks over 50 and 100 ms, draw calls, triangles, JS heap after a forced GC, `renderer.info` geometries / textures / programs and a GPU content estimate for every 30 seconds, and a growth test (`tools/perf/leaks.ts`) on what should be flat. Writes `artifacts/perf/route-<gpu>[-tag].json` and `.md`. `GPU=nvidia`, `QUALITY`, `MINUTES`, `LOAD_LIMIT` (6: it waits for the 1-minute load to fall under it, and repeats a run whose load went over), `HEAP_SAMPLING=1` (live objects by allocation site), `PERF_DIST` (serve another build, for a before and an after side by side).
+- `npm run perf:longtasks` runs `tools/perf-longtasks.ts`: a cold load with Chrome's sampling CPU profiler, which prints every task over 50 ms with its heaviest functions (`INCLUSIVE=1` adds what was under them); `CHANGES=1` then presses Play and changes time, weather, season, quality and photo mode, and lists the tasks after each. `vite build --minify false` first gives function names.
 - `npm run perf:pan` runs `tools/perf-pan.ts` (ART-102.2).
 - Chrome is **headless by default** (real GPU, `--use-angle=gl`, 60 Hz pacing). **`HEADED=1` is an explicit opt-in: it opens visible windows, so ask whoever is at the machine first.** `GPU=nvidia` selects the NVIDIA card. A software renderer stops the run. Do not run beside `tools/smoke.ts`.
 - Each view row records the load, the Intel clock and the share of the Intel GPU used by other programs (`otherGpu`). The last was added **after** the baselines below. The headless default was also set afterwards and **the tools have not been run since that change**.
@@ -127,10 +129,10 @@ So: bare trees (twigs 2-10 cm thick, far thinner than an art pixel beyond 20 m, 
 | Play-ready | < 8 s (5) | Close to the limit on localhost: 7.0-7.9 s, 8 s budget. Stretch missed |
 | Core packs | < 8 MiB (5) | Met, with stretch |
 | JS + CSS | < 1.5 MiB (900 KiB) | Met, with stretch |
-| Desktop High | p95 < 20 ms (16.7) | NVIDIA standing still: met with the look on (pooled p95 6.2-12.1 ms) and off (up to 18.2 ms; stretch missed at 1080p). Moving: unverified |
-| Integrated Medium | 45 fps (60) | **Unverified.** Standing still, look on: median interval 12.1 ms (720p) and 18.1 ms (1080p), slowest view p95 24.2 ms. Look off at 1080p: median 18.2, p95 24.3 ms. The only route run was High and under unknown GPU contention |
+| Desktop High | p95 < 20 ms (16.7) | NVIDIA standing still: met with the look on (pooled p95 6.2-12.1 ms) and off (up to 18.2 ms; stretch missed at 1080p). Moving, 720p, headless 60 Hz: the 10-minute scripted route gave frame p50 / p95 / p99 16.7 / 16.8 / 16.8 ms and a GPU median of 0.9 ms (two runs). That meets 20 ms and sits on the 16.7 ms stretch within the pacing's 0.1 ms. 1080p and a real display unverified |
+| Integrated Medium | 45 fps (60) | **Unverified for Medium.** New: High at 720p on the Intel iGPU, scripted route, load under 2: frame p50 / p95 / p99 16.7 / 33.3 / 33.4 ms, GPU median 12.2 ms. Earlier, standing still, look on: median interval 12.1 ms (720p) and 18.1 ms (1080p), slowest view p95 24.2 ms. Look off at 1080p: median 18.2, p95 24.3 ms. The only route run was High and under unknown GPU contention |
 | Mobile Low | 30 fps (45) | Unverified: no phone |
-| Long tasks after title | none > 100 ms (50) | **Missed:** up to 4.3 s while loading |
+| Long tasks after title | none > 100 ms (50) | **Missed.** Loading: 2-4 tasks of 100-195 ms (was 7-10, up to 322 ms); after Play, in the change script, 1-2 over 100 ms (was 4-5, up to 580 ms). See the 2026-12-01 section at the end |
 | Draw calls, Medium | < 450 (300) | Met with stretch at the sampled views (at most 149) |
 | GPU texture memory, Medium | < 512 MiB (384) | Estimate far below (at most about 100 MiB textures and render buffers, plus 138 MiB vertex buffers). Real GPU memory unverified |
 | Tab working set | < 700 MiB (500) | About 340 MiB (tab plus GPU process) in the one 720p High route run. Other settings and the 10-minute run unverified |
@@ -138,7 +140,7 @@ So: bare trees (twigs 2-10 cm thick, far thinner than an art pixel beyond 20 m, 
 ## Gaps and findings
 
 - **PERF-501.3 is not met.** With the default pixel look, Low changes only the shadow cadence: Intel GPU p95 12.58 ms Low against 12.94 High at 720p, and 13.32 against 13.92 at 1080p. With the look off at 1080p, Low does help (15.61 against 22.62). No quality level changes pixel scale, prop distance, snow or grass. Nothing was changed, because a change could not be measured before and after. A cost breakdown was started and discarded because of GPU contention.
-- **PERF-101.5 is open.** The long load tasks come from building the world on the main thread in large synchronous steps. No small fix was measured.
+- **PERF-101.5 is still open, with progress.** Most of the long tasks were found by profile and split (last section); a few of 100-195 ms remain, mostly native waits (canvas buffer allocation, first upload, shader links).
 - **Fixed, found by reading the code, not measured:** under a frame cap, the layers, the FPS readout and the overlay were given only the last animation-frame interval, not the time since the last drawn frame. On a display faster than the cap, snow and other layer animation would run slow and the frame rate would read high.
 
 ## Not measured
@@ -201,3 +203,60 @@ Reading, honestly:
 - **Intel: this is a failure against 60 fps at 1080p, and it is slower than the earlier baseline above** (High p95 frame 18.3 ms, GPU p95 13.9 ms, measured headed). The re-run reproduced it (frame p95 83 ms). Medium and Low were not faster than High; that ordering is odd and probably reflects the contention noted above, so it is not evidence about the presets. Whether the slowdown is the build (newer content since the baseline, 139 draws and 1.35 million triangles at spawn) or the other GPU load, or the change from headed to headless, was **not separated**. No fix was attempted and no budget was changed.
 - Draw calls (at most 139) are under the Medium target of 450. Triangles at most 1.35 million.
 - Not measured here: long tasks, the route, the pixel look off. Frame times on a real 60 Hz display are not covered (headless).
+
+## Scripted route, long tasks and leaks, 2026-12-01 (PERF-101.4, PERF-101.5)
+
+Headless Chrome 151 (`--use-angle=gl`, no window), power profile power-saver, 1280x720, High at the start. Intel: `ANGLE (Intel, Mesa Intel(R) Graphics (ARL), OpenGL 4.6)`. NVIDIA: `ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 5060 Laptop GPU/PCIe/SSE2, OpenGL 4.5.0)` (the `GPU=nvidia` offload; the run stops if the renderer is not the one asked for). **The machine was shared with other agents' test runs.** The `uptime` 1-minute load was 0.4-2.1 for the matched before and after runs below, but 1-16 during the 10-minute runs. Each run's load is in its JSON and table, and the tool waits for the load to fall under 6 and repeats a run that went over it. No 10-minute run stayed under 6 for its whole length, so the quieter of two is reported, with its highest load. Headless Chrome paces frames at 60 Hz, so frame times are multiples of 16.7 ms. This says nothing about a real display.
+
+### What the 10-minute route does
+
+0-60 s walk (a jump every 10 s), 60-120 s sprint (a jump every 5 s), 120-240 s walk through rain, day light, summer, clear, autumn and overcast, 240-330 s three 30-second bike legs (call with B, mount with E, bell, weave), 330-390 s winter and snow and three sled runs, 390-450 s photo mode opened and closed twice, 450 s the quality profile changed to Medium from the settings sheet, 480 s the WebGL context lost and 5 s later restored (the game then drops to Low, as it is built to), 490-600 s sprint and walk with a second round of weather and seasons. Keys are real keyboard events. The map's own teleport only puts the avatar at the start of each straight stretch of a fixed route over mapped ways; 3 teleports were refused in every run.
+
+### Intel iGPU, High, 720p (quieter of two attempts; load 3.3 to 11.9 before, 4.8 to 6.7 after)
+
+| Build | Frame p50 / p95 / p99 | GPU timer median / p95 | Long tasks > 50 / > 100 ms | Longest |
+|---|---|---|---|---|
+| before (`00c6edb`) | 33.3 / 66.6 / 66.7 ms | 23.1 / 47.9 ms | 14 / 11 | 1,267 ms (context restore), 565 ms (first summer) |
+| after | 16.7 / 33.3 / 33.4 ms | 12.0 / 19.3 ms | 11 / 3 | 231 ms (first frames after the restore) |
+
+**Do not read the frame times as a gain from the code.** Two minutes of the route were run again with the load under 1.6, the before and after builds side by side (`PERF_DIST`) and alternated twice. Both builds gave frame p50 / p95 / p99 16.7 / 33.3 / 33.4 ms and a GPU median of 12.0-12.5 ms. The slower 10-minute "before" was other programs' load. The long-task counts are the real difference: same script, same machine.
+
+Per 30 seconds (after, Intel; `artifacts/perf/route-intel-after.md` has the full table, not committed): 1,200-1,800 frames, p50 16.7 ms in every window, p95 16.7-33.4 ms (50 ms in the last window), at most 148 draw calls and 1.40 million triangles, JS heap after GC 175.5 to 186.0 MiB, geometries 173-209 (126-175 after the restore, the Low profile), textures 23-31 (20-28), programs 53-55 (33-34), GPU content estimate 192-194 MiB (the textures, render buffers and vertex buffers the game allocates; not driver memory).
+
+### NVIDIA RTX 5060, High, 720p (after only; the before build was not run on this card)
+
+Frame p50 / p95 / p99 **16.7 / 16.8 / 16.8 ms** (the 60 Hz pacing), GPU timer median 0.9 ms and p95 1.3 ms, 6 long tasks over 50 ms and 2 over 100 ms (110 and 346 ms, both in the first seconds after the context restore), no console warnings. `nvidia-smi` memory for the whole card, as a delta from before the page opened: 139-186 MiB in the quieter run (the other run read 344-391 MiB because something else was using the card).
+
+### Leaks
+
+- **None found that the test flags, one run borderline.** From 330 s on (every weather and season shown once, the sled used) geometries, textures and programs fall (the restore, and Low) or stay flat, and the second round of weather and seasons after the restore adds nothing. JS heap after a forced GC rises about 0.5-0.6 MiB a minute (2.0-3.0 MiB in the last 4.5 minutes) in every run, before and after the changes, with the same shape each time. The test flags at 0.5 MiB a minute and a rise of 3 MiB (chosen before measuring, not changed) and one NVIDIA run touched it (0.61 and 3.0). V8's sampling profiler on the live objects at the end (`HEAP_SAMPLING=1`) shows mainly the grass's ground index (about 3.4 MiB, built once when the first non-winter season is shown, then fixed), the grass tile cache (265 kiB, one entry per tile walked in summer or autumn, bounded by the campus size, so not a leak but not capped) and the debugging protocol. Part of the rest is the tool's own per-frame arrays (about 0.14 MiB a minute at 60 fps). **What is left is below what a 10-minute run can attribute; an hour-long run is needed to say whether there is a leak.**
+- **A false alarm, kept for the record:** the first version of the script flagged geometries (+28), textures (+8) and heap (+8.6 MiB). That was one-time work at the first summer and autumn (grass, season textures). The script now shows every season twice and starts the test after the first round.
+- The probe left timer queries waiting across the context loss and logged 257 WebGL warnings after the restore. That was the tool's bug, and is fixed.
+- **A real problem the route found:** the context restore rebuilt every released array in one task of 1.2-1.3 s (the whole buildings mesh). Fixed, below: tasks of 50-230 ms, and no frame is drawn meanwhile.
+
+### Long tasks (PERF-101.5), Intel, minified production build, matched low load (0.4-2.1), three cold loads each
+
+| Build | Play-ready | Loading, tasks > 50 / > 100 ms | Loading, longest | After Play (13 changes), tasks > 50 / > 100 ms | After Play, longest |
+|---|---|---|---|---|---|
+| before (`00c6edb`) | 4.6-4.9 s | 15-16 / 7-10 | 289-322 ms | 7-9 / 4-5 | 515-580 ms |
+| after | 5.0-5.4 s | 11-17 / 2-4 | 174-190 ms | 4-5 / 1-2 | 129-283 ms |
+
+The 13 changes are time of day, weather, season (summer, autumn, winter), quality (Medium, Low, High) and photo mode open and close, 2.5 s apart. **Play-ready is about 0.4 s later** because the browser is given more turns. It still meets the 8 s budget; the 5 s stretch is missed in this run.
+
+What the profile showed (`perf:longtasks`, 250 microsecond sampling), and what was done. Tests that failed first: `cloudMapSteps`, `backdropSteps`, `buildBuildingsSteps`, `orderByCellSteps`, `mergeSteps`, `restoreSteps`, the landmark outlines kept once, and the canvas that is not sized again (`tests/load-slices.test.ts`, `tests/render-chunks.test.ts`, `tests/render-pixel-context.test.ts`). The tests for barriers, retaining walls and the warm-up groups were written after the code.
+
+- **Context, renderer and scene in one task of 300-400 ms:** the context is made first, the renderer (its capability queries are 30-50 ms of `getExtension` calls) next, the scene third, each in its own task. Terrain and buildings are separate, the buildings in turns of 24.
+- **A full-window canvas sized first, then again by the pixel pass (50-250 ms each at 1080p with multisampling), and again on every quality change:** the pixel pass sizes the canvas alone, and not at all when it already has that size. The first allocation of 70-117 ms is still one task (a wait on the GPU process).
+- **Sky layer, 140 ms** (cloud map and mountain, both procedural), **and the mountain's recolour for a season, 120-350 ms in one frame:** both in turns; the recolour is made in the background and applied when ready.
+- **The first summer, 350-580 ms:** the grass built its ground index, which built every landmark again because they are dropped after loading. The outlines are now kept (they are small). The remaining 100-120 ms is the grass's first tiles.
+- **Facade merge 120-225 ms, the largest chunk split 150-180 ms (65 ms of it garbage collection), barriers 85-150 ms, roof snow 90-180 ms, retaining walls 90-130 ms, props 230 ms, landmark geometry, collision:** `mergeSteps`, `orderByCellSteps` (typed arrays, not a list per cell), and the others in turns or with a turn between their steps.
+- **The forced warm-up frame, 200-240 ms:** forced in groups of 400,000 vertices with a turn between them, the real view drawn again after each so that no partial frame is shown, and its progress sent to the loading bar. Shaders are compiled with everything visible, so hidden objects compile in parallel and not one by one inside the frame.
+- **Dropping to Low, 220-250 ms of shaders compiled one by one:** they are compiled together first, and the frame already on screen stays until they are ready.
+- **Context restore, 1.2-1.3 s:** the dropped arrays are rebuilt in turns and no frame is drawn meanwhile.
+- **Tried and not kept:** `checkShaderErrors = false` to skip three's link check. The wait only moved to the next call that needs the link.
+
+### What still misses
+
+- **"None over 100 ms after the title" is still not met.** Loading has 2-4 tasks of 100-195 ms, all native waits: the first canvas allocation (70-117 ms), the uploads of the first drawn frame (100-120 ms), and shader links in the warm-up (about 195, 125, 140 and 115 ms; the shadow pass's programs are not covered by a compile, and Mesa links the large ones in 100 ms and more). After Play: the first summer (one run 283 ms), the switch to Low (canvas 100-250 ms and a shader link), the context restore (up to 350 ms in the first frames, every buffer uploaded again) and the audio context made at the Play click (67-97 ms, native). The 50 ms stretch is far off.
+- Medium and Low on the Intel route, a 1080p route, a real display, a phone and the NVIDIA before were not run. The NVIDIA numbers are an after only.
+- The grass tile cache is not capped.

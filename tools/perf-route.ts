@@ -32,6 +32,12 @@ const COUNT = Math.ceil(SECONDS / WINDOW_S);
 const mib = (bytes: number): number => Math.round((bytes / 1048576) * 10) / 10;
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
+interface SamplingNode {
+  callFrame: { functionName: string; url: string; lineNumber: number };
+  selfSize: number;
+  children: SamplingNode[];
+}
+
 interface Reading {
   t: number;
   heapBeforeGcMiB: number;
@@ -136,6 +142,8 @@ async function attempt(machine: Machine, script: Step[]) {
   const marks: { at: number; label: string }[] = [];
   const read: Reading[] = [];
 
+  // HEAP_SAMPLING=1: where the objects still alive at the end were allocated (V8's sampling heap profiler).
+  if (process.env.HEAP_SAMPLING) await cdp.send("HeapProfiler.startSampling", { samplingInterval: 8192 });
   await page.evaluate(() => window.__perf.start());
   const t0 = await page.evaluate(() => performance.now());
   const began = Date.now();
@@ -164,6 +172,24 @@ async function attempt(machine: Machine, script: Step[]) {
   const frames: Frames = await page.evaluate(() => window.__perf.stop());
   const longTasks = await page.evaluate((since) => window.__perf.longTasks.filter((t) => t.at >= since).map((t) => ({ at: t.at - since, ms: t.ms })), t0);
   const otherGpu = others();
+  let retained: { name: string; kiB: number }[] | null = null;
+  if (process.env.HEAP_SAMPLING) {
+    await cdp.send("HeapProfiler.collectGarbage");
+    const { profile } = (await cdp.send("HeapProfiler.stopSampling")) as { profile: { head: SamplingNode } };
+    const bytes = new Map<string, number>();
+    const walk = (node: SamplingNode, path: string[]): void => {
+      const f = node.callFrame;
+      const here = [...path, `${f.functionName || "(anonymous)"} ${f.url.slice(f.url.lastIndexOf("/") + 1)}:${f.lineNumber + 1}`];
+      if (node.selfSize) {
+        // The innermost frame of the game's own code names the allocation.
+        const key = here.filter((n) => !/^\(/.test(n)).slice(-3).join(" < ");
+        bytes.set(key, (bytes.get(key) ?? 0) + node.selfSize);
+      }
+      for (const child of node.children) walk(child, here);
+    };
+    walk(profile.head, []);
+    retained = [...bytes].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([name, b]) => ({ name, kiB: Math.round(b / 1024) }));
+  }
   clearInterval(clockSampler);
   const loadAtEnd = load1();
   await context.close();
@@ -226,7 +252,7 @@ async function attempt(machine: Machine, script: Step[]) {
       frameMs: all, gpuMs: summary(frames.gpu), longTasksOver50: longTasks.filter((t) => t.ms > 50).length, longTasksOver100: longTasks.filter((t) => t.ms > 100).length,
       longTasks: longTasks.map((t) => ({ at: Math.round(t.at / 100) / 10, ms: Math.round(t.ms) })).filter((t) => t.ms > 50),
     },
-    rows, leaks, readings: read, marks,
+    rows, leaks, readings: read, marks, retained,
   };
 }
 
@@ -273,6 +299,7 @@ if (best.leaks) {
   for (const [name, t] of Object.entries(best.leaks)) lines.push(`- ${name}: ${t.perMinute.toFixed(2)} ${t.unit}/min, rise ${Math.round(t.rise * 10) / 10}${t.leaking ? " **GROWING**" : ""}`);
   lines.push("");
 }
+if (best.retained) lines.push("Live objects at the end by allocation site (V8 sampling profiler, kiB):", "", ...best.retained.slice(0, 12).map((r) => `- ${r.kiB} kiB ${r.name}`), "");
 if (best.problems.length) lines.push("Problems:", ...best.problems.map((p) => `- ${p}`), "");
 writeFileSync(`${base}.md`, lines.join("\n"));
 console.log(lines.join("\n"));

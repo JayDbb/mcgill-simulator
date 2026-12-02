@@ -28,7 +28,11 @@ export interface Machine {
 }
 
 export async function open(): Promise<Machine> {
-  const server = await preview({ preview: { port: Number(process.env.PERF_PORT ?? 0), strictPort: false }, logLevel: "warn" });
+  // PERF_DIST serves another build (a before and an after side by side), `dist` by default.
+  const server = await preview({
+    ...(process.env.PERF_DIST ? { build: { outDir: process.env.PERF_DIST } } : {}),
+    preview: { port: Number(process.env.PERF_PORT ?? 0), strictPort: false }, logLevel: "warn",
+  });
   const browser = await chromium.launch({
     channel: "chrome",
     headless: HEADLESS,
