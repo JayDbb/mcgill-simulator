@@ -84,13 +84,6 @@ import {
   type DashState,
 } from "./player/dash.ts";
 import { Input, type Action } from "./player/input.ts";
-import {
-  FUN_ABILITY_IDS,
-  loadFunSettings,
-  saveFunSettings,
-  toPlayerAbilities,
-  type FunSettings,
-} from "./ui/funSettings.ts";
 import { callBike, parkBike, withRideAvailability } from "./player/ride.ts";
 import { blendBike, createBikeMesh, syncBikeMesh } from "./life/bikeMesh.ts";
 import { createBikeRackView } from "./life/bikeRackView.ts";
@@ -151,8 +144,9 @@ import { fetchTitleOnline, formatOnlineCount } from "./ui/titleOnline.ts";
 import { TouchControls } from "./ui/touchControls.ts";
 import { Share, readSharedStart } from "./ui/share/share.ts";
 import { PLAY_SPAWN, TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn.ts";
-import { FUN_BINDING_ROWS, KEY_BINDING_ROWS } from "./ui/bindingRows.ts";
+import { KEY_BINDING_ROWS } from "./ui/bindingRows.ts";
 import { TitleScreen, collisionPlayReady } from "./ui/title.ts";
+import { decorateIconButton } from "./ui/icons.ts";
 import "./ui/fonts.css";
 import "./ui/style.css";
 import { FootprintCollision } from "./world/collision.ts";
@@ -426,8 +420,24 @@ async function start(): Promise<void> {
   gameHud.setSeasonNamer((season) => locale.t(
     season === "winter" ? "seasonWinter" : season === "autumn" ? "seasonAutumn" : "seasonSummer",
   ));
+  const refreshIconLabels = (): void => {
+    for (const [id, key] of [
+      ["map-open", "mapOpen"],
+      ["settings-open", "settingsOpen"],
+      ["chat-entry", "chatEntry"],
+      ["help-toggle", "helpToggle"],
+    ] as const) {
+      const button = element<HTMLButtonElement>(id);
+      const label = locale.t(key);
+      button.setAttribute("aria-label", label);
+      button.title = label;
+    }
+  };
   for (const id of ["language", "title-language"] as const) {
-    element<HTMLSelectElement>(id).addEventListener("change", () => gameHud.refreshReadout());
+    element<HTMLSelectElement>(id).addEventListener("change", () => {
+      gameHud.refreshReadout();
+      refreshIconLabels();
+    });
   }
   const bikeHud = new BikeHud(element("hud-bike"), locale);
   // The HUD presets, snowy winter dusk by default, win over the look layers (FEAT-106.1, FEAT-204).
@@ -601,43 +611,13 @@ async function start(): Promise<void> {
     refreshFunBindings();
   });
 
-  let fun: FunSettings = loadFunSettings();
-  const funMaster = element<HTMLInputElement>("fun-master");
-  const funBindingsRoot = element("fun-bindings");
-  const funBindingList = element("fun-binding-list");
   let listeningAction: Action | null = null;
-  const applyFunUi = (): void => {
-    funMaster.checked = fun.enabled;
-    for (const id of FUN_ABILITY_IDS) {
-      const box = element<HTMLInputElement>(`fun-${id}`);
-      box.checked = fun.abilities[id];
-      box.disabled = !fun.enabled;
-    }
-    funBindingsRoot.hidden = !fun.enabled;
-  };
-  const syncFunTouch = (): void => {
-    const abilities = toPlayerAbilities(fun);
-    touchControls.setFunButtons({
-      webSwing: abilities.webSwing === true,
-      glider: fun.enabled && fun.abilities.glider,
-    });
-  };
-  const persistFun = (): void => {
-    const abilities = { ...fun.abilities };
-    for (const id of FUN_ABILITY_IDS) {
-      abilities[id] = element<HTMLInputElement>(`fun-${id}`).checked;
-    }
-    fun = saveFunSettings({ enabled: funMaster.checked, abilities });
-    applyFunUi();
-    syncFunTouch();
-  };
   const keyBindingList = element("key-binding-list");
   const keyBindingStatus = element("key-binding-status");
   const refreshFunBindings = (): void => {
-    funBindingList.replaceChildren();
     keyBindingList.replaceChildren();
     const map = input.getBindings();
-    for (const row of [...KEY_BINDING_ROWS, ...FUN_BINDING_ROWS]) {
+    for (const row of KEY_BINDING_ROWS) {
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.action = row.action;
@@ -648,10 +628,10 @@ async function start(): Promise<void> {
       button.append(label, codes);
       button.addEventListener("click", () => {
         listeningAction = row.action;
-        for (const child of document.querySelectorAll(".fun-binding-list button, .key-binding-list button")) child.classList.remove("is-listening");
+        for (const child of keyBindingList.querySelectorAll("button")) child.classList.remove("is-listening");
         button.classList.add("is-listening");
       });
-      (KEY_BINDING_ROWS.includes(row) ? keyBindingList : funBindingList).append(button);
+      keyBindingList.append(button);
     }
   };
   window.addEventListener("keydown", (event) => {
@@ -663,7 +643,7 @@ async function start(): Promise<void> {
     listeningAction = null;
     if (result.ok) {
       const lost = (result.displaced ?? []).map((other) => {
-        const row = [...KEY_BINDING_ROWS, ...FUN_BINDING_ROWS].find((candidate) => candidate.action === other);
+        const row = KEY_BINDING_ROWS.find((candidate) => candidate.action === other);
         return row ? locale.t(row.label) : other;
       });
       if (lost.length > 0) {
@@ -678,15 +658,9 @@ async function start(): Promise<void> {
     }
     refreshFunBindings();
     // The rows were rebuilt: put keyboard focus back on the one just edited so Tab carries on from it.
-    document.querySelector<HTMLElement>(`.key-binding-list button[data-action="${rebound}"], .fun-binding-list button[data-action="${rebound}"]`)?.focus();
+    document.querySelector<HTMLElement>(`.key-binding-list button[data-action="${rebound}"]`)?.focus();
   }, true);
-  funMaster.addEventListener("change", persistFun);
-  for (const id of FUN_ABILITY_IDS) {
-    element<HTMLInputElement>(`fun-${id}`).addEventListener("change", persistFun);
-  }
-  applyFunUi();
   refreshFunBindings();
-  syncFunTouch();
 
   const characterName = element<HTMLInputElement>("character-name");
   const characterOutfit = element<HTMLSelectElement>("character-outfit");
@@ -852,6 +826,17 @@ async function start(): Promise<void> {
   showFpsInput.checked = display.showFps;
   reducedMotionInput.checked = display.reducedMotion;
   highContrastInput.checked = display.highContrast;
+  const hideHudInput = element<HTMLInputElement>("hide-hud");
+  const setHudHidden = (hidden: boolean): void => {
+    hideHudInput.checked = hidden;
+    document.body.classList.toggle("hud-hidden", hidden);
+  };
+  hideHudInput.checked = false;
+  hideHudInput.addEventListener("change", () => setHudHidden(hideHudInput.checked));
+  input.onPress("toggleHud", () => {
+    if (!title.isPlaying() || settings.isOpen() || fullMap.isOpen()) return;
+    setHudHidden(!document.body.classList.contains("hud-hidden"));
+  });
   frameCapSelect.value = String(display.frameCap);
   qualitySelect.value = display.quality;
   lifeDensitySelect.value = display.lifeDensity;
@@ -1024,8 +1009,12 @@ async function start(): Promise<void> {
   };
   input.onPress("toggleMap", openMap);
   element<HTMLCanvasElement>("minimap").addEventListener("click", openMap);
-  element<HTMLButtonElement>("map-open").addEventListener("click", openMap);
-  element<HTMLButtonElement>("settings-open").addEventListener("click", openSettings);
+  const mapOpen = element<HTMLButtonElement>("map-open");
+  const settingsOpen = element<HTMLButtonElement>("settings-open");
+  decorateIconButton(mapOpen, "map");
+  decorateIconButton(settingsOpen, "settings");
+  mapOpen.addEventListener("click", openMap);
+  settingsOpen.addEventListener("click", openSettings);
   element<HTMLButtonElement>("title-settings").addEventListener("click", () => {
     if (!title.isPlayEnabled()) return;
     openSettings();
@@ -1040,12 +1029,14 @@ async function start(): Promise<void> {
   });
   const helpWrap = element("help-wrap");
   const helpToggle = element<HTMLButtonElement>("help-toggle");
+  decorateIconButton(helpToggle, "controls");
   helpToggle.addEventListener("click", () => {
     const collapsed = helpWrap.classList.toggle("is-collapsed");
     helpToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
   });
   const chatEntry = element<HTMLButtonElement>("chat-entry");
   chatEntry.hidden = false;
+  decorateIconButton(chatEntry, "chat");
   chatEntry.addEventListener("click", () => chat.open("campus"));
   fullMap.onTeleportRequest((x, z) => {
     const next = teleportPlayer(current, x, z, collision, world.bounds);
@@ -1081,6 +1072,10 @@ async function start(): Promise<void> {
     bodies: () => {
       const out: Body[] = [];
       for (const walker of ambient.walkers) {
+        if (walker.kind === "car") {
+          out.push({ x: walker.x, y: walker.y, z: walker.z, radius: 1.1, height: 1.35 });
+          continue;
+        }
         const squirrel = walker.kind === "squirrel";
         out.push({ x: walker.x, y: walker.y, z: walker.z, radius: squirrel ? 0.15 : PLAYER.radius, height: squirrel ? 0.3 : PLAYER.height });
       }
@@ -1238,7 +1233,7 @@ async function start(): Promise<void> {
   input.onPress("dash", () => {
     if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
     if (dash.phase === "running" || activities.riding) return;
-    dash = startDash(dash, fun.enabled ? "fun" : "regular");
+    dash = startDash(dash, "regular");
     dashRecorded = false;
     // Tag uses T; dash uses H — leave KeyT for FEAT-305 via raw listener below.
   });
@@ -1351,7 +1346,7 @@ async function start(): Promise<void> {
         roll: input.isDown("roll"),
         releaseLedge: input.isDown("releaseLedge"),
         cameraYaw: orbit.yaw,
-      }, collision, world.bounds, FIXED_DT, toPlayerAbilities(fun));
+      }, collision, world.bounds, FIXED_DT);
       jumpQueued = false;
       current = withRideAvailability(current, bike);
     }

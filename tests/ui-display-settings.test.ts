@@ -33,7 +33,7 @@ describe("UX-101.8 display settings", () => {
     expect(loaded.frameCap).toBe(60);
     expect(loaded.showFps).toBe(false);
     expect(loaded.quality).toBe("auto");
-    expect(loaded.lifeDensity).toBe("auto");
+    expect(loaded.lifeDensity).toBe("medium");
     expect(typeof loaded.reducedMotion).toBe("boolean");
     expect(typeof loaded.highContrast).toBe("boolean");
     expect(frameInterval(60)).toBeCloseTo(1 / 60);
@@ -43,14 +43,14 @@ describe("UX-101.8 display settings", () => {
   it("persists frame cap, Show FPS, reduced motion, high contrast, quality and life density", () => {
     installStorage();
     expect(saveDisplaySettings({
-      frameCap: 30, showFps: true, reducedMotion: true, highContrast: true, quality: "high", lifeDensity: "low",
+      frameCap: 30, showFps: true, reducedMotion: true, highContrast: true, quality: "high", lifeDensity: "off",
     })).toEqual({
       frameCap: 30,
       showFps: true,
       reducedMotion: true,
       highContrast: true,
       quality: "high",
-      lifeDensity: "low",
+      lifeDensity: "off",
     });
     expect(loadDisplaySettings()).toEqual({
       frameCap: 30,
@@ -58,8 +58,24 @@ describe("UX-101.8 display settings", () => {
       reducedMotion: true,
       highContrast: true,
       quality: "high",
-      lifeDensity: "low",
+      lifeDensity: "off",
     });
+  });
+
+  it("UX-204: defaults to medium and coerces saved auto/low/high to medium", () => {
+    installStorage();
+    expect(loadDisplaySettings().lifeDensity).toBe("medium");
+    memory.set("mcgill.display.v1", JSON.stringify({
+      frameCap: 60, showFps: false, reducedMotion: false, highContrast: false, quality: "auto", lifeDensity: "auto",
+    }));
+    expect(loadDisplaySettings().lifeDensity).toBe("medium");
+    memory.set("mcgill.display.v1", JSON.stringify({
+      frameCap: 60, showFps: false, reducedMotion: false, highContrast: false, quality: "low", lifeDensity: "high",
+    }));
+    expect(loadDisplaySettings().lifeDensity).toBe("medium");
+    expect(saveDisplaySettings({
+      frameCap: 60, showFps: false, reducedMotion: false, highContrast: false, quality: "high", lifeDensity: "low",
+    }).lifeDensity).toBe("medium");
   });
 
   it("marks context loss and consumes a one-shot Low fallback (FEAT-106.5)", () => {

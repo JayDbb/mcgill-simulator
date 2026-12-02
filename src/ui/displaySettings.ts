@@ -1,7 +1,7 @@
 export type FrameCap = 30 | 60 | 0;
 export type QualityLevel = "low" | "medium" | "high";
 export type QualityPreset = QualityLevel | "auto";
-/** ART-111.4 campus-life density; auto follows quality. */
+/** ART-111.4 / UX-204: campus life is medium (or off); older auto/low/high values coerce to medium. */
 export type LifeDensityPreset = "auto" | "off" | "low" | "medium" | "high";
 
 const STORAGE_KEY = "mcgill.display.v1";
@@ -21,8 +21,13 @@ const DEFAULTS: DisplaySettings = {
   reducedMotion: prefersReducedMotion(),
   highContrast: prefersHighContrast(),
   quality: "auto",
-  lifeDensity: "auto",
+  lifeDensity: "medium",
 };
+
+/** UX-204: only off and medium are kept; everything else becomes medium. */
+export function normalizeLifeDensity(value: LifeDensityPreset): "off" | "medium" {
+  return value === "off" ? "off" : "medium";
+}
 
 export interface DeviceHints {
   deviceMemory?: number;
@@ -71,7 +76,9 @@ export function loadDisplaySettings(): DisplaySettings {
       reducedMotion: parsed.reducedMotion === true || (parsed.reducedMotion !== false && prefersReducedMotion()),
       highContrast: parsed.highContrast === true || (parsed.highContrast !== false && prefersHighContrast()),
       quality: isQuality(parsed.quality) ? parsed.quality : DEFAULTS.quality,
-      lifeDensity: isLifeDensity(parsed.lifeDensity) ? parsed.lifeDensity : DEFAULTS.lifeDensity,
+      lifeDensity: normalizeLifeDensity(
+        isLifeDensity(parsed.lifeDensity) ? parsed.lifeDensity : DEFAULTS.lifeDensity,
+      ),
     };
   } catch {
     return { ...DEFAULTS };
@@ -85,7 +92,9 @@ export function saveDisplaySettings(settings: DisplaySettings): DisplaySettings 
     reducedMotion: settings.reducedMotion === true,
     highContrast: settings.highContrast === true,
     quality: isQuality(settings.quality) ? settings.quality : DEFAULTS.quality,
-    lifeDensity: isLifeDensity(settings.lifeDensity) ? settings.lifeDensity : DEFAULTS.lifeDensity,
+    lifeDensity: normalizeLifeDensity(
+      isLifeDensity(settings.lifeDensity) ? settings.lifeDensity : DEFAULTS.lifeDensity,
+    ),
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));

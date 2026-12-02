@@ -16,8 +16,25 @@ describe("ART-111 ambient walkers", () => {
     expect(densityForQuality("low", false)).toBe("low");
     expect(densityForQuality("high", true)).toBe("off");
     expect(resolveAmbientDensity("off", "high", false)).toBe("off");
-    expect(resolveAmbientDensity("auto", "medium", false)).toBe("medium");
+    // UX-204: auto / low / high all stay at medium; quality does not change the crowd.
+    expect(resolveAmbientDensity("auto", "low", false)).toBe("medium");
+    expect(resolveAmbientDensity("high", "low", false)).toBe("medium");
+    expect(resolveAmbientDensity("low", "high", false)).toBe("medium");
     expect(resolveAmbientDensity("high", "low", true)).toBe("off");
+  });
+
+  it("UX-204: medium density includes cars on roads", () => {
+    const world = flatWorld();
+    world.ways = [
+      { id: "path/1", kind: "path", points: new Float32Array([0, 0, 0, -50]) },
+      { id: "road/1", kind: "road", points: new Float32Array([10, 0, 10, -80]) },
+    ];
+    const paths = collectAmbientPaths(world, 10);
+    const state = createAmbientState(paths, "medium", () => 0, 4);
+    expect(state.walkers.some((w) => w.kind === "car")).toBe(true);
+    expect(state.walkers.filter((w) => w.kind === "student").length).toBeGreaterThan(0);
+    const off = createAmbientState(paths, "off", () => 0);
+    expect(off.walkers).toHaveLength(0);
   });
 
   it("walks along a path without leaving the polyline corridor", () => {

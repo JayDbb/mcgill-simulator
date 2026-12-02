@@ -2,11 +2,11 @@
 import type { Way, WorldData } from "../world/types.ts";
 
 export type AmbientDensity = "off" | "low" | "medium" | "high";
-export type AmbientKind = "student" | "squirrel";
+export type AmbientKind = "student" | "squirrel" | "car";
 
 export interface AmbientWalker {
   kind: AmbientKind;
-  /** Index into the path table. */
+  /** Index into the path table (foot paths for walkers; roads for cars). */
   path: number;
   /** Distance along the path polyline (metres). */
   s: number;
@@ -29,6 +29,7 @@ interface PathSpan {
   length: number;
   /** Cumulative length at each vertex. */
   cum: Float32Array;
+  kind: "path" | "road" | "steps";
 }
 
 const STUDENT_COUNT: Record<AmbientDensity, number> = {
@@ -45,8 +46,17 @@ const SQUIRREL_COUNT: Record<AmbientDensity, number> = {
   high: 16,
 };
 
+/** UX-204: a few original cars on mapped roads at medium (same count on every quality). */
+const CAR_COUNT: Record<AmbientDensity, number> = {
+  off: 0,
+  low: 3,
+  medium: 6,
+  high: 6,
+};
+
 const WALK_SPEED = 1.35;
 const SQUIRREL_SPEED = 2.8;
+const CAR_SPEED = 5.5;
 const FLEE_RADIUS = 8;
 
 function pathLength(points: Float32Array): { length: number; cum: Float32Array } {
@@ -83,7 +93,7 @@ function samplePath(span: PathSpan, s: number): { x: number; z: number; yaw: num
   return { x, z, yaw };
 }
 
-/** Pick walkable path polylines long enough for a stroll. */
+/** Pick walkable path polylines long enough for a stroll (and roads for cars). */
 export function collectAmbientPaths(world: WorldData, minLength = 25): PathSpan[] {
   const out: PathSpan[] = [];
   for (const way of world.ways) {
@@ -91,7 +101,7 @@ export function collectAmbientPaths(world: WorldData, minLength = 25): PathSpan[
     if (way.points.length < 4) continue;
     const { length, cum } = pathLength(way.points);
     if (length < minLength) continue;
-    out.push({ points: way.points, length, cum });
+    out.push({ points: way.points, length, cum, kind: way.kind });
   }
   return out;
 }
@@ -110,31 +120,35 @@ export function densityForQuality(quality: "low" | "medium" | "high", reducedMot
   return "high";
 }
 
-/** ART-111.4: explicit density overrides quality; "auto" follows quality. */
+/**
+ * ART-111.4 / UX-204: campus life stays at medium on every quality preset.
+ * "auto", "low", and "high" resolve to medium; reduced motion still turns life off.
+ */
 export function resolveAmbientDensity(
   setting: AmbientDensity | "auto",
-  quality: "low" | "medium" | "high",
+  _quality: "low" | "medium" | "high",
   reducedMotion: boolean,
 ): AmbientDensity {
   if (reducedMotion) return "off";
-  if (setting === "auto") return densityForQuality(quality, false);
-  return setting;
+  if (setting === "off") return "off";
+  return "medium";
 }
 
 function spawnWalker(
   kind: AmbientKind,
   paths: PathSpan[],
+  eligible: number[],
   heightAt: (x: number, z: number) => number,
   seed: number,
   index: number,
 ): AmbientWalker | null {
-  if (paths.length === 0) return null;
-  const path = Math.floor(hash(seed + index * 17) * paths.length) % paths.length;
+  if (eligible.length === 0) return null;
+  const path = eligible[Math.floor(hash(seed + index * 17) * eligible.length) % eligible.length]!;
   const span = paths[path]!;
   const s = hash(seed + index * 31) * span.length;
   const dir: 1 | -1 = hash(seed + index * 47) < 0.5 ? 1 : -1;
   const sample = samplePath(span, s);
-  const base = kind === "squirrel" ? SQUIRREL_SPEED : WALK_SPEED;
+  const base = kind === "squirrel" ? SQUIRREL_SPEED : kind === "car" ? CAR_SPEED : WALK_SPEED;
   return {
     kind,
     path,
@@ -155,15 +169,23 @@ export function createAmbientState(
   seed = 1,
 ): AmbientState {
   const walkers: AmbientWalker[] = [];
-  const students = Math.min(STUDENT_COUNT[density], Math.max(0, paths.length * 2));
+  const footIdx = paths.map((_, i) => i);
+  const roadIdx = paths.flatMap((p, i) => (p.kind === "road" ? [i] : []));
+  const carIdx = roadIdx.length > 0 ? roadIdx : footIdx;
+  const students = Math.min(STUDENT_COUNT[density], Math.max(0, footIdx.length * 2));
   for (let i = 0; i < students; i++) {
-    const walker = spawnWalker("student", paths, heightAt, seed, i);
+    const walker = spawnWalker("student", paths, footIdx, heightAt, seed, i);
     if (walker) walkers.push(walker);
   }
-  const squirrels = Math.min(SQUIRREL_COUNT[density], Math.max(0, paths.length));
+  const squirrels = Math.min(SQUIRREL_COUNT[density], Math.max(0, footIdx.length));
   for (let i = 0; i < squirrels; i++) {
-    const walker = spawnWalker("squirrel", paths, heightAt, seed + 1000, i);
+    const walker = spawnWalker("squirrel", paths, footIdx, heightAt, seed + 1000, i);
     if (walker) walkers.push(walker);
+  }
+  const cars = Math.min(CAR_COUNT[density], Math.max(0, carIdx.length));
+  for (let i = 0; i < cars; i++) {
+    const car = spawnWalker("car", paths, carIdx, heightAt, seed + 2000, i);
+    if (car) walkers.push(car);
   }
   return { walkers, density };
 }
@@ -219,5 +241,5 @@ export function stepAmbient(
 /** Test helper: expose path sampling without exporting PathSpan guts. */
 export function sampleAmbientPathForTests(way: Way, s: number): { x: number; z: number } {
   const { length, cum } = pathLength(way.points);
-  return samplePath({ points: way.points, length, cum }, s);
+  return samplePath({ points: way.points, length, cum, kind: way.kind }, s);
 }

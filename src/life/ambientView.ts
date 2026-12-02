@@ -1,16 +1,22 @@
-/** ART-111: one-draw instanced ambient students and squirrels. */
+/** ART-111: one-draw instanced ambient students, squirrels, and simple cars. */
 import * as THREE from "three";
-import type { AmbientState } from "./ambientWalkers.ts";
+import type { AmbientState, AmbientWalker } from "./ambientWalkers.ts";
 
-const MAX = 64;
+const MAX_FIGURES = 64;
+const MAX_CARS = 12;
 const _matrix = new THREE.Matrix4();
 const _position = new THREE.Vector3();
 const _quaternion = new THREE.Quaternion();
 const _scale = new THREE.Vector3(1, 1, 1);
 const _up = new THREE.Vector3(0, 1, 0);
-const _color = new THREE.Color();
 const STUDENT = new THREE.Color("#4a5d73");
 const SQUIRREL = new THREE.Color("#8a5a2b");
+const CAR_BODY = [
+  new THREE.Color("#5c6570"),
+  new THREE.Color("#7a6a58"),
+  new THREE.Color("#3e4a3c"),
+  new THREE.Color("#6b5050"),
+];
 
 export interface AmbientView {
   root: THREE.Group;
@@ -25,8 +31,20 @@ function figureGeometry(): THREE.BufferGeometry {
   head.translate(0, 1.55, 0);
   const coat = new THREE.BoxGeometry(0.55, 0.55, 0.35);
   coat.translate(0, 1.05, 0);
+  return mergeParts([body, head, coat]);
+}
+
+/** Original low-poly car: box body + cabin, no logos or plates. */
+function carGeometry(): THREE.BufferGeometry {
+  const body = new THREE.BoxGeometry(1.7, 0.55, 3.4);
+  body.translate(0, 0.45, 0);
+  const cabin = new THREE.BoxGeometry(1.45, 0.55, 1.6);
+  cabin.translate(0, 0.95, -0.15);
+  return mergeParts([body, cabin]);
+}
+
+function mergeParts(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const merged = new THREE.BufferGeometry();
-  const parts = [body, head, coat];
   const positions: number[] = [];
   const normals: number[] = [];
   for (const part of parts) {
@@ -45,45 +63,67 @@ function figureGeometry(): THREE.BufferGeometry {
   return merged;
 }
 
+function place(mesh: THREE.InstancedMesh, index: number, w: AmbientWalker, scale: number, color: THREE.Color): void {
+  _position.set(w.x, w.y, w.z);
+  _quaternion.setFromAxisAngle(_up, w.yaw);
+  _scale.set(scale, scale, scale);
+  _matrix.compose(_position, _quaternion, _scale);
+  mesh.setMatrixAt(index, _matrix);
+  mesh.setColorAt(index, color);
+}
+
 export function createAmbientView(): AmbientView {
   const root = new THREE.Group();
   root.name = "ambient-walkers";
-  const geo = figureGeometry();
+  const figGeo = figureGeometry();
+  const carGeo = carGeometry();
   const mat = new THREE.MeshLambertMaterial({ color: "#ffffff" });
-  const mesh = new THREE.InstancedMesh(geo, mat, MAX);
-  mesh.name = "ambient-life";
-  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
-  mesh.castShadow = false;
-  mesh.receiveShadow = false;
-  mesh.count = 0;
-  root.add(mesh);
+  const figures = new THREE.InstancedMesh(figGeo, mat, MAX_FIGURES);
+  figures.name = "ambient-life";
+  figures.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  figures.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_FIGURES * 3), 3);
+  figures.castShadow = false;
+  figures.receiveShadow = false;
+  figures.count = 0;
+  const cars = new THREE.InstancedMesh(carGeo, mat, MAX_CARS);
+  cars.name = "ambient-cars";
+  cars.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  cars.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_CARS * 3), 3);
+  cars.castShadow = false;
+  cars.receiveShadow = false;
+  cars.count = 0;
+  root.add(figures, cars);
   root.visible = false;
 
   return {
     root,
     sync(state) {
-      const n = Math.min(state.walkers.length, MAX);
-      mesh.count = n;
-      root.visible = n > 0 && state.density !== "off";
-      for (let i = 0; i < n; i++) {
-        const w = state.walkers[i]!;
-        const scale = w.kind === "squirrel" ? 0.35 : 1;
-        _position.set(w.x, w.y, w.z);
-        _quaternion.setFromAxisAngle(_up, w.yaw);
-        _scale.set(scale, scale, scale);
-        _matrix.compose(_position, _quaternion, _scale);
-        mesh.setMatrixAt(i, _matrix);
-        _color.copy(w.kind === "squirrel" ? SQUIRREL : STUDENT);
-        mesh.setColorAt(i, _color);
+      let fi = 0;
+      let ci = 0;
+      for (const w of state.walkers) {
+        if (w.kind === "car") {
+          if (ci >= MAX_CARS) continue;
+          place(cars, ci, w, 1, CAR_BODY[ci % CAR_BODY.length]!);
+          ci += 1;
+        } else {
+          if (fi >= MAX_FIGURES) continue;
+          place(figures, fi, w, w.kind === "squirrel" ? 0.35 : 1, w.kind === "squirrel" ? SQUIRREL : STUDENT);
+          fi += 1;
+        }
       }
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      figures.count = fi;
+      cars.count = ci;
+      root.visible = (fi > 0 || ci > 0) && state.density !== "off";
+      figures.instanceMatrix.needsUpdate = true;
+      cars.instanceMatrix.needsUpdate = true;
+      if (figures.instanceColor) figures.instanceColor.needsUpdate = true;
+      if (cars.instanceColor) cars.instanceColor.needsUpdate = true;
     },
     dispose() {
-      geo.dispose();
+      figGeo.dispose();
+      carGeo.dispose();
       mat.dispose();
-      root.remove(mesh);
+      root.remove(figures, cars);
     },
   };
 }
