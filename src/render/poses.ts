@@ -115,6 +115,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   ao: { eye: { x: -372, z: 120, height: 12 }, target: { x: -401.5, z: 97.9, height: 12 } },
   /** Hosmer House: street front — porch columns and mansard dormers. */
   ap: { eye: { x: -492, z: 222, height: 8 }, target: { x: -512.2, z: 206.5, height: 9 } },
-  /** Thomson House: McTavish front — limestone bays, cornice, stoop. */
-  aq: { eye: { x: -350, z: -74, height: 7 }, target: { x: -332.3, z: -60.6, height: 8 } },
+  /** Thomson House: close McTavish front — central stoop and door fill the frame. */
+  aq: { eye: { x: -345, z: -72, height: 5 }, target: { x: -332.3, z: -60.6, height: 4.5 } },
 };

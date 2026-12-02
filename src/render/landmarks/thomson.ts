@@ -1,25 +1,28 @@
 /**
  * Thomson House (FEAT-215.6), modelled by hand: a pale limestone townhouse with a
- * symmetrical front, central stoop entry, cornice and flat roof. Lettering is left out.
+ * symmetrical three-bay front, raised central stoop and door, cornice and flat roof.
+ * Lettering is left out.
  *
  * Plan: the OSM outline of way/165265063. Openly licensed photograph
  * (docs/provenance/landmark-references.json) shows the McTavish Street front; other sides
  * and heights are guesses.
  */
+import { KIND } from "../facades/geometry.ts";
 import { edgeWall, type Paint, type Wall } from "./kit.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening } from "./stonework.ts";
 
-export const THOMSON_HEIGHT = { lobby: 4.0, storey: 3.5, storeys: 3, roof: 15.2 } as const;
+export const THOMSON_HEIGHT = { lobby: 4.4, storey: 3.5, storeys: 3, roof: 15.5 } as const;
 
 /** McTavish Street front (Commons façade). */
 const FRONT = edgeWall([-338.35, -51.83], [-326.18, -69.4]);
 
-const WALL: Paint = stone("greystone", "#d6d0c4");
-const TRIM: Paint = stone("smooth", "#c4beb2");
+const WALL: Paint = stone("greystone", "#e0d8cc");
+const TRIM: Paint = stone("smooth", "#cfc8bc");
 const DECK: Paint = { surface: "flat", color: "#9a968e" };
-const FRAME = "#4a4844";
+const DOOR: Paint = { surface: "smooth", color: "#2a2824", kind: KIND.bare };
+const FRAME = "#3a3834";
 
 type LongWall = Wall & { length: number };
 
@@ -45,35 +48,46 @@ export const thomson: Landmark = {
     eachWall(outline, (wall) => {
       if (wall.length < 3) return;
       const front = isFront(wall);
-      const bays = front ? 5 : Math.max(2, Math.floor(wall.length / 4.5));
+      // Commons: three bays with a wide central portal — not a five-across window grid.
+      const bays = front ? 3 : Math.max(2, Math.floor(wall.length / 5));
       const bayW = wall.length / bays;
       for (let i = 0; i < bays; i++) {
         const u = (i + 0.5) * bayW;
-        const door = front && i === 2;
-        opening(kit, wall, u, 0.35, lobby - 0.3, Math.min(door ? 2.2 : 1.5, bayW - 0.65), {
-          lit: door ? 0.85 : 0.45, frame: FRAME, opening: door ? "portal" : undefined,
-          surround: "#c9c4b4", hood: "flat",
-        });
+        const door = front && i === 1;
+        if (door) {
+          opening(kit, wall, u, 1.2, lobby - 0.15, Math.min(2.8, bayW - 0.8), {
+            lit: 0.9, frame: FRAME, opening: "portal", surround: "#d2ccc0",
+          });
+          kit.panel(wall, u - 1.0, u + 1.0, 1.35, lobby - 0.35, 0.08, DOOR);
+          kit.slab(wall, u - 1.3, u + 1.3, lobby - 0.15, lobby + 0.35, 0.2, TRIM);
+        } else {
+          opening(kit, wall, u, 0.9, lobby - 0.4, Math.min(1.7, bayW - 0.9), {
+            lit: 0.45, frame: FRAME, surround: "#d2ccc0", hood: "flat",
+          });
+        }
         for (let k = 0; k < storeys; k++) {
-          const y0 = lobby + k * storey + 0.4;
-          const y1 = lobby + (k + 1) * storey - 0.45;
-          opening(kit, wall, u, y0, y1, Math.min(1.45, bayW - 0.75), {
-            lit: 0.35, frame: FRAME, surround: "#c9c4b4", hood: "flat",
+          const y0 = lobby + k * storey + 0.45;
+          const y1 = lobby + (k + 1) * storey - 0.5;
+          opening(kit, wall, u, y0, y1, Math.min(door ? 2.0 : 1.55, bayW - 0.85), {
+            lit: 0.35, frame: FRAME, surround: "#d2ccc0", hood: "flat",
           });
         }
       }
-      kit.slab(wall, 0, wall.length, roof - 0.55, roof + 0.2, 0.4, TRIM);
+      kit.slab(wall, 0, wall.length, roof - 0.6, roof + 0.25, 0.45, TRIM);
       if (front) {
-        // Cornice dentil cue.
-        for (let i = 0; i < 14; i++) {
-          const u = ((i + 0.5) / 14) * wall.length;
-          kit.slab(wall, u - 0.15, u + 0.15, roof - 0.95, roof - 0.55, 0.22, TRIM);
+        for (let i = 0; i < 12; i++) {
+          const u = ((i + 0.5) / 12) * wall.length;
+          kit.slab(wall, u - 0.16, u + 0.16, roof - 1.05, roof - 0.6, 0.25, TRIM);
         }
       }
     });
-    // Stone stoop to the central door.
+    // Raised stone stoop — the cue the first review missed.
     const mid = FRONT.length / 2;
-    kit.slab(FRONT, mid - 2.2, mid + 2.2, 0.05, 0.55, 3.8, TRIM);
-    kit.slab(FRONT, mid - 1.6, mid + 1.6, 0.55, 1.05, 2.6, TRIM);
+    kit.slab(FRONT, mid - 2.8, mid + 2.8, 0.05, 0.55, 5.0, TRIM);
+    kit.slab(FRONT, mid - 2.3, mid + 2.3, 0.55, 1.05, 3.8, TRIM);
+    kit.slab(FRONT, mid - 1.8, mid + 1.8, 1.05, 1.45, 2.6, TRIM);
+    for (const side of [-1, 1] as const) {
+      kit.slab(FRONT, mid + side * 2.5 - 0.15, mid + side * 2.5 + 0.15, 0.1, 1.6, 4.5, TRIM);
+    }
   },
 };
