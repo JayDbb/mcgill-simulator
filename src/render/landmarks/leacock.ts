@@ -37,7 +37,7 @@ const DECK: Paint = { surface: "flat" };
 /** Weathered pale copper; the standing seams are drawn as ribs. */
 const COPPER: Paint = { surface: "smooth", color: "#8dbba4", kind: KIND.bare };
 const SEAM: Paint = { surface: "smooth", color: "#b4d8c4", kind: KIND.bare };
-const RIDGE: Paint = { surface: "smooth", color: "#4a463e", kind: KIND.bare };
+const RIDGE: Paint = { surface: "smooth", color: "#76a38c", kind: KIND.bare };
 const FRAME = "#807a70";
 
 const BAY = 1.12;
