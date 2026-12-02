@@ -184,7 +184,11 @@ function stand(kit: Kit, cs: number, cd: number, spec: Stand): { top: number; ba
       kit.quad([[s0, y[i]!, cd + da], [s1, y[i]!, cd + da], [s1, y[i]!, cd + db], [s0, y[i]!, cd + db]], [0, 1, 0],
         aisle && spec.aisles ? spec.aisles.paint : spec.treads[i % 2]!);
     }
-    kit.floor(rect(Math.min(s0, s1), Math.max(s0, s1), cd + d0, cd + d1), y[i]!);
+    // A tread that stands more than a step above the ground along its length is a block, not a floor: a floor has
+    // no walls, and the player would walk in under it and stand inside it.
+    const tread_ = rect(Math.min(s0, s1), Math.max(s0, s1), cd + d0, cd + d1);
+    if (y[i]! - kit.highestGround(tread_) > 1.15) kit.solid(tread_, "ground", y[i]!);
+    else kit.floor(tread_, y[i]!);
   }
   const top = y[rows - 1]!;
   const back = at(rows * tread);
