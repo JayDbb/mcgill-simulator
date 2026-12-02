@@ -7,7 +7,7 @@ Spec: SPEC.md landmark and art-direction sections
 
 Owner: Justin's lane (`JUSTIN.md`). Brik is informed and does not take this task.
 
-Progress 2026-12-02: Recognition APPROVE → inventory `[Q]`: Molson, Lower Field, Burnside, James, Schulich, McIntyre, Music/RVC, McConnell, Otto Maass, Macdonald-Harrington, Queen Victoria, Trottier. Still fixing after REJECT: Wong (L-plaza canopy), Duff (limestone vs brick read). Birks review pending. Commons refs in `docs/provenance/landmark-references.json`. Mark `[Q]` only after APPROVE. Do not mark `[x]` while REL-001 is blocked.
+Progress 2026-12-02: Recognition APPROVE → inventory `[Q]`: Molson, Lower Field, Burnside, James, Schulich, McIntyre, Music/RVC, McConnell, Otto Maass, Macdonald-Harrington, Queen Victoria, Trottier, Wong, Duff, Birks. Modelling Brown Student Services next. Commons refs in `docs/provenance/landmark-references.json`. Mark `[Q]` only after APPROVE. Do not mark `[x]` while REL-001 is blocked.
 
 ## Goal
 

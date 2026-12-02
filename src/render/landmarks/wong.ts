@@ -24,9 +24,6 @@ const SHADE: Paint = { surface: "smooth", color: "#5a5854", kind: KIND.bare };
 const DECK: Paint = { surface: "flat", color: "#9a968e" };
 const CANOPY_PAINT: Paint = { surface: "smooth", color: "#c4c8cc", kind: KIND.bare };
 
-/** Inner corner of the deepened L (Rutherford plaza). */
-const PLAZA: P2 = [-238, -342];
-
 /** Deep L inside the OSM footprint — shallow OSM jog never read as two wings in review shots. */
 const L_PLAN: readonly P2[] = [
   [-289.1, -322.3],

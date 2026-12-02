@@ -93,4 +93,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   ad: { eye: { x: -15, z: -120, height: 5 }, target: { x: -30, z: -160, height: 10 } },
   /** Birks Building: head-on to the projecting porch and steep hip. */
   ae: { eye: { x: -106, z: -284, height: 7 }, target: { x: -133, z: -302, height: 9 } },
+  /** Brown Student Services: SE outside the footprint toward the clinic canopy face. */
+  af: { eye: { x: -205, z: -45, height: 14 }, target: { x: -257, z: 15, height: 8 } },
 };

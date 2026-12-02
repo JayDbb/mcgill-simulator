@@ -50,15 +50,16 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Place | Mesh | Notes |
 |---|---|---|
 | Strathcona Music Building | `src/render/landmarks/strathconaMusic.ts` | [Q] recognition APPROVE (Sherbrooke portico) |
-| M. H. Wong Building | `src/render/landmarks/wong.ts` | True L re-entrant canopy; awaiting re-review after REJECT |
+| M. H. Wong Building | `src/render/landmarks/wong.ts` | [Q] recognition APPROVE (FEAT-215) |
 | McConnell Engineering | `src/render/landmarks/mcconnell.ts` | [Q] recognition APPROVE |
-| Duff Medical Building | `src/render/landmarks/duff.ts` | Cool greystone + copper; awaiting re-review after REJECT |
+| Duff Medical Building | `src/render/landmarks/duff.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Lorne M. Trottier Building | `src/render/landmarks/trottier.ts` | [Q] recognition APPROVE |
 | Otto Maass Chemistry | `src/render/landmarks/ottoMaass.ts` | [Q] recognition APPROVE |
 | Macdonald-Harrington | `src/render/landmarks/harrington.ts` | [Q] recognition APPROVE |
-| Birks Building | `src/render/landmarks/birks.ts` | Chapel porch + slate hip; awaiting recognition reviewer |
+| Birks Building | `src/render/landmarks/birks.ts` | [Q] recognition APPROVE (FEAT-215) |
+| Brown Student Services | `src/render/landmarks/brown.ts` | Dark charcoal brick + canopy; awaiting recognition reviewer |
 
-Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next: Brown Building / Otto Maass siblings already done. No Commons yet for Stewart Biology / Ferrier.
+Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next after Wong/Duff/Birks: Brown Student Services (`way/30176563`; refs recorded). No Commons yet for Stewart Biology / Ferrier.
 
 ## Rules (from fidelity.md)
 
