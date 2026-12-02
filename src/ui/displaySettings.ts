@@ -150,7 +150,7 @@ export interface QualityProfile {
 
 const PROFILES: Record<QualityLevel, QualityProfile> = {
   high: { shadows: true, shadowCadence: 1, maxLines: 480, samples: 4, drawDistance: 1, detailDistance: 420, propReach: 1, snowShare: 1 },
-  medium: { shadows: true, shadowCadence: 2, maxLines: 480, samples: 4, drawDistance: 0.85, detailDistance: 320, propReach: 0.8, snowShare: 0.7 },
+  medium: { shadows: true, shadowCadence: 2, maxLines: 480, samples: 2, drawDistance: 0.85, detailDistance: 320, propReach: 0.8, snowShare: 0.7 },
   low: { shadows: false, shadowCadence: 4, maxLines: 270, samples: 2, drawDistance: 0.55, detailDistance: 180, propReach: 0.5, snowShare: 0.35 },
 };
 
