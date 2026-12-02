@@ -1,5 +1,5 @@
 /** Spatial lookups used to cut curbs, snowbanks and paint where other things are in the way. */
-import { closestOnSegment, pointInRingsBounded } from "../../../core/geometry2d.ts";
+import { closestOnSegment, pointInRings } from "../../../core/geometry2d.ts";
 import type { Building } from "../../../world/types.ts";
 import type { Ribbon } from "./ways.ts";
 
@@ -54,8 +54,25 @@ export class RibbonIndex {
   }
 }
 
+/** A solid's rings with their bounding box, made once (PERF-505: `inside` is asked millions of times while loading). */
+interface Footprint {
+  rings: Building["rings"];
+  minX: number;
+  minZ: number;
+  maxX: number;
+  maxZ: number;
+}
+
+/** Side of the fine cells, in metres, in which `inside` has one answer when no wall passes through. */
+const FINE = 1;
+const fineKey = (c: number, r: number): number => c * 1_000_000 + r;
+
 export class BuildingIndex {
-  private readonly cells = new Map<number, Building[]>();
+  private readonly cells = new Map<number, Footprint[]>();
+  /** Fine cells that a wall of any footprint passes through, or is within a cell of. */
+  private readonly walled = new Set<number>();
+  /** The one answer of `inside` in each fine cell that no wall touches, made when first asked. */
+  private readonly settled = new Map<number, boolean>();
 
   constructor(buildings: readonly Building[]) {
     for (const building of buildings) {
@@ -69,7 +86,21 @@ export class BuildingIndex {
           maxZ = Math.max(maxZ, ring[i + 1]!);
         }
       }
-      insert(this.cells, minX, minZ, maxX, maxZ, building);
+      insert(this.cells, minX, minZ, maxX, maxZ, { rings: building.rings, minX, minZ, maxX, maxZ });
+      for (const ring of building.rings) this.markWalls(ring);
+    }
+  }
+
+  /** Marks the fine cells along every wall of a ring (and their neighbours), the closing wall included. */
+  private markWalls(ring: Building["rings"][number]): void {
+    const n = ring.length / 2;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const ax = ring[j * 2]!, az = ring[j * 2 + 1]!, bx = ring[i * 2]!, bz = ring[i * 2 + 1]!;
+      const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / (FINE / 2)));
+      for (let s = 0; s <= steps; s++) {
+        const c = Math.floor((ax + ((bx - ax) * s) / steps) / FINE), r = Math.floor((az + ((bz - az) * s) / steps) / FINE);
+        for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) this.walled.add(fineKey(c + dc, r + dr));
+      }
     }
   }
 
@@ -84,6 +115,23 @@ export class BuildingIndex {
   }
 
   inside(x: number, z: number): boolean {
-    return at(this.cells, x, z).some((b) => pointInRingsBounded(x, z, b.rings));
+    // Far from every wall the answer is the same over the whole fine cell (PERF-505).
+    const c = Math.floor(x / FINE), r = Math.floor(z / FINE);
+    const k = fineKey(c, r);
+    if (!this.walled.has(k)) {
+      let answer = this.settled.get(k);
+      if (answer === undefined) this.settled.set(k, (answer = this.insideSlow((c + 0.5) * FINE, (r + 0.5) * FINE)));
+      return answer;
+    }
+    return this.insideSlow(x, z);
+  }
+
+  private insideSlow(x: number, z: number): boolean {
+    const list = at(this.cells, x, z);
+    for (let i = 0; i < list.length; i++) {
+      const b = list[i]!;
+      if (x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ && pointInRings(x, z, b.rings)) return true;
+    }
+    return false;
   }
 }

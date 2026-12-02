@@ -5,11 +5,12 @@
  */
 import * as THREE from "three";
 import { environmentOf, type Environment } from "../environment.ts";
+import { span } from "../../core/perf.ts";
 import { sliced, yieldToEventLoop } from "../../core/slice.ts";
 import type { AsyncLayerFactory } from "../layer.ts";
 import { detailSteps, edgeContext, surfaceSteps } from "./ground/build.ts";
 import type { MeshBuilder } from "./ground/mesh.ts";
-import { terrainMaterial } from "./ground/terrainMaterial.ts";
+import { terrainMaterialSteps } from "./ground/terrainMaterial.ts";
 import { TEXTURES, withoutSnow } from "./ground/textures.ts";
 import { wettable, type WetUniforms } from "./ground/wet.ts";
 
@@ -33,10 +34,12 @@ export const ground: AsyncLayerFactory = async ({ renderer, scene, world }) => {
   const old = terrain.material as THREE.MeshLambertMaterial;
   old.map?.dispose();
   old.dispose();
-  const splat = terrainMaterial(world, {
+  const endMask = span("ground:mask");
+  const splat = await sliced(terrainMaterialSteps(world, {
     snow: texture("snow"), packed: texture("packed"), lawn: texture("lawn"), soil: texture("soil"),
     paved: withoutSnow(texture("concrete")),
-  });
+  }));
+  endMask();
   wettable(splat, wetness);
   terrain.material = splat;
 
@@ -66,15 +69,21 @@ export const ground: AsyncLayerFactory = async ({ renderer, scene, world }) => {
   };
 
   await yieldToEventLoop();
+  const endContext = span("ground:context");
   const context = edgeContext(world);
+  endContext();
+  const endSurfaces = span("ground:surfaces");
   const surfaces = await sliced(surfaceSteps(world, context));
+  endSurfaces();
   for (const [key, { surface, mesh }] of surfaces) {
     const layer = key.startsWith("road") ? 6 : { asphalt: 2, concrete: 3, pavers: 4, wood: 5 }[surface];
     // Walkways get a faint warm lift, so they stay readable against blue snow at dusk.
     add(key, mesh, { map: texture(surface), emissive: key.startsWith("walk") ? "#1c120c" : "#000000" }, layer);
   }
   await yieldToEventLoop();
+  const endDetails = span("ground:details");
   const details = await sliced(detailSteps(world, context));
+  endDetails();
   add("paint-white", details.white, { color: "#c9d0dc" }, 8);
   add("paint-yellow", details.yellow, { color: "#d9a83f" }, 8);
   add("curbs", details.curbs, { vertexColors: true });

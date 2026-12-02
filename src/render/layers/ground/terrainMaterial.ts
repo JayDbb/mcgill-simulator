@@ -3,6 +3,7 @@
  * winter; lawn and soil without snow; a patchy mix of both under a dusting (FEAT-204.1).
  */
 import * as THREE from "three";
+import { type Steps } from "../../../core/slice.ts";
 import type { WorldData } from "../../../world/types.ts";
 import { landmarkOutlines } from "./build.ts";
 import { driftTexture, rippleTexture } from "./textures.ts";
@@ -12,6 +13,8 @@ import { paintRink } from "./rink.ts";
 import { snowStrokes, type Stroke } from "./tracks.ts";
 
 const TEXEL = 0.5;
+/** Rows of the paving mask checked between two turns of the browser. */
+const BAND = 48;
 /**
  * OSM maps no lawn on most of the hillsides and yards around buildings, and the unmapped ground
  * reads as bare grey gravel. Within this many metres of a building or landmark it is lawn (snow
@@ -45,9 +48,9 @@ function drawStrokes(ctx: CanvasRenderingContext2D, strokes: Stroke[], green: nu
 }
 
 /** Blue alone marks paving that OSM does not map (see `pavingOf`), drawn on the verge before lawn areas. */
-function drawPaving(
+function* drawPaving(
   ctx: CanvasRenderingContext2D, world: WorldData, rings: readonly Float32Array[], minX: number, minZ: number,
-): void {
+): Steps<void> {
   const layer = document.createElement("canvas");
   layer.width = ctx.canvas.width;
   layer.height = ctx.canvas.height;
@@ -86,15 +89,25 @@ function drawPaving(
     pave.fill();
     pave.stroke();
   }
-  // Banks stay lawn: clear every painted pixel on ground steeper than a plaza.
-  const image = pave.getImageData(0, 0, layer.width, layer.height);
-  for (let y = 0; y < layer.height; y++) {
-    for (let x = 0; x < layer.width; x++) {
-      const at = (y * layer.width + x) * 4 + 3;
-      if (image.data[at] && slopeAt(world.terrain, minX + (x + 0.5) * TEXEL, minZ + (y + 0.5) * TEXEL) > MAX_SLOPE) image.data[at] = 0;
+  // Banks stay lawn: clear every painted pixel on ground steeper than a plaza. In bands of a few
+  // dozen rows (PERF-505): one getImageData of the whole mask is 150 MB and a task of 300 ms or more.
+  yield;
+  for (let top = 0; top < layer.height; top += BAND) {
+    const rowsInBand = Math.min(BAND, layer.height - top);
+    const image = pave.getImageData(0, top, layer.width, rowsInBand);
+    let changed = false;
+    for (let y = 0; y < rowsInBand; y++) {
+      for (let x = 0; x < layer.width; x++) {
+        const at = (y * layer.width + x) * 4 + 3;
+        if (image.data[at] && slopeAt(world.terrain, minX + (x + 0.5) * TEXEL, minZ + (top + y + 0.5) * TEXEL) > MAX_SLOPE) {
+          image.data[at] = 0;
+          changed = true;
+        }
+      }
     }
+    if (changed) pave.putImageData(image, 0, top);
+    yield;
   }
-  pave.putImageData(image, 0, 0);
   ctx.drawImage(layer, 0, 0);
 }
 
@@ -102,7 +115,7 @@ function drawPaving(
  * Red where OSM maps a lawn, park or garden; red and blue on pitches; blue alone on paving; black elsewhere. Green marks
  * snow that is heaped (about a third) or trodden flat (full): see `snowStrokes`.
  */
-function lawnMask(world: WorldData, minX: number, minZ: number, width: number, depth: number): THREE.CanvasTexture {
+function* lawnMask(world: WorldData, minX: number, minZ: number, width: number, depth: number): Steps<THREE.CanvasTexture> {
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(width / TEXEL);
   canvas.height = Math.ceil(depth / TEXEL);
@@ -126,7 +139,9 @@ function lawnMask(world: WorldData, minX: number, minZ: number, width: number, d
     }
   }
   ctx.stroke();
-  drawPaving(ctx, world, footprints.flatMap((building) => building.rings), minX, minZ);
+  yield;
+  yield* drawPaving(ctx, world, footprints.flatMap((building) => building.rings), minX, minZ);
+  yield;
   for (const patch of world.areas) {
     ctx.beginPath();
     for (const ring of patch.rings) {
@@ -141,6 +156,7 @@ function lawnMask(world: WorldData, minX: number, minZ: number, width: number, d
     ctx.fillStyle = patch.kind === "pitch" ? "#f0f" : "#f00";
     ctx.fill("evenodd");
   }
+  yield;
   const { piles, trodden } = snowStrokes(world);
   drawStrokes(ctx, piles, 96, minX, minZ);
   drawStrokes(ctx, trodden, 255, minX, minZ);
@@ -168,12 +184,13 @@ export interface TerrainMaterial extends THREE.MeshLambertMaterial {
   setSurface(cover: number, lawn: THREE.Texture): void;
 }
 
-export function terrainMaterial(world: WorldData, { snow, packed, lawn, soil, paved }: TerrainTextures): TerrainMaterial {
+/** The terrain material in turns (the mask is the long part), for `sliced`. */
+export function* terrainMaterialSteps(world: WorldData, { snow, packed, lawn, soil, paved }: TerrainTextures): Steps<TerrainMaterial> {
   const { minX, minZ, cellSize, cols, rows } = world.terrain;
   const width = (cols - 1) * cellSize;
   const depth = (rows - 1) * cellSize;
   const uniforms = {
-    lawnMask: { value: lawnMask(world, minX, minZ, width, depth) },
+    lawnMask: { value: yield* lawnMask(world, minX, minZ, width, depth) },
     snowMap: { value: snow },
     packedMap: { value: packed },
     driftMap: { value: driftTexture() },
