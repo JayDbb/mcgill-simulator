@@ -1,7 +1,8 @@
 /**
- * The planted island in front of the Arts Building steps: a teardrop bed of red and white
- * flowers in a low rough-stone curb, burgundy and box shrubs at its ends, and a stone urn on its
- * pedestal on the axis of the steps. The bed is deliberately a plain striped teardrop: the
+ * The planted island in front of the Arts Building steps: a teardrop bed of mixed red, white and pink
+ * flowers among green foliage in a low rough-stone curb, burgundy and box shrubs at its ends, and a stone urn on its
+ * pedestal on the axis of the steps. The bed is deliberately a plain naturalistic planting, not a
+ * ringed or striped disc: the
  * project shows no crest, shield or logo on the campus (AGENT.md, docs/art-direction.md).
  *
  * Place: the grass island between the two drive arms already exists in the ground layer; the
@@ -16,8 +17,20 @@ import type { Landmark } from "./landmark.ts";
 
 const CURB: Paint = { surface: "rusticated", color: "#b9b7b0", kind: KIND.bare };
 const CURB_TOP: Paint = { surface: "smooth", color: "#c9c6bd", kind: KIND.bare };
-const RED: Paint = { surface: "smooth", color: "#e0262f" };
-const WHITE: Paint = { surface: "smooth", color: "#ffffff" };
+const RED: Paint = { surface: "smooth", color: "#d92b34" };
+const WHITE: Paint = { surface: "smooth", color: "#f4efe4" };
+const PINK: Paint = { surface: "smooth", color: "#e88fa6" };
+const FOLIAGE: Paint = { surface: "smooth", color: "#4f7f3c" };
+const LEAF: Paint = { surface: "smooth", color: "#7aa250" };
+const SHRUB: Paint = { surface: "smooth", color: "#2f5230", kind: KIND.bare };
+const SHRUB_DARK: Paint = { surface: "smooth", color: "#24402a", kind: KIND.bare };
+/** Flower drifts and leafy patches: offset from the bed centre (across, along), radius, colour. */
+const DRIFTS: readonly (readonly [number, number, number, Paint])[] = [
+  [-1.6, -1.8, 0.8, RED], [1.2, -0.4, 0.9, RED], [-0.4, 1.6, 0.7, RED], [0.3, -2.2, 0.55, RED],
+  [0.6, -1.7, 0.7, WHITE], [-1.5, -0.2, 0.75, WHITE],
+  [-0.2, -0.5, 0.7, PINK], [-1.2, 1.5, 0.55, PINK], [1.4, -1.9, 0.55, PINK],
+  [1.8, -0.3, 0.5, LEAF],
+];
 const BURGUNDY: Paint = { surface: "smooth", color: "#5a1f2c", kind: KIND.bare };
 const BOX: Paint = { surface: "smooth", color: "#3f6a3a", kind: KIND.bare };
 const PEDESTAL: Paint = { surface: "rusticated", color: "#8d8e92", kind: KIND.bare };
@@ -64,23 +77,35 @@ function garden(kit: Kit, mid: number, front: number): void {
   kit.cap(outline, top, CURB_TOP);
   kit.floor(outline, top);
 
-  // The flowers fill the rim and slope up toward the building, so the stripes face the field.
+  // Naturalistic planting: a green foliage bed with irregular drifts of red, white and pink flowers,
+  // no concentric or striped pattern. The bed slopes up toward the building.
   const lift = (d: number): number => 0.04 + (0.9 * (cd + POINT - d)) / (POINT - HEAD);
   const fill = (poly: P2[], paint: Paint, extra: number): void => {
     const mid: P2 = [poly.reduce((a, p) => a + p[0], 0) / poly.length, poly.reduce((a, p) => a + p[1], 0) / poly.length];
     const at = (p: P2): [number, number, number] => [p[0], top + lift(p[1]) + extra, p[1]];
     poly.forEach((a, i) => kit.triangle([at(mid), at(poly[(i + 1) % poly.length]!), at(a)], [0, 1, -0.3], paint));
   };
-  fill(teardrop(cs, cd, 0.9), RED, 0);
-  fill(teardrop(cs, cd, 0.74), WHITE, 0.03);
-  // Red clumps scattered in the white, in two rows across the bed.
-  for (const [ds, dd] of [[-1.5, -1.3], [0, -1.6], [1.5, -1.3], [-0.9, 0.5], [0.9, 0.5], [0, 2.3]] as const) {
-    fill(ngon(cs + ds, cd + dd, 0.55, 6), RED, 0.06);
-  }
+  fill(teardrop(cs, cd, 0.93), FOLIAGE, 0);
+  // Each drift is a lumpy five sided patch: the radius of every corner differs a little.
+  DRIFTS.forEach(([ds, dd, r, paint], i) => {
+    const sides = 5;
+    const lumpy = ngon(cs + ds, cd + dd, r, sides).map(([x, z], k) => {
+      const noise = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453;
+      const f = 0.72 + 0.5 * (noise - Math.floor(noise));
+      return [cs + ds + (x - cs - ds) * f, cd + dd + (z - cd - dd) * f] as P2;
+    });
+    fill(lumpy, paint, 0.03 + i * 0.006);
+  });
 
-  // Shrubs at the head corners of the bed, and a clipped box at the point.
+  // A broken ring of dark shrubs along the rim, uneven in size, with gaps where the flowers reach the curb.
+  outline.forEach(([x, z], i) => {
+    if (i % 5 !== 1) return;
+    const [r, h] = [0.38 + 0.12 * (i % 4), 0.4 + 0.1 * (i % 3)];
+    kit.dome(cs + (x - cs) * 0.9, cd + (z - cd) * 0.9, r, top - 0.2, h, i % 2 ? SHRUB : SHRUB_DARK, 5, 2);
+  });
+  // Larger shrubs at the head corners of the bed, and a clipped box at the point.
   for (const [ds, dd, r, h, paint] of [[-3.7, -2.9, 0.95, 0.95, BURGUNDY], [3.9, -2.7, 0.9, 0.9, BURGUNDY], [-3.3, -0.2, 0.6, 0.6, BOX]] as const) {
-    kit.dome(cs + ds, cd + dd, r, top - 0.2, h, paint, 10, 3);
+    kit.dome(cs + ds, cd + dd, r, top - 0.2, h, paint, 8, 2);
   }
 
   // The urn on its stone pedestal, on the axis of the steps.

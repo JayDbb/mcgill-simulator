@@ -8,7 +8,7 @@
  * estimates by eye from openly licensed photographs
  * (docs/provenance/landmark-references.json). The iron gate leaves, inscriptions, clock
  * maker's lettering and carved ornament are left out, so the drive stays open. The two
- * basins follow the photograph from December 2023; their size and exact places are guesses.
+ * dark basins of an earlier version were removed: the photograph shows none on the avenue.
  */
 import { KIND } from "../facades/geometry.ts";
 import { ccw, edgeWall, ngon, type Kit, type P2, type Paint } from "./kit.ts";
@@ -26,12 +26,6 @@ const COLUMNS = [3.2, 6.4, 9.6, 12.6] as const;
 const PILLAR = 0.9;
 const FENCE_TOP = 2.15;
 
-/** Centres of the two basins, local x and z, on the Sherbrooke side of each colonnade. */
-export const GATE_BASINS: readonly P2[] = [[52.6, -2.4], [58.6, -15.2]];
-export const BASIN = { radius: 2.3, height: 0.5 } as const;
-
-const BASIN_STONE: Paint = { surface: "smooth", color: "#23252d", kind: KIND.bare };
-const ICE: Paint = { surface: "smooth", color: "#c3d0e8", kind: KIND.bare };
 const STONE: Paint = { surface: "greystone", color: "#f0e8d4", kind: KIND.lit, lit: 0.07 };
 const TRIM: Paint = { surface: "smooth", color: "#b8ae98" };
 const WEATHERED: Paint = { surface: "smooth", color: "#8a8170" };
@@ -124,24 +118,6 @@ function colonnade(kit: Kit, arc: readonly P2[], end: number): void {
   }
 }
 
-/**
- * One of the two low round basins on the forecourt: a dark stone drum with snow lying
- * inside its rim. It is no higher than a step, so the player walks up onto it.
- */
-function basin(kit: Kit, [x, z]: P2): void {
-  const outline = ngon(x, z, BASIN.radius, 28);
-  const top = Math.min(kit.highestGround(outline) + 0.36, kit.footing(outline) + 0.5 + BASIN.height);
-  const rim = ngon(x, z, BASIN.radius - 0.32, 28);
-  kit.walls(outline, "ground", top, BASIN_STONE);
-  kit.cap(rim, top, ICE);
-  outline.forEach((a, i) => {
-    const j = (i + 1) % outline.length;
-    kit.quad([[a[0], top, a[1]], [outline[j]![0], top, outline[j]![1]], [rim[j]![0], top, rim[j]![1]],
-      [rim[i]![0], top, rim[i]![1]]], [0, 1, 0], BASIN_STONE);
-  });
-  kit.floor(outline, top);
-}
-
 function clockTower(kit: Kit, at: Station): void {
   const top = GATES_HEIGHT.tower;
   pillar(kit, at, 1.9, top - 0.75);
@@ -170,7 +146,6 @@ export const gates: Landmark = {
     const eastEnd = lengthOf(east);
     colonnade(kit, west, westEnd - 0.7);
     colonnade(kit, east, eastEnd - 0.4);
-    for (const centre of GATE_BASINS) basin(kit, centre);
     clockTower(kit, station(west, westEnd));
     pillar(kit, station(east, eastEnd), 1.15, GATES_HEIGHT.entablature + 0.25);
   },

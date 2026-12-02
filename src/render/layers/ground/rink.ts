@@ -2,7 +2,7 @@
  * The winter outdoor skating rink on the Lower Field (reference photograph: a boarded rectangular
  * rink with a clean ice sheet and a cleared path looping round it). It is painted into the terrain's
  * lawn mask, not built: the shader shows it only while snow covers the ground (snowCover is 1), so it
- * adds no mesh, no draw call and no collision. The boards are a thin painted line, not boxes: the
+ * adds no mesh, no draw call and no collision. The boards are a thin painted line (white kickboard, pale rail), not boxes; floodlight posts are left out (they would need a mesh that cannot follow the season): the
  * landmark mesh cannot follow the season.
  *
  * APPROXIMATE: the pack carries no rink. The place is chosen on the flat part of the lawn (OSM
@@ -36,13 +36,13 @@ export function paintRink(ctx: CanvasRenderingContext2D, minX: number, minZ: num
   ctx.globalCompositeOperation = "source-over";
   ctx.lineJoin = "round";
   ctx.beginPath();
-  rinkCorners(3.6).forEach(([x, z], i) => {
+  rinkCorners(4.4).forEach(([x, z], i) => {
     const [px, py] = [(x - minX) / texel, (z - minZ) / texel];
     if (i === 0) ctx.moveTo(px, py);
     else ctx.lineTo(px, py);
   });
   ctx.closePath();
   ctx.strokeStyle = `rgb(${LAWN_RED},${CLEARED_GREEN},0)`;
-  ctx.lineWidth = 3 / texel;
+  ctx.lineWidth = 4 / texel;
   ctx.stroke();
 }
