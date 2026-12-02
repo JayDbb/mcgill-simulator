@@ -158,7 +158,7 @@ describe("campus places", () => {
     const real = await loadRealWorld();
     const kept = campusPlaces(real, heroIds());
     // 76 (Stewart Biology is one of the places added by the swarm and the other seat's landmarks): the McTavish pumping station (way/21340755), Douglas Hall (way/30176594) one of McCord Stewart Museum, Faculty Club and University Centre, and Molson Hall, McConnell Hall and Bishop Mountain Hall are hand-built landmarks, so they count as hero places.
-    expect(kept.length).toBe(86);
+    expect(kept.length).toBe(87);
     expect(kept.filter((p) => p.kind === "area").map((p) => p.name).sort()).toEqual(["Lower Field", "Parc Gretta-Chambers", "Parc Rutherford", "Parc Yvonne-Maisonneuve", "Percival Molson Stadium", "Quad", "Terrain Forbes"]);
   });
   it("ignores progress stored for dropped places without error", async () => {

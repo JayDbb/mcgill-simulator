@@ -102,8 +102,15 @@ const SURFACE_PAINTERS: Record<Surface, Painter> = {
     const base = noise(block.id, 3, 52) > 0.8 ? rgb("#545a74") : rgb("#444b62");
     return shade(base, block.mortar ? 0.66 : block.edge === 1 ? 1.2 : 0.94 + noise(x, y, 53) * 0.12);
   },
-  // Dark membrane and gravel.
-  flat: (x, y) => shade(rgb("#4b4e59"), 0.86 + noise(x >> 1, y >> 1, 61) * 0.28),
+  // Warm grey tar-and-gravel: pale ballast with darker patched strips and the odd stain. It is the
+  // neutral that a flat roof's paint colour tints, so it must be light (a dark tile times a mid-grey
+  // paint rendered every flat roof as a black void from above).
+  flat: (x, y) => {
+    const strip = noise(Math.floor(x / 24), Math.floor(y / 40), 62);
+    const patch = strip < 0.18 ? 0.82 : strip > 0.88 ? 1.08 : 1;
+    const stain = noise(x >> 3, y >> 3, 63) > 0.86 ? 0.88 : 1;
+    return shade(rgb("#aaa69e"), patch * stain * (0.86 + noise(x >> 1, y >> 1, 61) * 0.28));
+  },
   plinth: (x, y) => {
     const block = masonry(x, y, { height: 16, width: 32 }, 71);
     return shade(rgb("#67666a"), block.mortar ? 1.25 : 0.86 + noise(x >> 1, y >> 1, 72) * 0.28);

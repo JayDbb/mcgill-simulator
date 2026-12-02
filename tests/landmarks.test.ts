@@ -22,6 +22,7 @@ import { createLandmarkSite } from "../tools/pipeline/props/landmarks.ts";
 import { buildDetails, buildSnowbanks, buildSurfaces, edgeContext, landmarkOutlines } from "../src/render/layers/ground/build.ts";
 import type { MeshBuilder } from "../src/render/layers/ground/mesh.ts";
 import { box, flatWorld, loadRealWorld } from "./helpers.ts";
+import { RayGrid } from "./ray-grid.ts";
 
 let world: WorldData;
 let built: BuiltLandmarks;
@@ -47,8 +48,12 @@ function meshOf(name: string): THREE.Mesh {
   return mesh;
 }
 
+const grids = new WeakMap<THREE.Mesh, RayGrid>();
+/** Distance to the nearest drawn surface; a grid per mesh makes the thousands of rays cheap, with the answer of `THREE.Raycaster`. */
 function drawnDistance(mesh: THREE.Mesh, origin: THREE.Vector3, direction: THREE.Vector3): number {
-  return new THREE.Raycaster(origin, direction, 0, 400).intersectObject(mesh)[0]?.distance ?? Infinity;
+  let grid = grids.get(mesh);
+  if (!grid) grids.set(mesh, grid = new RayGrid(mesh));
+  return grid.distance(origin, direction);
 }
 
 describe("landmark exclusion", () => {
@@ -105,6 +110,29 @@ describe("landmark exclusion", () => {
 });
 
 describe("landmark collision matches what is drawn", () => {
+  it("finds the same drawn surface as the raycaster, so the ray tests below stay honest", () => {
+    const range = built.ranges.find((r) => r.name === "arts")!;
+    const mesh = meshOf(range.name);
+    const box3 = new THREE.Box3().setFromBufferAttribute(mesh.geometry.getAttribute("position") as THREE.BufferAttribute);
+    const centre = box3.getCenter(new THREE.Vector3());
+    const half = box3.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+    const caster = new THREE.Raycaster();
+    caster.far = 400;
+    let hits = 0;
+    for (let k = 0; k < 400; k++) {
+      const angle = k * 2.399963;
+      const origin = new THREE.Vector3(centre.x + Math.cos(angle) * (half.x + 5 + (k % 7) * 10), range.datum + (k % 11), centre.z + Math.sin(angle) * (half.z + 5 + (k % 5) * 10));
+      const target = new THREE.Vector3(centre.x + Math.cos(k) * half.x * 0.6, range.datum + (k % 9), centre.z + Math.sin(k * 1.7) * half.z * 0.6);
+      const direction = k % 4 === 0 ? new THREE.Vector3(0, -1, 0) : target.clone().sub(origin).normalize();
+      caster.set(origin, direction);
+      const expected = caster.intersectObject(mesh)[0]?.distance ?? Infinity;
+      const got = drawnDistance(mesh, origin, direction);
+      if (expected < Infinity) hits++;
+      expect(got, `ray ${k}`).toBeCloseTo(expected, 4);
+    }
+    expect(hits).toBeGreaterThan(20);
+  });
+
   it("keeps every landmark's lids at or below a drawn surface", () => {
     for (const range of built.ranges) {
       // Ground-only landmarks (the lawn, with no walls) have no collision prisms to compare.
