@@ -51,7 +51,7 @@ import { FIRST_LAYERS, LAYERS } from "./render/registry.ts";
 import { releaseAfterUpload, type Released } from "./render/release.ts";
 import { COMPILE_TIMEOUT_MS, showEverything, warmUp } from "./render/warmup.ts";
 import { createCharacter, type AvatarSnapshot } from "./render/character/character.ts";
-import { liftSampler } from "./render/character/feet.ts";
+import { drawnSurface } from "./render/character/feet.ts";
 import type { OutfitName } from "./render/character/colorways.ts";
 import { LOOK_KEYS, readLook, type LookOptions } from "./render/character/look.ts";
 import { createCharacterPreview } from "./ui/characterPreview.ts";
@@ -334,8 +334,10 @@ async function start(): Promise<void> {
   landmarks?.geometry.dispose();
   // The collision index is built in one go; it should not share a task with the end of the landmark build.
   await yieldToEventLoop();
+  // The treads the ground layer draws: the collision walks on them and the avatar's boots stand on them.
+  const treads = landmarks ? stairTreads(world, landmarks.solids) : [];
   const collision = new PropCollision(new FootprintCollision(world,
-    landmarks && { ...landmarks, treads: stairTreads(world, landmarks.solids) },
+    landmarks && { ...landmarks, treads },
     // Mapped walls, fences and water are drawn by layers that the gray-box view does not run.
     { barriers: !gray, water: !gray }));
   // The gray-box comparison view has no street furniture.
@@ -349,14 +351,14 @@ async function start(): Promise<void> {
   const poseName = query.get("pose") ?? "";
   let pose = POSES[poseName] ?? REVIEW_POSES[poseName];
   let characterSettings: CharacterSettings = loadCharacterSettings(query.get("coat"));
-  const groundLift = liftSampler(world);
-  let character = createCharacter(collision, characterSettings.outfit, readLook(characterSettings), groundLift);
+  const groundSurface = drawnSurface(world, treads);
+  let character = createCharacter(collision, characterSettings.outfit, readLook(characterSettings), groundSurface);
   let avatar = character.object;
   avatar.visible = false;
   scene.add(avatar);
   const rebuildAvatar = (outfit: OutfitName, look: LookOptions, visible: boolean): void => {
     scene.remove(avatar);
-    character = createCharacter(collision, outfit, look, groundLift);
+    character = createCharacter(collision, outfit, look, groundSurface);
     // Settings pause the game, so take the current pose now, not at the next step.
     character.reset(current, activities.rideMotion());
     avatar = character.object;

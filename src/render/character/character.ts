@@ -4,7 +4,7 @@ import type { PlayerState } from "../../player/controller.ts";
 import type { Vec3, WorldCollision } from "../../world/types.ts";
 import { OUTFITS, type OutfitName } from "./colorways.ts";
 import { DEFAULT_LOOK, type LookOptions } from "./look.ts";
-import { plantFeet, type LiftAt } from "./feet.ts";
+import { plantFeet, type SurfaceAt } from "./feet.ts";
 import { buildFigure } from "./model.ts";
 import { emoteFree, emoteSeat, withEmote, type EmoteAction } from "./emotePose.ts";
 import { flightSeat, withFlight, type FlightAction } from "./flightPose.ts";
@@ -58,11 +58,11 @@ export interface Character {
 }
 
 /**
- * `look` is the FEAT-205.2 render hook: omitted, the avatar is drawn as it always was. `lift` is how
- * far the drawn street or path is above the terrain there (feet.ts), so the boots stand on it.
+ * `look` is the FEAT-205.2 render hook: omitted, the avatar is drawn as it always was. `surface` is the
+ * drawn ground there (feet.ts: terrain, paving, stair treads), so the boots stand on it.
  */
 export function createCharacter(
-  collision: WorldCollision, outfit: OutfitName, look: LookOptions = DEFAULT_LOOK, lift: LiftAt = () => 0,
+  collision: WorldCollision, outfit: OutfitName, look: LookOptions = DEFAULT_LOOK, surface: SurfaceAt = () => -Infinity,
 ): Character {
   const object = new THREE.Group();
   object.name = "avatar";
@@ -80,7 +80,7 @@ export function createCharacter(
   /** The emote shown now, which may want the boots left as it poses them (sitting, lying). */
   let emoting: EmoteAction | undefined;
   const drawn = (x: number, z: number, fromY: number): number =>
-    Math.max(collision.surfaceHeight(x, z, fromY), collision.terrainHeight(x, z) + lift(x, z));
+    Math.max(collision.surfaceHeight(x, z, fromY), surface(x, z));
   /** The ski action of the last step, and where the figure was last drawn, for the skis and poles. */
   let skiing: SkiAction | undefined;
   let drawnAt = { feet: { x: 0, y: 0, z: 0 }, facing: 0, pitch: 0, roll: 0 };

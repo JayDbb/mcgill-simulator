@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createPlayer, type PlayerState } from "../src/player/controller.ts";
 import { createCharacter } from "../src/render/character/character.ts";
-import { liftSampler } from "../src/render/character/feet.ts";
+import { drawnSurface } from "../src/render/character/feet.ts";
 import { gearBoxes } from "../src/render/character/skiGear.ts";
 import type { SkiAction, SkiStance } from "../src/render/character/skiPose.ts";
 import { stairTreads } from "../src/render/layers/ground/build.ts";
@@ -22,20 +22,20 @@ const STANCES: SkiStance[] = ["ready", "downhill", "tuck", "brake", "glide"];
 
 let world: WorldData;
 let collision: FootprintCollision;
-let lift: ReturnType<typeof liftSampler>;
+let surface: ReturnType<typeof drawnSurface>;
 
 beforeAll(async () => {
   world = await loadRealWorld();
   collision = new FootprintCollision(world, { replaced: new Set(), solids: [], treads: stairTreads(world, []) });
-  lift = liftSampler(world);
+  surface = drawnSurface(world, stairTreads(world, []));
 });
 
 const drawn = (x: number, z: number, fromY: number): number =>
-  Math.max(collision.surfaceHeight(x, z, fromY), collision.terrainHeight(x, z) + lift(x, z));
+  Math.max(collision.surfaceHeight(x, z, fromY), surface(x, z));
 
 /** Skis along a polyline in one stance; returns the deepest boot vertex and ski corner under the drawn ground. */
 function sweep(points: [number, number][], stance: SkiStance, skiCorners: boolean): { boot: number; ski: number } {
-  const character = createCharacter(collision, "red", undefined, lift);
+  const character = createCharacter(collision, "red", undefined, surface);
   const mesh = character.object.getObjectByName("winter-student") as THREE.SkinnedMesh;
   const color = mesh.geometry.getAttribute("color");
   const ink = mesh.geometry.getAttribute("ink");
