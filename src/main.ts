@@ -1007,12 +1007,19 @@ async function start(): Promise<void> {
   let draggingCanvas = false;
   canvas.addEventListener("mousedown", (event) => {
     if (!title.isPlaying() || panelOpen()) return;
-    if (event.button === 0) draggingCanvas = true;
+    if (event.button === 0) {
+      draggingCanvas = true;
+      // The left button is the active feature's main action (hold and release); it still looks and locks.
+      registry.primaryDown();
+    }
   });
   window.addEventListener("mouseup", (event) => {
-    if (event.button === 0) draggingCanvas = false;
+    if (event.button === 0) {
+      draggingCanvas = false;
+      registry.primaryUp();
+    }
   });
-  window.addEventListener("blur", () => { draggingCanvas = false; });
+  window.addEventListener("blur", () => { draggingCanvas = false; registry.primaryUp(); });
   canvas.addEventListener("click", async () => {
     if (!title.isPlaying() || panelOpen()) return;
     if (document.pointerLockElement || !canvas.requestPointerLock) return;
