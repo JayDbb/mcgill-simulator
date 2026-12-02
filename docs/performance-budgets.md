@@ -68,3 +68,4 @@ ceiling is a cap, not an allowance to fill.
 - Checked: every remaining triangle exists, with the same position and colour, in the build before (none added);
   18 review views differ by a mean of 0.03-0.26 of 255, the same as two runs of one build (0.14-0.19).
   The one view that differs (pose `w`) stands inside the Otto Maass footprint and used to show the backs of its slabs.
+- 2026-12-02: `neurological-institute` is in the medium tier (4,032 triangles): a multipolygon with a courtyard hole and three wings whose inside walls need windows, so it cannot go under the 2,700 minor ceiling without losing the courtyard. The other new buildings of the swarm (downtown towers, Genome, Cours Mont-Royal, residence hall, pavilions) fit the minor tier.

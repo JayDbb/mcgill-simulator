@@ -44,7 +44,7 @@ export const MEDIUM = new Set([
   "leacock", "macdonald-harrington", "redpath-museum", "wong", "roddick-gates", "schulich", "davis-house",
   "morrice", "douglas-hall", "elizabeth-wirth", "mccall-macbain-house", "mccord", "mctavish", "adams", "brown",
   "sports-complex", "pulp-paper", "birks", "tennis-courts", "purvis", "molson-stadium", "mcconnell-engineering",
-  "university-centre", "royal-victoria-college",
+  "university-centre", "royal-victoria-college", "neurological-institute",
 ]);
 
 export const ceilingOf = (name: string): number => OWN_CEILING[name] ?? TIER_CEILING[tierOf(name)];
