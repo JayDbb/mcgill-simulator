@@ -172,11 +172,13 @@ export class Input {
     target.addEventListener("keydown", (event) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
       const eventTarget = event.target;
+      // Typing fields only. Buttons and links keep focus after Enter Campus / HUD clicks;
+      // ignoring them left ArrowLeft (and other binds) unable to strafe (UX-203).
       if (
         typeof HTMLElement !== "undefined" &&
         eventTarget instanceof HTMLElement &&
         eventTarget.closest(
-          "input, select, textarea, button, a[href], [contenteditable]:not([contenteditable=false])",
+          "input, select, textarea, [contenteditable]:not([contenteditable=false])",
         )
       ) return;
       this.down.add(event.code);

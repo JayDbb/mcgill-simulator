@@ -552,3 +552,5 @@ none after this commit
 - 2026-12-02T11:57Z Claimed FEAT-306 + FEAT-215.7/.8/.9.
 - 2026-12-02T11:58Z FEAT-306.1–.3 reviewer APPROVE → [Q] (McGill eligibility at sign-in, guest WS poses, chat refuse; offline when social off).
 - 2026-12-02T11:58Z FEAT-215.7/.8/.9 reviewer APPROVE → [Q] (Y-plaza cart, goalpost removed, Roddick Gates spawn).
+
+- 2026-12-02T12:08Z UX-203 [x]: ArrowLeft strafes; button focus no longer blocks Input; full map still pans.

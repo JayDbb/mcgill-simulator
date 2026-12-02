@@ -309,6 +309,10 @@ export class TitleScreen {
     if (!this.isPlayEnabled() || this.playing) return;
     this.playing = true;
     this.hide();
+    // Leave the Enter Campus button so arrow keys reach movement (UX-203).
+    if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     this.onPlay?.();
   }
 }
