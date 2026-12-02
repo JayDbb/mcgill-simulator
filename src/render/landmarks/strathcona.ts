@@ -49,7 +49,7 @@ function mullions(kit: Kit, wall: Wall, u: number, y0: number, y1: number, light
 }
 
 /** A raised corner pier with a plain carved arched panel under a copper hood (no arms or lettering). */
-function crest(kit: Kit, wall: Wall, end: number, dir: 1 | -1): void {
+function cornerPier(kit: Kit, wall: Wall, end: number, dir: 1 | -1): void {
   const { parapet } = STRATHCONA_HEIGHT;
   const [a, b] = dir > 0 ? [end - 3.4, end] : [end, end + 3.4];
   const mid = (a + b) / 2;
@@ -100,7 +100,7 @@ function facade(kit: Kit, wall: Wall, length: number, skip: (u: number) => boole
       kit.slab(wall, u0 - 0.05, u1 + 0.05, parapet + 1.2, parapet + 1.45, 0.55, COPPER);
     }
   }
-  if (length > 9 && wall.out[0] > 0.6 && !skip(length - 2)) crest(kit, wall, length - 0.2, 1);
+  if (length > 9 && wall.out[0] > 0.6 && !skip(length - 2)) cornerPier(kit, wall, length - 0.2, 1);
   if (length > 9 && !skip(length / 2)) arcGable(kit, wall, length / 2, Math.min(4.2, length / 3.5));
 }
 
