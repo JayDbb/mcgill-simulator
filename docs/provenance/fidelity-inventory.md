@@ -23,7 +23,7 @@ Updated: 2026-12-01. Openly licensed references live in `docs/provenance/landmar
 
 | Place | How it exists today | Next step |
 |---|---|---|
-| Lower Field | OSM green `way/19912775` + grass/ground layers; no hand mesh | Shape/lawn edges vs licensed aerial or owner photo |
+| Lower Field | `src/render/landmarks/lowerField.ts` + OSM green `way/19912775` | Curb, hedge, worn patches; awaiting recognition reviewer |
 | Percival Molson Stadium field | `src/render/landmarks/molson.ts` (pitch `way/166433461`, bowl `way/165265805`) | Refs recorded; awaiting recognition reviewer |
 
 ## Sculptures / monuments
