@@ -1381,7 +1381,33 @@ async function start(): Promise<void> {
     },
   });
   for (const feature of snowmanFeatures(snowmen)) registry.register(feature);
-  for (const feature of tourFeatures(tour)) registry.register(feature);
+  const tourFeature = tourFeatures(tour)[0]!;
+  registry.register(tourFeature);
+  // The small Tour button beside Map and Settings: activates the tour at the first stop, reads Exit tour while it runs.
+  const tourToggle = element<HTMLButtonElement>("tour-toggle");
+  decorateIconButton(tourToggle, "flag");
+  const tourToggleText = document.createElement("span");
+  tourToggle.append(tourToggleText);
+  let tourToggleShown = "";
+  const syncTourToggle = (): void => {
+    const on = tour.isActive();
+    const shown = `${on}|${locale.lang()}`;
+    if (shown === tourToggleShown) return;
+    tourToggleShown = shown;
+    const label = locale.t(on ? "tourExitLabel" : "tourButtonLabel");
+    tourToggleText.textContent = locale.t(on ? "tourExit" : "tourButton");
+    tourToggle.setAttribute("aria-label", label);
+    tourToggle.setAttribute("aria-pressed", String(on));
+    tourToggle.title = label;
+  };
+  tourToggle.addEventListener("click", (event) => {
+    if (title.isPlaying()) registry.toggle(tourFeature.id);
+    if (event.detail > 0) tourToggle.blur();
+    tourToggle.classList.remove("tour-nudge");
+    syncTourToggle();
+  });
+  registry.onUpdate(syncTourToggle);
+  syncTourToggle();
   registry.register(whereIsFeature(whereIs));
   registry.register(wayfindingFeature(wayfinding, () => {
     camera.getWorldDirection(wayfindDirection);
@@ -1730,7 +1756,11 @@ async function start(): Promise<void> {
   // Resume and every other way out of Settings: the game has the keys again at once, not after a click on the canvas.
   settings.onClosed(() => { if (title.isPlaying()) giveToGame(false); });
   element("settings-resume").addEventListener("click", () => { if (title.isPlaying()) giveToGame(); });
-  title.onTourLink(() => tour.begin());
+  // The title link only enters the campus: the tour stays off until the top Tour button (or the quick menu) turns it on.
+  title.onTourLink(() => {
+    tourToggle.classList.add("tour-nudge");
+    window.setTimeout(() => tourToggle.classList.remove("tour-nudge"), 4000);
+  });
   title.onStart(() => {
     giveToGame();
     hud.hidden = false;
@@ -1803,7 +1833,7 @@ async function start(): Promise<void> {
     refreshOnlineStatus();
     wayfinding.clear();
     wayfinding.close();
-    tour.close();
+    tour.deactivate();
     whereIs.stop();
     title.returnToMenu();
   });

@@ -344,9 +344,15 @@ describe("tour progress against the stops that resolve", () => {
   });
 });
 
-describe("the idle tour is menu-only", () => {
-  let opened = 0;
-  const fakeTour = { isOpen: () => false, stopNear: () => ({ stop: TOUR_STOPS[0]! }), open: () => { opened += 1; }, close() {}, openHere() {}, update() {}, begin() {} } as unknown as Tour;
+describe("the tour is off until activated", () => {
+  let on = false;
+  let card = false;
+  const fakeTour = {
+    isOpen: () => card,
+    isActive: () => on,
+    activate: () => { on = true; },
+    deactivate: () => { on = false; card = false; },
+  } as unknown as Tour;
   const ctx = { inGame: true, playing: true, onFoot: true, season: "winter" as const, x: 0, z: 0, now: 0 };
   it("registers one feature with no prompt, no context claim and no bar slot", () => {
     const features = tourFeatures(fakeTour);
@@ -357,12 +363,45 @@ describe("the idle tour is menu-only", () => {
     expect(feature!.bar).toBeUndefined();
     expect(feature!.isActive()).toBe(false);
   });
-  it("starts from the menu entry", () => {
+  it("idle: no prompt, no context claim, no key action, no movement block", () => {
+    on = false;
     const registry = new FeatureRegistry({ language: () => "en", context: () => ctx });
     const [feature] = tourFeatures(fakeTour);
     registry.register(feature!);
-    feature!.start();
-    expect(opened).toBe(1);
+    expect(registry.prompt()).toBeNull();
+    expect(registry.contextTarget()).toBeNull();
+    expect(registry.contextAction()).toBe(false);
+    expect(feature!.action).toBeUndefined();
+    expect(registry.blocking()).toBe(false);
+  });
+  it("the Tour button (the quick menu entry) toggles it on and off; only an open card blocks movement", () => {
+    on = false;
+    card = false;
+    const registry = new FeatureRegistry({ language: () => "en", context: () => ctx });
+    const [feature] = tourFeatures(fakeTour);
+    registry.register(feature!);
+    expect(registry.toggle("campus-tour")).toBe(true);
+    expect(on).toBe(true);
+    expect(feature!.isActive()).toBe(true);
+    expect(registry.contextTarget()).toBeNull();
+    expect(registry.blocking()).toBe(false);
+    card = true;
+    expect(registry.blocking()).toBe(true);
+    card = false;
+    expect(registry.toggle("campus-tour")).toBe(true);
+    expect(on).toBe(false);
+    expect(feature!.isActive()).toBe(false);
+  });
+  it("the button exists once, labelled in both languages, and the exit text differs", async () => {
+    const { readFileSync } = await import("node:fs");
+    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+    expect(html.indexOf('id="map-open"')).toBeLessThan(html.indexOf('id="tour-toggle"'));
+    expect(html.indexOf('id="tour-toggle"')).toBeLessThan(html.indexOf('id="settings-open"'));
+    expect(winterEnglish.tourButton).toBe("Tour");
+    expect(winterEnglish.tourButtonLabel).toBe("Activate campus tour");
+    expect(winterFrench.tourButtonLabel).not.toBe(winterEnglish.tourButtonLabel);
+    expect(winterEnglish.tourExit).toBe("Exit tour");
+    expect(winterFrench.tourExit).not.toBe(winterEnglish.tourExit);
   });
 });
 
@@ -379,13 +418,13 @@ describe("campus tour stops on the real pack", () => {
 });
 
 describe("the title link 'Take the campus tour'", () => {
-  it("sits after Enter Campus, in both languages, and starts a fresh tour at the first stop", async () => {
+  it("sits after Enter Campus, in both languages, and and starts nothing by itself", async () => {
     const { readFileSync } = await import("node:fs");
     const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
     expect(html.indexOf('id="play"')).toBeLessThan(html.indexOf('id="title-tour"'));
     expect(winterEnglish.titleTour).toBe("Take the campus tour");
     expect(winterFrench.titleTour.length).toBeGreaterThan(0);
-    // What Tour.begin() does: mark started; the next stop is the first one.
+    // The link only enters the campus (main.ts nudges the Tour button); Tour.activate() is what starts at the first stop.
     const started = startTour(freshTour());
     expect(started.started).toBe(true);
     expect(nextStop(started)?.id).toBe(TOUR_STOPS[0]!.id);

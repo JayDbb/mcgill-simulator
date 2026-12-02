@@ -38,11 +38,11 @@ export class Tour {
   private readonly places: TourPlace[];
   private progress: TourProgress;
   private opened = false;
+  /** The tour is off until the player turns it on (the top button or the quick menu): nothing shows or listens while it is off. */
+  private active = false;
   /** What the open card shows, so it can be drawn again when the language changes. */
   private view: { kind: "overview" } | { kind: "stop"; place: TourPlace } = { kind: "overview" };
   private lang: string;
-  private x = 0;
-  private z = 0;
   private readonly backdrop: HTMLElement;
   private readonly head: HTMLElement;
   private readonly title: HTMLElement;
@@ -109,6 +109,29 @@ export class Tour {
     return this.opened;
   }
 
+  /** Whether the player has activated the tour. Off by default and on every new visit. */
+  isActive(): boolean {
+    return this.active;
+  }
+
+  /** Turns the tour on at its first stop: fresh progress, the marker on stop one, no card. */
+  activate(): void {
+    if (this.active) return;
+    this.active = true;
+    this.progress = startTour(freshTour());
+    this.save();
+    const next = this.nextPlace();
+    if (next) this.markerFor(next);
+  }
+
+  /** Turns the tour off: the card closes, its marker goes, and nothing of it shows or listens again until activated. */
+  deactivate(): void {
+    if (!this.active) return;
+    this.active = false;
+    this.close();
+    this.restart();
+  }
+
   progressNow(): TourProgress {
     return this.progress;
   }
@@ -144,10 +167,8 @@ export class Tour {
 
   /** Per frame: reaching the next stop of a started tour opens its card (on foot only). */
   update(x: number, z: number, onFoot: boolean): void {
-    this.x = x;
-    this.z = z;
     this.syncLanguage();
-    if (this.opened || !onFoot || !this.progress.started) return;
+    if (!this.active || this.opened || !onFoot || !this.progress.started) return;
     const next = this.nextPlace();
     if (!next || !arrived(next, x, z)) return;
     this.progress = arriveAt(this.progress, next.stop.id, this.places.map((place) => place.stop));
@@ -172,26 +193,11 @@ export class Tour {
     else this.renderOverview();
   }
 
-  /** Opens the overview. */
+  /** Opens the overview (it lists the stops and offers Start over); only while the tour is active. */
   open(): void {
+    if (!this.active) return;
     this.show();
     this.renderOverview();
-  }
-
-  /** The title link: starts the tour at its first unvisited stop with a marker, no card. */
-  begin(): void {
-    this.progress = startTour(this.progress);
-    this.save();
-    const next = this.nextPlace();
-    if (next) this.markerFor(next);
-  }
-
-  /** The context action key at a stop: that stop's card when it has been visited, else the overview. */
-  openHere(): void {
-    const here = this.stopNear(this.x, this.z);
-    this.show();
-    if (here && hasVisited(this.progress, here.stop.id)) this.renderStop(here);
-    else this.renderOverview();
   }
 
   close(): void {

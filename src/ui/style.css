@@ -885,9 +885,29 @@ body:has(#chat-panel:not([hidden])) #chat-feed {
 }
 #hud-tools .icon-btn,
 #map-open,
-#settings-open {
+#settings-open,
+#tour-toggle {
   position: static;
 }
+/* Campus tour button: small and quiet beside Map and Settings; brass while the tour runs. */
+#hud-tools #tour-toggle.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 2rem;
+  width: auto;
+  gap: 0.3rem;
+  padding: 0 0.5rem;
+  font: 600 0.72rem/1 var(--hud-font);
+  color: var(--ui-text);
+  opacity: 0.8;
+}
+#hud-tools #tour-toggle.icon-btn:hover,
+#hud-tools #tour-toggle.icon-btn:focus-visible,
+#hud-tools #tour-toggle.icon-btn[aria-pressed="true"] { opacity: 1; }
+#hud-tools #tour-toggle.icon-btn[aria-pressed="true"] { border-color: var(--antique-brass); }
+#tour-toggle.tour-nudge { animation: tour-nudge 1.2s ease-in-out 3; }
+@keyframes tour-nudge { 50% { box-shadow: 0 0 0 3px var(--antique-brass); } }
+@media (prefers-reduced-motion: reduce) { #tour-toggle.tour-nudge { animation: none; box-shadow: 0 0 0 2px var(--antique-brass); } }
 /* UX-205: beat #hud-tools .icon-btn so the absolute count anchors to the book, not the strip. */
 #hud-tools #passport-open.icon-btn,
 #passport-open.icon-btn {

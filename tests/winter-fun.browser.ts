@@ -223,28 +223,24 @@ async function snowmanSurvives(page: Page): Promise<void> {
 
 async function tourDesktop(page: Page): Promise<void> {
   const first = placeOf("gates");
-  // Not started: walking to a stop does nothing by itself; E there offers the tour.
+  // Off by default: walking to a stop does nothing, there is no prompt and no key claim; the Tour button turns it on.
   await goNear(page, "gates");
   await page.waitForTimeout(400);
-  assert.equal(await page.locator("#tour:not([hidden])").count(), 0, "no card before the tour is started");
-  await promptShows(page, /campus tour|read about/i);
+  assert.equal(await page.locator("#tour:not([hidden])").count(), 0, "no card before the tour is activated");
+  assert.equal(await page.locator("#wayfind-guide:not([hidden])").count(), 0, "no marker before the tour is activated");
+  assert.equal(await page.locator("#tour-toggle").getAttribute("aria-label"), "Activate campus tour");
   await page.keyboard.press("KeyF");
-  await page.locator("#tour:not([hidden])").waitFor();
-  assert.equal(await page.locator("#tour-title").innerText(), "Campus tour");
-  assert.equal((await snapshot(page)).winterFun.tourOpen, true);
-  await shot(page, "desktop-6-tour-overview");
-  await page.keyboard.press("Escape");
-  await page.locator("#tour[hidden]").waitFor({ state: "attached" });
-  assert.equal(await page.locator("#settings:not([hidden])").count(), 0, "Escape closed the card, not the settings");
-
-  // From the quick menu: start, and the wayfinding marker points to the first stop.
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator("#tour:not([hidden])").count(), 0, "F does not claim the tour");
   await placeAt(page, snow.x, snow.z, 0);
   await blur(page);
-  await menuPress(page, "campus-tour", false);
-  await page.locator("#tour:not([hidden])").waitFor();
-  await page.locator("#tour-primary").click();
+
+  // The top Tour button starts it at the first stop; the same button reads Exit tour and leaves.
+  await page.locator("#tour-toggle").click();
   await page.locator("#wayfind-guide:not([hidden])").waitFor();
   assert.match(await page.locator("#wayfind-text").innerText(), /Roddick Gates/);
+  assert.equal(await page.locator("#tour-toggle").getAttribute("aria-pressed"), "true");
+  assert.match(await page.locator("#tour-toggle").innerText(), /Exit tour/);
   assert.ok(first.stop.id === "gates");
   await shot(page, "desktop-7-marker");
 
@@ -268,21 +264,13 @@ async function tourDesktop(page: Page): Promise<void> {
   assert.deepEqual(await stored(page, "mcgill.campustour.v1"), { v: 1, visited: ["gates", "lower-field"], started: true });
   step("desktop: tour started from the menu, marker set, stop card on arrival, progress saved");
 
-  // French card.
+  // The button text follows the language.
   await page.selectOption("#language", "fr");
   await blur(page);
-  await goNear(page, "gates");
-  await blur(page);
-  await page.keyboard.press("KeyF");
-  await page.locator("#tour:not([hidden])").waitFor();
-  assert.equal(await page.locator("#tour-title").innerText(), "Roddick Gates");
-  assert.match(await page.locator("#tour-progress").innerText(), /Étape 1 sur 12/);
-  assert.match(await page.locator("#tour-text").innerText(), /piliers de pierre/);
-  await shot(page, "desktop-9-card-fr");
-  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => document.querySelector("#tour-toggle")?.getAttribute("aria-label") === "Quitter la visite du campus");
   await page.selectOption("#language", "en");
   await blur(page);
-  step("desktop: a visited stop's card is read again with F, in French too");
+  step("desktop: the Tour button activates, reads Exit tour while it runs, in French too");
 }
 
 async function tourAllStops(page: Page): Promise<void> {

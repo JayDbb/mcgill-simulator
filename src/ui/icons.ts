@@ -15,6 +15,11 @@ function svg(parts: Array<{ tag: "path" | "circle"; attrs: Record<string, string
 }
 
 export const icons = {
+  flag: () =>
+    svg([
+      { tag: "path", attrs: { d: "M5 21V4" } },
+      { tag: "path", attrs: { d: "M5 4h12l-2 4 2 4H5" } },
+    ]),
   map: () =>
     svg([
       { tag: "path", attrs: { d: "M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6z" } },

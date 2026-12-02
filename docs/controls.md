@@ -55,7 +55,7 @@ You run up and lift off. The craft always moves and turns toward where the camer
 
 Snowman (winter, on foot, away from the tour stops): F starts rolling a snowball, walk to make it bigger, F sets it down; a second and third ball stack on the nearest unfinished snowman (within 6 m), each smaller than the one below. Beside a snowman, the quick menu (Z) offers "Dress the snowman" (carrot, scarf, buttons, hat in turn; once all are on, the next press takes them off) and "Knock down the snowman". Up to five snowmen are kept in this browser; they melt away outside winter. On touch: Snowman (roll, then set down) and Dress buttons.
 
-Campus tour (any season): Z, Campus tour opens the stops and your progress; Start puts the wayfinding marker on the next stop and a short card opens when you get close. The card's button sets the marker on the one after; Escape or Close dismisses it. E at a stop reads its card again. On touch: the Tour button.
+Campus tour (any season): off until you turn it on. The small "Tour" button in the top-right cluster beside Map and Settings (aria-label "Activate campus tour"; hidden under Hide HUD), or Z, Campus tour, or the touch Tour button, starts it at the first stop: the wayfinding marker points there and a short card opens when you get close. The card's button sets the marker on the one after; Escape or Close dismisses the card. While it runs the same button reads "Exit tour" and leaves it (the marker goes). Idle, the tour shows no prompt and listens to no key. The title link "Take the campus tour" only enters the campus and nudges the Tour button.
 
 ## Touch
 

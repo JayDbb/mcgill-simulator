@@ -61,17 +61,20 @@ export function snowmanFeatures(snowmen: Snowmen): Feature[] {
   ];
 }
 
-/** The tour is secondary: only the quick menu (or a touch button, or the title link) starts it, and it claims no key while idle. */
+/**
+ * The tour is off until the player turns it on (the top Tour button, the quick menu or the touch button): while off it
+ * has no prompt, claims no key and draws nothing. The same entry turns it off again. Only the open card blocks movement.
+ */
 export function tourFeatures(tour: Tour): Feature[] {
   return [
     {
       id: "campus-tour",
       title: title("wfTour"),
-      blocksMovement: true,
+      get blocksMovement(): boolean { return tour.isOpen(); },
       touch: { label: { en: winterEnglish.touchTour, fr: winterFrench.touchTour } },
-      isActive: () => tour.isOpen(),
-      start: () => tour.open(),
-      stop: () => tour.close(),
+      isActive: () => tour.isActive(),
+      start: () => tour.activate(),
+      stop: () => tour.deactivate(),
       update: (_dt, ctx) => {
         if (ctx.inGame) tour.update(ctx.x, ctx.z, ctx.onFoot);
       },
