@@ -10,3 +10,7 @@ server/data/
 JUSTIN-CURSOR.md
 JUSTIN-CODEX.md
 .claude/worktrees/
+
+# Third-party reference photos: local only, never commit or push (see assets/README.md).
+assets/references/*
+!assets/references/.gitkeep
