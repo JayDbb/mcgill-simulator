@@ -1449,6 +1449,9 @@ async function start(): Promise<void> {
   const fightView = createFightView();
   scene.add(fightView.root);
   const fightHud = createSnowFightHud(document.getElementById("toast-stack") ?? document.body);
+  const fightBox = element<HTMLInputElement>("snowfight-checkbox");
+  fightBox.checked = fight.isPreferred();
+  fightBox.addEventListener("change", () => fight.choose(fightBox.checked));
   for (const feature of snowFightFeatures(fight, () => activities.snowAvailable())) registry.register(feature);
   window.addEventListener("keydown", (event) => {
     if (event.code !== "Escape" || event.defaultPrevented || !title.isPlaying()) return;
@@ -2120,6 +2123,7 @@ async function start(): Promise<void> {
       time: now / 1000,
     });
     fightHud.sync(fight.hud(), locale.lang());
+    if (fightBox.checked !== fight.isPreferred()) fightBox.checked = fight.isPreferred();
     emoteButtons.sync();
     look.setTreadSamples(activities.treadSamples() ?? grassTreadUniform(current, current.mounted ? bike : null));
     look.update(drawnSeconds, feet);
