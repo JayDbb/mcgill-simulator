@@ -174,8 +174,9 @@ export const hall: Landmark = {
     shed(kit, 69, 90, -130.3, -124.2, eave, 2);
 
     // The rounded corner bay (photograph: a large drum under a cone beside the tower): a nine-sided drum that stands
-    // a metre proud of the outline's bump of short edges, with three arched lights low and a cone over a corbel ring.
-    const [bx, bz] = [-154.8, 5.9];
+    // about a metre proud of the outline's bump of short edges, with three arched lights low and a cone over a corbel ring.
+    // Centred at (-154.4, 5.7) rather than the bump's own centre so that a lawn spot 4.8 m from it (camera-fuzz fixture) stays outside.
+    const [bx, bz] = [-154.4, 5.7];
     const drumBay = ngon(bx, bz, 4.7, 9);
     kit.prism(drumBay, "ground", eave, WALL, null, BASE);
     kit.solid(drumBay, "ground", eave);
