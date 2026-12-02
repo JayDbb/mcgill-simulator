@@ -31,7 +31,7 @@ import {
 import { FIXED_DT, FixedStepper } from "./core/fixedStep.ts";
 import { stageDurations, startStage } from "./core/perf.ts";
 import { loadWorld } from "./pack/load.ts";
-import { chunkSteps, cullByDistance, type Chunk } from "./render/chunks.ts";
+import { cellFromQuery, chunkSteps, cullByDistance, type Chunk } from "./render/chunks.ts";
 import { drawFrame } from "./render/frame.ts";
 import { applyEnvironment } from "./render/weatherLight.ts";
 import { configureShadows } from "./render/lighting.ts";
@@ -1730,7 +1730,7 @@ async function start(): Promise<void> {
   }
   forgetLandmarks(world);
   const endChunks = startStage("chunks");
-  const splits = await sliced(chunkSteps(scene));
+  const splits = await sliced(chunkSteps(scene, cellFromQuery(query.get("cell"))));
   for (const split of splits) {
     chunks = [...chunks, ...split.chunks];
     if (split.rebuild) released.push(releaseAfterUpload(split.whole, split.rebuild, split.rebuildSteps ?? undefined));

@@ -10,6 +10,7 @@ import {
   gradeColor,
   gradeLut,
   luma,
+  measuredProfile,
   pixelPreference,
   pixelSize,
   quantize,
@@ -155,5 +156,19 @@ describe("pixel look setting", () => {
     expect(pixelPreference("off", "on")).toBe(false);
     expect(pixelPreference("on", "off")).toBe(true);
     expect(pixelPreference("maybe", "off")).toBe(false);
+  });
+});
+
+describe("PERF-501.3 measurement overrides", () => {
+  const base = { maxLines: 480, samples: 4 };
+  it("leave the profile alone without a query or with nonsense", () => {
+    expect(measuredProfile(base, new URLSearchParams(""))).toBe(base);
+    expect(measuredProfile(base, new URLSearchParams("lines=abc&samples=3"))).toBe(base);
+    expect(measuredProfile(base, new URLSearchParams("lines=10&samples=-1"))).toBe(base);
+  });
+  it("replace the internal line count and the multisample count", () => {
+    expect(measuredProfile(base, new URLSearchParams("lines=270"))).toEqual({ maxLines: 270, samples: 4 });
+    expect(measuredProfile(base, new URLSearchParams("samples=0"))).toEqual({ maxLines: 480, samples: 0 });
+    expect(measuredProfile(base, new URLSearchParams("lines=360&samples=2"))).toEqual({ maxLines: 360, samples: 2 });
   });
 });

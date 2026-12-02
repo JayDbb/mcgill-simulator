@@ -16,6 +16,12 @@ export const CHUNKING = {
   detailDistance: 420,
 } as const;
 
+/** `?cell=N` (measurement only, PERF-501.2): a cell side in metres from 64 to 4096, else the default. */
+export function cellFromQuery(value: string | null): number {
+  const n = value === null || value.trim() === "" ? NaN : Number(value);
+  return Number.isFinite(n) && n >= 64 && n <= 4096 ? n : CHUNKING.cell;
+}
+
 /** The static meshes by name; a group name stands for the meshes in it. */
 export const CHUNKED_NAMES = ["terrain", "buildings", "roof-snow", "ground-details"] as const;
 export const DETAIL_NAMES: ReadonlySet<string> = new Set(["paint-white", "paint-yellow", "curbs"]);
@@ -218,12 +224,12 @@ function* chunkMeshSteps(mesh: THREE.Mesh, cell: number): Steps<ChunkedMesh> {
 }
 
 /** Splits every large mesh listed in `CHUNKED_NAMES`. Call once, after the layers. */
-export function chunkScene(scene: THREE.Scene): ChunkedMesh[] {
-  return finish(chunkSteps(scene));
+export function chunkScene(scene: THREE.Scene, cell: number = CHUNKING.cell): ChunkedMesh[] {
+  return finish(chunkSteps(scene, cell));
 }
 
 /** The same split in steps, one per mesh, for `sliced`. */
-export function* chunkSteps(scene: THREE.Scene): Steps<ChunkedMesh[]> {
+export function* chunkSteps(scene: THREE.Scene, cell: number = CHUNKING.cell): Steps<ChunkedMesh[]> {
   const meshes: THREE.Mesh[] = [];
   for (const name of CHUNKED_NAMES) {
     const found = scene.getObjectByName(name);
@@ -235,7 +241,7 @@ export function* chunkSteps(scene: THREE.Scene): Steps<ChunkedMesh[]> {
   }
   const split: ChunkedMesh[] = [];
   for (const mesh of meshes) {
-    split.push(yield* chunkMeshSteps(mesh, CHUNKING.cell));
+    split.push(yield* chunkMeshSteps(mesh, cell));
     yield;
   }
   return split;
