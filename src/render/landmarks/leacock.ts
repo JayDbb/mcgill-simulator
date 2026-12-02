@@ -34,6 +34,8 @@ const GLASS_WALL: Paint = { surface: "concrete", color: "#a89c82" };
 /** Lighter panels under the bay's panes. */
 const SPANDREL: Paint = { surface: "smooth", color: "#e3d6b4", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
+/** The low wing is a flat gravel roof (default surface, so snow settles on it), not a bare green sheet. */
+const WING_DECK: Paint = { surface: "flat", color: "#a29e96" };
 /** Weathered pale copper; the standing seams are drawn as ribs. */
 const COPPER: Paint = { surface: "smooth", color: "#8dbba4", kind: KIND.bare };
 const SEAM: Paint = { surface: "smooth", color: "#b4d8c4", kind: KIND.bare };
@@ -186,7 +188,7 @@ export const leacock: Landmark = {
     mansard(kit);
 
     const north = ccw(NORTH);
-    kit.mass(north, low, PRECAST, WING_ROOF);
+    kit.mass(north, low, PRECAST, WING_DECK);
     north.forEach((a, i) => {
       const wall = edgeWall(a, north[(i + 1) % north.length]!);
       // The edge shared with the tower has no windows.

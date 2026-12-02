@@ -22,7 +22,7 @@ const BASE: Paint = stone("rusticated", "#a79c86", 0.6);
 const TRIM: Paint = stone("smooth", "#dcd2bb", 0.5);
 const SILL: Paint = { surface: "smooth", color: "#bfb299" };
 const PLANT: Paint = { surface: "smooth", color: "#a09a90" };
-const DECK: Paint = { surface: "flat", color: "#767474" };
+const DECK: Paint = { surface: "flat", color: "#8c8a88" };
 
 export const coursMontRoyal: Landmark = {
   name: "cours-mont-royal",
