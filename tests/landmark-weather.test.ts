@@ -14,7 +14,7 @@ import { loadRealWorld } from "./helpers.ts";
 // Raised to 258_000 when Alice Graham mansion detail landed after the Rabinovitch bay pass at 255_000.
 // Raised to 270_000 (measured 259_441) when Education and Stewart Biology landed on top of the 255_170 already on main.
 // Raised to 275_000 when McConnell Arena (copper vault + atrium) landed after J.K.L. Ross.
-const TRIANGLE_BUDGET = { total: 275_000, perLandmark: { libraries: 30_000, macdonald: 12_500, arts: 12_000 } } as const;
+const TRIANGLE_BUDGET = { total: 290_000, perLandmark: { libraries: 30_000, macdonald: 12_500, arts: 12_000 } } as const;
 
 let world: WorldData;
 let first: BuiltLandmarks;

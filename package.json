@@ -25,6 +25,7 @@
     "water:build": "node tools/pipeline/build-water.ts",
     "props:fetch": "node tools/pipeline/fetch-props.ts",
     "props:build": "node tools/pipeline/build-props.ts",
+    "landmarks:tris": "node tools/landmark-triangles.ts",
     "check": "npm run lint && npm run typecheck && npm test && npm run data:check && npm run build",
     "verify": "npm run check && npm run smoke",
     "ci:confirm": "node confirm-ci.mjs",

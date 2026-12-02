@@ -85,6 +85,7 @@ function* construct(world: WorldData, landmarks: readonly Landmark[]): Steps<Mem
     const start = kit.out.count;
     const solidStart = kit.solids.length;
     landmark.build(kit);
+    kit.cullFlush(start);
     for (const id of landmark.replaces) replaced.add(id);
     ranges.push({
       name: landmark.name, start, count: kit.out.count - start,

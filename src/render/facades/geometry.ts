@@ -127,6 +127,23 @@ export class Buffers {
     this.triangle(a, c, d, toward, face);
   }
 
+  /** Drops vertex ranges `[from, to)` (whole triangles). Ranges must not overlap. */
+  remove(ranges: readonly (readonly [number, number])[]): void {
+    if (!ranges.length) return;
+    const sorted = [...ranges].sort((a, b) => a[0] - b[0]);
+    const total = this.count;
+    const arrays: [number[], number][] = [[this.position, 3], [this.normal, 3], [this.color, 3], [this.uv, 2],
+      [this.bay, 4], [this.info, 4], [this.extra, 4]];
+    for (const [array, size] of arrays) {
+      let write = sorted[0]![0] * size;
+      for (let i = 0; i < sorted.length; i++) {
+        const end = (sorted[i + 1]?.[0] ?? total) * size;
+        for (let read = sorted[i]![1] * size; read < end; read++) array[write++] = array[read]!;
+      }
+      array.length = write;
+    }
+  }
+
   geometry(): THREE.BufferGeometry {
     const geometry = new THREE.BufferGeometry();
     const set = (name: string, values: number[], size: number): void => {

@@ -595,6 +595,16 @@
       "date": "2012-11-23",
       "retrievedAt": "2026-12-02",
       "note": "3674-3690 Peel; OSM way/340264125"
+    },
+    {
+      "landmark": "sherbrooke-680",
+      "title": "File:680 Sherbrooke Ouest - Montreal 01.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:680_Sherbrooke_Ouest_-_Montreal_01.jpg",
+      "author": "Jeangagnon",
+      "license": "CC BY-SA 3.0",
+      "date": "2013-05-18",
+      "retrievedAt": "2026-12-02",
+      "note": "OSM way/372921057; no shop signs or lettering modelled"
     }
   ]
 }

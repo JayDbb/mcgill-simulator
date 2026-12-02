@@ -1,0 +1,27 @@
+{
+  "vista": {
+    "triangles": 1688749,
+    "draws": 140,
+    "buildings": 309723
+  },
+  "gates": {
+    "triangles": 1827801,
+    "draws": 157,
+    "buildings": 343289
+  },
+  "path": {
+    "triangles": 1416414,
+    "draws": 116,
+    "buildings": 274448
+  },
+  "mountain": {
+    "triangles": 1610384,
+    "draws": 135,
+    "buildings": 306359
+  },
+  "downtown": {
+    "triangles": 1187085,
+    "draws": 99,
+    "buildings": 196307
+  }
+}

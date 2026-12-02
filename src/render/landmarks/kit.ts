@@ -13,6 +13,7 @@ import type { Building, WorldData } from "../../world/types.ts";
 import { openingLayer, surfaceLayer, type Surface } from "../facades/atlas.ts";
 import { Buffers, KIND, NO_BAYS, NO_DOOR, type Corner, type Face, type P2, type P3 } from "../facades/geometry.ts";
 import { hashString, unit } from "../facades/hash.ts";
+import { coveredRanges } from "./flush.ts";
 import { grime, mottled, SNOW_LEDGE, toneOf, weathered } from "./weather.ts";
 
 export type { P2 } from "../facades/geometry.ts";
@@ -62,6 +63,14 @@ export const signedArea = (poly: readonly P2[]): number =>
 /** Positive winding, so that (dz, -dx) of each edge points out of the shape. */
 export const ccw = (poly: readonly P2[]): P2[] => (signedArea(poly) > 0 ? [...poly] : [...poly].reverse());
 
+/** An underside this close to (or below) the terrain is on it: not drawn (metres). */
+const BURIED = 0.02;
+
+const sameEdge = (edge: readonly [P2, P2], a: P2, b: P2): boolean => {
+  const near = (p: P2, q: P2): boolean => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-6;
+  return (near(edge[0], a) && near(edge[1], b)) || (near(edge[0], b) && near(edge[1], a));
+};
+
 /** A blocking wall lower than this above the ground can be walked into on a slope. */
 export const MIN_BARRIER = 1.2;
 
@@ -99,6 +108,15 @@ export class Kit {
   private seed = 0;
   private windows = 0;
   private tones = 0;
+  /** Vertex ranges (in `out`) of faces that stand against a wall and may be hidden by it. */
+  private flush: [number, number][] = [];
+
+  /** Drops the recorded faces that a coplanar face of this landmark (from vertex `from`) covers. Call once it is built. */
+  cullFlush(from: number): void {
+    const ranges = this.flush.filter(([start]) => start >= from);
+    this.flush = [];
+    if (ranges.length) this.out.remove(coveredRanges(this.out, ranges, from));
+  }
 
   constructor(world: WorldData) {
     this.world = world;
@@ -137,6 +155,16 @@ export class Kit {
   ground(p: P2): number {
     const [x, z] = this.toWorld(p);
     return sampleTerrain(this.world.terrain, x, z) - this.datum;
+  }
+
+  /** True when a level face at `y` lies on or under the ground at its corners, edge middles and middle. */
+  private buried(poly: readonly P2[], y: number): boolean {
+    const mid: P2 = [poly.reduce((n, p) => n + p[0], 0) / poly.length, poly.reduce((n, p) => n + p[1], 0) / poly.length];
+    const samples = [...poly, mid, ...poly.map((a, i): P2 => {
+      const b = poly[(i + 1) % poly.length]!;
+      return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    })];
+    return samples.every((p) => y - this.ground(p) <= BURIED);
   }
 
   /** A little under the lowest ground along an outline, so walls never float. */
@@ -225,7 +253,7 @@ export class Kit {
   }
 
   /** Outward-facing walls around an outline. "ground" starts them below the terrain. */
-  walls(poly: readonly P2[], y0: number | "ground", y1: number, paint: Paint): void {
+  walls(poly: readonly P2[], y0: number | "ground", y1: number, paint: Paint, hidden?: readonly [P2, P2]): void {
     const ring = ccw(poly);
     const low = y0 === "ground" ? this.footing(ring) : y0;
     const face = this.face(paint);
@@ -235,6 +263,7 @@ export class Kit {
       const wall = edgeWall(a, b);
       // Short pieces let a base course follow the slope.
       const pieces = Math.max(1, Math.ceil(wall.length / (paint.mottle ? 2.6 : paint.weather ? 3 : WALL_STEP)));
+      const from = this.out.count;
       const at = (k: number, y: number): Corner => {
         const [s, d] = onWall(wall, (wall.length * k) / pieces);
         return this.corner([s, y, d], run + (wall.length * k) / pieces, y);
@@ -244,6 +273,8 @@ export class Kit {
         const [p, q, r, t] = this.weather(paint, [at(k, low), at(k + 1, low), at(k + 1, y1), at(k, y1)]);
         this.out.quad(p!, q!, r!, t!, toward, face);
       }
+      // PERF-503: the face of a slab against a wall may be hidden; `cullFlush` decides when the landmark is done.
+      if (hidden && sameEdge(hidden, a, b)) this.flush.push([from, this.out.count]);
       run += wall.length;
     });
   }
@@ -251,14 +282,17 @@ export class Kit {
   cap(poly: readonly P2[], y: number, paint: Paint, up: 1 | -1 = 1): void {
     const face = this.face(paint);
     const at = (i: number): Corner => this.corner([poly[i]![0], y, poly[i]![1]], poly[i]![0], poly[i]![1]);
+    // PERF-503: an underside that rests on or sinks into the terrain is never seen.
+    if (up < 0 && this.buried(poly, y)) return;
     for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(poly.map(([s, d]) => new THREE.Vector2(s, d)), [])) {
       this.out.triangle(at(a!), at(b!), at(c!), [0, up, 0], face);
     }
   }
 
-  /** Walls with a lid and, for pieces that hang in the air, an underside. */
-  prism(poly: readonly P2[], y0: number | "ground", y1: number, paint: Paint, top: Paint | null = paint, bottom: Paint | null = null): void {
-    this.walls(poly, y0, y1, paint);
+  /** Walls with a lid and, for pieces that hang in the air, an underside. `hidden` is a wall edge not to draw. */
+  prism(poly: readonly P2[], y0: number | "ground", y1: number, paint: Paint, top: Paint | null = paint, bottom: Paint | null = null,
+    hidden?: readonly [P2, P2]): void {
+    this.walls(poly, y0, y1, paint, hidden);
     if (top) this.cap(poly, y1, top);
     if (bottom && y0 !== "ground") this.cap(poly, y0, bottom, -1);
   }
@@ -303,8 +337,12 @@ export class Kit {
   /** A block standing `depth` proud of a wall: a sill, pilaster, band or cornice. */
   slab(wall: Wall, u0: number, u1: number, y0: number, y1: number, depth: number, paint: Paint, back = 0): void {
     const poly = [onWall(wall, u0, back), onWall(wall, u1, back), onWall(wall, u1, depth), onWall(wall, u0, depth)];
-    this.prism(ccw(poly), y0, y1, paint, paint, paint);
-    if (paint.weather && paint.kind !== KIND.bare && depth - back >= 0.2) this.ledge(wall, u0, u1, y1, depth, back);
+    const snowy = Boolean(paint.weather) && paint.kind !== KIND.bare && depth - back >= 0.2;
+    // PERF-503: the face against the wall (back at or inside it) and a top that a snow ledge covers
+    // 3 cm above it are never seen.
+    const hidden: readonly [P2, P2] | undefined = back <= 0 && depth > back ? [poly[0]!, poly[1]!] : undefined;
+    this.prism(ccw(poly), y0, y1, paint, snowy ? null : paint, paint, hidden);
+    if (snowy) this.ledge(wall, u0, u1, y1, depth, back);
   }
 
   /** A strip of snow lying on top of a cornice, string course or sill. */

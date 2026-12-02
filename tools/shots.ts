@@ -1,6 +1,7 @@
 /**
  * Screenshots at the fixed review poses, from the production build.
  * Usage: npm run build && node tools/shots.ts [outDir] [query, e.g. look=gray]
+ * SHOTS_POSES=g,h,a takes other poses (REVIEW_POSES names) instead of the five fixed ones.
  */
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
@@ -16,7 +17,8 @@ const browser = await chromium.launch({ channel: "chrome", args: ["--ignore-gpu-
 const problems: string[] = [];
 try {
   mkdirSync(out, { recursive: true });
-  for (const name of Object.keys(POSES)) {
+  const names = process.env.SHOTS_POSES ? process.env.SHOTS_POSES.split(",") : Object.keys(POSES);
+  for (const name of names) {
     const page = await browser.newPage({ viewport: { width, height } });
     // SHOTS_QUALITY=low|medium|high fixes the quality level instead of Auto.
     if (process.env.SHOTS_QUALITY) {
