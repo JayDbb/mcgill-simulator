@@ -6,7 +6,7 @@ Updated: 2026-12-02. Openly licensed references live in `docs/provenance/landmar
 
 | Place | Mesh | Refs in landmark-references.json | Notes |
 |---|---|---|---|
-| Roddick Gates | `src/render/landmarks/gates.ts` | 3 | Hero; keep both intents |
+| Roddick Gates | `src/render/landmarks/gates.ts` | 3 | Hero; FEAT-215 recognition review pending (pose `gates`) |
 | Arts Building | `src/render/landmarks/arts.ts` | 5 | Hero |
 | Redpath Museum | `src/render/landmarks/museum.ts` | 2 | Hero |
 | Libraries | `src/render/landmarks/libraries.ts` | 2 | Hero; weak in blind naming |
@@ -69,7 +69,7 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Wilson Hall | `src/render/landmarks/wilson.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Chancellor Day Hall | `src/render/landmarks/chancellorDay.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Hosmer House | `src/render/landmarks/hosmer.ts` | [Q] recognition APPROVE (FEAT-215) |
-| Thomson House | `src/render/landmarks/thomson.ts` | Limestone townhouse; awaiting recognition reviewer |
+| Thomson House | `src/render/landmarks/thomson.ts` | [Q] recognition APPROVE (FEAT-215) |
 
 Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next: heroes (.2). No Commons yet for Stewart Biology / Ferrier. Avoid swarm-claimed places listed in `.tasktree/journal.md`.
 
