@@ -4,10 +4,17 @@
  */
 import * as THREE from "three";
 import type { WorldData } from "../../../world/types.ts";
+import { landmarkOutlines } from "./build.ts";
 import { driftTexture, rippleTexture } from "./textures.ts";
 import { snowStrokes, type Stroke } from "./tracks.ts";
 
 const TEXEL = 0.5;
+/**
+ * OSM maps no lawn on most of the hillsides and yards around buildings, and the unmapped ground
+ * reads as bare grey gravel. Within this many metres of a building or landmark it is lawn (snow
+ * in winter) unless a mapped area says otherwise; roads, paths and paving draw over it.
+ */
+export const VERGE = 30;
 /** A little light of its own, so snow stays pale in the blue hour and walkways stand out on it. */
 export const SNOW_GLOW = "#111a30";
 /** Bare ground needs far less of it. */
@@ -45,6 +52,22 @@ function lawnMask(world: WorldData, minX: number, minZ: number, width: number, d
   const ctx = canvas.getContext("2d")!;
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = "#f00";
+  ctx.fillStyle = "#f00";
+  ctx.lineWidth = (VERGE * 2) / TEXEL;
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  for (const building of [...world.buildings, ...landmarkOutlines(world)]) {
+    for (const ring of building.rings) {
+      for (let i = 0; i < ring.length; i += 2) {
+        const x = (ring[i]! - minX) / TEXEL, y = (ring[i + 1]! - minZ) / TEXEL;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+    }
+  }
+  ctx.stroke();
   for (const patch of world.areas) {
     ctx.beginPath();
     for (const ring of patch.rings) {
