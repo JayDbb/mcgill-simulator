@@ -31,13 +31,19 @@ Running log of the landmark reconstruction swarm in Brik's lane: what is on `mai
 | Tennis courts drawn once | `athletics.ts`, `tennisCourts.ts` | The other seat's `tennisCourts.ts` (shares its numbers with the game) is the model; the swarm's `tennis.ts` was removed because both were built on the same pitch. |
 | FEAT-225 snowman and campus tour (`src/winterfun/`) | `feature.ts`, `tour.ts`, `snowman.ts`, `strings.ts` | Verified in headless Chrome and approved by an independent reviewer; stays `[Q]` until REL-001. Seven minor follow-ups from the review are fixed. |
 
-Also: `docs/landmark-recognition-review.md` (blind review of main) and the tennis rows in `docs/controls.md`. The tennis game itself (FEAT-221) was built by the other seat and landed first, so the swarm's duplicate was dropped.
+| Waves 5 and 6: fixes to the weakest buildings after review 3 | `tennisCourts.ts`, `universityCentre.ts`, `currie.ts`, `brown.ts`, `bronfman.ts`, `wirth.ts`, `duff.ts`, `pulpPaper.ts`, `birks.ts`, `jamesMcGill.ts`, `victoria.ts` | Statues now read as figures; Duff's roof built from the real outline; Pulp and Paper arches as stone arches; Birks hip roof. The Falcon stays as JayDbb built it (its provenance says R. Tait McKenzie 1951; a bird was my mistaken instruction). |
+| Ground: unmapped ground within 30 m of buildings reads as lawn or snow | `layers/ground/terrainMaterial.ts` | Cause of the grey patches: the terrain shader painted lawn only where an OSM green area exists. Side effect to watch: a paved plaza with no mapped paving now reads as lawn. |
+| Triangle trim (about 30k) | `ornament.ts` (quoins as one quad), `kit.ts` (`Kit.sill`), `stonework.ts` | Landmarks 237,337 to 207,507; the PERF-503 ceiling of 236,000 is unchanged. |
+| Downtown towers: 2020 University, 2001 University, Place Mercantile | `downtownTower.ts` and three files | About 2.0k to 2.7k triangles each, approximate (no photos). |
+| Genome, Les Cours Mont-Royal, New Residence Hall, Pavillon S, Administrative Pavilion A, Neurological Institute | `campusBlock.ts` and six files | The Neurological Institute (multipolygon with a courtyard) is in the medium tier. |
+
+Also: `docs/landmark-recognition-review.md`, `-2.md` and `-3.md` (blind review of main) and the tennis rows in `docs/controls.md`. The tennis game itself (FEAT-221) was built by the other seat and landed first, so the swarm's duplicate was dropped.
 
 ## Checks
 
 - Each merge: `npm run lint`, `npm run typecheck`, then `landmark-weather`, `collision-proxies`, `landmark-ornament`, `stair-walk` and `golden` tests, with the golden fixtures regenerated for the new landmarks (diffs reviewed: only landmark entries and one walk-surface probe changed).
 - Landmark triangle budget: raised from 230k as landmarks landed (both seats raise it), now 270k with about 268k used; each raise followed a measurement. A perf look at the merged landmark mesh on the integrated GPU is still open.
-- Passport: 75 campus places (McTavish pumping station, Douglas Hall, one of the three coverage buildings, Molson Hall, McConnell Hall, Bishop Mountain Hall are new). Landmark triangle ceiling is 270k on main (measured about 268k after wave 4).
+- Passport: 86 campus places (75 at the time of wave 3; each new landmark with a name adds one) (McTavish pumping station, Douglas Hall, one of the three coverage buildings, Molson Hall, McConnell Hall, Bishop Mountain Hall are new). The PERF-503 landmark ceiling is 236,000 (measured about 230k after the trim and waves 5 and 6).
 - **Not run:** `npm run smoke` and the full suite on the integrated tree (the machine was overloaded; the agents' own smoke runs failed the same way on the unmodified base). Treat browser behaviour as unverified.
 - **Known red before this work, not caused by it:** `tests/landmarks.test.ts` "no invisible or inward-facing walls" takes minutes and looks like a hang since the Lower Field landmark joined; plus failing: activities-game south sled spot, barriers-routes named-building reachability, 4 more in landmarks.test.ts, world-fuzz solid buildings.
 
