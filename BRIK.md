@@ -38,3 +38,21 @@ Multiplayer is Justin's by the owner's decision (2026-12-01): do not take it ove
 ## Start prompt
 
 > Read `AGENT.md` and `BRIK.md`. Act as the orchestrator of Brik's lane and pass the rules to every subagent. Use `{owner:brik}` on claims. Work without asking for approval, commit and push as you advance, and keep going until no task in either lane can be taken. Then write the final report.
+
+## Status, 2026-12-02 end of day (the owner has stopped for the day)
+
+Everything is on `main`. The owner's checkout and every agent worktree have nothing unpushed except old stopped worktrees: `docs/old-branches-audit.md` shows that the 14 old branches are fully on `main` and nothing needed rescuing.
+
+**Delivered today (all lint, `tsc` and unit tests only; no browser run, CI queued):** bottom action bar and one key per action (E bike, F use, V first person, Q shoulder; left mouse snowball), snowball ballistics and mouse hold/release, snow fight on by default offline in winter or snow (health bar at the bottom, only snow lowers health, up to 3 students that throw back), first-person hand, walk speed 4.0 m/s, default weather winter with snow and dusk (versioned prefs), random spawn at 14 safe points near McCall MacBain and inside the university, tour off by default with a top-right button, Campus Dash and snowman as secondary menu items, Fun Mode abilities wired into the game, multiplayer visibility of activities and vehicles (see [JUSTIN.md](JUSTIN.md)).
+
+**Verification gaps, honestly:**
+- No browser test ran on the last batch (flight, snowball, features-menu, hud-layout, snow fight). The CI runs were still queued. A play-test agent was running when the owner stopped and had reported nothing.
+- `hud-layout.browser.ts` and `features-menu.browser.ts` fail (health bar over touch controls; menu close button off screen on phones): see `docs/ui-gameplay-audit.md`.
+- Never proven in a browser: the player's snowball hitting a student; the Fun Mode glider and web swing; racket and ski-pole viewmodels.
+- Campus Dash goals are not re-tuned for 4.0 m/s walking; spawn lacks McIntyre and the tennis courts.
+
+**Still blocked or waiting on the owner:** heights (`REL-001.1` failed narrowly: median -1.03 m against the 1.0 m limit; `REL-001.2` go or no-go), the integrated-GPU budget (`OPS-900.8`), fence openings, public repo and McGill flag, Street View captures (kept out of git), moderation and hosting for multiplayer. Phase 1 gate stays blocked by `REL-001`; `ART-102.2` shimmer needs a human look.
+
+**Another Claude session** works on branch `art/seasonal-landmarks` (seasonal landmark fidelity); it pushes itself. Do not touch its worktree.
+
+**If Justin is advancing:** he owns multiplayer, the UI audit fixes and the CI repair. If not, take over the UI fixes (not multiplayer) per **Taking over** in `AGENT.md`.

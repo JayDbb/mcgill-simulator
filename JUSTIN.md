@@ -78,3 +78,27 @@ Each seat runs `git pull --rebase origin main` at the start, before every claim,
 ## If you are a single agent
 
 Read one seat file and stay there. Do not take the other seat's files to "finish the lane."
+
+## Status and handoff, 2026-12-02 end of day (from Brik's session; the owner has stopped for the day)
+
+Justin: please advance from here in your own docs and seats. Everything below is on `main`. Detail lives in `docs/multiplayer-feature-matrix.md`, `docs/multiplayer-snowfight-events.md`, `docs/ui-gameplay-audit.md` and `.tasktree/journal.md`.
+
+**Verification state, read this first.** Most pushes today were lint, `tsc` and quick unit tests only, by the owner's request. No browser test ran on the last batch, and the CI runs for it were still queued (none had started). A browser play-test agent was running when the owner stopped: it had pushed nothing and reported nothing. Treat the last batch as unverified until CI is green and someone plays it.
+
+**Multiplayer changes made in your lane at the owner's explicit request** (small and backward compatible; please review):
+- The 16-byte pose frame now carries an activity code in byte 12 (none, sled, ski downhill and cross-country, fly, glider, tennis, emotes, throwing, packing). Old clients ignore it, the server drops unknown codes.
+- `server/plausibility` is activity-aware (sled, ski and flight top speeds with a latency margin; teleports still rejected). Flying uploads poses again.
+- `welcome.caps` is a capability handshake: the client sends activity codes, the fight flag, throws and the Fun Mode flag only when the server advertises them. **Deploy the server first**; an old server never gets strikes from a new client.
+- Fun Mode online: a client with Fun Mode on sends `{t:"fun",on}` and only that peer gets the relaxed fun speeds.
+- Snow fight online is specified, not enabled: opt-in `fight` flag and a visual-only `throw` relay behind `SERVER_SNOWFIGHT_ENABLED` (off by default). Hits between real players do not exist. `FEAT-307` is still yours, with moderation (`SEC-301`) and consent decided first.
+- Peers draw the bike (at most 2 meshes), sled, skis and poles, racket and glider canopy, all lazily (`PeerAvatarPool` stays lazy).
+- Fun Mode abilities were never passed to `stepPlayer` from `main.ts` (FEAT-401); now wired (`4783d92`).
+
+**Controls changed (one key per action):** E = bike only, F = use/interact, V = first person in one press, Q = shoulder, left mouse = snowball (hold to pack, release to throw), J also throws, X = fly (explorer) and glider in the air with Fun Mode, C = charge jump with Fun Mode, Z = quick menu. Prompts read the player's live binding. Saved bindings migrate by schema version.
+
+**Open for you, in order:**
+1. The UI and gameplay audit fixes nobody has taken: the health bar over the touch dock, joystick and credits; the quick menu close button off screen on phones; the map Teleport footer at 844x390; the minimap over the clock; `viewport-fit=cover`; native unstyled controls; old panel colours; control-discovery hints. `hud-layout.browser.ts` and `features-menu.browser.ts` fail until these are fixed.
+2. Read the CI of the newest commits and fix what it names; then the three smoke shards.
+3. Peers still show a capsule body when no look is sent; the thrown snowball is visual only; glider and tennis codes are drawn but unproven in a browser.
+4. Human-only decisions that block going public: moderation (`SEC-301.2`), public name (`SEC-001.2`), hosting (`OPS-900.4`), privacy policy and age handling.
+5. Deploy only when the owner says so; the owner asked for the commit message "v0 ready for deploy" at the end of today's documentation, which marks the state of `main`, not a verified release.
