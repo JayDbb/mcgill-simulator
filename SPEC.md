@@ -280,6 +280,21 @@ Behavior:
 
 **RECOMMENDED (McGill, OPS-001.11):** Phase 3 tag is Regular only, with no Fun Mode rules and no temporary Fun Mode. Fun tag and its movement validation arrive in Phase 4. The `fun` field in the §13.2 sketch stays `false` until then.
 
+### 5.7 Tennis on the upper-campus courts
+
+**RECOMMENDED (McGill, product requirement):** The player must be able to play tennis on the McGill tennis courts, the 2x2 block of courts beside Forbes Field and Molson Hall (reference: `assets/references/tennis-courts-forbes-field-molson-stadium--aerial--tennis-courts-top-left.png`). This is a priority landmark.
+
+Expected behavior, to be refined when it is built:
+
+- the four courts are modelled with the green surface, red/terracotta apron, lines, nets and surrounding fence, placed from the aerial reference and OSM pitch data;
+- walking onto a court shows a prompt to start a game; it follows the existing activity pattern (`src/activities/`) and works with keyboard and touch controls;
+- the player has a racket and a ball, and can serve and return the ball with ball physics that bounce on the court and stop at the net and fence;
+- play is solo first, either a practice mode or a simple AI opponent; online play comes only after the social phase and is out of scope until then;
+- it works in every season and weather, with no dependence on online features and no account;
+- it ships in the Regular mode; Fun Mode variants are optional later.
+
+Open: exact court count and orientation must be checked against OSM and the reference, and the activity needs a task in `.tasktree/` before work starts.
+
 ## 6. Controls
 
 ### 6.1 Confirmed default desktop bindings
