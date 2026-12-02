@@ -27,22 +27,39 @@ The $5 Railway credit is the owner's intended budget. An always-on app plus a da
 
 Creating the Railway project, the database, and the secrets is `OPS-900.9`. Agents do not open the account, spend money, or deploy. `OPS-900.4` is still the act of publishing.
 
-Social stays off unless `SERVER_SOCIAL_ENABLED=true`. The loopback refusal in `server/config.ts` stays until a person completes the launch decisions (`SEC-001`, `TEST-101.5`, `TEST-301.3`, `SEC-301.2`) and `OPS-900.4`. Sign-in still prints links in the terminal until a real mailer exists. Do not add one as part of this task.
+Social stays off unless `SERVER_SOCIAL_ENABLED=true`. Sign-in still prints links in the terminal until a real mailer exists. Do not add a mailer.
+
+The owner deployed the repository on Railway on 2026-12-02 and the walking campus is up. Other players do not appear. That deploy did not add Postgres or turn the social server on, and the code still refuses a public address: the server accepts a loopback `SERVER_HOST` only, and the page accepts only `localhost`. The owner now wants people on that site to see each other.
+
+Public presence is guest poses on the same origin. An account is not required to see players or be seen. Chat stays limited to `@mcgill.ca` and `@mail.mcgill.ca`, and those accounts cannot be created on the public site until a mailer exists. Do not send email. Do not deploy. Do not create the Railway database. Do not put a connection string or a secret in the repo or the chat.
+
+## Public presence (owner, 2026-12-02)
+
+`INF-306.7` to `.9`. The local server stays loopback-only when the public flag is unset.
+
+- A new flag, `SERVER_PUBLIC_HOST=true`, is the only way the process listens on `0.0.0.0`. It also requires `SERVER_SOCIAL_ENABLED=true`, a `SERVER_SECRET` of at least 32 characters, a `DATABASE_URL`, and an `https` `SERVER_PUBLIC_URL`. The listen port is Railway's `PORT` when `SERVER_PORT` is empty.
+- Without that flag, today's loopback refusal stays. A public flag with any of those missing refuses to boot.
+- The hosted page connects to its own origin (`/api/mp/ws`) and joins as a guest. It does not ask for a server URL and it does not accept an arbitrary one. A page on localhost keeps the current loopback field.
+- Hide-me still applies to accounts. Guests who load the hosted page are visible.
+- Magic-link sign-in on a public host returns a clear refusal. The log-only mailer must not become a way to register on the public site.
 
 ## How a person attaches Railway Postgres later
 
 1. Create a Railway project and add a **Postgres** plugin (`OPS-900.9`). Do not paste the connection string into the repo.
-2. Add a **web service** from this repository. Build: `npm ci && npm run build`. Start: `node server/main.ts` (or `npm run server:start`).
-3. Set variables on the service (names only; leave secrets in Railway):
-   - `DATABASE_URL` — Railway's Postgres URL (private network preferred)
-   - `SERVER_HOST` — keep loopback refusal until launch; do not enable social on a public host yet
-   - `SERVER_PORT` — Railway's `$PORT` mapping as required by the platform
+2. Add a **web service** from this repository. Build: `npm ci && npm run build`. Start: `npm run server:start`.
+3. Set variables on the service (names only; leave secrets in Railway). Leave `SERVER_PORT` empty so the process uses Railway's `PORT`:
+   - `SERVER_PUBLIC_HOST=`
+   - `SERVER_SOCIAL_ENABLED=`
+   - `SERVER_SECRET=`
+   - `DATABASE_URL=`
+   - `SERVER_PUBLIC_URL=`
    - `SERVER_STATIC_ROOT=dist`
-   - `SERVER_PUBLIC_URL` / `SERVER_ALLOWED_ORIGINS` — the public site origin once known
-   - `SERVER_SOCIAL_ENABLED=false` until launch decisions
-   - `SERVER_SECRET` / `SERVER_METRICS_TOKEN` — generate offline; never commit
-4. On boot the process applies `schema.postgres.sql` when `DATABASE_URL` is set. SQLite paths stay for local and CI when `DATABASE_URL` is empty.
-5. Confirm offline play still works with the server stopped.
+   - `SERVER_PORT=`
+   - `SERVER_ALLOWED_ORIGINS=` (optional; defaults to `SERVER_PUBLIC_URL`)
+   - `SERVER_METRICS_TOKEN=` (optional)
+4. For the owner's live site after this code is on `main`: set `SERVER_PUBLIC_HOST=true`, `SERVER_SOCIAL_ENABLED=true`, a generated `SERVER_SECRET`, Railway's `DATABASE_URL`, the site's `https` `SERVER_PUBLIC_URL`, and `SERVER_STATIC_ROOT=dist`. Leave `SERVER_PORT` empty.
+5. On boot the process applies `schema.postgres.sql` when `DATABASE_URL` is set. SQLite paths stay for local and CI when `DATABASE_URL` is empty.
+6. Confirm offline play still works with the server stopped.
 
 ## Done when
 

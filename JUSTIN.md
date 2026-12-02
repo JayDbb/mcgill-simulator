@@ -47,6 +47,7 @@ The owner decided that Justin's lane takes all of multiplayer, end to end. Brik'
 
 Open items to pick up first:
 
+- **`INF-306.7` to `.9` Public multiplayer.** The owner already deployed the repo on Railway. People on that site should see each other as guests, on the site's own address. Do not deploy, and do not add Postgres or secrets. Detail: `.tasktree/details/p3-social/deploy-railway.md`.
 - **Peers show as capsules.** The wire protocol has no look field, so other players do not show the character options built in `FEAT-205.2` (body, top, hair, coat). Add the compact look code (`c.` or `c2.`, see `src/ui/` look code) to the presence messages, validate it on the server and render it on peers.
 - **Peer avatars and the smoke check.** `PeerAvatarPool` must stay lazy: the smoke check requires no capsule meshes until a remote player is drawn.
 - **Snowballs, sleds and emotes are not networked.** Decide which of them peers should see. Hide-players must hide their effects too.
