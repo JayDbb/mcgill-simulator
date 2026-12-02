@@ -377,3 +377,18 @@ describe("campus tour stops on the real pack", () => {
     }
   }, 60_000);
 });
+
+describe("the title link 'Take the campus tour'", () => {
+  it("sits after Enter Campus, in both languages, and starts a fresh tour at the first stop", async () => {
+    const { readFileSync } = await import("node:fs");
+    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+    expect(html.indexOf('id="play"')).toBeLessThan(html.indexOf('id="title-tour"'));
+    expect(winterEnglish.titleTour).toBe("Take the campus tour");
+    expect(winterFrench.titleTour.length).toBeGreaterThan(0);
+    // What Tour.begin() does: mark started; the next stop is the first one.
+    const started = startTour(freshTour());
+    expect(started.started).toBe(true);
+    expect(nextStop(started)?.id).toBe(TOUR_STOPS[0]!.id);
+    expect(started.visited).toEqual([]);
+  });
+});
