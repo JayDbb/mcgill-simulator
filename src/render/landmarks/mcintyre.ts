@@ -1,31 +1,42 @@
 /**
- * The McIntyre Medical Building (FEAT-201.7), modelled by hand: a curved tower of dark
- * board-marked concrete and deep-set glazing, with heavy vertical piers that stand above the
- * parapet, a transom every second storey, solid stair and lift shafts that rise out of the
- * roof, a louvred plant storey and a canopied glass entrance in the base. *
- * Plan: the OSM outline of way/1434436103, which is inside the pack bounds, as the
- * recorded decision OPS-001.5 requires. One openly licensed photograph shows part of one
- * side (docs/provenance/landmark-references.json); the rest repeats it, and every height
- * is a guess. The sculpture, the neighbouring buildings and all lettering are left out.
+ * The McIntyre Medical Sciences Building (FEAT-201.7), modelled by hand: a round white tower
+ * with a deep sunshade over the window band of every storey, vertical piers and a dark capping
+ * band, standing on a podium of bush-hammered concrete whose curved wall is ribbed with
+ * vertical fins, and a heavy cantilevered concrete block over the Pine side.
+ *
+ * Verified: the podium is the OSM outline of way/1434436103 (inside the pack bounds, as the
+ * recorded decision OPS-001.5 requires), whose curved west side is an arc of radius 28 m about
+ * (-549, 74.7); the tower is concentric with it. Approximated by eye from photographs
+ * (docs/provenance/landmark-references.json and one more, from below): the tower radius, 13
+ * storeys, sunshade depth, fin spacing and the size and place of the cantilevered block. Every
+ * height is a guess. The sculpture, the neighbouring buildings and all lettering are left out.
  */
 import { KIND } from "../facades/geometry.ts";
-import { onWall, type P2, type Paint } from "./kit.ts";
+import { ccw, ngon, rect, type P2, type Paint } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening } from "./stonework.ts";
 import { PALETTE } from "../tokens.ts";
+import { stone } from "./weather.ts";
 
-export const MCINTYRE_HEIGHT = { base: 9, storey: 3.5, storeys: 12, roof: 56 } as const;
+export const MCINTYRE_HEIGHT = { base: 11.5, storey: 3.5, storeys: 13, roof: 59.5 } as const;
 
-const PANEL: Paint = { surface: "concrete", color: "#99a0a9" };
-const SHAFT: Paint = { surface: "concrete", color: "#8a9099" };
-const SLIT: Paint = { surface: "smooth", color: "#1c2230", kind: KIND.bare };
-const RIB: Paint = { surface: "concrete", color: "#aeb3ba" };
-const PIER: Paint = { surface: "concrete", color: "#79808a" };
+/** Centre and radius of the tower: concentric with the arc of the OSM outline (fitted by hand). */
+const CENTRE: P2 = [-549, 74.7];
+const RADIUS = 21;
+const SIDES = 28;
+
+const PODIUM: Paint = stone("concrete", "#9b9d9a", 0.5);
+const FIN: Paint = stone("concrete", "#a6a7a3", 0.5);
+const BLOCK: Paint = stone("concrete", "#a2a3a1", 0.5);
+const WHITE: Paint = { surface: "smooth", color: "#e6e5df" };
+const PIER: Paint = { surface: "smooth", color: "#d8d7d0" };
+const SHADE: Paint = { surface: "smooth", color: "#efeee9" };
+const CAP: Paint = { surface: "smooth", color: "#5a4c42", kind: KIND.bare };
 const SNOW: Paint = { surface: "smooth", color: PALETTE.snowLight, kind: KIND.bare };
 const GLASS: Paint = { surface: "smooth", color: "#2a3140", kind: KIND.bare };
 const LOUVRE: Paint = { surface: "smooth", color: "#4b4038", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
-const FRAME = "#707882";
+const FRAME = "#9aa1a9";
 
 /**
  * Where OSM way/1434436114 runs through the narrow neck of the outline: the ground storeys
@@ -57,6 +68,25 @@ function split(outline: readonly P2[]): { parts: P2[][]; neck: P2[] } {
   return { parts: [run(b, a), run(d, c)], neck: [...run(a, d), ...run(c, b)] };
 }
 
+/** Where the hill climbs past the podium: a line n.p = HILL_LINE, with n = (-1, -1), cuts off the buried north-west corner. */
+const HILL_LINE = 505;
+
+/** One side of a line through a polygon (Sutherland-Hodgman): `keepHigh` keeps the side where -s-d is at least `HILL_LINE`. */
+function clipHill(poly: readonly P2[], keepHigh: boolean): P2[] {
+  const value = ([s, d]: P2): number => (-s - d - HILL_LINE) * (keepHigh ? 1 : -1);
+  const out: P2[] = [];
+  poly.forEach((a, i) => {
+    const b = poly[(i + 1) % poly.length]!;
+    const [va, vb] = [value(a), value(b)];
+    if (va >= 0) out.push(a);
+    if ((va >= 0) !== (vb >= 0)) {
+      const t = va / (va - vb);
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }
+  });
+  return out;
+}
+
 export const mcintyre: Landmark = {
   name: "mcintyre",
   replaces: ["way/1434436103"],
@@ -67,88 +97,81 @@ export const mcintyre: Landmark = {
     kit.datum = kit.ground([-515, 91]);
     const { base, storey, storeys, roof } = MCINTYRE_HEIGHT;
     const { parts, neck } = split(outline);
-    for (const part of parts) {
-      kit.walls(part, "ground", base, GLASS);
-      kit.solid(part, "ground", roof);
+    // The podium: ground storeys either side of the passage, bridged by the neck.
+    for (const whole of parts) {
+      const low = clipHill(whole, false);
+      const high = clipHill(whole, true);
+      // The buried north-west corner shows only as a concrete terrace above the hill (an approximation).
+      if (high.length >= 3) {
+        const top = kit.highestGround(high) + 1.5;
+        kit.prism(high, "ground", top, PODIUM, DECK);
+        kit.solid(high, "ground", top);
+      }
+      const part = low.length >= 3 ? low : whole;
+      kit.walls(part, "ground", base, PODIUM);
+      kit.solid(part, "ground", base);
       eachWall(part, (wall) => {
-        const columns = Math.max(1, Math.round(wall.length / 2.6));
-        const width = wall.length / columns;
-        for (let i = 0; i < columns; i++) {
-          for (const y of [0.8, 5]) {
-            opening(kit, wall, (i + 0.5) * width, y, y + 3.2, Math.max(0.5, width - 0.25), { lit: 0.6, frame: FRAME });
+        if (wall.length < 3) return;
+        const count = Math.max(1, Math.round(wall.length / 2.4));
+        const width = wall.length / count;
+        for (let i = 0; i < count; i++) {
+          const u = (i + 0.5) * width;
+          // Tall slit windows between the fins, glowing in the concrete.
+          opening(kit, wall, u, 2.4, 7.2, 0.95, { lit: 0.7, frame: FRAME });
+          if (i % 4 === 3) kit.panel(wall, u - 0.5, u + 0.5, 0.3, 1.9, 0.06, GLASS);
+          // Louvred plant vents high in the podium wall (the photograph shows them at its end).
+          if (i % 5 === 2) {
+            for (let y = 8.3; y < base - 0.7; y += 0.45) kit.slab(wall, u - 0.55, u + 0.55, y, y + 0.14, 0.1, LOUVRE);
           }
         }
+        // Heavy vertical fins stand out of the wall to the parapet.
+        for (let i = 0; i <= count; i++) {
+          const u = Math.min(wall.length - 0.3, Math.max(0.3, i * width));
+          kit.slab(wall, u - 0.3, u + 0.3, -0.2, base + 0.9, 0.55, FIN);
+        }
+        kit.slab(wall, 0, wall.length, base - 0.2, base + 0.1, 0.6, PODIUM);
       });
     }
-    kit.cap(neck, base, PANEL, -1);
-    kit.solid(neck, base, roof);
-    kit.walls(outline, base, roof, PANEL);
-    kit.cap(outline, roof, DECK);
-    // The entrance bay: the wall nearest the Pine side, where the ground is lowest.
-    const entry = [-515, 91] as const;
-    let nearest = 0;
-    let best = Infinity;
-    eachWall(outline, (wall, i) => {
-      const mid = onWall(wall, wall.length / 2);
-      const gap = Math.hypot(mid[0] - entry[0], mid[1] - entry[1]);
-      if (wall.length > 6 && gap < best) [best, nearest] = [gap, i];
-    });
-    eachWall(outline, (wall, wallIndex) => {
+    kit.prism(neck, base - 1.2, base, PODIUM, null, PODIUM);
+    kit.solid(neck, base - 1.2, base);
+    kit.cap(outline, base, DECK);
+
+    // The cantilevered concrete block: it leaves the tower's south face over the Pine side, on two piers.
+    const [cs, cd] = CENTRE;
+    // Its plan is a wedge: square at the tower, chamfered to a blunt nose (by eye from the below-photograph).
+    const block = ccw([[cs - 7, cd + 17], [cs + 4.2, cd + 17], [cs + 4.2, cd + 27], [cs + 0.8, cd + 31.5], [cs - 4.5, cd + 31.5], [cs - 7, cd + 27]]);
+    kit.prism(block, base + 3, base + 12, BLOCK, SNOW, BLOCK);
+    kit.solid(block, base + 3, base + 12);
+    // A deeper, shorter step under its nose, and the piers that carry it.
+    kit.prism(rect(cs - 5, cs + 2, cd + 25, cd + 30), base + 1.2, base + 3, BLOCK, null, BLOCK);
+    for (const s of [cs - 6, cs + 2]) {
+      const pier = rect(s, s + 2.2, cd + 20, cd + 22.5);
+      kit.prism(pier, base - 0.4, base + 1.2, BLOCK, null);
+      kit.solid(pier, base - 0.4, base + 3);
+    }
+
+    // The tower: a drum of white panels; each storey has a band of glazing under its own sunshade.
+    const drum = ngon(cs, cd, RADIUS, SIDES, 0);
+    kit.walls(drum, base, roof, WHITE);
+    kit.cap(drum, roof, DECK);
+    kit.solid(drum, base, roof);
+    // The capping panel: a dark band round the top, a little proud of the drum.
+    kit.walls(ccw(ngon(cs, cd, RADIUS + 0.2, SIDES, 0)), roof - 3, roof, CAP);
+    const top = base + storeys * storey;
+    eachWall(ccw(drum), (wall, k) => {
       const { length } = wall;
-      const columns = Math.max(1, Math.round(length / 5.4));
-      const width = length / columns;
-      // Vary the shaft and bay pattern per face so walls do not read as one repeated strip.
-      const shaftPhase = (wallIndex * 3 + Math.round(length)) % 5;
-      for (let i = 0; i < columns; i++) {
-        const u = (i + 0.5) * width;
-        // A solid stair and lift shaft in some bays: no windows, standing out and rising above the roof.
-        const shaft = (i + shaftPhase) % 5 === 2 && width > 4.5;
-        if (shaft) {
-          const rise = roof + 2.8 + ((i + wallIndex) % 3) * 0.7;
-          kit.slab(wall, u - width / 2 + 0.7, u + width / 2 - 0.7, base, rise, 1.35, SHAFT);
-          kit.slab(wall, u - width / 2 + 0.6, u + width / 2 - 0.6, rise, rise + 0.45, 1.45, RIB);
-          kit.panel(wall, u - 0.12, u + 0.12, base + 3, roof - 2, 1.4, SLIT);
-          continue;
-        }
-        // Glazing in deep recesses between the piers: a pair of tall lights to each storey.
-        const lit = 0.28 + ((i * 17 + wallIndex * 11) % 5) * 0.06;
-        for (let k = 0; k < storeys; k++) {
-          const y = base + k * storey;
-          for (const side of [-1, 1]) {
-            opening(kit, wall, u + side * (width / 4 - 0.1), y + 0.5, y + 3.05, Math.max(0.5, width / 2 - 0.9), { lit, frame: FRAME });
-          }
-        }
-        if ((i + wallIndex) % 2 === 0) {
-          kit.panel(wall, u - width / 2 + 0.5, u + width / 2 - 0.5, base + storeys * storey + 0.7, roof - 0.8, 0.07, LOUVRE);
-        } else {
-          for (let y = base + storeys * storey + 0.9; y < roof - 1; y += 0.55) {
-            kit.slab(wall, u - width / 2 + 0.55, u + width / 2 - 0.55, y, y + 0.12, 0.14, LOUVRE);
-          }
-        }
+      for (let n = 0; n < storeys; n++) {
+        const y = base + n * storey;
+        // Two lights per face, a transom-high band under the sunshade.
+        for (const side of [-1, 1]) opening(kit, wall, length / 2 + side * (length / 4), y + 0.55, y + 2.15, length / 2 - 0.35, { lit: 0.4, frame: FRAME });
+        kit.slab(wall, 0.05, length - 0.05, y + 2.25, y + 2.38, 0.8, SHADE);
       }
-      // Deep vertical piers between recessed glazing bays, standing above the parapet.
-      for (let i = 0; i <= columns; i++) {
-        const u = Math.min(length - 0.35, Math.max(0.35, i * width));
-        kit.slab(wall, u - 0.42, u + 0.42, base - 0.5, roof + 2.0, 1.35, PIER);
-      }
-      for (let k = 2; k < storeys; k += 2) {
-        const y = base + k * storey - 0.4;
-        if (kit.ground(wall.origin) > y - 0.5) continue;
-        kit.slab(wall, 0, length, y, y + 0.55, 0.9, PIER);
-        kit.slab(wall, 0, length, y + 0.55, y + 0.65, 0.92, SNOW);
-      }
-      // The podium: a heavy plinth course and a deep parapet beam.
-      kit.slab(wall, 0, length, base - 0.9, base + 0.4, 0.9, PIER);
-      kit.slab(wall, 0, length, roof - 1.6, roof + 0.9, 0.7, PIER);
-      kit.slab(wall, 0, length, roof + 0.9, roof + 1, 0.72, SNOW);
-      if (wallIndex === nearest) {
-        // Canopied glass base: deep concrete canopy on two piers over a lit lobby front.
-        const mid = length / 2;
-        kit.slab(wall, mid - 6.5, mid + 6.5, 4.4, 5.6, 4.6, RIB);
-        kit.slab(wall, mid - 6.5, mid + 6.5, 5.6, 5.75, 4.6, SNOW);
-        for (const du of [-4, -1.5, 1.5, 4]) opening(kit, wall, mid + du, 0.4, 4.3, 2.0, { lit: 0.95, opening: "portal" });
-        for (const side of [-1, 1]) kit.slab(wall, mid + side * 5.8 - 0.4, mid + side * 5.8 + 0.4, 0, 4.4, 4.2, PIER);
-      }
+      // A projecting pier on every second joint, running from the podium to above the cap.
+      if (k % 2 === 0) kit.slab(wall, -0.35, 0.35, base - 0.2, roof + 0.6, 0.55, PIER);
+      // The mullion down the middle of each face.
+      kit.slab(wall, length / 2 - 0.07, length / 2 + 0.07, base, top, 0.2, PIER);
     });
+    // The plant storey's louvres and roof parapet.
+    kit.walls(ccw(ngon(cs, cd, RADIUS + 0.45, SIDES, 0)), roof, roof + 0.7, WHITE);
   },
 };
