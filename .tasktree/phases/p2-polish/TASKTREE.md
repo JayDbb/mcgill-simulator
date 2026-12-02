@@ -31,7 +31,7 @@ p2-polish/
 │   └── [Q] FEAT-204.6 Near and far grass, wind and density transitions
 ├── [ ] FEAT-205 Character customization -> ../../details/p2-polish/character.md
 │   ├── [Q] FEAT-205.1 Skinned avatar with walk, run, jump, climb and bike animations {owner:justin-cursor}
-│   ├── [I] FEAT-205.2 Body, top, hair and clothing options {owner:brik}
+│   ├── [Q] FEAT-205.2 Body, top, hair and clothing options
 │   ├── [Q] FEAT-205.3 Name up to 24 characters {owner:justin-cursor}
 │   └── [Q] FEAT-205.4 Preview, reset, persistence and compact look code {owner:justin-cursor}
 ├── [ ] FEAT-206 Touch controls -> ../../details/p2-polish/touch.md
@@ -56,7 +56,7 @@ p2-polish/
 ├── [Q] FEAT-211 Where on campus is this? game -> ../../details/p2-polish/whereis.md
 ├── [Q] FEAT-212 Campus passport of visited places -> ../../details/p2-polish/passport.md
 ├── [Q] FEAT-213 Share this place link -> ../../details/p2-polish/share-place.md
-├── [I] FEAT-214 Water you cannot walk or ride into -> ../../details/p2-polish/water-collision.md {owner:brik}
-├── [I] ART-117 Readable nights in every season -> ../../details/p2-polish/night-readability.md {owner:brik}
+├── [Q] FEAT-214 Water you cannot walk or ride into -> ../../details/p2-polish/water-collision.md
+├── [x] ART-117 Readable nights in every season -> ../../details/p2-polish/night-readability.md
 └── [ ] REL-201 Phase 2 gate -> ../../details/p2-polish/gate-p2.md
     └── [I] REL-201.1 Run acceptance checks {owner:brik}

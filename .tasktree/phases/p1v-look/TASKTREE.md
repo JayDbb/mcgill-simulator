@@ -85,4 +85,4 @@ p1v-look/
     ├── [x] ART-114.3 Frame times at 1080p, recorded honestly
     └── [x] ART-114.4 Morning summary with before and after pairs
 ├── [I] ART-115 Landmark detail pass: stone variation, carved ornament, library and Macdonald Engineering massing -> ../../details/p1v-look/detail-pass.md {owner:brik}
-└── [I] ART-116 Ground and skyline detail: foreground snow, road surface, downtown windows -> ../../details/p1v-look/ground-skyline.md {owner:brik}
+└── [x] ART-116 Ground and skyline detail: foreground snow, road surface, downtown windows -> ../../details/p1v-look/ground-skyline.md
