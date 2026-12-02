@@ -58,15 +58,18 @@ export class FullMap {
 
     root.querySelector("#full-map-close")?.addEventListener("click", () => this.hide());
     this.teleportButton.addEventListener("click", () => this.tryTeleport());
+    // Capture phase so pan wins over Input (registered earlier on bubble) while the map is open.
     window.addEventListener("keydown", (event) => {
       if (!this.open || event.defaultPrevented) return;
       if (event.code === "Escape") {
         event.preventDefault();
+        event.stopImmediatePropagation();
         this.hide();
         return;
       }
       if (event.code === "Enter") {
         event.preventDefault();
+        event.stopImmediatePropagation();
         this.tryTeleport();
         return;
       }
@@ -74,36 +77,42 @@ export class FullMap {
       const panStep = this.metresPerPixel() * 48;
       if (event.code === "ArrowLeft") {
         event.preventDefault();
+        event.stopImmediatePropagation();
         this.centreX -= panStep;
         this.clampCentre();
         this.draw();
       } else if (event.code === "ArrowRight") {
         event.preventDefault();
+        event.stopImmediatePropagation();
         this.centreX += panStep;
         this.clampCentre();
         this.draw();
       } else if (event.code === "ArrowUp") {
         event.preventDefault();
+        event.stopImmediatePropagation();
         this.centreZ -= panStep;
         this.clampCentre();
         this.draw();
       } else if (event.code === "ArrowDown") {
         event.preventDefault();
+        event.stopImmediatePropagation();
         this.centreZ += panStep;
         this.clampCentre();
         this.draw();
       } else if (event.code === "Equal" || event.code === "NumpadAdd") {
         event.preventDefault();
+        event.stopImmediatePropagation();
         this.zoom = FullMap.clampZoom(this.zoom * 1.15);
         this.clampCentre();
         this.draw();
       } else if (event.code === "Minus" || event.code === "NumpadSubtract") {
         event.preventDefault();
+        event.stopImmediatePropagation();
         this.zoom = FullMap.clampZoom(this.zoom / 1.15);
         this.clampCentre();
         this.draw();
       }
-    });
+    }, true);
     this.canvas.addEventListener("pointerdown", (event) => {
       this.dragging = true;
       this.moved = false;
