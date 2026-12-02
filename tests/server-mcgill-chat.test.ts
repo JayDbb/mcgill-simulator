@@ -33,14 +33,23 @@ describe("FEAT-306.2 guest presence", () => {
     guestA.welcome = welcomeA as typeof guestA.welcome;
 
     const guestB = await s.socket({ Origin: "http://localhost:5173" });
-    guestB.sendJson({ t: "hello", v: 1, token: "", room: "campus" });
+    guestB.sendJson({ t: "hello", v: 1, token: "", room: "campus", name: "Bo", look: "c.teal.Bo" });
     const welcomeB = await guestB.next();
     expect(welcomeB).toMatchObject({
       t: "welcome",
       peers: [{ id: guestA.welcome.id }],
     });
     guestB.welcome = welcomeB as typeof guestB.welcome;
-    expect(await guestA.next()).toMatchObject({ t: "join", peer: { id: guestB.welcome.id } });
+    expect(await guestA.next()).toMatchObject({
+      t: "join",
+      peer: { id: guestB.welcome.id, name: "Bo", look: "c.teal.Bo" },
+    });
+
+    guestB.sendJson({ t: "profile", name: "Bo", look: "c.violet.Bo" });
+    expect(await guestA.next()).toMatchObject({
+      t: "join",
+      peer: { id: guestB.welcome.id, name: "Bo", look: "c.violet.Bo" },
+    });
 
     guestA.ws.send(pose(10, -20));
     await guestA.sync();
@@ -51,8 +60,9 @@ describe("FEAT-306.2 guest presence", () => {
     expect(frame.readUInt32LE(0)).toBe(guestA.welcome.id);
     expect(decodePose(frame.subarray(PEER_ID_BYTES), campusBounds())!.position.x).toBeCloseTo(10, 1);
 
-    guestA.sendJson({ t: "g", text: "no chat for guests" });
-    expect(await guestA.next()).toEqual({ t: "error", code: "eligibility-required" });
+    guestA.sendJson({ t: "g", text: "hello from the gate" });
+    expect(await guestA.next()).toMatchObject({ t: "g", from: guestA.welcome.id, text: "hello from the gate" });
+    expect(await guestB.next()).toMatchObject({ t: "g", from: guestA.welcome.id, text: "hello from the gate" });
   });
 });
 

@@ -51,7 +51,13 @@ interface Peer {
   userId: number;
   publicId: string;
   name: string;
-  /** True for McGill-eligible accounts; guests and other accounts stay false. */
+  /** Name to use when the saved character name is blank. */
+  fallbackName: string;
+  /** Saved character name. Blank keeps the fallback. */
+  characterName: string;
+  /** Saved look code. Blank draws the default outfit. */
+  look: string;
+  /** True for McGill-eligible accounts. Stored chat stays gated; room speech does not. */
   chatEligible: boolean;
   /** Public ids this peer must not see or be seen by. */
   hidden: Set<string>;
@@ -183,6 +189,9 @@ export class Gateway {
       userId: 0,
       publicId: "",
       name: "",
+      fallbackName: "",
+      characterName: "",
+      look: "",
       chatEligible: false,
       hidden: new Set(),
       history: [],
@@ -230,7 +239,7 @@ export class Gateway {
     if (control.t === "hello") {
       if (peer.state !== "new") return this.strike(peer);
       if (control.v !== PROTOCOL_VERSION) return this.drop(peer, WS_CLOSE.policy);
-      return this.hello(peer, control.token, control.room);
+      return this.hello(peer, control.token, control.room, control.name ?? "", control.look ?? "");
     }
     // Nothing but hello is allowed before authentication.
     if (peer.state !== "joined") return this.reject(peer, "unauthorized", WS_CLOSE.unauthorized);
@@ -240,14 +249,19 @@ export class Gateway {
       peer.history = [];
       return;
     }
+    if (control.t === "profile") {
+      if (peer.state !== "joined") return;
+      peer.characterName = control.name;
+      peer.look = control.look;
+      peer.name = control.name || peer.fallbackName || peer.name;
+      const notice = { t: "join" as const, peer: info(peer) };
+      for (const other of this.roommates(peer)) this.send(other, notice);
+      return;
+    }
     if (control.t === "say" || control.t === "g") {
-      if (!peer.chatEligible) return this.send(peer, { t: "error", code: "eligibility-required" });
       const message = { t: control.t, from: peer.id, name: peer.name, text: control.text } as const;
       if (control.t === "g") {
-        for (const other of this.joined()) {
-          if (other.room === peer.room && this.sees(peer, other)) this.send(other, message);
-        }
-        this.send(peer, message);
+        for (const other of this.roommates(peer)) this.send(other, message);
       } else {
         const here = peer.history.at(-1)?.state.position;
         for (const other of this.roommates(peer)) {
@@ -256,6 +270,7 @@ export class Gateway {
           this.send(other, message);
         }
       }
+      this.send(peer, message);
       return;
     }
     if (control.t === "tagask") {
@@ -307,14 +322,15 @@ export class Gateway {
     return undefined;
   }
 
-  private async hello(peer: Peer, token: string, room: string): Promise<void> {
+  private async hello(peer: Peer, token: string, room: string, savedName: string, look: string): Promise<void> {
     peer.state = "authenticating";
-    // Guest presence: empty token, ephemeral id, always visible, no chat (FEAT-306.2).
+    // Guest presence: empty token, ephemeral id, visible, and able to talk in the room (FEAT-306.2).
     if (token === "") {
       if ((peer.state as Peer["state"]) === "closed") return;
       const members = this.joined().filter((p) => p.room === room);
       if (members.length >= this.deps.config.roomCapacity) return this.reject(peer, "room-full", WS_CLOSE.roomFull);
       clearTimeout(peer.authTimer);
+      const guestLabel = `Guest ${randomBytes(2).toString("hex")}`;
       Object.assign(peer, {
         state: "joined",
         id: this.nextId++,
@@ -322,7 +338,10 @@ export class Gateway {
         tokenHash: "",
         userId: 0,
         publicId: randomBytes(16).toString("base64url"),
-        name: `Guest ${randomBytes(2).toString("hex")}`,
+        name: savedName || guestLabel,
+        fallbackName: guestLabel,
+        characterName: savedName,
+        look,
         chatEligible: false,
         hidden: new Set<string>(),
       } satisfies Partial<Peer>);
@@ -350,7 +369,10 @@ export class Gateway {
       tokenHash,
       userId: user.id,
       publicId: user.publicId,
-      name: user.displayName,
+      name: savedName || user.displayName,
+      fallbackName: user.displayName,
+      characterName: savedName,
+      look,
       chatEligible: user.mcgillEligibility === "verified",
       hidden: new Set(hidden),
     } satisfies Partial<Peer>);
@@ -393,9 +415,12 @@ export class Gateway {
   }
 
   private rename(peer: Peer, user: User): void {
-    if (peer.state !== "joined" || peer.name === user.displayName) return;
-    peer.name = user.displayName;
+    if (peer.state !== "joined") return;
+    peer.fallbackName = user.displayName;
     peer.chatEligible = user.mcgillEligibility === "verified";
+    const shown = peer.characterName || user.displayName;
+    if (peer.name === shown) return;
+    peer.name = shown;
     for (const other of this.roommates(peer)) this.send(other, { t: "join", peer: info(peer) });
   }
 
@@ -493,5 +518,5 @@ export class Gateway {
 }
 
 function info(peer: Peer): PeerInfo {
-  return { id: peer.id, publicId: peer.publicId, name: peer.name };
+  return { id: peer.id, publicId: peer.publicId, name: peer.name, look: peer.look };
 }

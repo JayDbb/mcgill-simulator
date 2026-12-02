@@ -8,6 +8,7 @@ const view = (id: number): RemoteView => ({
   id,
   publicId: `p${id}`,
   name: `Peer ${id}`,
+  look: "",
   state: { position: { x: id, y: 0, z: 0 }, facing: 0 } as RemoteView["state"],
   distance: id,
   showLabel: true,
@@ -27,6 +28,7 @@ describe("FEAT-301.5 peer avatar pool", () => {
 
     pool.sync([view(1), view(2)], true);
     expect(pool.root.children.map((body) => body.visible)).toEqual([true, true]);
+    expect(pool.root.children[0]!.children[0]!.name).toBe("winter-student");
     pool.sync([view(3)], true);
     expect(pool.root.children.map((body) => body.visible)).toEqual([true, false]);
     expect(labels).toHaveLength(2);

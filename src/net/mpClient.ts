@@ -58,6 +58,8 @@ export class MpClient {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private pingTimer: ReturnType<typeof setInterval> | null = null;
   private intentionalClose = false;
+  private profileName = "";
+  private profileLook = "";
   private readonly rooms: string[];
   private readonly open: (url: string) => SocketLike;
   private readonly now: () => number;
@@ -112,6 +114,14 @@ export class MpClient {
     this.socket.send(JSON.stringify({ t: scope === "nearby" ? "say" : "g", text }));
   }
 
+  /** Saved character name and look. Sent with hello, and again while joined when they change. */
+  setProfile(name: string, look: string): void {
+    this.profileName = name.trim().slice(0, 24);
+    this.profileLook = look;
+    if (this.status !== "joined" || !this.socket) return;
+    this.socket.send(JSON.stringify({ t: "profile", name: this.profileName, look: this.profileLook }));
+  }
+
   sendTag(message: { t: "tagask"; to: number } | { t: "tagyes" | "tagno"; from: number } | { t: "tagquit" }): void {
     if (this.status !== "joined" || !this.socket) return;
     this.socket.send(JSON.stringify(message.t === "tagask" ? { ...message, fun: false } : message));
@@ -144,7 +154,12 @@ export class MpClient {
     socket.binaryType = "arraybuffer";
     socket.onopen = () => {
       if (this.socket !== socket) return;
-      socket.send(JSON.stringify({ t: "hello", v: PROTOCOL_VERSION, token: this.token, room }));
+      const hello: { t: "hello"; v: number; token: string; room: string; name?: string; look?: string } = {
+        t: "hello", v: PROTOCOL_VERSION, token: this.token, room,
+      };
+      if (this.profileName) hello.name = this.profileName;
+      if (this.profileLook) hello.look = this.profileLook;
+      socket.send(JSON.stringify(hello));
       this.pingTimer = setInterval(() => {
         if (this.socket === socket && this.status === "joined") socket.send(JSON.stringify({ t: "ping" }));
       }, PING_MS);
@@ -193,7 +208,13 @@ export class MpClient {
       return;
     }
     if (message.t === "join") {
-      this.peers.set(message.peer.id, { ...message.peer, lastPose: null, lastPoseAt: 0 });
+      const prev = this.peers.get(message.peer.id);
+      this.peers.set(message.peer.id, {
+        ...message.peer,
+        look: message.peer.look ?? prev?.look ?? "",
+        lastPose: prev?.lastPose ?? null,
+        lastPoseAt: prev?.lastPoseAt ?? 0,
+      });
       this.emit();
       return;
     }

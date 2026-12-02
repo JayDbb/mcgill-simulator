@@ -521,6 +521,7 @@ async function start(): Promise<void> {
   const remotes = new RemotePoseBuffer();
   const peerAvatars = new PeerAvatarPool(camera);
   scene.add(peerAvatars.root);
+  const speechPoint = new THREE.Vector3();
   let poseUploadAccum = 0;
   const chat = mountChatPanel(locale, (scope, text) => mp.sendChat(scope, text), touchControls.dock);
   // The feature registry (src/features/): features register once; main.ts updates it once per frame.
@@ -788,6 +789,7 @@ async function start(): Promise<void> {
     if (rebuild && (before.outfit !== characterSettings.outfit || LOOK_KEYS.some((key) => before.look[key] !== look[key]))) {
       rebuildAvatar(characterSettings.outfit, look, visible);
     }
+    mp.setProfile(characterSettings.name, encodeLookCode(characterSettings));
   };
   quick = mountCharacterQuick(element("settings-character"), () => characterSettings, {
     choose: (next) => persistCharacter(next, true),
@@ -799,6 +801,7 @@ async function start(): Promise<void> {
     setText: (target, message) => locale.setText(target, message),
   });
   syncCharacterUi();
+  mp.setProfile(characterSettings.name, encodeLookCode(characterSettings));
   characterName.addEventListener("change", () => {
     persistCharacter({ ...characterSettings, name: characterName.value }, false);
   });
@@ -1127,9 +1130,7 @@ async function start(): Promise<void> {
     helpToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
   });
   const chatEntry = element<HTMLButtonElement>("chat-entry");
-  chatEntry.hidden = false;
-  decorateIconButton(chatEntry, "chat");
-  chatEntry.addEventListener("click", () => chat.open("campus"));
+  chatEntry.hidden = true;
   fullMap.onTeleportRequest((x, z) => {
     const next = teleportPlayer(current, x, z, collision, playBounds);
     if (next === current) return false;
@@ -1510,6 +1511,7 @@ async function start(): Promise<void> {
     helpHint.start();
     touchControls.start();
     chat.setTouchChatVisible(window.matchMedia("(pointer: coarse)").matches);
+    chat.setFeedVisible(true);
     syncPresence();
     if (display.reducedMotion) {
       transitionT = null;
@@ -1754,11 +1756,13 @@ async function start(): Promise<void> {
     syncBikeMesh(bikeMesh, drawnBike);
     racks?.sync(takenSlot, camera.position);
     const remoteViews = remotes.views(feet, performance.now(), online.hidePlayers);
-    peerAvatars.sync(remoteViews, !online.hidePlayers);
+    peerAvatars.sync(remoteViews, !online.hidePlayers, drawnSeconds);
+    chat.setSelf(mp.selfId);
     while (mp.inbox.length) {
       const message = mp.inbox.shift()!;
-      if (message.t === "say") chat.receive("nearby", message.name, message.text, message.from);
-      else if (message.t === "g") chat.receive("campus", message.name, message.text);
+      if (message.t === "say" || message.t === "g") {
+        chat.receive(message.t === "say" ? "nearby" : "campus", message.name, message.text, message.from);
+      }
       else if (message.t === "tagask") gameHud.setPrompt(`${message.name} · Tag?`);
       else if (message.t === "tagover") gameHud.setDash(message.results.map((r) => r.name).join(" · "));
     }
@@ -1836,6 +1840,29 @@ async function start(): Promise<void> {
     camera.lookAt(targetX, targetY, targetZ);
     if (orbit.roll !== 0 && !photo.active) camera.rotateZ(orbit.roll);
     peerAvatars.projectLabels(window.innerWidth, window.innerHeight);
+    for (const id of chat.speakerIds()) {
+      const local = id === 0 || id === mp.selfId;
+      if (local && orbit.firstPerson) {
+        chat.place(id, 0, 0, false);
+        continue;
+      }
+      const head = local ? null : peerAvatars.head(id);
+      const point = local
+        ? { x: feet.x, y: feet.y + 1.85, z: feet.z }
+        : head;
+      if (!point) {
+        chat.place(id, 0, 0, false);
+        continue;
+      }
+      speechPoint.set(point.x, point.y, point.z).project(camera);
+      const onScreen = speechPoint.z <= 1;
+      chat.place(
+        id,
+        onScreen ? (speechPoint.x * 0.5 + 0.5) * renderer.domElement.clientWidth : 0,
+        onScreen ? (-speechPoint.y * 0.5 + 0.5) * renderer.domElement.clientHeight : 0,
+        onScreen,
+      );
+    }
     notesView.project(window.innerWidth, window.innerHeight);
     // The avatar would fill the screen when the camera is pulled right up to it.
     avatar.visible = !avatarHidden && !orbit.firstPerson &&

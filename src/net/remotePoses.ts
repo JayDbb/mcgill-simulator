@@ -19,6 +19,8 @@ export interface RemoteView {
   id: number;
   publicId: string;
   name: string;
+  /** Saved look code. Blank draws the default outfit. */
+  look: string;
   state: PlayerState;
   /** Distance from the local player. */
   distance: number;
@@ -33,6 +35,7 @@ interface Sample {
 interface Track {
   publicId: string;
   name: string;
+  look: string;
   prev: Sample | null;
   next: Sample;
 }
@@ -87,6 +90,7 @@ export class RemotePoseBuffer {
         this.tracks.set(peer.id, {
           publicId: peer.publicId,
           name: peer.name,
+          look: peer.look ?? "",
           prev: null,
           next: { state, at },
         });
@@ -94,6 +98,7 @@ export class RemotePoseBuffer {
       }
       existing.publicId = peer.publicId;
       existing.name = peer.name;
+      existing.look = peer.look ?? existing.look;
       // Only advance the sample window when the peer actually sent a newer pose.
       if (at > existing.next.at) {
         existing.prev = existing.next;
@@ -121,6 +126,7 @@ export class RemotePoseBuffer {
         id,
         publicId: track.publicId,
         name: track.name,
+        look: track.look,
         state,
         distance,
         showLabel: distance <= LABEL_RANGE_M,

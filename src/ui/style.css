@@ -648,17 +648,25 @@ html.reduced-motion #boot.is-leaving { transition: none; }
   color: #f4f6fa;
   font: 600 0.7rem/1.2 system-ui, sans-serif;
   white-space: nowrap;
-  will-change: transform;
+  will-change: transform, opacity, margin-top;
+}
+.chat-bubble.is-saying {
+  animation: chat-rise 4.2s ease forwards;
+}
+@keyframes chat-rise {
+  0% { opacity: 1; margin-top: 0; }
+  70% { opacity: 1; margin-top: -0.55rem; }
+  100% { opacity: 0; margin-top: -1.35rem; }
 }
 .note-marker {
   max-width: 14rem;
   white-space: normal;
   font-weight: 500;
 }
+#chat-feed,
 #chat-panel {
   position: fixed;
   left: var(--edge-left);
-  bottom: calc(var(--edge-bottom) + 4.5rem);
   z-index: 6;
   width: min(22rem, calc(100vw - var(--edge-left) - var(--edge-right)));
   display: grid;
@@ -670,10 +678,27 @@ html.reduced-motion #boot.is-leaving { transition: none; }
   color: var(--mc-winter);
   box-shadow: var(--shadow-soft);
 }
+#chat-feed {
+  bottom: calc(var(--edge-bottom) + 4.5rem);
+  pointer-events: none;
+}
+body:has(#chat-panel:not([hidden])) #chat-feed {
+  bottom: calc(var(--edge-bottom) + 8.6rem);
+}
+#chat-panel {
+  bottom: calc(var(--edge-bottom) + 4.5rem);
+}
+#chat-feed[hidden],
 #chat-panel[hidden] { display: none; }
+#chat-hint {
+  margin: 0;
+  opacity: 0.72;
+  font: 500 0.78rem/1.35 var(--hud-font);
+}
 #chat-log {
   max-height: 10rem;
   overflow: auto;
+  pointer-events: auto;
   font: 500 0.8rem/1.35 var(--hud-font);
 }
 #chat-log p { margin: 0.15rem 0; }
@@ -1032,10 +1057,7 @@ html.reduced-motion #world-loading::before { animation: none; }
   pointer-events: none;
 }
 #chat-entry {
-  position: fixed;
-  left: var(--edge-left);
-  bottom: calc(var(--edge-bottom) + var(--credits-clearance));
-  z-index: 5;
+  display: none !important;
 }
 #help-toggle {
   min-height: 0;
