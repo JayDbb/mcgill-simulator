@@ -79,8 +79,8 @@ export const wirth: Landmark = {
       [maxX + 3, Math.max(...flank) - 1],
       [maxX - 1, Math.max(...flank) - 1],
     ]);
-    kit.prism(glass, 0.2, roof + 0.2, GLASS_WALL, DECK, SHADE);
-    kit.solid(glass, 0.2, roof + 0.2);
+    kit.prism(glass, "ground", roof + 0.2, GLASS_WALL, DECK, SHADE);
+    kit.solid(glass, "ground", roof + 0.2);
     eachWall(ccw(glass), (wall) => {
       if (wall.length < 2) return;
       for (let k = 0; k < storeys + 1; k++) {
