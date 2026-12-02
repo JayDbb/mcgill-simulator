@@ -7,7 +7,7 @@ Spec: SPEC.md landmark and art-direction sections
 
 Owner: Justin's lane (`JUSTIN.md`). Brik is informed and does not take this task.
 
-Progress 2026-12-02: Molson north bound and pack rebuilt; Molson field, Lower Field, Burnside, James, Strathcona Music, Wong, McConnell, Duff, McIntyre variation, Queen Victoria statue. Commons refs in `docs/provenance/landmark-references.json` and inventory in `docs/provenance/fidelity-inventory.md`. Recognition reviewers running; mark `[Q]` only after APPROVE. Do not mark `[x]` while REL-001 is blocked.
+Progress 2026-12-02: Molson north bound and pack rebuilt. Recognition APPROVE → `[Q]`: Molson field, Lower Field, Burnside, James. Rejected then revised: Music (portico on true Sherbrooke south face), Wong (L-plaza canopy pose), Victoria (compact bronze; portico no longer clips), McIntyre (deeper piers + canopy), Duff (copper/crow-steps/turret), Schulich (grey arched porch + steeper roof). Commons refs in `docs/provenance/landmark-references.json` and inventory in `docs/provenance/fidelity-inventory.md`. Mark `[Q]` only after APPROVE. Do not mark `[x]` while REL-001 is blocked.
 
 ## Goal
 

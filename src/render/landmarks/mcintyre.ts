@@ -126,28 +126,28 @@ export const mcintyre: Landmark = {
           }
         }
       }
-      // Deep piers between the bays, standing above the parapet, and a heavy transom every second storey.
+      // Deep vertical piers between recessed glazing bays, standing above the parapet.
       for (let i = 0; i <= columns; i++) {
         const u = Math.min(length - 0.35, Math.max(0.35, i * width));
-        kit.slab(wall, u - 0.35, u + 0.35, base - 0.4, roof + 1.4, 0.95, PIER);
+        kit.slab(wall, u - 0.42, u + 0.42, base - 0.5, roof + 2.0, 1.35, PIER);
       }
       for (let k = 2; k < storeys; k += 2) {
         const y = base + k * storey - 0.4;
         if (kit.ground(wall.origin) > y - 0.5) continue;
-        kit.slab(wall, 0, length, y, y + 0.55, 0.75, PIER);
-        kit.slab(wall, 0, length, y + 0.55, y + 0.65, 0.76, SNOW);
+        kit.slab(wall, 0, length, y, y + 0.55, 0.9, PIER);
+        kit.slab(wall, 0, length, y + 0.55, y + 0.65, 0.92, SNOW);
       }
       // The podium: a heavy plinth course and a deep parapet beam.
-      kit.slab(wall, 0, length, base - 0.9, base + 0.4, 0.7, PIER);
-      kit.slab(wall, 0, length, roof - 1.6, roof + 0.9, 0.55, PIER);
-      kit.slab(wall, 0, length, roof + 0.9, roof + 1, 0.56, SNOW);
+      kit.slab(wall, 0, length, base - 0.9, base + 0.4, 0.9, PIER);
+      kit.slab(wall, 0, length, roof - 1.6, roof + 0.9, 0.7, PIER);
+      kit.slab(wall, 0, length, roof + 0.9, roof + 1, 0.72, SNOW);
       if (wallIndex === nearest) {
-        // The main entrance: a deep concrete canopy on two piers over a lit glass front.
+        // Canopied glass base: deep concrete canopy on two piers over a lit lobby front.
         const mid = length / 2;
-        kit.slab(wall, mid - 5, mid + 5, 4.6, 5.4, 3.4, RIB);
-        kit.slab(wall, mid - 5, mid + 5, 5.4, 5.5, 3.4, SNOW);
-        for (const du of [-3, -1, 1, 3]) opening(kit, wall, mid + du, 0.5, 4.2, 1.7, { lit: 0.95, opening: "portal" });
-        for (const side of [-1, 1]) kit.slab(wall, mid + side * 4.6 - 0.35, mid + side * 4.6 + 0.35, 0, 4.6, 3.2, PIER);
+        kit.slab(wall, mid - 6.5, mid + 6.5, 4.4, 5.6, 4.6, RIB);
+        kit.slab(wall, mid - 6.5, mid + 6.5, 5.6, 5.75, 4.6, SNOW);
+        for (const du of [-4, -1.5, 1.5, 4]) opening(kit, wall, mid + du, 0.4, 4.3, 2.0, { lit: 0.95, opening: "portal" });
+        for (const side of [-1, 1]) kit.slab(wall, mid + side * 5.8 - 0.4, mid + side * 5.8 + 0.4, 0, 4.4, 4.2, PIER);
       }
     });
   },

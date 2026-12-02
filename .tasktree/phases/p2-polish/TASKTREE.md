@@ -12,7 +12,7 @@ p2-polish/
 │   ├── [Q] FEAT-201.5 James Administration Building
 │   ├── [Q] FEAT-201.6 Morrice Hall
 │   ├── [Q] FEAT-201.7 McIntyre Medical Sciences Building, pending boundary decision #decision
-│   └── [I] FEAT-201.8 Molson Stadium field, reopened by the owner for FEAT-215 #decision {owner:justin-cursor}
+│   └── [Q] FEAT-201.8 Molson Stadium field, reopened by the owner for FEAT-215 #decision {owner:justin-cursor}
 ├── [ ] FEAT-202 Bicycle -> ../../details/p2-polish/bicycle.md
 │   ├── [Q] FEAT-202.1 Model and two-contact physics {owner:justin-cursor}
 │   ├── [Q] FEAT-202.2 Steering, pitch, roll and collision {owner:justin-cursor}
@@ -63,7 +63,7 @@ p2-polish/
 │   ├── [ ] FEAT-215.2 Roddick Gates, Arts, Redpath Museum, library, Leacock {owner:justin-cursor}
 │   ├── [ ] FEAT-215.3 Burnside, Schulich, Macdonald Engineering, Strathcona, James, Morrice, McIntyre {owner:justin-cursor}
 │   ├── [I] FEAT-215.4 Campus sculptures and monuments, one at a time {owner:justin-cursor}
-│   ├── [I] FEAT-215.5 Open grounds, including Lower Field and the Molson Stadium field {owner:justin-cursor}
+│   ├── [Q] FEAT-215.5 Open grounds, including Lower Field and the Molson Stadium field {owner:justin-cursor}
 │   └── [I] FEAT-215.6 Keep improving the next generic building or area {owner:justin-cursor}
 └── [ ] REL-201 Phase 2 gate -> ../../details/p2-polish/gate-p2.md
     └── [I] REL-201.1 Run acceptance checks {owner:brik}

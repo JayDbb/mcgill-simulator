@@ -7,7 +7,7 @@
  * (docs/provenance/landmark-references.json). Signs and lettering are left out.
  */
 import { KIND } from "../facades/geometry.ts";
-import type { Kit, Paint, Wall } from "./kit.ts";
+import type { Paint, Wall } from "./kit.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening } from "./stonework.ts";
@@ -20,6 +20,8 @@ const FRAME = "#8a9098";
 const DECK: Paint = { surface: "flat", color: "#9a9690" };
 const CANOPY: Paint = { surface: "smooth", color: "#2e3036", kind: KIND.bare };
 
+type LongWall = Wall & { length: number };
+
 export const trottier: Landmark = {
   name: "trottier",
   replaces: ["way/21341557"],
@@ -31,9 +33,9 @@ export const trottier: Landmark = {
     kit.datum = kit.ground([-277, -396]);
     const { lobby, storey, storeys, roof } = TROTTIER_HEIGHT;
     kit.mass(outline, roof, PANEL, DECK);
-    let longest: Wall | null = null;
+    const walls: LongWall[] = [];
     eachWall(outline, (wall) => {
-      if (!longest || wall.length > longest.length) longest = wall;
+      walls.push(wall);
       if (wall.length < 3) return;
       const count = Math.max(1, Math.floor(wall.length / 4.2));
       const width = wall.length / count;
@@ -52,13 +54,16 @@ export const trottier: Landmark = {
       kit.slab(wall, 0, wall.length, lobby - 0.15, lobby + 0.25, 0.9, CANOPY);
       kit.slab(wall, 0, wall.length, roof - 0.35, roof + 0.1, 0.22, DARK);
     });
-    if (longest && longest.length > 12) {
-      const wall = longest;
-      kit.panel(wall, 2, wall.length - 2, lobby + 0.5, roof - 1, 0.08, DARK);
-      for (let u = 3; u < wall.length - 3; u += 2.4) {
+    const glassWall = walls.reduce<LongWall | null>(
+      (best, wall) => (!best || wall.length > best.length ? wall : best),
+      null,
+    );
+    if (glassWall && glassWall.length > 12) {
+      kit.panel(glassWall, 2, glassWall.length - 2, lobby + 0.5, roof - 1, 0.08, DARK);
+      for (let u = 3; u < glassWall.length - 3; u += 2.4) {
         for (let k = 0; k < storeys; k++) {
           const y0 = lobby + k * storey + 0.5;
-          opening(kit, wall, u, y0, y0 + storey - 1, 1.8, { lit: 0.4, frame: FRAME });
+          opening(kit, glassWall, u, y0, y0 + storey - 1, 1.8, { lit: 0.4, frame: FRAME });
         }
       }
     }

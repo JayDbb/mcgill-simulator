@@ -449,3 +449,4 @@ none after this commit
 - 2026-12-02T05:36Z FEAT-215 continued: McConnell Engineering, Queen Victoria statue (+ sculpture inventory from Overpass), McIntyre face variation. Reviewers still pending for [Q]. Next: Stewart Biology / Ferrier if Commons refs exist; else keep improving named heroes (.2).
 
 - 2026-12-02T05:40Z FEAT-215 continued: Duff Medical, Trottier; many recognition reviews pending. INF-306 done. Next: process reviewer APPROVE/REJECT then Stewart Biology/Ferrier if refs appear, else keep improving named heroes.
+- 2026-12-02T06:00Z FEAT-215: Molson/Lower Field/Burnside/James recognition APPROVE → [Q]. Reject fixes: Music+RVC Sherbrooke portico (was behind RVC brick), Wong L-plaza canopy, Victoria compact bronze, McIntyre deeper piers, Duff copper/crow-steps, Schulich grey arched porch + pose. Re-review shots in artifacts/recognition-rereview.

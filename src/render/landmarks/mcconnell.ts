@@ -7,7 +7,7 @@
  * heights are guesses. Lettering and signs are left out.
  */
 import { KIND } from "../facades/geometry.ts";
-import { ccw, onWall, type Kit, type Paint } from "./kit.ts";
+import { ccw, onWall, type Paint } from "./kit.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, groundAt, opening } from "./stonework.ts";

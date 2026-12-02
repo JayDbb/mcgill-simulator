@@ -49,8 +49,8 @@ export const REVIEW_POSES: Record<string, Pose> = {
   h: { eye: { x: -66, z: -22, height: 8 }, target: { x: -100, z: 18, height: 6 } },
   /** Burnside Hall: from the north-east. */
   i: { eye: { x: 45, z: -55, height: 3 }, target: { x: 35, z: -105, height: 22 } },
-  /** Schulich Library: the porch front. */
-  j: { eye: { x: 46, z: -136, height: 3 }, target: { x: 23, z: -139, height: 9 } },
+  /** Schulich Library: the porch front from the east lawn (world metres). */
+  j: { eye: { x: 48, z: -136, height: 4 }, target: { x: 22, z: -139, height: 9 } },
   /** Macdonald Engineering: along the front. */
   k: { eye: { x: -75, z: -140, height: 4 }, target: { x: -95, z: -190, height: 10 } },
   /** James Administration: the front. */
@@ -59,10 +59,10 @@ export const REVIEW_POSES: Record<string, Pose> = {
   m: { eye: { x: -138, z: -18, height: 5 }, target: { x: -165, z: -30, height: 11 } },
   /** Strathcona Anatomy and Dentistry: the doorway. */
   n: { eye: { x: -280, z: -370, height: 16 }, target: { x: -335, z: -400, height: 10 } },
-  /** McIntyre Medical: from the south-east. */
-  o: { eye: { x: -494, z: 150, height: 8 }, target: { x: -545, z: 80, height: 28 } },
+  /** McIntyre Medical: curved tower from the south-east, reading piers and canopy. */
+  o: { eye: { x: -475, z: 155, height: 14 }, target: { x: -535, z: 85, height: 30 } },
   /** McIntyre Medical: the whole curved tower from the south, over Pine Avenue. */
-  s: { eye: { x: -545, z: 190, height: 30 }, target: { x: -545, z: 75, height: 28 } },
+  s: { eye: { x: -535, z: 185, height: 28 }, target: { x: -535, z: 80, height: 30 } },
   /** The Y-intersection, looking toward the Arts Building. */
   p: { eye: { x: -55, z: -70, height: 14 }, target: { x: -95, z: -115, height: 0 } },
   /** The long mapped retaining wall below the Lower Field. */
@@ -75,16 +75,16 @@ export const REVIEW_POSES: Record<string, Pose> = {
   u: { eye: { x: -470, z: -740, height: 28 }, target: { x: -410, z: -700, height: 2 } },
   /** Percival Molson Stadium: from the east stands toward the mountain-side bleachers. */
   v: { eye: { x: -350, z: -700, height: 22 }, target: { x: -430, z: -710, height: 6 } },
-  /** Strathcona Music Building: Sherbrooke front and portico. */
-  w: { eye: { x: 160, z: -310, height: 8 }, target: { x: 160, z: -255, height: 10 } },
-  /** M. H. Wong Building: plaza corner. */
-  x: { eye: { x: -230, z: -280, height: 4 }, target: { x: -255, z: -320, height: 10 } },
+  /** Strathcona Music / RVC: Sherbrooke south front and crenellated portico. */
+  w: { eye: { x: 99, z: -118, height: 7 }, target: { x: 131, z: -164, height: 10 } },
+  /** M. H. Wong Building: L-corner plaza entrance and flat canopy. */
+  x: { eye: { x: -248, z: -285, height: 6 }, target: { x: -260, z: -303, height: 7 } },
   /** McConnell Engineering: from James square. */
   y: { eye: { x: -20, z: -220, height: 5 }, target: { x: -55, z: -250, height: 18 } },
-  /** Queen Victoria statue at Strathcona Music. */
-  z: { eye: { x: 175, z: -230, height: 3 }, target: { x: 179, z: -216, height: 3.2 } },
-  /** Duff Medical Building from University Street. */
-  aa: { eye: { x: -360, z: -500, height: 8 }, target: { x: -390, z: -560, height: 14 } },
+  /** Queen Victoria statue at Strathcona Music — clear of neighbouring masses. */
+  z: { eye: { x: 190, z: -230, height: 3.2 }, target: { x: 179, z: -216, height: 3.4 } },
+  /** Duff Medical Building: copper roof, crow-steps and corner turret. */
+  aa: { eye: { x: -325, z: -475, height: 12 }, target: { x: -380, z: -545, height: 18 } },
   /** Lorne M. Trottier Building from the street. */
   ab: { eye: { x: -250, z: -360, height: 6 }, target: { x: -280, z: -400, height: 12 } },
 };

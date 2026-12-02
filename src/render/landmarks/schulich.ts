@@ -17,17 +17,19 @@ import type { Landmark } from "./landmark.ts";
 import { eachWall, opening, roundArch, spire } from "./stonework.ts";
 import { dentils, outlineQuoins } from "./ornament.ts";
 
-export const SCHULICH_HEIGHT = { eave: 17.6, ridge: 23.6 } as const;
+export const SCHULICH_HEIGHT = { eave: 17.6, ridge: 26.5 } as const;
 
-const WALL: Paint = stone("greystone", "#e8e0d0");
-const BASE: Paint = stone("rusticated", "#e8e0d0");
-const TRIM: Paint = stone("smooth", "#c3bba8");
+const WALL: Paint = stone("greystone", "#d4cec2");
+const BASE: Paint = stone("rusticated", "#cfc8ba");
+const TRIM: Paint = stone("smooth", "#b8b0a0");
 const SHADE: Paint = { surface: "smooth", color: "#2a2a30", kind: KIND.bare };
-const SLATE: Paint = { surface: "slate", color: "#d8dae2" };
+const SLATE: Paint = { surface: "slate", color: "#8a9098" };
 const COPPER: Paint = { surface: "copper", kind: KIND.bare };
 const VERDIGRIS: Paint = { surface: "smooth", color: "#7fb59b", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
 const FRAME = "#4a4a48";
+/** Grey stone for porch posts — not pale classical white. */
+const PORCH_STONE = "#a8a090";
 
 function facade(kit: Kit, wall: Wall, length: number): void {
   const count = Math.max(1, Math.floor(length / 4.3));
@@ -48,19 +50,25 @@ function facade(kit: Kit, wall: Wall, length: number): void {
   kit.slab(wall, 0, length, 14.15, 14.45, 0.24, TRIM);
 }
 
-/** The rounded porch and its balcony, standing in the mapped bulge, and the open arches above. */
+/** Rounded grey-stone porch with arched openings, standing in the mapped bulge. */
 function porch(kit: Kit): void {
   const [s, d] = [-59.7, -127.5];
-  // The drums keep inside the walls and the mapped bulge.
-  for (const [y0, y1, r, paint] of [[4.2, 4.9, 3.1, TRIM], [7.4, 8.2, 2.9, TRIM]] as const) {
-    kit.prism(ngon(s, d, r, 20), y0, y1, paint, paint, paint);
+  // Two-tier rounded porch drums in grey stone.
+  for (const [y0, y1, r, paint] of [[0.1, 4.4, 3.35, BASE], [4.4, 5.1, 3.4, TRIM], [5.1, 8.0, 3.15, WALL], [8.0, 8.7, 3.2, TRIM]] as const) {
+    kit.prism(ngon(s, d, r, 22), y0, y1, paint, paint, paint);
   }
+  // Thick grey-stone posts (not pale classical columns).
   for (let i = -2; i <= 2; i++) {
-    const angle = i * 0.5;
-    const [cs, cd] = [s + Math.cos(angle) * 2.7, d + Math.sin(angle) * 2.7];
-    kit.column(cs, cd, 0.22, 4.9, 7.4, "#cfc6b0", 14, 0.1, 0.9);
+    const angle = i * 0.48;
+    const [cs, cd] = [s + Math.cos(angle) * 2.85, d + Math.sin(angle) * 2.85];
+    kit.column(cs, cd, 0.32, 0.2, 5.1, PORCH_STONE, 12, 0.12, 0.85);
   }
   const wall = sideWall(-59.65, 1);
+  // Ground arched openings through the rounded porch.
+  for (const du of [-2.4, 0, 2.4]) {
+    opening(kit, wall, d + du, 0.6, 3.6, 1.7, { lit: 0.85, opening: "portal", surround: "#b8b0a0" });
+    kit.halfDisc(wall, d + du, 3.6, 1.0, 0.12, TRIM, 8);
+  }
   opening(kit, sideWall(-55.75, 1), d, 0.9, 3.8, 1.5, { lit: 0.9, opening: "portal" });
   // The three deep arches of the open gallery over the porch.
   for (const du of [-3.2, 0, 3.2]) {

@@ -7,7 +7,7 @@
  * (docs/provenance/landmark-references.json).
  */
 import { KIND } from "../facades/geometry.ts";
-import { ngon, rect, type Kit, type Paint } from "./kit.ts";
+import { ngon, rect, type Paint } from "./kit.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 
@@ -23,23 +23,21 @@ export const victoria: Landmark = {
   name: "queen-victoria",
   replaces: [],
   build(kit) {
+    // Identity frame in world metres; keep every solid a thick closed mass (no thin bars).
     kit.frame("queen-victoria");
     kit.datum = kit.ground([CX, CZ]);
-    // Tiered pedestal.
-    kit.prism(rect(CX - 1.6, CX + 1.6, CZ - 1.6, CZ + 1.6), 0, 0.45, PEDESTAL, TRIM, PEDESTAL);
-    kit.solid(rect(CX - 1.6, CX + 1.6, CZ - 1.6, CZ + 1.6), 0, 0.45);
-    kit.prism(rect(CX - 1.15, CX + 1.15, CZ - 1.15, CZ + 1.15), 0.45, 1.85, PEDESTAL, TRIM, PEDESTAL);
-    kit.solid(rect(CX - 1.15, CX + 1.15, CZ - 1.15, CZ + 1.15), 0.45, 1.85);
-    kit.prism(rect(CX - 0.95, CX + 0.95, CZ - 0.95, CZ + 0.95), 1.85, 2.15, TRIM, TRIM, TRIM);
-    // Seated figure: blocky bronze masses (no crest, no lettering, no crown).
-    kit.prism(rect(CX - 0.55, CX + 0.55, CZ - 0.45, CZ + 0.55), 2.15, 2.55, BRONZE, BRONZE, BRONZE);
-    kit.prism(rect(CX - 0.4, CX + 0.4, CZ - 0.25, CZ + 0.35), 2.55, 3.55, BRONZE, PATINA, BRONZE);
-    // Lap and skirt.
-    kit.prism(rect(CX - 0.7, CX + 0.7, CZ - 0.15, CZ + 0.7), 2.15, 2.7, BRONZE, BRONZE, BRONZE);
-    // Arms / shoulders.
-    kit.prism(rect(CX - 0.75, CX - 0.35, CZ - 0.1, CZ + 0.35), 2.9, 3.45, BRONZE, BRONZE, BRONZE);
-    kit.prism(rect(CX + 0.35, CX + 0.75, CZ - 0.1, CZ + 0.35), 2.9, 3.45, BRONZE, BRONZE, BRONZE);
-    // Head as a plain oval mass.
-    kit.prism(ngon(CX, CZ + 0.05, 0.22, 10), 3.55, 4.05, BRONZE, BRONZE, BRONZE);
+    const base = rect(CX - 1.55, CX + 1.55, CZ - 1.55, CZ + 1.55);
+    const mid = rect(CX - 1.1, CX + 1.1, CZ - 1.1, CZ + 1.1);
+    const top = rect(CX - 0.9, CX + 0.9, CZ - 0.9, CZ + 0.9);
+    kit.prism(base, 0, 0.4, PEDESTAL, TRIM, PEDESTAL);
+    kit.solid(base, 0, 0.4);
+    kit.prism(mid, 0.4, 1.75, PEDESTAL, TRIM, PEDESTAL);
+    kit.solid(mid, 0.4, 1.75);
+    kit.prism(top, 1.75, 2.05, TRIM, TRIM, TRIM);
+    // Compact seated bronze: one chair block, one torso, one lap, one head — no thin arm bars.
+    kit.prism(rect(CX - 0.5, CX + 0.5, CZ - 0.35, CZ + 0.5), 2.05, 2.45, BRONZE, BRONZE, BRONZE);
+    kit.prism(rect(CX - 0.65, CX + 0.65, CZ - 0.05, CZ + 0.65), 2.05, 2.55, BRONZE, BRONZE, BRONZE);
+    kit.prism(rect(CX - 0.38, CX + 0.38, CZ - 0.2, CZ + 0.35), 2.45, 3.5, BRONZE, PATINA, BRONZE);
+    kit.prism(ngon(CX, CZ + 0.05, 0.24, 12), 3.5, 4.0, BRONZE, BRONZE, BRONZE);
   },
 };
