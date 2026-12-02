@@ -127,7 +127,22 @@ export class MpClient {
     this.socket.send(JSON.stringify(message.t === "tagask" ? { ...message, fun: false } : message));
   }
 
-  /** Latest social events for UI (chat/tag). Cleared by the consumer. */
+  /** Snow fight opt-in (FEAT-307). The server ignores it unless its snow fight flag is on. */
+  sendFight(on: boolean): void {
+    if (this.status !== "joined" || !this.socket) return;
+    this.socket.send(JSON.stringify({ t: "fight", on }));
+  }
+
+  /** A thrown snowball for opted-in peers to see; visual only. Origin in metres, angles in radians. */
+  sendThrow(ball: { x: number; y: number; z: number; yaw: number; pitch: number; p: number }): void {
+    if (this.status !== "joined" || !this.socket) return;
+    const r = (v: number, k: number): number => Math.round(v * k) / k;
+    this.socket.send(JSON.stringify({
+      t: "throw", x: r(ball.x, 10), y: r(ball.y, 10), z: r(ball.z, 10), yaw: r(ball.yaw, 100), pitch: r(ball.pitch, 100), p: r(ball.p, 100),
+    }));
+  }
+
+  /** Latest social events for UI (chat/tag, snow fight throws). Cleared by the consumer. */
   readonly inbox: ServerControl[] = [];
 
   private openSocket(): void {
@@ -218,6 +233,16 @@ export class MpClient {
       this.emit();
       return;
     }
+    if (message.t === "fight") {
+      const peer = this.peers.get(message.id);
+      if (peer) {
+        const rest = { ...peer };
+        delete rest.fight;
+        this.peers.set(message.id, message.on ? { ...rest, fight: true } : rest);
+        this.emit();
+      }
+      return;
+    }
     if (message.t === "leave") {
       this.peers.delete(message.id);
       this.emit();
@@ -234,7 +259,7 @@ export class MpClient {
     }
     if (
       message.t === "say" || message.t === "g" || message.t === "tagask" ||
-      message.t === "tagstart" || message.t === "tagit" || message.t === "tagover"
+      message.t === "tagstart" || message.t === "tagit" || message.t === "tagover" || message.t === "throw"
     ) {
       this.inbox.push(message);
       this.emit();

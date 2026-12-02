@@ -61,7 +61,11 @@ export type ClientControl =
   | { t: "tagask"; to: number; fun: false }
   | { t: "tagyes"; from: number }
   | { t: "tagno"; from: number }
-  | { t: "tagquit" };
+  | { t: "tagquit" }
+  /** Snow fight opt-in flag (FEAT-307, docs/multiplayer-snowfight-events.md). Ignored while the server flag is off. */
+  | { t: "fight"; on: boolean }
+  /** A thrown snowball, visual only: origin in metres, camera yaw and pitch in radians, power 0..1. */
+  | { t: "throw"; x: number; y: number; z: number; yaw: number; pitch: number; p: number };
 
 export interface PeerInfo {
   /** Short id, valid for one connection. */
@@ -70,6 +74,8 @@ export interface PeerInfo {
   name: string;
   /** Saved character code. Absent on older messages. */
   look?: string;
+  /** Present and true only while the peer has the snow fight on (server flag on). */
+  fight?: true;
 }
 
 export type WsErrorCode =
@@ -94,7 +100,11 @@ export type ServerControl =
   | { t: "tagask"; from: number; name: string; fun: false }
   | { t: "tagstart"; it: number; endsAt: number }
   | { t: "tagit"; id: number }
-  | { t: "tagover"; results: { id: number; name: string; itMs: number }[] };
+  | { t: "tagover"; results: { id: number; name: string; itMs: number }[] }
+  /** A peer switched the snow fight on or off. */
+  | { t: "fight"; id: number; on: boolean }
+  /** A peer's snowball, visual only; sent to opted-in roommates who are not blocked or hidden. */
+  | { t: "throw"; from: number; x: number; y: number; z: number; yaw: number; pitch: number; p: number };
 
 export const WS_CLOSE = {
   unauthorized: 4001,

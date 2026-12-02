@@ -124,6 +124,27 @@ export function clientControl(text: string): ClientControl {
     const m = record(parsed, ["t", "from"]);
     return { t: kind, from: integerIn(m.from, 1, 1_000_000, "bad-message") };
   }
+  if (kind === "fight") {
+    const m = record(parsed, ["t", "on"]);
+    if (typeof m.on !== "boolean") return fail("bad-message");
+    return { t: "fight", on: m.on };
+  }
+  if (kind === "throw") {
+    const m = record(parsed, ["t", "x", "y", "z", "yaw", "pitch", "p"]);
+    const num = (value: unknown, min: number, max: number): number => {
+      if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) return fail("bad-message");
+      return value;
+    };
+    return {
+      t: "throw",
+      x: num(m.x, -5000, 5000),
+      y: num(m.y, -100, 400),
+      z: num(m.z, -5000, 5000),
+      yaw: num(m.yaw, -7, 7),
+      pitch: num(m.pitch, -1.6, 1.6),
+      p: num(m.p, 0, 1),
+    };
+  }
   if (kind === "profile") {
     const m = record(parsed, ["t", "name", "look"]);
     return { t: "profile", name: optionalName(m.name), look: optionalLook(m.look) };

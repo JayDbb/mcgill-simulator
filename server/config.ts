@@ -32,6 +32,11 @@ export interface Config {
   maxConnections: number;
   /** The metrics endpoint is hidden while this is empty. */
   metricsToken: string;
+  /**
+   * Snow fight messages (opt-in flag, visual-only throw relay; FEAT-307). Off unless
+   * SERVER_SNOWFIGHT_ENABLED is exactly "true"; when off the messages are accepted and ignored.
+   */
+  snowFightEnabled: boolean;
 }
 
 const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost"]);
@@ -138,5 +143,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     roomCapacity: integer(env, "SERVER_ROOM_CAPACITY", 32, 2, 121),
     maxConnections: integer(env, "SERVER_MAX_CONNECTIONS", 200, 1, 10_000),
     metricsToken,
+    snowFightEnabled: env.SERVER_SNOWFIGHT_ENABLED === "true",
   };
 }

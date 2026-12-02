@@ -80,5 +80,7 @@ export const RATES = {
   wsControl: { burst: 10, windowMs: 2000 },
   /** 20 a second sustained; SPEC section 8.1 recommends 10 to 15 uploads a second. */
   wsPose: { burst: 30, windowMs: 1500 },
+  /** A snowball every 0.7 s sustained, with a small burst. */
+  wsThrow: { burst: 4, windowMs: 3000 },
   wsTeleport: { burst: 1, windowMs: 10_000 },
 } as const satisfies Record<string, Rate>;

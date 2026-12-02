@@ -66,6 +66,9 @@ interface Peer {
   control: TokenBucket;
   pose: TokenBucket;
   teleport: TokenBucket;
+  throws: TokenBucket;
+  /** Snow fight opt-in (FEAT-307); only ever true while the server flag is on. */
+  fight: boolean;
   warned: TokenBucket;
   strikes: number;
   authTimer: NodeJS.Timeout | undefined;
@@ -199,6 +202,8 @@ export class Gateway {
       control: new TokenBucket(RATES.wsControl, now),
       pose: new TokenBucket(RATES.wsPose, now),
       teleport: new TokenBucket(RATES.wsTeleport, now),
+      throws: new TokenBucket(RATES.wsThrow, now),
+      fight: false,
       warned: new TokenBucket({ burst: 1, windowMs: 1000 }, now),
       strikes: 0,
       authTimer: undefined,
@@ -248,6 +253,22 @@ export class Gateway {
     if (control.t === "teleport") {
       if (!peer.teleport.take(now)) return this.send(peer, { t: "error", code: "teleport-too-soon" });
       peer.history = [];
+      return;
+    }
+    if (control.t === "fight") {
+      // Off by default on the server: accepted, and nothing happens.
+      if (!this.deps.config.snowFightEnabled || peer.fight === control.on) return;
+      peer.fight = control.on;
+      for (const other of this.roommates(peer)) this.send(other, { t: "fight", id: peer.id, on: control.on });
+      return;
+    }
+    if (control.t === "throw") {
+      if (!this.deps.config.snowFightEnabled || !peer.fight || !peer.throws.take(now)) return;
+      // Visual only: the origin must be where the thrower is, and nothing is decided here.
+      const at = peer.history.at(-1)?.state.position;
+      if (!at || Math.hypot(at.x - control.x, at.z - control.z) > 4 || Math.abs(at.y - control.y) > 6) return;
+      const ball = { x: control.x, y: control.y, z: control.z, yaw: control.yaw, pitch: control.pitch, p: control.p };
+      for (const other of this.roommates(peer)) if (other.fight) this.send(other, { t: "throw", from: peer.id, ...ball });
       return;
     }
     if (control.t === "profile") {
@@ -522,5 +543,5 @@ export class Gateway {
 }
 
 function info(peer: Peer): PeerInfo {
-  return { id: peer.id, publicId: peer.publicId, name: peer.name, look: peer.look };
+  return { id: peer.id, publicId: peer.publicId, name: peer.name, look: peer.look, ...(peer.fight ? { fight: true as const } : {}) };
 }
