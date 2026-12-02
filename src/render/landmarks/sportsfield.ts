@@ -73,11 +73,8 @@ export function goal(kit: Kit, s: number, d: number, face: 1 | -1, y: number, wi
   const back = s - face * 1.6;
   for (const side of [-1, 1]) post(kit, s, d + side * half, t, y, y + height, POST);
   kit.prism(outlineRect(s - t, s + t, d - half, d + half), y + height - t * 2, y + height, POST, POST, null);
-  // The net: a sloping roof panel from the crossbar to the ground behind, seen from above and below.
-  const roof: [[number, number, number], [number, number, number], [number, number, number], [number, number, number]] =
-    [[s, y + height, d - half], [s, y + height, d + half], [back, y + 0.1, d + half], [back, y + 0.1, d - half]];
-  kit.quad(roof, [-face, 1, 0], NET);
-  kit.quad(roof, [face, -1, 0], NET);
+  // Back stanchions stand for the net, which would be an opaque slab in this renderer.
+  for (const side of [-1, 1]) post(kit, back, d + side * half, t * 0.8, y, y + height * 0.5, NET);
 }
 
 /** A tall floodlight pole with a lit head; a solid prism so that nobody walks through it. */

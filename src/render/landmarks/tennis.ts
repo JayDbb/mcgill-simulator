@@ -7,7 +7,8 @@
  * Most of the block lies north of the pack's terrain (z below -838, the playable bounds): only
  * a strip at its south-east end has walkable ground. So the courts stand on a level terrace
  * at the height of the ground that is there, with a concrete skirt that hides the coarse outer
- * terrain beneath. Approximated from the aerial photograph
+ * terrain beneath (raise `CAMPUS_BBOX.north` to about 45.5122 and rebuild the pack to bring the
+ * whole block into the playable area). Approximated from the aerial photograph
  * (docs/provenance/landmark-references.json): two courts by two, a red apron with red strips
  * between the courts, green courts. The taller chain-link fence and the nets are ours.
  *
