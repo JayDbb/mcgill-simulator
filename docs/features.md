@@ -12,6 +12,7 @@ What is built and reachable in the running game, where it lives, and how to try 
 | `?at=<code>` | Starts at a shared spot, see "Share this place" | `src/ui/share/` |
 | `?coat=red\|mustard\|teal\|violet\|slate\|forest` | Starts with that coat colour and remembers it | `src/ui/characterSettings.ts` |
 | `?pixel=on\|off`, `?dither=1` | Pixel look on or off, dither | `src/render/layers/pixel.ts` |
+| `?load=full\|progressive` | PERF-506: `full` builds the whole campus before Play (what automation gets by default, so tests that teleport anywhere keep working); `progressive` builds the 150 m round the spawn before Play and the rest in rings between frames (the default for people). A review pose or a shared link (`?at=`) always waits for the whole campus | `src/main.ts`, `src/render/progressive/`, `src/core/progressive.ts` |
 | `?cull=0` | Measurement only (PERF-501.2): turns the distance culling of world chunks off (default on); three's frustum test stays | `src/main.ts` |
 | `?cell=N`, `?cell=name:N,name:N` | Measurement only (PERF-501.2): side of a world cell in metres, 64-4096 (default 384), for all meshes or per mesh (`buildings`, `terrain`, `roof-snow`, `ground-details`) | `src/render/chunks.ts` |
 | `?lines=N`, `?samples=N` | Measurement only (PERF-501.3): replace the quality level's internal line count (60-2160) and multisample count (0, 1, 2 or 4) | `src/render/layers/pixelMath.ts` |

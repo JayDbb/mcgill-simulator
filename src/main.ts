@@ -1541,7 +1541,7 @@ async function start(): Promise<void> {
       avatarHidden = hidden;
     },
     place: (x, z, cameraYaw) => {
-      const next = teleportPlayer(current, x, z, collision, world.bounds);
+      const next = teleportPlayer(current, x, z, collision, playBounds);
       if (next === current) return false;
     // A bike teleported away from stays where it was, upright and still.
     if (current.mounted) bike = previousBike = parkBike(bike);
