@@ -180,23 +180,18 @@ function clump(
   // layers do not stack as concentric discs. Lifts only (never below the crown base), same triangles.
   const lean = random() * Math.PI * 2, slide = r * (0.12 + random() * 0.2), tilt = r * (0.08 + random() * 0.14) * aspect;
   const [sx, sz] = [Math.cos(lean) * slide, Math.sin(lean) * slide];
-  for (const p of shoulder) p[1] += tilt * (1 + Math.cos(Math.atan2(p[2] - z, p[0] - x) - lean)) * 0.5;
-  const upper = ring(0.7, 0.62);
-  for (const p of upper) {
-    p[0] += sx;
-    p[2] += sz;
-    p[1] += tilt * 0.6;
-  }
+  const tilted = shoulder.map(([px, py, pz]): Point => [px, py + tilt * (1 + Math.cos(Math.atan2(pz - z, px - x) - lean)) * 0.5, pz]);
+  const upper = ring(0.7, 0.62).map(([px, py, pz]): Point => [px + sx, py + tilt * 0.6, pz + sz]);
   const apex: Point = [x + sx * 1.3, floor + r * (0.98 + random() * 0.14) * aspect + tilt * 0.8, z + sz * 1.3];
   const under = `#${new Color(color).multiplyScalar(1.5).getHexString()}`;
   const lit = `#${new Color(color).multiplyScalar(1.12).getHexString()}`;
   const centre: Point = [x, floor - r * 0.08, z];
   for (let i = 0; i < sides; i++) {
     const j = (i + 1) % sides;
-    kit.quad(shoulder[i]!, upper[i]!, upper[j]!, shoulder[j]!, color);
+    kit.quad(tilted[i]!, upper[i]!, upper[j]!, tilted[j]!, color);
     kit.triangle(upper[i]!, apex, upper[j]!, lit);
     // The flat base gets little light, so it is painted paler to stay leaf-like.
-    kit.triangle(shoulder[j]!, centre, shoulder[i]!, under);
+    kit.triangle(tilted[j]!, centre, tilted[i]!, under);
   }
 }
 
