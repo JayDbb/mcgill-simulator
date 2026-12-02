@@ -1448,7 +1448,7 @@ async function start(): Promise<void> {
   snowFight = fight;
   const fightView = createFightView();
   scene.add(fightView.root);
-  const fightHud = createSnowFightHud(document.getElementById("toast-stack") ?? document.body);
+  const fightHud = createSnowFightHud(document.getElementById("hud") ?? document.body);
   const fightBox = element<HTMLInputElement>("snowfight-checkbox");
   fightBox.checked = fight.isPreferred();
   fightBox.addEventListener("change", () => fight.choose(fightBox.checked));
