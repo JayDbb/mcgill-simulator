@@ -468,3 +468,5 @@ none after this commit
 - 2026-12-02T08:25Z FEAT-215.6: Bronfman REJECT (horizontal ribbons) → deep vertical piers + recessed bays; re-review pending.
 - 2026-12-02T08:30Z FEAT-215.6: Bronfman recognition APPROVE → [Q]. Next: Purvis Hall or hero fidelity (.2).
 - 2026-12-02T08:35Z FEAT-215.6: Purvis Hall hand-built (Commons CC BY-SA 3.0); pose `am`. Recognition reviewer pending.
+- 2026-12-02T08:40Z FEAT-215.6: Purvis recognition APPROVE → [Q]. Next: Commons-backed generic outside swarm list, or hero .2.
+- 2026-12-02T08:45Z FEAT-215.6: Wilson Hall hand-built (Commons CC BY-SA 3.0); pose `an`. Recognition reviewer pending.
