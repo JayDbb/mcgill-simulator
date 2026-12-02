@@ -77,16 +77,16 @@ export const REVIEW_POSES: Record<string, Pose> = {
   v: { eye: { x: -350, z: -700, height: 22 }, target: { x: -430, z: -710, height: 6 } },
   /** Strathcona Music / RVC: Sherbrooke south front and crenellated portico. */
   w: { eye: { x: 99, z: -118, height: 7 }, target: { x: 131, z: -164, height: 10 } },
-  /** M. H. Wong Building: from inside the L-plaza toward the re-entrant canopy. */
-  x: { eye: { x: -248, z: -286, height: 5 }, target: { x: -265, z: -312, height: 8 } },
+  /** M. H. Wong Building: head-on to the re-entrant corner from inside the L-plaza. */
+  x: { eye: { x: -250, z: -292, height: 5 }, target: { x: -260.5, z: -303, height: 7 } },
   /** McConnell Engineering: from James square. */
   y: { eye: { x: -20, z: -220, height: 5 }, target: { x: -55, z: -250, height: 18 } },
-  /** Queen Victoria statue — close elevated view to avoid mapped railings. */
-  z: { eye: { x: 186, z: -224, height: 4.5 }, target: { x: 179, z: -216, height: 3.2 } },
-  /** Duff Medical Building: copper roof, crow-steps and corner turret. */
-  aa: { eye: { x: -340, z: -490, height: 10 }, target: { x: -390, z: -555, height: 18 } },
-  /** Lorne M. Trottier Building: modern panel mass and canopy from the plaza. */
-  ab: { eye: { x: -230, z: -355, height: 8 }, target: { x: -275, z: -405, height: 12 } },
+  /** Queen Victoria statue — close elevated; plaza railings omitted in barrierPieces. */
+  z: { eye: { x: 184, z: -222, height: 5 }, target: { x: 179, z: -216, height: 3.3 } },
+  /** Duff Medical: SE corner — copper roof, crow-steps and turret (not the brick neighbours). */
+  aa: { eye: { x: -320, z: -470, height: 14 }, target: { x: -370, z: -545, height: 20 } },
+  /** Lorne M. Trottier: canopy and glass base from the plaza approach. */
+  ab: { eye: { x: -230, z: -365, height: 6 }, target: { x: -255, z: -395, height: 9 } },
   /** Otto Maass Chemistry Building from Sherbrooke. */
   ac: { eye: { x: 95, z: -40, height: 6 }, target: { x: 95, z: -100, height: 12 } },
   /** Macdonald-Harrington Building from Sherbrooke. */

@@ -70,12 +70,19 @@ function extent(world: WorldData, barrier: Barrier, ax: number, az: number, bx: 
 
 const cache = new WeakMap<WorldData, readonly BarrierPiece[]>();
 
+/**
+ * Plaza railings around the Queen Victoria statue (FEAT-215.4). The hand-built pedestal
+ * occupies the same metres; drawing the OSM rails clips thin bars through the bronze.
+ */
+const OMIT_BARRIER_WAYS = ["way/143873194", "way/143873204"] as const;
+
 /** The pieces of every barrier in the world, in pack order. The same array for the same world. */
 export function barrierPieces(world: WorldData): readonly BarrierPiece[] {
   const found = cache.get(world);
   if (found) return found;
   const pieces: BarrierPiece[] = [];
   for (const barrier of world.barriers ?? []) {
+    if (OMIT_BARRIER_WAYS.some((id) => barrier.id.startsWith(id))) continue;
     const p = barrier.points;
     for (let i = 0; i + 3 < p.length; i += 2) {
       const [ax, az, bx, bz] = [p[i]!, p[i + 1]!, p[i + 2]!, p[i + 3]!];

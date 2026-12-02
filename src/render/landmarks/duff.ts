@@ -13,13 +13,13 @@ import type { Landmark } from "./landmark.ts";
 import { eachWall, opening, spire } from "./stonework.ts";
 import { dentils, outlineQuoins } from "./ornament.ts";
 
-export const DUFF_HEIGHT = { eave: 15.5, ridge: 26, turret: 30 } as const;
+export const DUFF_HEIGHT = { eave: 14.5, ridge: 28, turret: 32 } as const;
 
-/** Cool bare limestone — weathered greystone was reading as warm brick in summer-day shots. */
-const WALL: Paint = { surface: "smooth", color: "#c8ccd0", kind: KIND.bare };
-const TRIM: Paint = { surface: "smooth", color: "#b0b4b8", kind: KIND.bare };
-const COPPER: Paint = { surface: "smooth", color: "#4e8f6c", kind: KIND.bare };
-const COPPER_DARK: Paint = { surface: "smooth", color: "#3a6e54", kind: KIND.bare };
+/** Cool bare limestone — must not read as red brick. */
+const WALL: Paint = { surface: "smooth", color: "#d2d6da", kind: KIND.bare };
+const TRIM: Paint = { surface: "smooth", color: "#c0c4c8", kind: KIND.bare };
+const COPPER: Paint = { surface: "smooth", color: "#3f8a64", kind: KIND.bare };
+const COPPER_DARK: Paint = { surface: "smooth", color: "#2f6a4c", kind: KIND.bare };
 const DECK: Paint = { surface: "flat", color: "#9a9ea2" };
 const FRAME = "#4a5048";
 
@@ -41,8 +41,8 @@ export const duff: Landmark = {
       const count = Math.max(1, Math.floor(wall.length / 3.2));
       for (let i = 0; i < count; i++) {
         const u = ((i + 0.5) * wall.length) / count;
-        for (const [y0, y1] of [[1.2, 4.2], [5.4, 8.8], [10.2, 13.6]] as const) {
-          opening(kit, wall, u, y0, y1, 1.35, { lit: 0.4, frame: FRAME, surround: "#d0d4d8", hood: "flat" });
+        for (const [y0, y1] of [[1.2, 4.2], [5.4, 8.8], [10.0, 13.0]] as const) {
+          opening(kit, wall, u, y0, y1, 1.35, { lit: 0.4, frame: FRAME, surround: "#e0e4e8", hood: "flat" });
         }
       }
     });
@@ -51,10 +51,11 @@ export const duff: Landmark = {
       ([a, b, c, d], [x, z]) => [Math.min(a, x), Math.max(b, x), Math.min(c, z), Math.max(d, z)] as const,
       [Infinity, -Infinity, Infinity, -Infinity] as const,
     );
-    kit.hipRoof(minX + 2, maxX - 2, minZ + 2, maxZ - 2, eave, ridge - eave, COPPER);
-    const tx = maxX - 1.5;
-    const tz = maxZ - 1.5;
-    const drum = ngon(tx, tz, 2.4, 16);
+    // Bright copper hip — large rise so it fills the skyline above the limestone.
+    kit.hipRoof(minX + 1, maxX - 1, minZ + 1, maxZ - 1, eave, ridge - eave, COPPER);
+    const tx = maxX - 0.5;
+    const tz = maxZ - 0.5;
+    const drum = ngon(tx, tz, 2.8, 16);
     kit.prism(drum, "ground", turret - 5, WALL, TRIM);
     kit.solid(drum, "ground", turret - 5);
     eachWall(ccw(drum), (wall) => {
@@ -62,8 +63,8 @@ export const duff: Landmark = {
       opening(kit, wall, wall.length / 2, 5.5, 8.8, 0.95, { lit: 0.45, frame: FRAME });
       opening(kit, wall, wall.length / 2, 10.5, 13.8, 0.95, { lit: 0.4, frame: FRAME });
     });
-    spire(kit, ngon(tx, tz, 2.6, 16), turret - 5, turret, COPPER_DARK);
-    // Crow-stepped gable on the longest near-south edge — deep stepped masses for silhouette.
+    spire(kit, ngon(tx, tz, 3.0, 16), turret - 5, turret, COPPER_DARK);
+    // Crow-stepped gable: deep stepped limestone masses on the south edge.
     let best = { len: 0, a: outline[0]!, b: outline[1]! };
     for (let i = 0; i < outline.length; i++) {
       const a = outline[i]!;
@@ -72,11 +73,11 @@ export const duff: Landmark = {
       if (len > best.len && (a[1] + b[1]) / 2 > (minZ + maxZ) / 2) best = { len, a, b };
     }
     const face = edgeWall(best.a, best.b);
-    for (let step = 0; step < 7; step++) {
-      const inset = 1.2 + step * 1.7;
+    for (let step = 0; step < 8; step++) {
+      const inset = 0.8 + step * 1.65;
       if (inset * 2 >= face.length - 0.5) break;
-      const y0 = eave + step * 1.45;
-      kit.slab(face, inset, face.length - inset, y0, y0 + 1.4, 1.15, WALL);
+      const y0 = eave + step * 1.55;
+      kit.slab(face, inset, face.length - inset, y0, y0 + 1.5, 1.4, WALL);
     }
   },
 };
