@@ -36,6 +36,7 @@ import { strathconaMusic } from "./strathconaMusic.ts";
 import { thomson } from "./thomson.ts";
 import { threeGraces } from "./threeGraces.ts";
 import { trottier } from "./trottier.ts";
+import { universityCentre } from "./universityCentre.ts";
 import { victoria } from "./victoria.ts";
 import { wilson } from "./wilson.ts";
 import { wirth } from "./wirth.ts";
@@ -93,6 +94,7 @@ export const LANDMARKS: readonly Landmark[] = [
   hosmer,
   thomson,
   facultyClub,
+  universityCentre,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
