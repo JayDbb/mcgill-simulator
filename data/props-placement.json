@@ -30,5 +30,9 @@
     { "x": -52, "z": -96, "heading": 2.27, "to": ["way/21340756", "way/20168831", "way/20168777"], "reason": "Where the avenue meets the paths below the Arts Building" },
     { "x": -126, "z": -52, "heading": 2.44, "to": ["way/19912994", "way/20168924", "way/30176564"], "reason": "Path between buildings below Leacock" },
     { "x": -23.3, "z": -130.8, "heading": 3.14, "to": ["way/20168782", "way/112977926", "way/20168777"], "reason": "East of the Arts approach, toward the engineering buildings" }
+  ],
+  "sightFaces": [
+    { "name": "strathcona", "x": -324.6, "z": -399.1, "heading": 2.185, "length": 36, "reason": "Anatomy door: FRONT (s) and DOOR (d) in strathcona.ts mapped through its frame axis; the door wall faces +s, to the south-east" },
+    { "name": "mccall-macbain-house", "x": 89.4, "z": -2.9, "heading": -0.931, "length": 24, "reason": "McCall MacBain door at u=5.2 on the front wall (mccall.ts), outward normal toward the avenue" }
   ]
 }

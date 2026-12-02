@@ -14,6 +14,7 @@ import { PATHS } from "../paths.ts";
 import { PROPS_PATHS } from "./paths.ts";
 import { createLandmarkSite } from "./landmarks.ts";
 import { createSite, HAND, HAND_WORKS, type Clearance, type Site } from "./rules.ts";
+import { inSightWindow, sightWindows, type FaceOverride } from "./sight.ts";
 import { inVistaCorridor } from "./vista.ts";
 
 interface PointElement {
@@ -31,6 +32,8 @@ export interface Placement {
   runs: { type: PropType; way: string; spacing: number; offset: number; side: 1 | -1; reason: string }[];
   points: { type: PropType; x: number; z: number; heading?: number; variant?: string; reason: string }[];
   signs: { x: number; z: number; heading: number; to: string[]; reason: string }[];
+  /** Hand-named main faces for landmarks where the derived one (nearest road or path side) is wrong. */
+  sightFaces?: (FaceOverride & { reason: string })[];
 }
 
 export interface PropsReport {
@@ -121,9 +124,12 @@ export function buildProps() {
   const { buildings, ways } = normalize(campusElements, readJson<Overrides>(PATHS.overrides));
   const site = createSite(buildings, ways);
   // Hand-built landmarks reach past their footprints: stairs, side walls and lamps.
-  const landmarks = createLandmarkSite(decodeWorld(new Uint8Array(gunzipSync(readFileSync(PATHS.pack)))));
+  const world = decodeWorld(new Uint8Array(gunzipSync(readFileSync(PATHS.pack))));
+  const landmarks = createLandmarkSite(world);
   const bounds = campusBounds();
   const placement = readJson<Placement>(PROPS_PATHS.placement);
+  // Trees and lamps stay out of a fan in front of each landmark's main face.
+  const windows = sightWindows(world, site, placement.sightFaces ?? []);
   const provenance = readJson<Omit<PropsFile["sources"][number], "sourceRevision">>(PROPS_PATHS.provenance);
   if (provenance.retrievedAt !== info.retrievedAt) {
     throw new Error(`docs/provenance/openstreetmap-props.json retrievedAt must be ${info.retrievedAt}`);
@@ -197,6 +203,10 @@ export function buildProps() {
       count(report.dropped, "tree: hidden to keep the Lower Field to Arts view clear (artistic choice)");
       return;
     }
+    if ((type === "tree" || type === "lamp") && inSightWindow(windows, x, z)) {
+      count(report.dropped, `${type}: in front of a landmark's main face (sight window)`);
+      return;
+    }
     const heading = headingAt(x, z);
     if (type === "tree") report.treeKinds[tagged ? "fromLeafType" : "invented"]++;
     add(type, x, z, heading, variant, size, 0);
@@ -249,6 +259,9 @@ export function buildProps() {
       throw new Error(`Hand-placed ${point.type} at ${point.x}, ${point.z} is on or beside a road, path or building`);
     }
     if (point.type === "tree" && inVistaCorridor(point.x, point.z)) throw new Error(`Hand-placed tree at ${point.x}, ${point.z} blocks the vista`);
+    if ((point.type === "tree" || point.type === "lamp") && inSightWindow(windows, point.x, point.z)) {
+      throw new Error(`Hand-placed ${point.type} at ${point.x}, ${point.z} stands in a landmark sight window`);
+    }
     const { variant, size } = handVariant(point.type, point.variant, hash(`${point.x},${point.z}`));
     const heading = point.heading === undefined ? facingWay(point.x, point.z) : point.heading;
     add(point.type, point.x, point.z, round(heading, 3), variant, size, 1);
@@ -272,6 +285,7 @@ export function buildProps() {
         if (crowded) count(report.dropped, `${run.type} (hand run): one is already nearby`);
         else if (!allows(x, z, clearanceFor(run.type))) count(report.dropped, `${run.type} (hand run): too close to a road, path or building`);
         else if (run.type === "tree" && inVistaCorridor(x, z)) count(report.dropped, "tree (hand run): in the vista corridor");
+        else if ((run.type === "tree" || run.type === "lamp") && inSightWindow(windows, x, z)) count(report.dropped, `${run.type} (hand run): in a landmark sight window`);
         else {
           const { variant, size } = handVariant(run.type, undefined, hash(`${x},${z}`));
           add(run.type, x, z, facingWay(x, z), variant, size, 1);
