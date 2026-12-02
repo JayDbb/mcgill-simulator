@@ -19,6 +19,7 @@ const SHOTS: Record<string, Pose> = {
   "museum-far": { eye: p(-104, -36, 2.6), target: p(-147, -80, 12) },
   "lowerfield": { eye: p(-88, -48, 1.7), target: p(-152, -6, 18) },
   "lowerfield-up": { eye: p(-88, -48, 1.7), target: p(-152, 2, 34) },
+  "library-south": { eye: p(-70, 75, 12), target: p(-115, 30, 16) },
   "museum-34": { eye: p(-108, -92, 5), target: p(-148, -76, 9) },
   "museum-aerial": { eye: p(-90, -40, 38), target: p(-150, -80, 6) },
   "hall-front": { eye: p(-108, -43, 2.6), target: p(-135, -10, 13) },
