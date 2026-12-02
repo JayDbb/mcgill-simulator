@@ -8,7 +8,6 @@
  * and the Arts and Crafts tradition are public record, but every height, the roof shape, the window
  * rhythm and the entrance are APPROXIMATE. The glass additions at the back are left as plain mass.
  */
-import { KIND } from "../facades/geometry.ts";
 import { onWall, type Kit, type Paint, type Wall } from "./kit.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
@@ -23,7 +22,6 @@ const BASE: Paint = stone("rusticated", "#d9d3c2");
 const TRIM: Paint = stone("smooth", "#e0dccf");
 const SLATE: Paint = { surface: "slate", color: "#c9c6cc" };
 const DECK: Paint = { surface: "flat" };
-const DARK: Paint = { surface: "smooth", color: "#2b2b30", kind: KIND.bare };
 const FRAME = "#4b4a46";
 
 /** A small gabled dormer standing in the front slope of the roof, 1.9 m behind the eave line. */
