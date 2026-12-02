@@ -66,19 +66,28 @@ function tower(kit: Kit): void {
   }
 }
 
-/** The entrance porch on the campus face: a steep stone gablet over a big pointed arch, with a buttress at each corner. */
+/** The entrance porch on the campus face: a steep stone gablet over a deep pointed arch of three dark orders, with a buttress at each corner. */
 function porch(kit: Kit, face: number, mid: number): void {
-  const [back, front, half] = [face - 0.3, face + 1.9, 3.3];
-  kit.box(back, front, mid - half, mid + half, "ground", 6.9, TRIM, PALE);
+  const [back, front, half] = [face - 0.3, face + 2.4, 3.7];
+  kit.box(back, front, mid - half, mid + half, "ground", 7.4, TRIM, PALE);
   const toward = (side: number): At => [0.5, 1, side];
   for (const side of [-1, 1] as const) {
-    kit.quad([[back, 6.9, mid + side * half], [front, 6.9, mid + side * half], [front, 12.8, mid], [back, 12.8, mid]], toward(side), TRIM);
-    kit.box(back, front + 0.45, mid + side * half - 0.4, mid + side * half + 0.4, "ground", 8, TRIM, PALE);
-    kit.prism(rect(back, front + 0.45, mid + side * half - 0.4, mid + side * half + 0.4), 8, 9.4, PALE, PALE);
+    kit.quad([[back, 7.4, mid + side * half], [front, 7.4, mid + side * half], [front, 14, mid], [back, 14, mid]], toward(side), TRIM);
+    kit.box(back, front + 0.45, mid + side * half - 0.4, mid + side * half + 0.4, "ground", 8.6, TRIM, PALE);
+    kit.prism(rect(back, front + 0.45, mid + side * half - 0.4, mid + side * half + 0.4), 8.6, 10.2, PALE, PALE);
   }
-  kit.triangle([[front, 6.9, mid - half], [front, 6.9, mid + half], [front, 12.8, mid]], [1, 0, 0], PALE);
-  kit.triangle([[front + 0.05, 7.3, mid - half + 0.6], [front + 0.05, 7.3, mid + half - 0.6], [front + 0.05, 11.6, mid]], [1, 0, 0], WALL);
-  pointedArch(kit, sideWall(front, 1), mid, 0.3, 5.3, 4.4, TRIM, { lit: 0.8, opening: "portal" });
+  kit.triangle([[front, 7.4, mid - half], [front, 7.4, mid + half], [front, 14, mid]], [1, 0, 0], PALE);
+  kit.triangle([[front + 0.05, 7.8, mid - half + 0.6], [front + 0.05, 7.8, mid + half - 0.6], [front + 0.05, 12.6, mid]], [1, 0, 0], WALL);
+  // Three nested pointed orders, the innermost black: the deep reveal that makes the foot of the tower read from afar.
+  const wall = sideWall(front, 1);
+  const order = (w: number, off: number, paint: Paint): void => {
+    kit.panel(wall, mid - w / 2, mid + w / 2, 0.2, 6, off, paint);
+    kit.triangle([[front + off, 6, mid - w / 2], [front + off, 6, mid + w / 2], [front + off, 6 + w * 0.95, mid]], [1, 0, 0], paint);
+  };
+  order(6.4, 0.02, TRIM);
+  order(5.4, 0.04, PALE);
+  order(4.6, 0.06, SHADE);
+  pointedArch(kit, wall, mid, 0.3, 5.1, 3.4, TRIM, { lit: 0.8, opening: "portal" });
 }
 
 /** A gabled dormer standing in the foot of the long roof, facing along s. */
@@ -87,13 +96,15 @@ function dormer(kit: Kit, d: number, face: number, facing: 1 | -1): void {
   const back = face - facing * 2.4;
   const [lo, hi] = [Math.min(face, back), Math.max(face, back)];
   kit.box(lo, hi, d - 0.9, d + 0.9, eave, eave + 2.3, PALE, null);
-  const apex = eave + 3.9;
+  const apex = eave + 4.3;
   const ridgeBack = back - facing * 0.4;
   for (const side of [-1, 1]) {
     kit.quad([[face + facing * 0.15, eave + 2.15, d + side * 1.15], [ridgeBack, eave + 2.15, d + side * 1.15],
-      [ridgeBack, apex, d], [face + facing * 0.15, apex, d]], [0, 1, side], SLATE);
+      [ridgeBack, apex, d], [face + facing * 0.15, apex, d]], [0, 1, side], GREEN);
   }
   kit.triangle([[face, eave + 2.3, d - 0.9], [face, eave + 2.3, d + 0.9], [face, apex - 0.15, d]], [facing, 0, 0], PALE);
+  // The green-capped gablet tip (photograph).
+  kit.triangle([[face + facing * 0.2, apex - 0.9, d - 0.4], [face + facing * 0.2, apex - 0.9, d + 0.4], [face + facing * 0.2, apex + 0.9, d]], [facing, 0, 0], GREEN);
   pointedArch(kit, sideWall(face, facing), d, eave + 0.5, eave + 1.7, 0.85, TRIM, { lit: 0.3, frame: FRAME });
 }
 
@@ -120,7 +131,7 @@ export const morrice: Landmark = {
     kit.solid(outline, "ground", eave);
     eachWall(outline, (wall) => {
       kit.slab(wall, 0, wall.length, eave - 0.3, eave + 0.2, 0.32, TRIM);
-      if (wall.length > 3) dentils(kit, wall, 0.3, wall.length - 0.3, eave - 0.7, PALE, 0.5, 0.35, 0.3);
+      if (wall.length > 3) dentils(kit, wall, 0.3, wall.length - 0.3, eave - 0.7, PALE, 0.7, 0.35, 0.3);
       if (wall.length < 2.8) return;
       const count = Math.max(1, Math.floor(wall.length / 3));
       for (let i = 0; i < count; i++) {
