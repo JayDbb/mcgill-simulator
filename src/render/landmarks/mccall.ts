@@ -43,7 +43,7 @@ const COPPER: Paint = { surface: "copper", color: "#ffffff", kind: KIND.bare };
 const SHADE: Paint = { surface: "smooth", color: "#454038", kind: KIND.bare };
 const WOOD: Paint = { surface: "smooth", color: "#6a4226", kind: KIND.bare };
 const WOOD_DARK: Paint = { surface: "smooth", color: "#3d2616", kind: KIND.bare };
-const NAVY: Paint = { surface: "smooth", color: "#3f5a96", kind: KIND.bare };
+const NAVY: Paint = { surface: "smooth", color: "#35529a", kind: KIND.bare };
 const WHITE: Paint = { surface: "smooth", color: "#f1f3f7", kind: KIND.bare };
 const STEEL: Paint = { surface: "smooth", color: "#c8ccd4", kind: KIND.bare };
 const GLASS: Paint = stone("smooth", "#6d7c8e", 0.3);
@@ -61,46 +61,51 @@ const REAR: readonly P2[] = [[16.3, 12], [26.1, 12], [26.1, 17.8], [42.7, 17.8],
 /** The stone house beside the link: front on Sherbrooke, a hip mansard over its front block. */
 const NEIGHBOUR: readonly P2[] = [[26.1, 0.9], [64.2, -0.6], [62.3, 8], [51.5, 8.5], [42.7, 17.8], [26.1, 17.8]];
 
-const IVY = ["#2c4a2a", "#335430", "#3b6034", "#274226", "#46693a", "#52703a"] as const;
-const IVY_RED = ["#5f3a2a", "#6a4a2c", "#4e3a26"] as const;
+/** Ivy greens, from shaded undersides to sunlit leaf faces (the photographs show a mid, glossy green, not black). */
+const IVY = ["#66994d", "#5a8c44", "#4f8039", "#467234", "#3d662d", "#335826"] as const;
+const IVY_RED = ["#7a4a30", "#8a5a34", "#6a4a2a"] as const;
 
 type Hole = readonly [number, number, number, number];
 
 /**
- * Tufts of ivy over a wall. `cover` (0 to 1) says how much of the wall at (u, y) is leafy; the
- * `holes` (u0, u1, y0, y1) keep windows and doors clear apart from a ragged edge.
+ * Leaf clusters over a wall: three pointed leaflets fanned from a stem, each a different green, bulged
+ * off the stone so the light breaks them up. `cover` (0 to 1) says how leafy the wall is at (u, y);
+ * the `holes` (u0, u1, y0, y1) keep windows and doors clear apart from a ragged edge.
  */
 function ivy(kit: Kit, wall: Wall & { length: number }, label: string, y0: number, y1: number, holes: readonly Hole[],
   cover: (u: number, y: number) => number): void {
-  const step = 1.3;
+  const step = 1.2;
   const seed = 0x5eed;
   const roll = (name: string, a: number, b: number): number => unit(seed, `${label} ${name} ${a} ${b}`);
+  const toward: At = [wall.out[0], 0.15, wall.out[1]];
+  const paint = (color: string): Paint => ({ surface: "smooth", color, kind: KIND.bare });
   for (let j = 0; y0 + j * step < y1; j++) {
     for (let i = 0; i * step < wall.length; i++) {
-      const u = (i + 0.5 + (roll("ju", i, j) - 0.5) * 0.5) * step;
-      const y = y0 + (j + 0.5 + (roll("jy", i, j) - 0.5) * 0.5) * step;
+      const u = (i + 0.5 + (roll("ju", i, j) - 0.5) * 0.6) * step;
+      const y = y0 + (j + 0.5 + (roll("jy", i, j) - 0.5) * 0.6) * step;
       if (u > wall.length || roll("keep", i, j) > cover(u, y)) continue;
-      if (holes.some(([a, b, c, d]) => u > a - 0.45 && u < b + 0.45 && y > c - 0.4 && y < d + 0.4)) continue;
+      if (holes.some(([a, b, c, d]) => u > a - 0.4 && u < b + 0.4 && y > c - 0.35 && y < d + 0.35)) continue;
       if (kit.ground(onWall(wall, u)) > y - 0.5) continue;
-      const h = step * (0.62 + roll("size", i, j) * 0.26);
-      const out = 0.16;
-      const jit = (k: string): number => (roll(k, i, j) - 0.5) * 0.4;
-      const pt = (du: number, dy: number, k: string, o = out): At => {
-        const [s, d] = onWall(wall, u + du + jit(k + "u"), o);
-        return [s, y + dy + jit(k + "y"), d];
-      };
-      const corners = [pt(-h, -h, "a"), pt(h, -h, "b"), pt(h, h, "c"), pt(-h, h, "d")] as const;
-      // Two triangles folded along a diagonal: one lighter, one darker, the far corners pushed out.
-      const ridge = out + 0.1 + roll("bulge", i, j) * 0.14;
-      const [b, d] = [pt(h, -h, "b", ridge), pt(-h, h, "d", ridge)];
-      const pick = roll("tone", i, j);
-      const dull = pick > 0.975;
-      const base = dull ? IVY_RED[Math.floor(roll("red", i, j) * IVY_RED.length)]! : IVY[Math.floor(pick * IVY.length * 1.07) % IVY.length]!;
-      const lighter = dull ? base : IVY[(IVY.indexOf(base as (typeof IVY)[number]) + 2) % IVY.length]!;
-      const paint = (color: string): Paint => ({ surface: "smooth", color, kind: KIND.bare });
-      const toward: At = [wall.out[0], 0.15, wall.out[1]];
-      kit.triangle([corners[0], b, corners[2]], toward, paint(base));
-      kit.triangle([corners[0], corners[2], d], toward, paint(lighter));
+      const out = 0.14 + roll("depth", i, j) * 0.06;
+      const spin = roll("spin", i, j) * Math.PI * 2;
+      const dull = roll("dull", i, j) > 0.985;
+      for (let k = 0; k < 3; k++) {
+        const angle = spin + (k * Math.PI * 2) / 3 + (roll(`a${k}`, i, j) - 0.5) * 0.6;
+        const length = step * (1.0 + roll(`l${k}`, i, j) * 0.4);
+        const half = length * 0.36;
+        const [cu, cv] = [Math.cos(angle), Math.sin(angle)];
+        const at = (du: number, dy: number, o: number): At => {
+          const [s, d] = onWall(wall, u + du, o);
+          return [s, y + dy, d];
+        };
+        // The base sits against the wall and the tip leans out, so the leaflet catches light at an angle.
+        const tip = at(cu * length, cv * length, out + 0.1 + roll(`t${k}`, i, j) * 0.14);
+        const left = at(-cv * half, cu * half, out);
+        const right = at(cv * half, -cu * half, out);
+        const tone = roll(`c${k}`, i, j);
+        const color = dull ? IVY_RED[Math.floor(tone * IVY_RED.length)]! : IVY[Math.floor(tone * tone * IVY.length)]!;
+        kit.triangle([left, tip, right], toward, paint(color));
+      }
     }
   }
 }
@@ -129,7 +134,7 @@ function rod(kit: Kit, a: At, b: At, r: number, paint: Paint): void {
 }
 
 /** A ring of rods: centre, radius, and the two unit axes spanning its plane. */
-function ring(kit: Kit, c: At, radius: number, e1: At, e2: At, paint: Paint, segments = 10): void {
+function ring(kit: Kit, c: At, radius: number, e1: At, e2: At, paint: Paint, segments = 8): void {
   const pt = (k: number): At => {
     const a = (k / segments) * Math.PI * 2;
     return [c[0] + (e1[0] * Math.cos(a) + e2[0] * Math.sin(a)) * radius,
@@ -177,7 +182,7 @@ function entrance(kit: Kit, front: Wall): void {
   const sod = (s0: number, s1: number, d0: number, d1: number): void => kit.cap(ccw(rect(s0, s1, d0, d1)), top + 0.12, SOIL);
   sod(-2.15, 3.05, -2.05, -0.75);
   sod(-2.15, -0.55, -0.75, 6.75);
-  for (let k = 0; k < 40; k++) {
+  for (let k = 0; k < 16; k++) {
     const s = -2.1 + unit(11, `fs${k}`) * 4.9;
     const d = -2 + unit(11, `fd${k}`) * 1.2;
     const arm_ = unit(11, `arm${k}`) > 0.55;
@@ -190,16 +195,19 @@ function entrance(kit: Kit, front: Wall): void {
     kit.prism(rect(s - 0.5, s + 0.5, d - 0.4, d + 0.4), top + 0.1, top + h, LEAF, LEAF, null);
     kit.prism(rect(s - 0.3, s + 0.3, d - 0.25, d + 0.25), top + h, top + h + 0.5, LEAF, LEAF, null);
   }
-  // The sign: a navy panel on a granite plinth, facing the avenue; a ring and three bars, no lettering.
-  const plate = { origin: [-1.35, 3.4] as P2, along: [0, 1] as P2, out: [-1, 0] as P2 };
-  const [y0, y1] = [top + 0.28, top + 1.78];
-  kit.slab(plate, -0.2, 3.2, top, top + 0.22, 0.35, GRANITE_TOP);
-  kit.panel(plate, 0, 3, y0, y1, 0.03, NAVY);
-  kit.disc(plate, 0.62, (y0 + y1) / 2, 0.44, 0.06, WHITE, 16);
-  kit.disc(plate, 0.62, (y0 + y1) / 2, 0.33, 0.09, NAVY, 16);
-  kit.panel(plate, 1.3, 1.95, y1 - 0.55, y1 - 0.38, 0.06, WHITE);
-  kit.panel(plate, 1.3, 2.7, y1 - 0.86, y1 - 0.6, 0.06, WHITE);
-  kit.panel(plate, 1.3, 2.7, y1 - 1.18, y1 - 0.92, 0.06, WHITE);
+  // The sign: a navy panel on a granite plinth, angled across the bed's street corner so that it faces both
+  // Sherbrooke and the avenue (as in the photographs); a plain white ring and three bars, no lettering.
+  const plate = { origin: [-0.15, -2.45] as P2, along: [-Math.SQRT1_2, Math.SQRT1_2] as P2, out: [-Math.SQRT1_2, -Math.SQRT1_2] as P2 };
+  const [y0, y1] = [top + 0.3, top + 2.05];
+  const wide = 3.4;
+  kit.slab(plate, -0.2, wide + 0.2, top, top + 0.3, 0.4, GRANITE_TOP);
+  kit.panel(plate, 0, wide, y0, y1, 0.05, NAVY);
+  const mid = (y0 + y1) / 2;
+  kit.disc(plate, 0.75, mid, 0.55, 0.1, WHITE, 16);
+  kit.disc(plate, 0.75, mid, 0.42, 0.14, NAVY, 16);
+  kit.panel(plate, 1.55, 2.5, y1 - 0.5, y1 - 0.3, 0.1, WHITE);
+  kit.panel(plate, 1.55, 3.1, y1 - 0.9, y1 - 0.65, 0.1, WHITE);
+  kit.panel(plate, 1.55, 3.1, y1 - 1.3, y1 - 1.05, 0.1, WHITE);
   // The double door of dark wood under a transom, in a stone frame; lamps either side.
   doorway(kit, front, 5.2);
 }
@@ -242,7 +250,7 @@ function house(kit: Kit): void {
   const rows = [[6.5, 9.1], [10.9, 13.5], [15.3, 17.5]] as const;
   const holes: Hole[] = [];
   // Sherbrooke face: the door near the corner, a tall ground window, three windows a floor.
-  holes.push([3.5, 6.9, 0.2, 5.2]);
+  holes.push([3.2, 7.2, 0.2, 5.6]);
   opening(kit, front, 10.2, 1.2, 4.4, 2.0, { lit: 0.6, frame: FRAME });
   opening(kit, front, 13.8, 1.2, 4.4, 2.0, { lit: 0.5, frame: FRAME });
   holes.push([9.2, 11.2, 1.2, 4.4], [12.8, 14.8, 1.2, 4.4]);
@@ -252,7 +260,7 @@ function house(kit: Kit): void {
       holes.push([u - 0.75, u + 0.75, y0, y1]);
     }
   }
-  const frontIvy = (u: number, y: number): number => (y < 5.4 && u > 2 ? 0.55 : 0.97) * (y > top - 1.4 ? 0.8 : 1);
+  const frontIvy = (u: number, y: number): number => (y < 5.4 && u > 2 ? 0.6 : 0.99);
   ivy(kit, front, "front", 0.6, top + 0.2, holes, (u, y) => (u < 8 && y < 5 ? 0 : frontIvy(u, y)));
   // The avenue face: pilastered, with tall windows; dense ivy near the corner, stone showing higher up and far along.
   const avenueHoles: Hole[] = [];
@@ -269,9 +277,9 @@ function house(kit: Kit): void {
   const blob = (u: number, y: number): number => 0.5 + 0.5 * Math.sin(u * 0.55 + y * 0.31) * Math.cos(u * 0.23 - y * 0.47);
   ivy(kit, avenue, "avenue", 0.6, top + 0.2, avenueHoles, (u, y) => {
     const nearCorner = u > 21 ? 1 : u > 12 ? (u - 12) / 9 : 0;
-    const base = 0.38 + 0.6 * nearCorner;
+    const base = 0.36 + 0.64 * nearCorner;
     const low = y < 5 ? (u > 6 ? 0.35 : 0.2) : 1;
-    return Math.min(1, base * (0.55 + 0.7 * blob(u, y))) * low + (y > top - 1.4 ? 0 : 0);
+    return Math.min(1, base * (0.7 + 0.5 * blob(u, y))) * low;
   });
   for (let k = 0; k < 3; k++) {
     const u = 3.5 + k * 4.4;
