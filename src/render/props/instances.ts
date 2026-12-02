@@ -51,13 +51,14 @@ export class CulledInstances {
 
 const UP = new THREE.Vector3(0, 1, 0);
 
-export function placed(x: number, y: number, z: number, heading: number, scale = 1): Placed {
+/** `width` scales the horizontal axes alone (default `scale`), so a crown can be broader or slimmer than it is tall. */
+export function placed(x: number, y: number, z: number, heading: number, scale = 1, width = scale): Placed {
   return {
     x, z,
     matrix: new THREE.Matrix4().compose(
       new THREE.Vector3(x, y, z),
       new THREE.Quaternion().setFromAxisAngle(UP, -heading),
-      new THREE.Vector3(scale, scale, scale),
+      new THREE.Vector3(width, scale, width),
     ),
   };
 }

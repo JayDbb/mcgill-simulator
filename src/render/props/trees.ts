@@ -48,9 +48,9 @@ function twig({ kit, color, thicken, snow, tips }: Grow, from: Point, to: Point,
 /** Round, dense crown: limbs fan out from a short trunk and fork twice. */
 function maple(grow: Grow, near: boolean): void {
   const { kit, random, color } = grow;
-  const fork: Point = [0, 2.5, 0];
+  const fork: Point = [0, 4.2, 0];
   kit.limb([0, -0.3, 0], fork, 0.25, 0.17, near ? 6 : 4, color);
-  const top: Point = [(random() - 0.5) * 0.6, 5.8, (random() - 0.5) * 0.6];
+  const top: Point = [(random() - 0.5) * 0.6, 7.6, (random() - 0.5) * 0.6];
   twig(grow, fork, top, 0.15, near ? 5 : 3);
   const limbs = near ? 6 : 5;
   for (let i = 0; i < limbs; i++) {
@@ -79,12 +79,12 @@ function maple(grow: Grow, near: boolean): void {
 /** The elm's vase shape: steep limbs that arch outward, with hanging twig ends. */
 function elm(grow: Grow, near: boolean): void {
   const { kit, random, color } = grow;
-  const fork: Point = [0, 3.2, 0];
+  const fork: Point = [0, 4.3, 0];
   kit.limb([0, -0.3, 0], fork, 0.33, 0.24, near ? 6 : 4, color);
   const limbs = near ? 5 : 4;
   for (let i = 0; i < limbs; i++) {
     const azimuth = (i / limbs) * Math.PI * 2 + random() * 0.8;
-    const a = reach(fork, azimuth, 1.22 + random() * 0.15, 3.4 + random());
+    const a = reach(fork, azimuth, 1.1 + random() * 0.15, 3.2 + random());
     const b = reach(a, azimuth + (random() - 0.5) * 0.4, 0.85, 2.6 + random());
     const c = reach(b, azimuth, 0.15, 2 + random() * 0.8);
     twig(grow, fork, a, 0.15, near ? 5 : 3);
@@ -103,7 +103,7 @@ function elm(grow: Grow, near: boolean): void {
 /** The oak: a short stout trunk and a few heavy, crooked limbs that spread wider than they climb. */
 function oak(grow: Grow, near: boolean): void {
   const { kit, random, color } = grow;
-  const fork: Point = [0, 2.1, 0];
+  const fork: Point = [0, 4.2, 0];
   kit.limb([0, -0.3, 0], fork, 0.4, 0.28, near ? 7 : 4, color);
   const limbs = near ? 5 : 4;
   for (let i = 0; i < limbs; i++) {
@@ -122,7 +122,7 @@ function oak(grow: Grow, near: boolean): void {
       if (near) twig(grow, tip, reach(tip, azimuth + (random() - 0.5) * 2.4, random() - 0.2, 0.4 + random() * 0.5), 0.022);
     }
   }
-  const crown: Point = [(random() - 0.5) * 0.5, 4.9, (random() - 0.5) * 0.5];
+  const crown: Point = [(random() - 0.5) * 0.5, 7.0, (random() - 0.5) * 0.5];
   twig(grow, fork, crown, 0.16, near ? 5 : 3);
   for (let j = 0; j < (near ? 5 : 2); j++) {
     twig(grow, crown, reach(crown, (j / 5) * Math.PI * 2 + random(), 0.2 + random() * 0.9, 0.9 + random() * 0.9), 0.045);
@@ -147,28 +147,44 @@ export const LEAVES: Record<"summer" | "autumn", Record<Broadleaf, readonly [str
 
 /** How many leaf clumps, and their radius in metres. Far trees use fewer and larger ones. */
 const FOLIAGE: Record<TreeDetail, Record<Broadleaf, { count: number; radius: number }>> = {
-  near: { maple: { count: 96, radius: 0.48 }, elm: { count: 90, radius: 0.5 }, oak: { count: 84, radius: 0.54 } },
-  far: { maple: { count: 9, radius: 1.35 }, elm: { count: 9, radius: 1.3 }, oak: { count: 9, radius: 1.45 } },
+  near: { maple: { count: 32, radius: 0.78 }, elm: { count: 30, radius: 0.8 }, oak: { count: 24, radius: 0.95 } },
+  far: { maple: { count: 4, radius: 2.1 }, elm: { count: 4, radius: 2.05 }, oak: { count: 4, radius: 2.2 } },
 };
 
-/** A ragged, slightly flattened octahedron: eight flat faces read as a pixel-art leaf mass. */
-function clump(kit: Kit, random: () => number, [x, y, z]: Point, radius: number, color: string): void {
+/**
+ * Lowest leaf of a street tree before the instance's size scale (0.8 at the smallest, so 3 m or
+ * more in the world): a standing eye (1.7 m) and a third-person camera (about 3 m) pass under it.
+ */
+export const CROWN_BASE = 4.1;
+/** Metres above the crown base over which the crown widens to its full radius. */
+const CROWN_FLARE = 2.6;
+
+/**
+ * A soft dome: a flat, narrow base, one wide shoulder ring, a smaller upper ring and the apex.
+ * Five sides near, four far; the rim is irregular so a crown reads as a lumpy mass, not a gem.
+ */
+function clump(kit: Kit, random: () => number, [x, y, z]: Point, radius: number, color: string, sides: number): void {
+  const floor = Math.max(y - radius * 0.3, CROWN_BASE);
+  // The crown is narrow where it leaves the branches and fills out above.
+  const r = radius * (0.55 + 0.45 * Math.min(1, (floor - CROWN_BASE) / CROWN_FLARE));
   const turn = random() * Math.PI;
-  const size = (): number => radius * (0.75 + random() * 0.5);
-  const ring = Array.from({ length: 4 }, (_, i): Point => {
-    const angle = turn + (i / 4) * Math.PI * 2;
-    const r = size();
-    return [x + Math.cos(angle) * r, y + (random() - 0.5) * radius * 0.4, z + Math.sin(angle) * r];
+  const ring = (lift: number, scale: number): Point[] => Array.from({ length: sides }, (_, i): Point => {
+    const angle = turn + (i / sides) * Math.PI * 2;
+    const d = r * scale * (0.82 + random() * 0.36);
+    return [x + Math.cos(angle) * d, floor + r * lift + (random() - 0.5) * r * 0.12, z + Math.sin(angle) * d];
   });
-  const top: Point = [x, y + size() * 0.75, z];
-  const bottom: Point = [x, y - size() * 0.55, z];
+  const shoulder = ring(0.05, 1);
+  const upper = ring(0.7, 0.62);
+  const apex: Point = [x, floor + r * (0.98 + random() * 0.14), z];
   const under = `#${new Color(color).multiplyScalar(1.5).getHexString()}`;
-  for (let i = 0; i < 4; i++) {
-    const a = ring[i]!;
-    const b = ring[(i + 1) % 4]!;
-    kit.triangle(a, top, b, color);
-    // The faces underneath get little light, so they are painted paler to stay leaf-like.
-    kit.triangle(b, bottom, a, under);
+  const lit = `#${new Color(color).multiplyScalar(1.12).getHexString()}`;
+  const centre: Point = [x, floor - r * 0.08, z];
+  for (let i = 0; i < sides; i++) {
+    const j = (i + 1) % sides;
+    kit.quad(shoulder[i]!, upper[i]!, upper[j]!, shoulder[j]!, color);
+    kit.triangle(upper[i]!, apex, upper[j]!, lit);
+    // The flat base gets little light, so it is painted paler to stay leaf-like.
+    kit.triangle(shoulder[j]!, centre, shoulder[i]!, under);
   }
 }
 
@@ -179,19 +195,19 @@ function foliage(grow: Grow, kind: Broadleaf, season: "summer" | "autumn", detai
   const stride = Math.max(1, grow.tips.length / count);
   for (let i = 0; i < Math.min(count, grow.tips.length); i++) {
     const tip = grow.tips[Math.floor(i * stride)]!;
-    clump(grow.kit, random, tip, radius, LEAVES[season][kind][Math.floor(random() * 3)]!);
+    clump(grow.kit, random, tip, radius, LEAVES[season][kind][Math.floor(random() * 3)]!, detail === "near" ? 5 : 4);
   }
 }
 
 /** Stacked ragged cones: dark needles below, snow on the upper part of each tier in winter. */
 function spruce({ kit, random, color, snow }: Grow, near: boolean): void {
-  kit.limb([0, -0.3, 0], [0, 1.4, 0], 0.2, 0.16, near ? 6 : 4, color);
+  kit.limb([0, -0.3, 0], [0, 3.6, 0], 0.2, 0.14, near ? 6 : 4, color);
   const tiers = near ? 6 : 3;
-  const sides = near ? 9 : 5;
+  const sides = near ? 8 : 4;
   for (let t = 0; t < tiers; t++) {
     const f = t / tiers;
-    const y = 0.9 + f * 6.2;
-    const radius = 2.15 * (1 - f * 0.78);
+    const y = 3.2 + f * 5.6;
+    const radius = 1.85 * (1 - f * 0.8);
     const apex: Point = [0, y + (near ? 1.75 : 2.8) * (1 - f * 0.3), 0];
     const turn = random() * Math.PI;
     const rim = Array.from({ length: sides }, (_, i): Point => {
