@@ -75,7 +75,13 @@ describe("TEST-504.1 fuzz at every solid building", () => {
     console.log(`fuzz: ${solids.length} solid buildings, ${runs} runs, ${runs * STEPS} steps, ${failures.length} failures, no free start: ${uncovered.join(" ") || "none"}; enclosed pockets: ${enclosed.join("; ") || "none"}`);
     expect(failures.slice(0, 15), `${failures.length} failures`).toEqual([]);
     // Footprints completely walled in by their neighbours cannot be walked up to.
-    expect(uncovered.length).toBeLessThanOrEqual(solids.length * 0.015);
+    const mapped = (id: string): boolean => /^(way|relation)\//.test(id);
+    expect(uncovered.filter(mapped).length).toBeLessThanOrEqual(solids.length * 0.015);
+    // A hand-built landmark is many prisms: treads, stand rows and columns lie against or inside their
+    // siblings, so single pieces may be unreachable. The landmark as a whole must still be approached.
+    const reached = new Set(solids.filter((b) => !mapped(b.id) && !uncovered.includes(b.id)).map((b) => b.id.split("/")[0]));
+    const unreached = new Set(solids.filter((b) => !mapped(b.id)).map((b) => b.id.split("/")[0]).filter((name) => !reached.has(name)));
+    expect([...unreached], "landmarks with no approachable piece").toEqual([]);
     expect(enclosed.length).toBeLessThanOrEqual(runs * 0.003);
   }, 600_000);
 });
