@@ -206,14 +206,33 @@ export interface ChunkedMesh {
 
 /** Puts a group with the mesh's name in its place, holding one mesh per cell. */
 export function chunkMesh(mesh: THREE.Mesh, cell: number = CHUNKING.cell): ChunkedMesh {
-  return finish(chunkMeshSteps(mesh, cell));
+  return finish(chunkMeshSteps(mesh, cell))[0]!;
 }
 
-export function* chunkMeshSteps(mesh: THREE.Mesh, cell: number): Steps<ChunkedMesh> {
+/**
+ * Cells of consecutive vertices, from `start` to `end`, as a geometry of their own with the same attributes
+ * (not indexed). A buffer is uploaded whole the first time any cell of it is drawn, so a buffer of tens of
+ * megabytes is one task of 100-200 ms; in batches of a few megabytes each upload is a short one (PERF-506).
+ */
+function batchOf(whole: THREE.BufferGeometry, start: number, end: number): THREE.BufferGeometry {
+  const out = new THREE.BufferGeometry();
+  for (const [name, attribute] of Object.entries(whole.attributes)) {
+    const source = attribute as THREE.BufferAttribute;
+    out.setAttribute(name, new THREE.BufferAttribute(source.array.slice(start * source.itemSize, end * source.itemSize), source.itemSize, source.normalized));
+  }
+  return out;
+}
+
+/**
+ * Splits a mesh into cells. With `maxBytes` an unindexed mesh whose buffers pass it is split into several
+ * geometries, each holding whole cells and at most about that many bytes (a cell larger than that is alone),
+ * and the result has one `ChunkedMesh` for each; all their cells are in the one group.
+ */
+export function* chunkMeshSteps(mesh: THREE.Mesh, cell: number, maxBytes = Infinity): Steps<ChunkedMesh[]> {
   const source = mesh.geometry;
   const again = source.userData.rebuild as (() => THREE.BufferGeometry) | undefined;
   const againSteps = source.userData.rebuildSteps as (() => Steps<THREE.BufferGeometry>) | undefined;
-  const { geometry: whole, ranges } = yield* orderByCellSteps(source, cell);
+  const { geometry: ordered, ranges } = yield* orderByCellSteps(source, cell);
   // Frees any GPU buffers made while the title scene drew the unsplit mesh.
   source.dispose();
   const group = new THREE.Group();
@@ -221,25 +240,51 @@ export function* chunkMeshSteps(mesh: THREE.Mesh, cell: number): Steps<ChunkedMe
   // A layer may already have hidden it, such as roof snow out of season.
   group.visible = mesh.visible;
   const detail = DETAIL_NAMES.has(baseName(mesh.name));
-  const chunks = ranges.map((range, i): Chunk => {
-    const part = new THREE.Mesh(cellGeometry(whole, range), mesh.material);
-    part.name = `${mesh.name}#${i}`;
-    part.castShadow = mesh.castShadow;
-    part.receiveShadow = mesh.receiveShadow;
-    part.renderOrder = mesh.renderOrder;
-    group.add(part);
-    return { mesh: part, sphere: range.sphere, detail };
-  });
+  // Runs of whole cells, by vertex bounds in the ordered geometry.
+  const vertexBytes = Object.values(ordered.attributes).reduce((sum, attribute) => sum + (attribute as THREE.BufferAttribute).itemSize * 4, 0);
+  const batches: { first: number; last: number; start: number; end: number }[] = [];
+  for (const [i, range] of ranges.entries()) {
+    const open = batches.at(-1);
+    // An indexed geometry stays one buffer: its index points into the vertices of all its cells.
+    if (!open || (!ordered.getIndex() && (range.start + range.count - open.start) * vertexBytes > maxBytes)) {
+      batches.push({ first: i, last: i, start: range.start, end: range.start + range.count });
+    } else {
+      open.last = i;
+      open.end = range.start + range.count;
+    }
+  }
+  const single = batches.length === 1;
+  const results: ChunkedMesh[] = [];
+  for (const batch of batches) {
+    const whole = single ? ordered : batchOf(ordered, batch.start, batch.end);
+    const chunks: Chunk[] = [];
+    for (let i = batch.first; i <= batch.last; i++) {
+      const range = ranges[i]!;
+      const part = new THREE.Mesh(cellGeometry(whole, single ? range : { ...range, start: range.start - batch.start }), mesh.material);
+      part.name = `${mesh.name}#${i}`;
+      part.castShadow = mesh.castShadow;
+      part.receiveShadow = mesh.receiveShadow;
+      part.renderOrder = mesh.renderOrder;
+      group.add(part);
+      chunks.push({ mesh: part, sphere: range.sphere, detail });
+    }
+    results.push({
+      name: group.name, whole,
+      rebuild: again ? () => {
+        const full = orderByCell(again(), cell).geometry;
+        return single ? full : batchOf(full, batch.start, batch.end);
+      } : null,
+      rebuildSteps: again ? function* () {
+        const rebuilt = againSteps ? yield* againSteps() : again();
+        const full = (yield* orderByCellSteps(rebuilt, cell)).geometry;
+        return single ? full : batchOf(full, batch.start, batch.end);
+      } : null,
+      chunks,
+    });
+  }
   mesh.parent!.add(group);
   mesh.removeFromParent();
-  return {
-    name: group.name, whole, rebuild: again ? () => orderByCell(again(), cell).geometry : null,
-    rebuildSteps: again ? function* () {
-      const rebuilt = againSteps ? yield* againSteps() : again();
-      return (yield* orderByCellSteps(rebuilt, cell)).geometry;
-    } : null,
-    chunks,
-  };
+  return results;
 }
 
 /** Splits every large mesh listed in `CHUNKED_NAMES`. Call once, after the layers. */
@@ -266,12 +311,12 @@ export function* chunkSteps(scene: THREE.Scene, cell: CellSizes = CHUNKING.cell)
  * Splits these meshes (those large enough), one after another with a turn between. The progressive load
  * calls it for what a ring made, where `chunkSteps` would meet the cells of the rings before it again.
  */
-export function* chunkSome(meshes: readonly THREE.Mesh[], cell: CellSizes = CHUNKING.cell): Steps<ChunkedMesh[]> {
+export function* chunkSome(meshes: readonly THREE.Mesh[], cell: CellSizes = CHUNKING.cell, maxBytes = Infinity): Steps<ChunkedMesh[]> {
   const split: ChunkedMesh[] = [];
   for (const mesh of meshes) {
     if (!chunkable(mesh)) continue;
     const kind = baseName(mesh.name);
-    split.push(yield* chunkMeshSteps(mesh, typeof cell === "number" ? cell : (cell[kind] ?? (mesh.parent ? cell[mesh.parent.name] : undefined) ?? CHUNKING.cell)));
+    split.push(...yield* chunkMeshSteps(mesh, typeof cell === "number" ? cell : (cell[kind] ?? (mesh.parent ? cell[mesh.parent.name] : undefined) ?? CHUNKING.cell), maxBytes));
     yield;
   }
   return split;

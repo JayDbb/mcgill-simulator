@@ -54,7 +54,12 @@ scope.onmessage = async ({ data }) => {
     ]);
     useCullCache(data.landmarks.cullCache);
     const transfer = buildLandmarkTransfer(world);
-    scope.postMessage({ landmarks: transfer }, Object.values(transfer.arrays).map((array) => array.buffer as ArrayBuffer));
+    const { solids } = transfer;
+    const moved = [
+      ...Object.values(transfer.arrays), transfer.paved, transfer.pavedLengths,
+      solids.base, solids.top, solids.flags, solids.ringCount, solids.ringLength, solids.points,
+    ].map((array) => array.buffer as ArrayBuffer);
+    scope.postMessage({ landmarks: transfer }, moved);
   } catch (error) {
     scope.postMessage({ landmarksError: error instanceof Error ? error.message : String(error) });
   }

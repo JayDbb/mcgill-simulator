@@ -18,6 +18,9 @@ import { createBuildingRings } from "./buildings.ts";
 import { createRingDecor } from "./decor.ts";
 import { planBuildings, planGround } from "./plan.ts";
 
+/** A buffer of a ring is split to batches of about this many bytes, so that the first draw of each uploads in a short task. */
+const UPLOAD_BYTES = 3_000_000;
+
 export interface RingLoader {
   /** The layers that animate what the rings make (textures by season, weather wetness, snow by season). */
   layers: Layer[];
@@ -85,7 +88,7 @@ export function createRingLoader({ context, world, built, build, cell, onSplit }
       // The terrain is whole from the start: it is split with the first ring, and the splits of every ring go to the caller.
       const terrain = ring === 0 ? scene.getObjectByName("terrain") : null;
       if (terrain) made.unshift(terrain as THREE.Mesh);
-      onSplit(await sliced(chunkSome(made, cell)));
+      onSplit(await sliced(chunkSome(made, cell, UPLOAD_BYTES)));
       end();
       build.markBuilt(ring);
       endRing();
