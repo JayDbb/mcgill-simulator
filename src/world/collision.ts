@@ -1,6 +1,7 @@
 import { closestOnSegment, pointInRings } from "../core/geometry2d.ts";
 import { barrierPieces, isMasonry, pieceRing } from "./barriers.ts";
 import { sampleTerrain, terrainGradient } from "./terrain.ts";
+import { waterShapes, type WaterFeature } from "./water.ts";
 import type { Building, RayHit, SweepHit, Vec3, WaterBody, WayKind, WorldCollision, WorldData, TerrainGrid } from "./types.ts";
 
 /** A vertical prism that blocks movement: walls from `base` to `top` and a flat lid. */
@@ -16,6 +17,8 @@ export interface Solid {
   barrier?: boolean;
   /** Rays and the camera pass through it: thin open barriers, so the view does not jump around them. */
   passRays?: boolean;
+  /** Mapped water: blocks like a barrier, but a capsule inside it is pushed out through the nearest edge. */
+  water?: { surfaceHeight: number; stream: boolean };
 }
 
 /**
@@ -117,6 +120,12 @@ export function buildingExtent(data: WorldData, building: Building): { base: num
   return { base: low - 0.5, top: high + building.height };
 }
 
+/** How far above the water surface the blocking prism rises: over a basin's rim, under a jump's apex. */
+const WATER_CLEARANCE = 0.2;
+
+/** Metres either side of a mapped way's centreline that cross a stream. */
+const BRIDGE_REACH = 1.2;
+
 /** Rounding room at tread edges; wider would pick up the next tread before the drawn one. */
 const EDGE = 1e-6;
 
@@ -162,7 +171,7 @@ export class FootprintCollision implements WorldCollision {
   private readonly data: WorldData;
 
   /** `options.barriers: false` leaves out mapped walls and fences, as in the gray-box view, which draws none. */
-  constructor(data: WorldData, overrides?: SolidOverrides, options: { barriers?: boolean } = {}) {
+  constructor(data: WorldData, overrides?: SolidOverrides, options: { barriers?: boolean; water?: boolean | readonly WaterFeature[] } = {}) {
     this.data = data;
     for (const way of data.ways) {
       const reach = WAY_CORRIDOR[way.kind];
@@ -185,7 +194,13 @@ export class FootprintCollision implements WorldCollision {
       rings: [pieceRing(piece)], base: piece.base, top: piece.top, barrier: true,
       ...(isMasonry(piece.kind) ? { landable: true } : { passRays: true }),
     }));
-    for (const solid of [...prisms, ...(overrides?.solids ?? []), ...barriers]) {
+    // The same shapes the water layer draws. The prism rises a little over the surface, so a jump clears a stream.
+    const wet = options.water === false ? [] : waterShapes(data.terrain, options.water === true ? undefined : options.water)
+      .map((shape): Solid => ({
+        rings: [shape.ring], base: shape.floor - 2, top: shape.top + WATER_CLEARANCE, barrier: true, passRays: true,
+        water: { surfaceHeight: shape.top, stream: shape.stream },
+      }));
+    for (const solid of [...prisms, ...(overrides?.solids ?? []), ...barriers, ...wet]) {
       const box = { minX: Infinity, minZ: Infinity, maxX: -Infinity, maxZ: -Infinity };
       for (const ring of solid.rings) {
         const n = ring.length / 2;
@@ -273,7 +288,25 @@ export class FootprintCollision implements WorldCollision {
     return lowest;
   }
 
-  waterAt(): WaterBody | null {
+  /** The water over the point, if it is inside a mapped basin or stream. */
+  waterAt(x: number, z: number): WaterBody | null {
+    return this.waterBody(x, z)?.water ?? null;
+  }
+
+  /** A stream under a mapped way is crossed by a bridge or ford: its centreline stays walkable. */
+  private bridged(solid: Solid, x: number, z: number): boolean {
+    if (!solid.water?.stream) return false;
+    for (const s of this.query(this.wayCells, x, z, 0)) {
+      const c = closestOnSegment(x, z, s.ax, s.az, s.bx, s.bz);
+      if (Math.hypot(x - c.x, z - c.z) <= BRIDGE_REACH) return true;
+    }
+    return false;
+  }
+
+  private waterBody(x: number, z: number, except?: Solid): Solid | null {
+    for (const solid of this.query(this.solidCells, x, z, 0)) {
+      if (solid.water && solid !== except && pointInRings(x, z, solid.rings) && !this.bridged(solid, x, z)) return solid;
+    }
     return null;
   }
 
@@ -305,10 +338,17 @@ export class FootprintCollision implements WorldCollision {
         const dx = x - c.x;
         const dz = z - c.z;
         const distance = Math.hypot(dx, dz);
-        const depth = radius - distance;
+        let depth = radius - distance;
+        if (edge.solid.water && this.bridged(edge.solid, c.x, c.z)) continue;
+        const inWater = edge.solid.water && this.waterBody(x, z) !== null;
+        // Joints between a stream's pieces are not shores.
+        if (edge.solid.water && (inWater || depth > 0) && this.waterBody(c.x, c.z, edge.solid)) continue;
+        // Inside water, out through the nearest shore: the far side of the edge is dry.
+        if (inWater) depth = 1e4 - distance;
         if (depth <= deepest + 1e-6) continue;
         let ux = dx / distance;
         let uz = dz / distance;
+        if (inWater) [ux, uz] = [-ux, -uz];
         if (distance < 1e-6) {
           const length = Math.hypot(side.x - c.x, side.z - c.z) || 1;
           ux = (side.x - c.x) / length;
@@ -343,7 +383,7 @@ export class FootprintCollision implements WorldCollision {
     const found = new Set<Solid>();
     for (const edge of this.query(this.edges, at.x, at.z, radius)) {
       const { solid } = edge;
-      if (!solid.barrier || at.y >= solid.top || at.y + height <= solid.base) continue;
+      if (!solid.barrier || solid.water || at.y >= solid.top || at.y + height <= solid.base) continue;
       const c = closestOnSegment(at.x, at.z, edge.ax, edge.az, edge.bx, edge.bz);
       if (Math.hypot(at.x - c.x, at.z - c.z) < radius - SKIN || pointInRings(at.x, at.z, solid.rings)) found.add(solid);
     }

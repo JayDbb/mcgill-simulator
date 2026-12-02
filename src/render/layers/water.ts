@@ -2,10 +2,10 @@
  * Water (FEAT-204.2), only where OpenStreetMap maps it: data/water.json holds two outdoor
  * fountains and the stream segments on the campus box's west edge. Outlines and lines are
  * mapped; the basin rim, water level and stream width are assumed. In winter it is drawn
- * frozen. Cosmetic only: the player walks through it. One draw call for water, one for rims.
+ * frozen. Solid for walking, riding and sledding: collision reads the same shapes (src/world/water.ts). One draw call for water, one for rims.
  */
 import * as THREE from "three";
-import data from "../../../data/water.json" with { type: "json" };
+import { WATER, WATER_FEATURES, type WaterFeature } from "../../world/water.ts";
 import { sampleTerrain } from "../../world/terrain.ts";
 import type { Building, TerrainGrid } from "../../world/types.ts";
 import { environmentOf, type Environment } from "../environment.ts";
@@ -16,17 +16,7 @@ import { MeshBuilder, planarUv, rgb, type Point } from "./ground/mesh.ts";
 import { reducedMotion } from "./snowfall.ts";
 import { dryable } from "../props/dry.ts";
 
-/** Assumed sizes in metres. A rim low enough to step over, since it does not block walking. */
-export const WATER = { rimHeight: 0.22, rimWidth: 0.3, level: 0.15, streamHalfWidth: 0.55, streamLift: 0.05 } as const;
-
-export interface WaterFeature {
-  id: string;
-  kind: string;
-  name?: string;
-  points: number[];
-}
-
-export const WATER_FEATURES: readonly WaterFeature[] = data.features;
+export { WATER, WATER_FEATURES, type WaterFeature };
 
 const pairs = (flat: readonly number[]): [number, number][] =>
   Array.from({ length: flat.length / 2 }, (_, i) => [flat[i * 2]!, flat[i * 2 + 1]!]);

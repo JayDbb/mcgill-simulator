@@ -109,7 +109,7 @@ OSM `barrier=wall|retaining_wall|city_wall|fence|guard_rail|handrail` ways, plus
 
 The HUD's time, weather and season become one `Environment` (`src/render/environment.ts`); `applyEnvironment` (`weatherLight.ts`) lights the scene and records the choice, and layers compare `environmentOf(scene)` each frame. Snowy winter dusk is the default and uses the dusk light unchanged. Snow weather outside winter is a dusting.
 
-- Water comes only from `data/water.json`, built by `npm run water:build` from a committed OSM extract; a test checks that it is current. It is visual only: `waterAt` still returns `null`.
+- Water comes only from `data/water.json`, built by `npm run water:build` from a committed OSM extract; a test checks that it is current. `src/world/water.ts` turns it into shapes (fountain outlines; streams as ribbons of the drawn half width) that both the layer and `FootprintCollision` read. `waterAt` returns the body over a point; the shapes are barrier-like prisms (`water` flag) that block the player, bike, sled and snowballs, rims stay walkable, and a capsule already inside is pushed out through the nearest shore. `teleportPlayer` lands on the nearest dry spot within 30 m; share-link snapping, `callBike` and Campus Dash refuse water. Reachability: `tests/water-collision.test.ts`.
 - Grass is drawn where the pack maps green areas, in seasons without snow. `Look.setTreadSamples(samples)` takes ground contacts as `[x, z, strength, ...]`, as `grassTreadUniform` packs them; call it before `Look.update`. A layer that wants them implements `setTreadSamples` and copies what it keeps.
 
 ## Winter activities
@@ -130,7 +130,7 @@ Both are offline and sit in new folders with small hooks in `main.ts`. `src/phot
 
 ## Not built yet
 
-- Water collision and swimming: `waterAt` returns `null`, and water is only drawn.
+- Swimming: water is solid, there is no wading or swimming.
 - Interiors, walkable arches and passages in ordinary buildings, entrances taken from data, handrails on stairs OSM does not tag, and a route planner (the waypoint is a straight line).
 - The outer terrain pack is built and validated but the app does not load or draw it.
 - Online features have no public deployment, moderation tooling beyond the local CLI, or final policies (`docs/policy/` is drafts).

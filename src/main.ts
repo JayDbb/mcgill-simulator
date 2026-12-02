@@ -293,8 +293,8 @@ async function start(): Promise<void> {
   landmarks?.geometry.dispose();
   const collision = new PropCollision(new FootprintCollision(world,
     landmarks && { ...landmarks, treads: stairTreads(world, landmarks.solids) },
-    // Mapped walls and fences are drawn by the barriers layer, which the gray-box view does not run.
-    { barriers: !gray }));
+    // Mapped walls, fences and water are drawn by layers that the gray-box view does not run.
+    { barriers: !gray, water: !gray }));
   // The gray-box comparison view has no street furniture.
   const racks = gray ? null : createBikeRackView(collision);
   if (racks) {

@@ -135,6 +135,9 @@ const SKY = 250;
 /** Square metres a teleport destination must connect to on foot, so it is not a closed pocket. */
 const TELEPORT_ROOM = 600;
 
+/** How far a teleport into water searches for dry ground, in metres. */
+const WATER_SNAP = 30;
+
 /** Flood fill on a one-metre grid until there is enough room or nowhere left to go. */
 function hasRoom(collision: WorldCollision, x: number, z: number, bounds: Bounds): boolean {
   const cells: [number, number][] = [[0, 0]];
@@ -168,6 +171,19 @@ export function teleportPlayer(
   bounds: Bounds,
 ): PlayerState {
   if (x < bounds.minX || x > bounds.maxX || z < bounds.minZ || z > bounds.maxZ) return state;
+  // Water is not a place to stand: land on the nearest dry spot instead, searching outward from the point.
+  if (collision.waterAt(x, z)) {
+    for (let radius = 0.5; radius <= WATER_SNAP; radius += 0.5) {
+      for (let k = 0; k < 24; k++) {
+        const angle = (k / 24) * Math.PI * 2;
+        const [dx, dz] = [x + Math.cos(angle) * radius, z + Math.sin(angle) * radius];
+        if (collision.waterAt(dx, dz)) continue;
+        const moved = teleportPlayer(state, dx, dz, collision, bounds);
+        if (moved !== state) return moved;
+      }
+    }
+    return state;
+  }
   // Ground too steep to walk on is not a walkable destination.
   if (collision.steepUphill?.(x, z)) return state;
   const y = collision.surfaceHeight(x, z);

@@ -25,7 +25,7 @@ What is built and reachable in the running game, where it lives, and how to try 
 | Roads, paths, grass and pitches painted from vectors; stairs with treads and some cheek walls | `src/render/layers/ground/`, `ground/stairs.ts` | Walk up the Arts steps |
 | Walls, fences and railings from OSM, drawn and blocking; masonry is landable | `src/world/barriers.ts`, `src/render/layers/barriers.ts`, `tools/pipeline/barriers.ts` | Walk into the fence across the Lower Field |
 | Trees, lamps, benches, bins, bike racks, bollards, signs from OSM, plus our own artistic props; posts collide | `src/render/layers/props.ts`, `src/render/props/`, `src/world/propCollision.ts`, `tools/pipeline/props/` | Walk along the main paths at dusk |
-| Water: OSM fountains and streams, drawn only | `src/render/layers/water.ts`, `data/water.json` | Look for fountains; you can walk through them |
+| Water: OSM fountains and streams, solid for walking and riding | `src/render/layers/water.ts`, `data/water.json` | Look for fountains; you cannot walk into them |
 | Time of day, weather (clear, overcast, snow, rain), seasons (winter, autumn, summer), snowbanks, grass | `src/render/environment.ts`, `src/render/weatherLight.ts`, `layers/{sky,snowfall,rain,snowbanks,grass}.ts` | HUD selects for Time, Weather, Season |
 | Pixel look, dusk light, bloom | `src/render/layers/pixel.ts`, `duskLight.ts`, `docs/art-direction.md` | Settings, Display, Pixel look |
 | Chunked drawing and distance culling | `src/render/chunks.ts` | Debug overlay (backquote) shows visible chunks |
