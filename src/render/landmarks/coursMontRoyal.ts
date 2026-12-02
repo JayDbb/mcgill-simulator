@@ -39,7 +39,7 @@ export const coursMontRoyal: Landmark = {
     const { base, storey, roof } = COURS_HEIGHT;
     kit.mass(outline, roof, WALL, DECK);
     windowGrid(kit, outline, {
-      height: roof, base, storey, bay: 5.2, fill: 0.5, paneHeight: 1.9, sill: 0.9, frame: "#3d3a36", lit: 0.35,
+      height: roof, base, storey, bay: 7.0, fill: 0.55, paneHeight: 1.9, sill: 0.9, frame: "#3d3a36", lit: 0.35,
       spandrel: SILL, spandrelStrip: true, minWall: 5, groundPane: { fill: 0.78, sill: 0.6, head: base - 1.4 },
     });
     eachWall(outline, (wall) => {
