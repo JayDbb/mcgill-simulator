@@ -78,6 +78,8 @@ export interface Feature {
    * `key` names the action whose key the cap shows when it is not `action` (tennis starts with E); `label` defaults to the title.
    */
   bar?: { icon: BarIcon; label?: Bilingual; key?: Action; hint?: Bilingual; mouse?: boolean };
+  /** True to leave the feature's bar slot out entirely (not even dimmed), such as Fun Mode abilities while Fun Mode is off. */
+  barHidden?(): boolean;
   /** Kept out of the quick menu (the menu itself). */
   unlisted?: boolean;
   start(): void;

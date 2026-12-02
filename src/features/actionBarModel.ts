@@ -143,7 +143,7 @@ export function barSlots(registry: FeatureRegistry, bindings: Bindings, options:
     { id: "menu", kind: "core", icon: "menu", key: key("menu"), label: text(language, CORE_TEXT.menu), state: "ready" },
   ];
 
-  const declared = registry.all().filter((feature) => feature.bar && !feature.unlisted);
+  const declared = registry.all().filter((feature) => feature.bar && !feature.unlisted && !feature.barHidden?.());
   // Stable sort: equal priorities keep registration order.
   const byPriority = (list: Feature[]): Feature[] => list.map((f, i) => ({ f, i })).sort((a, b) => priority(b.f) - priority(a.f) || a.i - b.i).map((e) => e.f);
   const live = byPriority(declared.filter((feature) => feature.isActive() || registry.isAvailable(feature, ctx)));

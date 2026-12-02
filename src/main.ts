@@ -99,7 +99,7 @@ import {
 } from "./player/dash.ts";
 import { CONTEXT_SPLIT_OVERLAPS, Input, type Action } from "./player/input.ts";
 import { buildStepArgs } from "./player/stepArgs.ts";
-import { currentFunAbilities, currentFunSettings, funWinnerApplies, onFunSettingsChange, refreshFunSettings, watchFunStorage } from "./ui/funSettings.ts";
+import { currentFunAbilities, currentFunSettings, funWinnerApplies, onFunSettingsChange, refreshFunSettings, setFunSettings, watchFunStorage, type FunAbilityId } from "./ui/funSettings.ts";
 import { RemoteSnowballs, shouldDrawThrow } from "./activities/remoteSnowballs.ts";
 import { CAPS } from "./net/protocol.ts";
 import { callBike, parkBike, withRideAvailability } from "./player/ride.ts";
@@ -163,7 +163,7 @@ import { TouchControls } from "./ui/touchControls.ts";
 import { Share, readSharedStart } from "./ui/share/share.ts";
 import { TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn.ts";
 import { chooseStart } from "./ui/spawnPoints.ts";
-import { KEY_BINDING_ROWS } from "./ui/bindingRows.ts";
+import { FUN_BINDING_ROWS, KEY_BINDING_ROWS } from "./ui/bindingRows.ts";
 import { TitleScreen, collisionPlayReady } from "./ui/title.ts";
 import { decorateIconButton } from "./ui/icons.ts";
 import { setBindingsSource } from "./ui/keyLabel.ts";
@@ -741,7 +741,7 @@ async function start(): Promise<void> {
   const refreshFunBindings = (): void => {
     keyBindingList.replaceChildren();
     const map = input.getBindings();
-    for (const row of KEY_BINDING_ROWS) {
+    for (const row of [...KEY_BINDING_ROWS, ...(currentFunSettings().enabled ? FUN_BINDING_ROWS : [])]) {
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.action = row.action;
@@ -786,7 +786,7 @@ async function start(): Promise<void> {
     listeningAction = null;
     if (result.ok) {
       const lost = (result.displaced ?? []).map((other) => {
-        const row = KEY_BINDING_ROWS.find((candidate) => candidate.action === other);
+        const row = [...KEY_BINDING_ROWS, ...FUN_BINDING_ROWS].find((candidate) => candidate.action === other);
         return row ? locale.t(row.label) : other;
       });
       if (lost.length > 0) {
@@ -1358,6 +1358,28 @@ async function start(): Promise<void> {
     { en: "Cycle the camera distance and angle behind the player.", fr: "Change la distance et l'angle de la caméra derrière le joueur." },
     () => false,
   );
+  // Fun Mode (FEAT-401): a master toggle in the quick menu, and one entry (and bar slot) per enabled ability.
+  registry.register({
+    id: "fun-mode",
+    title: { en: "Fun Mode", fr: "Mode fun" },
+    note: { en: "Web swing, glider, roll and more. Off by default; each ability can be switched in Settings.", fr: "Balancement, planeur, roulade et plus. Désactivé par défaut; chaque capacité se règle dans les réglages." },
+    isActive: () => currentFunSettings().enabled,
+    start: () => setFunSettings({ ...currentFunSettings(), enabled: true }),
+    stop: () => setFunSettings({ ...currentFunSettings(), enabled: false }),
+  });
+  const funAbility = (
+    id: FunAbilityId, key: Action, title: Bilingual, note: Bilingual, active: () => boolean,
+  ): void => {
+    const on = (): boolean => currentFunSettings().enabled && currentFunSettings().abilities[id];
+    registry.register({
+      id: `fun-${id}`, title, note, available: on, barHidden: () => !on(),
+      bar: { icon: "dot", key }, isActive: active, start: () => {}, stop: () => {}, press: () => {},
+    });
+  };
+  funAbility("webSwing", "webSwing", { en: "Web swing", fr: "Balancement" }, { en: "Hold the key near a building to swing.", fr: "Maintenez la touche près d'un bâtiment pour vous balancer." }, () => input.isDown("webSwing"));
+  funAbility("glider", "glider", { en: "Glider", fr: "Planeur" }, { en: "Hold the key in the air to glide.", fr: "Maintenez la touche en l'air pour planer." }, () => current.mode === "air" && input.isDown("glider"));
+  funAbility("chargeJump", "chargeJump", { en: "Charge jump", fr: "Saut chargé" }, { en: "Hold the key, then jump for a higher leap.", fr: "Maintenez la touche, puis sautez plus haut." }, () => input.isDown("chargeJump"));
+  funAbility("roll", "roll", { en: "Dodge roll", fr: "Roulade" }, { en: "Press the key to roll forward.", fr: "Appuyez sur la touche pour rouler vers l'avant." }, () => input.isDown("roll"));
   // No snow to take: say why, and set winter and snow weather in one click through the HUD's own selects.
   registry.register(makeSnowFeature(activities, () => {
     for (const [id, value] of [["hud-season", "winter"], ["hud-weather", "snow"]] as const) {
@@ -1764,6 +1786,25 @@ async function start(): Promise<void> {
   settings.onClosed(() => { refreshFunSettings(); if (title.isPlaying()) giveToGame(false); });
   watchFunStorage();
   onFunSettingsChange(() => touchControls.setFunButtons(currentFunAbilities()));
+  // Settings > Controls: the Fun Mode master switch and one toggle per ability.
+  const funMaster = element<HTMLInputElement>("fun-master");
+  const funToggles = [...document.querySelectorAll<HTMLInputElement>("[data-fun-ability]")];
+  funMaster.addEventListener("change", () => setFunSettings({ ...currentFunSettings(), enabled: funMaster.checked }));
+  for (const toggle of funToggles) {
+    toggle.addEventListener("change", () => {
+      const fun = currentFunSettings();
+      setFunSettings({ ...fun, abilities: { ...fun.abilities, [toggle.dataset.funAbility as FunAbilityId]: toggle.checked } });
+    });
+  }
+  onFunSettingsChange((fun) => {
+    funMaster.checked = fun.enabled;
+    for (const toggle of funToggles) {
+      const id = toggle.dataset.funAbility as FunAbilityId;
+      toggle.checked = fun.abilities[id];
+      toggle.disabled = !fun.enabled;
+    }
+    refreshFunBindings();
+  });
   element("settings-resume").addEventListener("click", () => { if (title.isPlaying()) giveToGame(); });
   // The title link only enters the campus: the tour stays off until the top Tour button (or the quick menu) turns it on.
   title.onTourLink(() => {

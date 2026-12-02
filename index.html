@@ -106,6 +106,17 @@
           <p class="settings-note" data-text="controlsNote">Desktop defaults: WASD move, Shift sprint, Space jump, M map, Backquote debug.</p>
           <button type="button" id="reset-keys" data-text="resetKeys">Reset Keys</button>
           <p id="key-binding-status" class="settings-note" role="status" aria-live="polite" hidden></p>
+          <div id="fun-settings" class="fun-bindings">
+            <label for="fun-master"><input type="checkbox" id="fun-master" /> <span data-text="funMaster">Enable Fun Mode</span></label>
+            <p class="settings-note" data-text="funMasterNote">Abilities stay off until Fun Mode is enabled. Each toggle works alone.</p>
+            <label for="fun-ability-webSwing"><input type="checkbox" id="fun-ability-webSwing" data-fun-ability="webSwing" /> <span data-text="funWebSwing">Web swing</span></label>
+            <label for="fun-ability-wallRun"><input type="checkbox" id="fun-ability-wallRun" data-fun-ability="wallRun" /> <span data-text="funWallRun">Wall run</span></label>
+            <label for="fun-ability-doubleJump"><input type="checkbox" id="fun-ability-doubleJump" data-fun-ability="doubleJump" /> <span data-text="funDoubleJump">Double jump</span></label>
+            <label for="fun-ability-glider"><input type="checkbox" id="fun-ability-glider" data-fun-ability="glider" /> <span data-text="funGlider">Glider</span></label>
+            <label for="fun-ability-ledgeGrab"><input type="checkbox" id="fun-ability-ledgeGrab" data-fun-ability="ledgeGrab" /> <span data-text="funLedgeGrab">Ledge grab</span></label>
+            <label for="fun-ability-chargeJump"><input type="checkbox" id="fun-ability-chargeJump" data-fun-ability="chargeJump" /> <span data-text="funChargeJump">Charge jump</span></label>
+            <label for="fun-ability-roll"><input type="checkbox" id="fun-ability-roll" data-fun-ability="roll" /> <span data-text="funRoll">Dodge roll</span></label>
+          </div>
           <div id="key-bindings" class="fun-bindings">
             <p class="settings-note" data-text="bindOthersNote">Other keys (click a row, then press a key):</p>
             <div id="key-binding-list" class="key-binding-list"></div>
