@@ -16,18 +16,20 @@ import { eachWall, groundAt, opening } from "./stonework.ts";
 import { carvedPanel, cornerTurret, dentils, outlineQuoins } from "./ornament.ts";
 import { stone } from "./weather.ts";
 
-export const STRATHCONA_HEIGHT = { eave: 15.6, parapet: 16.9, ridge: 22 } as const;
+export const STRATHCONA_HEIGHT = { eave: 17.4, parapet: 18.6, ridge: 21.6 } as const;
 /** The door's plane and its middle along d. */
 const FRONT = -494.75;
 const DOOR = -140.5;
 
-const WALL: Paint = stone("greystone", "#d3d6d8");
-const PLINTH: Paint = { surface: "rusticated", color: "#a9adaf" };
-const TRIM: Paint = { surface: "smooth", color: "#bfc0bc" };
+const WALL: Paint = stone("greystone", "#f2e2c0");
+const PLINTH: Paint = { surface: "rusticated", color: "#cfc3aa" };
+const TRIM: Paint = { surface: "smooth", color: "#cfc4aa" };
 const DARK: Paint = { surface: "smooth", color: "#3b3834", kind: KIND.bare };
 const SHADE: Paint = { surface: "smooth", color: "#77766f", kind: KIND.bare };
 const SLATE: Paint = { surface: "slate", color: "#c8ccd8" };
 const DECK: Paint = { surface: "flat" };
+/** Green copper edging the parapet and the arched gables, bare so it stays verdigris under snow. */
+const COPPER: Paint = { surface: "copper", color: "#86c2a6", kind: KIND.bare };
 const FRAME = "#46423c";
 
 function facade(kit: Kit, wall: Wall, length: number, skip: (u: number) => boolean): void {
@@ -36,16 +38,16 @@ function facade(kit: Kit, wall: Wall, length: number, skip: (u: number) => boole
   for (let i = 0; i < count; i++) {
     const u = (i + 0.5) * width;
     if (skip(u)) continue;
-    for (const [y0, y1] of [[1.2, 3.8], [5.2, 8.2], [9.4, 12], [13, 14.9]] as const) {
+    for (const [y0, y1] of [[1.2, 3.8], [5, 9.4], [10.3, 14.7], [15.5, 17]] as const) {
       let drawn = false;
-      for (const du of [-0.92, 0, 0.92]) {
+      for (const du of [-1.0, 0, 1.0]) {
         if (du && width < 3) continue;
-        drawn = opening(kit, wall, u + du, y0, y1, 0.66, { lit: 0.35, frame: FRAME }) || drawn;
+        drawn = opening(kit, wall, u + du, y0, y1, 0.8, { lit: 0.35, frame: FRAME }) || drawn;
       }
       if (!drawn) continue;
       const reach = width < 3 ? 0.55 : 1.5;
-      kit.slab(wall, u - reach, u + reach, y1, y1 + 0.26, 0.26, TRIM);
-      kit.slab(wall, u - reach, u + reach, y0 - 0.22, y0, 0.24, TRIM);
+      kit.panel(wall, u - reach, u + reach, y1, y1 + 0.26, 0.2, TRIM);
+      kit.panel(wall, u - reach, u + reach, y0 - 0.22, y0, 0.2, TRIM);
     }
   }
   // Stepped buttresses between the groups.
@@ -53,14 +55,20 @@ function facade(kit: Kit, wall: Wall, length: number, skip: (u: number) => boole
     const u = Math.min(length - 0.4, Math.max(0.4, i * width));
     if (skip(u)) continue;
     const foot = Math.min(groundAt(kit, wall, u), 4) - 0.4;
-    for (const [y0, y1, depth] of [[foot, 5, 0.6], [5, 10, 0.42], [10, STRATHCONA_HEIGHT.parapet + 0.5, 0.25]] as const) {
+    for (const [y0, y1, depth] of [[foot, 5, 0.6], [5, 11, 0.42], [11, STRATHCONA_HEIGHT.parapet + 0.5, 0.25]] as const) {
       if (y1 > y0) kit.slab(wall, u - 0.36, u + 0.36, y0, y1, depth, WALL);
-      if (y1 > y0) kit.slab(wall, u - 0.42, u + 0.42, y1, y1 + 0.2, depth + 0.06, TRIM);
+      if (y1 > y0) kit.panel(wall, u - 0.42, u + 0.42, y1, y1 + 0.2, depth + 0.05, TRIM);
     }
   }
-  // Notches along the parapet.
-  for (let u = 0.4; u < length - 0.9; u += 1.7) {
-    kit.slab(wall, u, u + 0.9, STRATHCONA_HEIGHT.parapet, STRATHCONA_HEIGHT.parapet + 0.7, 0.12, TRIM, -0.3);
+  // A green copper cap along the parapet, and a shallow arched gable over the middle of a long wall.
+  const { parapet } = STRATHCONA_HEIGHT;
+  kit.slab(wall, 0, length, parapet + 0.1, parapet + 0.45, 0.4, COPPER);
+  if (length > 9 && !skip(length / 2)) {
+    const mid = length / 2;
+    const half = Math.min(3.4, length / 4);
+    kit.halfDisc(wall, mid, parapet + 0.45, half + 0.3, 0.12, COPPER);
+    kit.halfDisc(wall, mid, parapet + 0.45, half, 0.17, WALL, 10);
+    for (const du of [-0.9, 0, 0.9]) kit.window(wall, mid + du, parapet + 0.7, parapet + 2.2, 0.55, { lit: 0.3, surround: null, frame: FRAME });
   }
 }
 
@@ -110,7 +118,7 @@ export const strathcona: Landmark = {
     const outline = kit.outline(kit.world.buildings.find((b) => b.id === "way/21341172")!);
     kit.datum = kit.ground([FRONT + 1, DOOR]);
     const { eave, parapet, ridge } = STRATHCONA_HEIGHT;
-    kit.walls(outline, "ground", parapet, WALL);
+    kit.walls(outline, "ground", parapet + 0.1, WALL);
     kit.cap(outline, eave, DECK);
     kit.solid(outline, "ground", eave);
     eachWall(outline, (wall) => {
@@ -119,16 +127,14 @@ export const strathcona: Landmark = {
       // A rusticated base, a string course above each storey and a corbel table under the parapet.
       kit.slab(wall, 0, wall.length, Math.min(groundAt(kit, wall, 0), groundAt(kit, wall, wall.length)) - 0.4, 2.4, 0.2, PLINTH);
       kit.slab(wall, 0, wall.length, 2.4, 2.65, 0.28, TRIM);
-      for (const y of [4.55, 8.75, 12.45]) kit.slab(wall, 0, wall.length, y, y + 0.28, 0.2, TRIM);
+      for (const y of [4.55, 9.85, 15.15]) kit.slab(wall, 0, wall.length, y, y + 0.28, 0.2, TRIM);
       if (wall.length > 4) dentils(kit, wall, 0.3, wall.length - 0.3, parapet - 1.2, TRIM, 0.9, 0.45, 0.32);
       facade(kit, wall, wall.length, (u) =>
         wall.out[0] > 0.9 && wall.origin[0] > -496 && Math.abs(wall.origin[1] + wall.along[1] * u - DOOR) < 6.4);
     });
     outlineQuoins(kit, outline, 2.65, parapet - 0.4, TRIM, 6);
     entrance(kit);
-    for (const [s0, s1, d0, d1] of [
-      [-509.5, -496, -157.5, -102], [-529, -509.5, -113.8, -102], [-546, -496, -181, -169.5],
-      [-542, -517.5, -151, -132], [-509.5, -503, -167.5, -157.5],
-    ] as const) kit.hipRoof(s0, s1, d0, d1, eave + 0.1, ridge - eave, SLATE);
+    // A flat roof behind the parapet, with a plant room on it, as in the photograph of the roofline.
+    kit.box(-540, -523, -176, -158, eave, ridge, WALL, DECK);
   },
 };

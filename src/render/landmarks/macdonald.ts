@@ -1,5 +1,5 @@
 /**
- * The Macdonald Engineering Building (FEAT-201.3), modelled by hand: grey stone over a
+ * The Macdonald Engineering Building (FEAT-201.3), modelled by hand: pale patchwork stone over a
  * banded tan lower storey, green window frames, a bracketed cornice, a balustraded
  * balcony over a heavy blocked doorway, tall gabled end pavilions and a steep slate roof.
  *
@@ -21,13 +21,14 @@ export const MACDONALD_HEIGHT = { belt: 7.2, eave: 18, ridge: 24 } as const;
 const FRONT = -87.45;
 const DOOR = -170;
 
-const WALL: Paint = stone("greystone", "#e9e5da");
+/** Pale stone laid in patches of grey and cream: the mottle gives each 1.5 m cell its own tone. */
+const WALL: Paint = { ...stone("smooth", "#d8d2c0"), mottle: 1 };
 const TAN: Paint = stone("rusticated", "#f4dcab");
 const TRIM: Paint = stone("smooth", "#cbc4b2");
 const BAND: Paint = { surface: "smooth", color: "#c7ad7c" };
 const SHADE: Paint = { surface: "smooth", color: "#565149", kind: KIND.bare };
-/** Green copper, left bare so it stays verdigris under the snow. */
-const SLATE: Paint = { surface: "copper", color: "#86c2a6", kind: KIND.bare };
+/** Dark grey slate, as in the reference photograph (an earlier version drew it as green copper). */
+const SLATE: Paint = { surface: "slate", color: "#aeb4c4" };
 const DECK: Paint = { surface: "flat" };
 const FRAME = "#5f9884";
 
