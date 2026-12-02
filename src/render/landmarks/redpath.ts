@@ -6,10 +6,12 @@
 import * as THREE from "three";
 import { KIND } from "../facades/geometry.ts";
 import { hashString, unit } from "../facades/hash.ts";
+import { LEAF_KIND, leafPaint } from "../facades/season.ts";
 import { ngon, onWall, type At, type Kit, type Paint, type Wall } from "./kit.ts";
 
-const IVY_DEEP: Paint = { surface: "smooth", color: "#44603a", kind: KIND.bare };
-const IVY_LIGHT: Paint = { surface: "smooth", color: "#6d8a4a", kind: KIND.bare };
+/** Ivy follows the season (facades/season.ts); `roll` gives each clump its own autumn hue and winter fate. */
+const IVY_DEEP = (roll: number): Paint => leafPaint("#44603a", LEAF_KIND.ivy, roll);
+const IVY_LIGHT = (roll: number): Paint => leafPaint("#6d8a4a", LEAF_KIND.ivy, roll);
 
 /**
  * A ragged mat of ivy on a wall: overlapping leaf clumps, dense at the foot and thinning
@@ -27,7 +29,7 @@ export function ivy(kit: Kit, wall: Wall, u0: number, u1: number, y0: number, y1
     const y = y0 + (y1 - y0) * (1 - t * t) * (0.55 + 0.45 * roll("edge", Math.round(u * 3)));
     const w = 0.35 + roll("w", i) * 0.55;
     const h = 0.3 + roll("h", i) * 0.5;
-    const paint = roll("tone", i) > 0.45 ? IVY_DEEP : IVY_LIGHT;
+    const paint = roll("tone", i) > 0.45 ? IVY_DEEP(roll("tint", i)) : IVY_LIGHT(roll("tint", i));
     const o = out + roll("o", i) * 0.08;
     const at = (du: number, dy: number): At => {
       const [s, d] = onWall(wall, u + du, o);

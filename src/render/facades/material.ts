@@ -8,6 +8,7 @@ import { PALETTE } from "../tokens.ts";
 import { LAYER_COUNT, openingLayer, paintAtlas, surfaceLayer, TILE_METRES, TILE_PIXELS } from "./atlas.ts";
 import { KIND } from "./geometry.ts";
 import { WINDOW_LIGHT } from "../windowLight.ts";
+import { FOLIAGE_SEASON, LEAF_GLSL } from "./season.ts";
 
 const BOUNCE = [0.24, 0.18, 0.14] as const;
 /** Height of the rough base course above the ground, in metres. */
@@ -54,6 +55,7 @@ const FRAGMENT_DECLARATIONS = /* glsl */ `
 uniform highp sampler2DArray uAtlas;
 uniform vec3 uWarm;
 uniform float uWindowLight;
+uniform vec3 uLeafSeason;
 varying vec2 vWall;
 varying float vGround;
 flat varying vec4 vBay;
@@ -73,6 +75,7 @@ uint windowHash(uint seed, int bay, int storey) {
 vec4 tile(float layer, vec2 uv, vec2 dx, vec2 dy) {
   return textureGrad(uAtlas, vec3(uv, floor(layer + 0.5)), dx, dy);
 }
+${LEAF_GLSL}
 `;
 
 const FRAGMENT_BODY = /* glsl */ `
@@ -182,6 +185,16 @@ float facadeWash = 0.0;
 }
 `;
 
+// After the vertex colour and the normal exist: ivy, flowers and hedges take the season's colour.
+const LEAF_BODY = /* glsl */ `
+if (int(vInfo.z + 0.5) == ${KIND.leaf}) {
+  bool shed;
+  float up = max(0.0, dot(normal, normalize(viewMatrix[1].xyz)));
+  diffuseColor.rgb = leafColour(diffuseColor.rgb, vExtra.z, uLeafSeason, up, shed);
+  if (shed) discard;
+}
+`;
+
 export interface FacadeMaterial extends THREE.MeshLambertMaterial {
   /** 0 turns the windows off; a day preset can lower it. */
   windowLight: { value: number };
@@ -195,6 +208,7 @@ export function facadeMaterial(atlas: THREE.DataArrayTexture): FacadeMaterial {
     shader.uniforms.uAtlas = { value: atlas };
     shader.uniforms.uWarm = { value: new THREE.Color(PALETTE.warmLight) };
     shader.uniforms.uWindowLight = windowLight;
+    shader.uniforms.uLeafSeason = FOLIAGE_SEASON;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>\n${VERTEX_DECLARATIONS}`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>\n${VERTEX_BODY}`);
@@ -204,7 +218,7 @@ export function facadeMaterial(atlas: THREE.DataArrayTexture): FacadeMaterial {
       .replace("#include <emissivemap_fragment>",
         // After the vertex colour, so tinted surfaces bounce and wash in their own hue. The bounce is warm
         // light off the street, which keeps stone and brick from turning blue.
-        `#include <emissivemap_fragment>\ntotalEmissiveRadiance += (facadeGlow + diffuseColor.rgb * uWarm * facadeWash) * uWindowLight
+        `#include <emissivemap_fragment>\n${LEAF_BODY}\ntotalEmissiveRadiance += (facadeGlow + diffuseColor.rgb * uWarm * facadeWash) * uWindowLight
   + diffuseColor.rgb * vec3(${BOUNCE.map((v) => v.toFixed(3)).join(", ")});`);
   };
   material.customProgramCacheKey = () => "facade";

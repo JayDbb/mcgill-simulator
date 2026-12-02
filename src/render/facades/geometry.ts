@@ -22,9 +22,10 @@ import { facadeStyle, type FacadeOverride, type FacadeStyle, type OsmStyleTags, 
 /**
  * The last three are used by hand-built landmarks. `pane` is one window or lamp that fills its
  * quad, lit by `Face.lit`; `bare` is a plain surface that gets no roof snow; `lit` is a plain
- * surface washed with warm light, at strength `Face.lit`.
+ * surface washed with warm light, at strength `Face.lit`; `leaf` is ivy, a flower, a hedge or a shrub
+ * that follows the season (season.ts) and gets no roof snow, `Face.lit` naming what it is.
  */
-export const KIND = { wall: 0, roof: 1, cornice: 2, door: 3, shopWall: 4, pane: 5, bare: 6, lit: 7 } as const;
+export const KIND = { wall: 0, roof: 1, cornice: 2, door: 3, shopWall: 4, pane: 5, bare: 6, lit: 7, leaf: 8 } as const;
 
 /** Where one building sits in the merged geometry. */
 export interface FacadeRange {

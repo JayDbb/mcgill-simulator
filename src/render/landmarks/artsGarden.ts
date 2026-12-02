@@ -7,32 +7,35 @@
  *
  * Place: the grass island between the two drive arms already exists in the ground layer; the
  * bed is centred on its wide end, found by eye from a top-down render, so its position and size
- * are approximations. Flower surfaces keep the default roof kind so the winter snow layer
- * covers them, as a real bed lies under snow; the stone stays bare.
+ * are approximations. Plants are `KIND.leaf`: they follow the season and take a snow dusting in
+ * winter, as a real bed lies under snow; the stone stays bare.
  */
 import { KIND } from "../facades/geometry.ts";
+import { LEAF_KIND, leafPaint } from "../facades/season.ts";
 import { ARTS_AXIS, MID, PORTICO_FRONT } from "./arts.ts";
 import { ccw, ngon, rect, type Kit, type P2, type Paint } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
 
 const CURB: Paint = { surface: "rusticated", color: "#b9b7b0", kind: KIND.bare };
 const CURB_TOP: Paint = { surface: "smooth", color: "#c9c6bd", kind: KIND.bare };
-const RED: Paint = { surface: "smooth", color: "#d92b34" };
-const WHITE: Paint = { surface: "smooth", color: "#f4efe4" };
-const PINK: Paint = { surface: "smooth", color: "#e88fa6" };
-const FOLIAGE: Paint = { surface: "smooth", color: "#4f7f3c" };
-const LEAF: Paint = { surface: "smooth", color: "#7aa250" };
-const SHRUB: Paint = { surface: "smooth", color: "#2f5230", kind: KIND.bare };
-const SHRUB_DARK: Paint = { surface: "smooth", color: "#24402a", kind: KIND.bare };
+// The planting follows the season (facades/season.ts, `KIND.leaf`): flowers go in winter and turn brown
+// in autumn, the bed's ground cover browns, the clipped dark shrubs and box stay green and take snow.
+const RED = "#d92b34";
+const WHITE = "#f4efe4";
+const PINK = "#e88fa6";
+const FOLIAGE: Paint = leafPaint("#4f7f3c", LEAF_KIND.groundCover);
+const LEAF = "#7aa250";
+const SHRUB: Paint = leafPaint("#2f5230", LEAF_KIND.evergreen, 0.3);
+const SHRUB_DARK: Paint = leafPaint("#24402a", LEAF_KIND.evergreen, 0.7);
 /** Flower drifts and leafy patches: offset from the bed centre (across, along), radius, colour. */
-const DRIFTS: readonly (readonly [number, number, number, Paint])[] = [
+const DRIFTS: readonly (readonly [number, number, number, string])[] = [
   [-1.6, -1.8, 0.8, RED], [1.2, -0.4, 0.9, RED], [-0.4, 1.6, 0.7, RED], [0.3, -2.2, 0.55, RED],
   [0.6, -1.7, 0.7, WHITE], [-1.5, -0.2, 0.75, WHITE],
   [-0.2, -0.5, 0.7, PINK], [-1.2, 1.5, 0.55, PINK], [1.4, -1.9, 0.55, PINK],
   [1.8, -0.3, 0.5, LEAF],
 ];
-const BURGUNDY: Paint = { surface: "smooth", color: "#5a1f2c", kind: KIND.bare };
-const BOX: Paint = { surface: "smooth", color: "#3f6a3a", kind: KIND.bare };
+const BURGUNDY: Paint = leafPaint("#5a1f2c", LEAF_KIND.plant, 0.8);
+const BOX: Paint = leafPaint("#3f6a3a", LEAF_KIND.evergreen, 0.5);
 const PEDESTAL: Paint = { surface: "rusticated", color: "#8d8e92", kind: KIND.bare };
 const PEDESTAL_TOP: Paint = { surface: "smooth", color: "#a3a4a8", kind: KIND.bare };
 
@@ -87,14 +90,14 @@ function garden(kit: Kit, mid: number, front: number): void {
   };
   fill(teardrop(cs, cd, 0.93), FOLIAGE, 0);
   // Each drift is a lumpy five sided patch: the radius of every corner differs a little.
-  DRIFTS.forEach(([ds, dd, r, paint], i) => {
+  DRIFTS.forEach(([ds, dd, r, color], i) => {
     const sides = 5;
     const lumpy = ngon(cs + ds, cd + dd, r, sides).map(([x, z], k) => {
       const noise = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453;
       const f = 0.72 + 0.5 * (noise - Math.floor(noise));
       return [cs + ds + (x - cs - ds) * f, cd + dd + (z - cd - dd) * f] as P2;
     });
-    fill(lumpy, paint, 0.03 + i * 0.006);
+    fill(lumpy, leafPaint(color, LEAF_KIND.plant, (i * 0.618) % 1), 0.03 + i * 0.006);
   });
 
   // A broken ring of dark shrubs along the rim, uneven in size, with gaps where the flowers reach the curb.

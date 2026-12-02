@@ -26,6 +26,9 @@ const SLATE = surfaceLayer("slate");
 
 const BARE_CELL = 4;
 
+/** Copper and the like, and foliage (which has its own seasonal dusting): no roof snow. */
+const staysBare = (kind: number): boolean => kind === KIND.bare || kind === KIND.leaf;
+
 /**
  * Whether a surface that stays bare lies within the thickness of a cap, such as the eave of a
  * copper roof just above a deck: a cap there would cut through it.
@@ -96,7 +99,7 @@ export function* roofSnowSteps(
     const bare: THREE.Triangle[] = [];
     for (let i = 0; info && i < count; i += 3) {
       if (i % (3 * FACES_PER_STEP) === 0) yield;
-      if (info.getZ(index ? index.getX(i) : i) !== KIND.bare) continue;
+      if (!staysBare(info.getZ(index ? index.getX(i) : i))) continue;
       const [a, b, c] = [0, 1, 2].map((k) =>
         new THREE.Vector3().fromBufferAttribute(position, index ? index.getX(i + k) : i + k).applyMatrix4(object.matrixWorld));
       bare.push(new THREE.Triangle(a, b, c));
@@ -104,7 +107,7 @@ export function* roofSnowSteps(
     const underBare = bareIndex(bare);
     for (let i = 0; i < count; i += 3) {
       if (i % (3 * FACES_PER_STEP) === 0) yield;
-      if (info?.getZ(index ? index.getX(i) : i) === KIND.bare) continue;
+      if (info && staysBare(info.getZ(index ? index.getX(i) : i))) continue;
       for (let k = 0; k < 3; k++) {
         v[k]!.fromBufferAttribute(position, index ? index.getX(i + k) : i + k).applyMatrix4(object.matrixWorld);
       }
