@@ -110,22 +110,30 @@ describe("landmark collision matches what is drawn", () => {
       // Ground-only landmarks (the lawn, with no walls) have no collision prisms to compare.
       if (range.solidCount === 0) continue;
       const mesh = meshOf(range.name);
+      // Thin fence and net prisms (barriers) are no lids to stand on: they are 0.1 m wide, narrower than the sampling margin.
+      const lids = built.solids.slice(range.solidStart, range.solidStart + range.solidCount).filter((s) => !s.barrier);
+      if (lids.length === 0) continue;
       let sampled = 0;
-      for (const solid of built.solids.slice(range.solidStart, range.solidStart + range.solidCount)) {
-        const ring = solid.rings[0]!;
-        const xs = Array.from(ring).filter((_, i) => i % 2 === 0);
-        const zs = Array.from(ring).filter((_, i) => i % 2 === 1);
-        for (let i = 1; i < 8; i++) {
-          for (let j = 1; j < 8; j++) {
-            const x = Math.min(...xs) + ((Math.max(...xs) - Math.min(...xs)) * i) / 8 + 0.013;
-            const z = Math.min(...zs) + ((Math.max(...zs) - Math.min(...zs)) * j) / 8 + 0.017;
-            if (!pointInRings(x, z, solid.rings) || edgeDistance(x, z, ring) < 0.25) continue;
-            const from = new THREE.Vector3(x, 200, z);
-            const roof = 200 - drawnDistance(mesh, from, new THREE.Vector3(0, -1, 0));
-            sampled++;
-            expect(roof, `${range.name} at ${x.toFixed(1)}, ${z.toFixed(1)}`).toBeGreaterThanOrEqual(solid.top - 0.3);
+      // A coarse grid first; a small or concave landmark gets a finer one until it gives a meaningful count.
+      for (const grid of [8, 24, 64]) {
+        sampled = 0;
+        for (const solid of lids) {
+          const ring = solid.rings[0]!;
+          const xs = Array.from(ring).filter((_, i) => i % 2 === 0);
+          const zs = Array.from(ring).filter((_, i) => i % 2 === 1);
+          for (let i = 1; i < grid; i++) {
+            for (let j = 1; j < grid; j++) {
+              const x = Math.min(...xs) + ((Math.max(...xs) - Math.min(...xs)) * i) / grid + 0.013;
+              const z = Math.min(...zs) + ((Math.max(...zs) - Math.min(...zs)) * j) / grid + 0.017;
+              if (!pointInRings(x, z, solid.rings) || edgeDistance(x, z, ring) < 0.25) continue;
+              const from = new THREE.Vector3(x, 200, z);
+              const roof = 200 - drawnDistance(mesh, from, new THREE.Vector3(0, -1, 0));
+              sampled++;
+              expect(roof, `${range.name} at ${x.toFixed(1)}, ${z.toFixed(1)}`).toBeGreaterThanOrEqual(solid.top - 0.3);
+            }
           }
         }
+        if (sampled > 20) break;
       }
       expect(sampled, range.name).toBeGreaterThan(20);
     }
@@ -138,6 +146,8 @@ describe("landmark collision matches what is drawn", () => {
       const mesh = meshOf(range.name);
       let hits = 0;
       const solids = built.solids.slice(range.solidStart, range.solidStart + range.solidCount);
+      // Rays and the camera pass through fence and net prisms (`passRays`), so no ray can meet a wall of such a landmark.
+      if (solids.filter((s) => !s.floor).every((s) => s.passRays)) continue;
       // Only this landmark's own solids, so a neighbour cannot hide a fault. Barriers stay out on purpose: the drawn mesh compared against is the landmark's alone, and no mapped wall is part of it.
       const own = new FootprintCollision({ ...world, buildings: [] }, { replaced: new Set(), solids }, { barriers: false });
       const points = solids.flatMap((s) => Array.from(s.rings[0]!));
@@ -208,7 +218,8 @@ describe("landmark collision matches what is drawn", () => {
   it("has no wall low enough for the controller to walk into on a slope", () => {
     expect(FLOOR_REACH).toBe(PLAYER.stepHeight);
     for (const solid of built.solids) {
-      if (solid.floor) continue;
+      // A thin fence or net is not something to walk into: a capsule that touches a barrier is pushed back out of it.
+      if (solid.floor || solid.barrier) continue;
       const ring = solid.rings[0]!;
       const ground = Array.from({ length: ring.length / 2 }, (_, i) =>
         collision.terrainHeight(ring[i * 2]!, ring[i * 2 + 1]!));

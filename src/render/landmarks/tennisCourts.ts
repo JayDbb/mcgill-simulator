@@ -37,6 +37,7 @@ type Gap = readonly [number, number];
 export const tennisCourts: Landmark = {
   name: "tennis-courts",
   replaces: [],
+  needs: ["way/28994377"],
   build(kit: Kit) {
     const layout = blockLayout();
     kit.frame("tennis-courts", [layout.along.x, layout.along.z], 0);

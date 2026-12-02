@@ -70,11 +70,14 @@ export const wirth: Landmark = {
       [Infinity, -Infinity, Infinity, -Infinity] as const,
     );
     // Broad blue glass curtain on the north-east flank — fills silhouette against Strathcona stone.
+    // Only along the flank that reaches the east edge: a slab the length of the whole bounding box
+    // stood 50 m out in the open and walled off a path.
+    const flank = outline.filter(([x]) => x > maxX - 8).map(([, z]) => z);
     const glass = ccw([
-      [maxX - 1, minZ - 1],
-      [maxX + 3, minZ - 1],
-      [maxX + 3, maxZ - 8],
-      [maxX - 1, maxZ - 8],
+      [maxX - 1, Math.min(...flank) - 1],
+      [maxX + 3, Math.min(...flank) - 1],
+      [maxX + 3, Math.max(...flank) + 1],
+      [maxX - 1, Math.max(...flank) + 1],
     ]);
     kit.prism(glass, 0.2, roof + 0.2, GLASS_WALL, DECK, SHADE);
     kit.solid(glass, 0.2, roof + 0.2);

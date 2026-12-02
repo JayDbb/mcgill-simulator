@@ -164,20 +164,27 @@ function sculpture(kit: Kit): void {
   rod(kit, c(-3.4, 0, -0.4), c(0.4, 5.6, 0), 0.1, STEEL);
   rod(kit, c(3.6, 0, 0.2), c(0.4, 5.6, 0), 0.1, STEEL);
   rod(kit, c(-2.6, 0, 0.3), c(1.8, 8.6, 0), 0.07, STEEL);
-  for (const ds of [-3.4, 3.6]) kit.solid(rect(s + ds - 0.2, s + ds + 0.2, d - 0.4, d + 0.4), "ground", 2.6);
+  // Each strut's foot, as wide as the steel it carries: a wider post would be an invisible wall.
+  for (const [ds, dd] of [[-3.4, -0.4], [3.6, 0.2]] as const) {
+    const post = rect(s + ds - 0.15, s + ds + 0.15, d + dd - 0.15, d + dd + 0.15);
+    // A steel pylon the strut leans on, drawn as tall as it blocks: tall enough over the uphill corner too.
+    const top = Math.max(2.6, kit.highestGround(post) + 1.6);
+    kit.prism(post, "ground", top, STEEL, STEEL, STEEL);
+    kit.solid(post, "ground", top);
+  }
 }
 
 /** Granite planter bed with flowers, canna leaves and the navy sign. */
 function entrance(kit: Kit, front: Wall): void {
   const bed = (poly: readonly P2[]): void => {
-    kit.mass(poly, Math.max(0.75, kit.highestGround(poly) + 0.6), GRANITE, GRANITE_TOP);
+    kit.mass(poly, Math.max(1.35, kit.highestGround(poly) + 1.2), GRANITE, GRANITE_TOP);
   };
   // The bed in front of the door end and the arm along the avenue.
   const along = rect(-2.4, 3.3, -2.3, -0.5);
   const arm = rect(-2.4, -0.3, -0.5, 7);
   bed(along);
   bed(arm);
-  const top = Math.max(0.75, kit.highestGround(along) + 0.6);
+  const top = Math.max(1.35, kit.highestGround(along) + 1.2);
   // Soil and a low carpet of pink flowers on both arms.
   const sod = (s0: number, s1: number, d0: number, d1: number): void => kit.cap(ccw(rect(s0, s1, d0, d1)), top + 0.12, SOIL);
   sod(-2.15, 3.05, -2.05, -0.75);
