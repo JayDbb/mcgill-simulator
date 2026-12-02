@@ -20,7 +20,8 @@ export interface LocalXZ {
 export const ORIGIN: Readonly<LatLon> = { lat: 45.50376, lon: -73.57551 };
 
 /** Download and playable area, WGS84 degrees. */
-export const CAMPUS_BBOX = { south: 45.5005, west: -73.585, north: 45.5095, east: -73.571 } as const;
+/** North includes Percival Molson Stadium field (FEAT-201.8 / FEAT-215.5); was 45.5095. */
+export const CAMPUS_BBOX = { south: 45.5005, west: -73.585, north: 45.5113, east: -73.571 } as const;
 
 const WGS84_A = 6378137;
 const WGS84_E2 = 0.00669437999014;

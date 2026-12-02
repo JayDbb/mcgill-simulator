@@ -10,7 +10,7 @@ import { PATHS } from "./paths.ts";
 const { south, west, north, east } = CAMPUS_BBOX;
 const query = `[out:json][timeout:60][bbox:${south},${west},${north},${east}];
 (way["building"];relation["building"];way["highway"];
-way["leisure"~"^(park|pitch|garden)$"];way["landuse"="grass"];);
+way["leisure"~"^(park|pitch|garden|stadium)$"];way["landuse"="grass"];);
 out body geom;`;
 
 const response = await fetch("https://overpass-api.de/api/interpreter", {

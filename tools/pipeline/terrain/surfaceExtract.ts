@@ -17,7 +17,8 @@ export function toCentimetres({ data, noData }: RasterWindow): Uint16Array {
   return Uint16Array.from(data, (value) => {
     if (!Number.isFinite(value) || value === noData) return MISSING;
     const cm = Math.round(value * 100);
-    if (cm < 0 || cm >= MISSING) throw new Error(`Surface elevation ${value} m does not fit the extract`);
+    // Below the CGVD2013 zero (river / no-data noise) or above the uint16 range: treat as missing.
+    if (cm < 0 || cm >= MISSING) return MISSING;
     return cm;
   });
 }

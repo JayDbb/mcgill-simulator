@@ -1,0 +1,42 @@
+# FEAT-215.1 Fidelity inventory
+
+Updated: 2026-12-01. Openly licensed references live in `docs/provenance/landmark-references.json` (Commons; not stored as textures).
+
+## Already hand-built (improve, do not restart)
+
+| Place | Mesh | Refs in landmark-references.json | Notes |
+|---|---|---|---|
+| Roddick Gates | `src/render/landmarks/gates.ts` | 3 | Hero; keep both intents |
+| Arts Building | `src/render/landmarks/arts.ts` | 5 | Hero |
+| Redpath Museum | `src/render/landmarks/museum.ts` | 2 | Hero |
+| Libraries | `src/render/landmarks/libraries.ts` | 2 | Hero; weak in blind naming |
+| Leacock | `src/render/landmarks/leacock.ts` | 2 | Hero |
+| Burnside | `src/render/landmarks/burnside.ts` | 1 | Thinnest mesh; priority |
+| Schulich | `src/render/landmarks/schulich.ts` | 1 | Phase 2 |
+| Macdonald Engineering | `src/render/landmarks/macdonald.ts` | 2 | Phase 2 |
+| Strathcona | `src/render/landmarks/strathcona.ts` | 1 | One doorway photo |
+| James Administration | `src/render/landmarks/james.ts` | 1 | Plain block; priority |
+| Morrice Hall | `src/render/landmarks/morrice.ts` | 1 | Phase 2 |
+| McIntyre | `src/render/landmarks/mcintyre.ts` | 1 | One face repeated |
+
+## Open grounds
+
+| Place | How it exists today | Next step |
+|---|---|---|
+| Lower Field | OSM green `way/19912775` + grass/ground layers; no hand mesh | Shape/lawn edges vs licensed aerial or owner photo |
+| Percival Molson Stadium field | Outside old north bound (45.5095); OSM way `165265805` | Raise north ≥ 45.5113, fetch `leisure=stadium`, rebuild pack, then model field |
+
+## Sculptures / monuments
+
+No dedicated sculpture landmark meshes yet. Inventory OSM memorials/artworks after the stadium refetch; add one at a time with a Commons (or owner) reference before modelling.
+
+## Still generic boxes (pack footprints only)
+
+Any campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). After the named list, pick the largest or most visible remaining box near the playable paths.
+
+## Rules (from fidelity.md)
+
+- One place at a time; read the mesh on main before editing.
+- Record source, licence, date before use. Do not paste copyrighted photos into textures.
+- No McGill logos, crests, or flags.
+- Mark `[Q]` only after a fresh reviewer says a visitor would recognize it. Do not mark `[x]` while REL-001 is blocked.

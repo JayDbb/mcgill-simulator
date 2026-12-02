@@ -5,7 +5,7 @@ Defined in `src/core/coords.ts`.
 - **Origin:** 45.50376, -73.57551 (WGS84), a fixed point on OSM's Lower Field (`way/19912775`). It is the rounded average of the outline's vertices, which is about 46 m from the area centroid.
 - **Axes:** +x east, +y up, +z south, in metres, matching Three.js.
 - **Heading:** radians; 0 faces north (-z), positive turns toward east.
-- **Bounds:** latitude 45.5005 to 45.5095, longitude -73.5850 to -73.5710. This is the download and playable area, roughly 1.1 km by 1.0 km. It is wider than the MVP campus so nearby streets give context.
+- **Bounds:** latitude 45.5005 to 45.5113, longitude -73.5850 to -73.5710. This is the download and playable area (about 1.2 km north–south by 1.0 km east–west). North was raised to 45.5113 so Percival Molson Stadium field is inside the extract (FEAT-201.8 / FEAT-215.5). It is wider than the MVP campus so nearby streets give context.
 - **Projection:** equirectangular, scaled by the WGS84 radii at the origin. A test checks that distances from the origin to the corners are within 0.5 m of the geodesic distance. That says nothing about the accuracy of the source data.
 
 ## Elevation

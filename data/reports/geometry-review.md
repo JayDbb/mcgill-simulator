@@ -13,7 +13,7 @@ Required buildings:
 Excluded on purpose:
 
 - underground building: 1
-- indoor, underground or unbuilt way: 60
+- indoor, underground or unbuilt way: 66
 - roof-only building: 1
 
 ## Dropped geometry
@@ -32,7 +32,7 @@ Ring order and winding are normalized for every footprint and area and are not l
 
 ## Footprints
 
-- 750 footprints, 3 with more than one ring, 3 holes
+- 962 footprints, 5 with more than one ring, 5 holes
 - With no positive net area: 0
 
 Under 10 m2:
@@ -46,6 +46,7 @@ Pairs sharing at least 5 m2 of ground, estimated on a 0.5 m point grid. Causes c
 - BMO Nesbitt Burns Wealth Management (way/19897701) and Nike (way/1021741949): 204 m2
 - Centre Eaton (way/19898072) and Nike (way/1021741882): 473 m2
 - Centre Eaton (way/19898072) and Nike (way/1021741949): 340 m2
+- Paroisse Notre-Dame de La-Salette (way/143353496) and way/341508986: 89 m2
 - way/342184326 and Nike (way/1021741882): 164 m2
 - way/342184326 and Nike (way/1021741949): 170 m2
 - way/350769297 and way/350770493: 477 m2
@@ -54,17 +55,19 @@ Pairs sharing at least 5 m2 of ground, estimated on a 0.5 m point grid. Causes c
 
 Rings that touch each other within one building: 1 (relation/15982217 (Institut-Hôpital neurologique de Montréal)).
 
-Reaching past the inner terrain grid, where ground height is clamped to the grid's edge: 83.
+Reaching past the inner terrain grid, where ground height is clamped to the grid's edge: 79.
 
-- Institut-Hôpital neurologique de Montréal (relation/15982217)
+- relation/5235125
+- relation/5235308
 - BMO Nesbitt Burns Wealth Management (way/19897701)
 - Complexe les Ailes (way/19897702)
 - Centre Eaton (way/19898072)
 - Les Cours Mont-Royal (way/19898459)
 - Dominion Square Building (way/19906642)
 - Tour KPMG (way/19906743)
-- McGill Sports Complex (way/28994383)
-- Pavillion F (way/30176634)
+- Tour Place du Parc (way/21255407)
+- Molson Hall (way/28994377)
+- way/46867705
 - La Tour Union (way/81043166)
 - way/81100458
 - way/113858522
@@ -83,22 +86,15 @@ Reaching past the inner terrain grid, where ground height is clamped to the grid
 - way/128540897
 - way/128540899
 - way/141608050
-- way/218940510
-- way/218949650
-- way/218949651
+- Centre Interculturel Strathearn (way/216558148)
+- way/246250050
 - Delta Hotels by Marriott Montreal (way/340045970)
 - Campus1MTL (way/340045979)
 - way/340075025
 - way/340251835
 - Le Peterson (way/340719378)
-- way/341506100
-- way/341506194
-- way/341506214
-- way/341506440
-- way/341516872
-- way/341516993
-- way/341517303
-- way/341517366
+- Le Nouveau Colisée (way/341500768)
+- way/341501301
 - way/342184326
 - way/343698703
 - way/343698869
@@ -117,34 +113,43 @@ Reaching past the inner terrain grid, where ground height is clamped to the grid
 - way/343796501
 - way/343796534
 - way/343796640
-- way/350791299
-- way/350951413
-- way/350962948
-- way/350962980
-- way/350963049
-- way/350963189
-- way/350976211
-- way/350997095
-- way/350997148
-- way/351036364
-- way/351036375
-- way/351036376
-- way/351036384
-- way/351037003
-- way/351046176
+- way/351039875
+- way/351040676
+- way/351043195
+- way/351056217
+- way/351065192
+- way/351065724
+- way/351065735
+- way/351065741
+- way/351065758
+- way/351076308
+- way/351076688
+- way/351077026
+- way/351077271
+- way/351077529
+- way/351077757
 - Nike (way/1021741882)
 - Nike (way/1021741949)
 - way/1113533843
 - Le Parc (way/1244241092)
 - way/1248561378
 - way/1248597907
+- way/1267537856
 - way/1491758871
 
 ## Missing height information
 
-22 footprints have no override, height tag, surface estimate or levels tag and use the default height.
+35 footprints have no override, height tag, surface estimate or levels tag and use the default height.
 
 - Leacock Building (way/19912994): surface estimate rejected as mostly-ground
+- way/218949658: surface estimate rejected as too-few-pixels
+- way/218949659: surface estimate rejected as too-few-pixels
+- way/218949661: surface estimate rejected as too-few-pixels
+- way/218949662: surface estimate rejected as too-few-pixels
+- way/218949664: surface estimate rejected as too-few-pixels
+- way/218949665: surface estimate rejected as too-few-pixels
+- way/218949667: surface estimate rejected as too-few-pixels
+- way/246250050: surface estimate rejected as missing-data
 - way/340038825: surface estimate rejected as mostly-ground
 - way/340038826: surface estimate rejected as mostly-ground
 - way/340258975: surface estimate rejected as too-few-pixels
@@ -152,6 +157,7 @@ Reaching past the inner terrain grid, where ground height is clamped to the grid
 - way/350800655: surface estimate rejected as too-few-pixels
 - way/350800780: surface estimate rejected as too-few-pixels
 - way/350957108: surface estimate rejected as mostly-ground
+- way/350962699: surface estimate rejected as too-few-pixels
 - way/350965598: surface estimate rejected as mostly-ground
 - way/350996791: surface estimate rejected as too-few-pixels
 - way/350997771: surface estimate rejected as too-few-pixels
@@ -164,7 +170,11 @@ Reaching past the inner terrain grid, where ground height is clamped to the grid
 - way/1196171603: surface estimate rejected as too-few-pixels
 - way/1196171604: surface estimate rejected as too-few-pixels
 - way/1264632196: surface estimate rejected as too-few-pixels
+- way/1266599924: surface estimate rejected as too-few-pixels
+- way/1267537854: surface estimate rejected as too-few-pixels
+- way/1267537856: surface estimate rejected as too-few-pixels
 - way/1297699542: surface estimate rejected as too-few-pixels
+- way/1317200450: surface estimate rejected as too-few-pixels
 - way/1491758871: surface estimate rejected as missing-data
 
 ## Missing facade and roof tags
@@ -174,18 +184,18 @@ Classification uses OSM tags only (`tools/pipeline/classify.ts`). Nothing is gue
 | Archetype | Footprints |
 |---|---:|
 | academic | 56 |
-| residential | 89 |
-| commercial | 70 |
-| civic | 13 |
-| utility | 7 |
-| unclassified | 515 |
+| residential | 114 |
+| commercial | 71 |
+| civic | 15 |
+| utility | 9 |
+| unclassified | 697 |
 
 | Fact | Footprints with it | Without any source tag |
 |---|---:|---:|
-| roof shape | 22 | 728 |
-| wall material | 8 | 742 |
-| roof material | 0 | 750 |
-| start year | 2 | 748 |
+| roof shape | 24 | 938 |
+| wall material | 8 | 954 |
+| roof material | 0 | 962 |
+| start year | 2 | 960 |
 
 Named buildings left unclassified:
 
@@ -199,7 +209,9 @@ Named buildings left unclassified:
 - Musée McCord Stewart (way/141017746)
 - Roddick Gates (way/143798969)
 - Thomson House (way/165265063)
+- Centre Interculturel Strathearn (way/216558148)
 - Place Mercantile (way/264540705)
+- Galeries du Parc (way/313916273)
 - Hôtel Omni Mont-Royal (way/340038474)
 - Delta Hotels by Marriott Montreal (way/340045970)
 - Maison James-Reid-Wilson (way/340253780)
@@ -208,6 +220,7 @@ Named buildings left unclassified:
 - Davis House (way/340259593)
 - Purvis Hall (way/340262486)
 - Hugessen House (way/340264155)
+- Le Nouveau Colisée (way/341500768)
 - Newman Catholic Centre of McGill University (way/343561728)
 - Institut italien de la culture (way/343594857)
 - Consolato Generale d'Italia (way/343595088)
@@ -223,7 +236,7 @@ Named buildings left unclassified:
 
 | Grid | Nodes | Cell (m) | Extent (m) | Heights from the origin (m) |
 |---|---|---:|---|---|
-| inner | 275 x 252 | 4 | 1096 x 1004 | -14.1 to 121.9 |
-| outer | 262 x 256 | 16 | 4176 x 4080 | -39.3 to 189.1 |
+| inner | 275 x 302 | 4 | 1096 x 1204 | -13.9 to 121.8 |
+| outer | 262 x 269 | 16 | 4176 x 4288 | -39.3 to 189.1 |
 
-Seam: outer minus inner height at the 1050 nodes on the inner grid's edge, absolute value: median 0.10 m, p95 1.05 m, maximum 2.83 m. The two come from the same 1 m model; they differ because the outer grid averages 8 m blocks and has 16 m cells. A renderer must close this seam. Neither grid's accuracy is verified.
+Seam: outer minus inner height at the 1150 nodes on the inner grid's edge, absolute value: median 0.12 m, p95 0.94 m, maximum 3.52 m. The two come from the same 1 m model; they differ because the outer grid averages 8 m blocks and has 16 m cells. A renderer must close this seam. Neither grid's accuracy is verified.

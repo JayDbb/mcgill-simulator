@@ -1,8 +1,8 @@
 {
   "sourceName": "OpenStreetMap, via the Overpass API",
   "sourceUrl": "https://www.openstreetmap.org/copyright",
-  "license": "Open Database License (ODbL) 1.0; attribution: © OpenStreetMap contributors",
-  "retrievedAt": "2026-12-01T05:22:59.736Z",
+  "license": "Open Database License (ODbL) 1.0; attribution: \u00a9 OpenStreetMap contributors",
+  "retrievedAt": "2026-12-02T04:44:31.653Z",
   "transformations": [
     "Filtered to trees, tree rows, street lamps, benches, waste baskets, bicycle parking and bollards in the campus bounding box",
     "Reduced ways to the average of their vertices; tree rows are sampled every 8 m",

@@ -22,20 +22,20 @@ Priority: override, then `height` tag, then surface model, then `building:levels
 |---|---:|---:|
 | override | 0 | 0 |
 | height-tag | 12 | 12 |
-| surface-model | 0 | 716 |
-| levels-tag | 116 | 0 |
-| default | 622 | 22 |
-| total | 750 | 750 |
+| surface-model | 0 | 915 |
+| levels-tag | 130 | 0 |
+| default | 820 | 35 |
+| total | 962 | 962 |
 
 ## Surface estimates
 
-727 of 750 footprints have an estimate, including those where a tag takes priority. The rest fall back to the next source.
+926 of 962 footprints have an estimate, including those where a tag takes priority. The rest fall back to the next source.
 
 | Rejected because | Footprints |
 |---|---:|
-| missing-data | 2 |
+| missing-data | 3 |
 | mostly-ground | 5 |
-| too-few-pixels | 16 |
+| too-few-pixels | 28 |
 
 ## Comparison with OSM tags
 
@@ -44,11 +44,11 @@ Differences in metres, first value minus second. Median and p90 are of the absol
 | Pair | Buildings | Median | p90 | Bias |
 |---|---:|---:|---:|---:|
 | surface - height tag | 11 | 3.5 | 6.7 | -2.6 |
-| surface - levels x 3.5 | 123 | 4.9 | 10.8 | +2.3 |
+| surface - levels x 3.5 | 137 | 4.7 | 10.6 | +2.3 |
 | surface - height tag, buildings with both tags | 7 | 3.5 | 5.7 | -3.5 |
 | levels x 3.5 - height tag, same buildings | 7 | 13.0 | 21.4 | -13.0 |
 
-12 buildings have a usable height tag and 11 of them have an estimate; 123 have a levels tag and 123 of them have an estimate. The height-tag sample is too small to rank the sources reliably, and a levels tag is not a measured height.
+12 buildings have a usable height tag and 11 of them have an estimate; 137 have a levels tag and 137 of them have an estimate. The height-tag sample is too small to rank the sources reliably, and a levels tag is not a measured height.
 
 ### Every building with a height tag
 
@@ -101,7 +101,7 @@ Differences in metres, first value minus second. Median and p90 are of the absol
 
 ## For review
 
-30 buildings use a surface height although their roof pixels spread widely ((p75 - p25) / p75 above 0.5). Causes can be several roof levels, a podium with a tower, or trees. They are kept. Named ones:
+33 buildings use a surface height although their roof pixels spread widely ((p75 - p25) / p75 above 0.5). Causes can be several roof levels, a podium with a tower, or trees. They are kept. Named ones:
 
 - Institut-Hôpital neurologique de Montréal (relation/15982217): 30.0 m, spread 0.59
 - Ferrier Building (way/21340757): 21.0 m, spread 0.53

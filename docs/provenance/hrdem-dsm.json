@@ -2,7 +2,7 @@
   "sourceName": "NRCan High Resolution Digital Elevation Model (HRDEM) Mosaic, 1 m DSM, item 9_2-mosaic-1m",
   "sourceUrl": "https://open.canada.ca/data/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b",
   "license": "Open Government Licence - Canada 2.0; https://open.canada.ca/en/open-government-licence-canada; attribution: Contains information licensed under the Open Government Licence - Canada.",
-  "retrievedAt": "2026-12-01T05:23:26.403Z",
+  "retrievedAt": "2026-12-02T04:42:49.091Z",
   "transformations": [
     "Extracted with HTTP range requests the same pixels of the 1 m DSM (EPSG:3979, CGVD2013) as the terrain extract",
     "Elevations rounded to whole centimetres and stored as uint16",
