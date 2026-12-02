@@ -16,6 +16,7 @@ import { ccw, edgeWall, onWall, type Paint, type Wall } from "./kit.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening } from "./stonework.ts";
+import { frontGable, mansardDormer, type MansardSlope } from "./houseRoofs.ts";
 
 export const ALICE_GRAHAM_HEIGHT = {
   lobby: 4.0, storey: 3.5, storeys: 2, eave: 10.6, copper: 13.4, ridge: 16.8, chimney: 20.0,
@@ -39,7 +40,7 @@ const BRICK_CHIMNEY: Paint = { surface: "brick", color: "#7a4a3a", kind: KIND.ba
 type LongWall = Wall & { length: number };
 
 function isFront(wall: LongWall): boolean {
-  return wall.length > 18 && wall.origin[1]! < 1;
+  return wall.length > 18 && wall.out[1] < -0.5;
 }
 
 export const aliceGraham: Landmark = {
@@ -55,7 +56,7 @@ export const aliceGraham: Landmark = {
       [0, 0] as const,
     );
     kit.datum = kit.ground(centre);
-    const { lobby, storey, storeys, eave, copper, ridge, chimney } = ALICE_GRAHAM_HEIGHT;
+    const { lobby, storey, storeys, eave, ridge, chimney } = ALICE_GRAHAM_HEIGHT;
     kit.mass(outline, eave, WALL, DECK);
 
     eachWall(outline, (wall) => {
@@ -68,18 +69,15 @@ export const aliceGraham: Landmark = {
         // Skip where the projecting bay carries its own windows (screen-right of centre).
         if (front && i >= 2 && i <= 3) continue;
         if (!front && i % 2 === 1) continue;
-        opening(kit, wall, u, 0.55, lobby - 0.4, Math.min(1.35, bayW - 0.75), {
-          lit: 0.35, frame: FRAME, surround: "#d0c8bc", hood: "flat",
-        });
+        const spec = front ? { frame: FRAME, surround: "#d0c8bc", hood: "flat" as const } : { frame: FRAME, surround: null };
+        opening(kit, wall, u, 0.55, lobby - 0.4, Math.min(1.35, bayW - 0.75), { lit: 0.35, ...spec });
         for (let k = 0; k < storeys; k++) {
           const y0 = lobby + k * storey + 0.35;
           const y1 = lobby + (k + 1) * storey - 0.4;
-          opening(kit, wall, u, y0, y1, Math.min(1.25, bayW - 0.8), {
-            lit: 0.3, frame: FRAME, surround: "#d0c8bc", hood: "flat",
-          });
+          opening(kit, wall, u, y0, y1, Math.min(1.25, bayW - 0.8), { lit: 0.3, ...spec });
         }
       }
-      kit.slab(wall, 0, wall.length, eave - 0.3, eave + 0.12, 0.28, TRIM);
+      kit.sill(wall, 0, wall.length, eave - 0.3, eave + 0.12, 0.28, TRIM);
     });
 
     const L = FRONT.length;
@@ -91,7 +89,9 @@ export const aliceGraham: Landmark = {
       onWall(FRONT, L - 5.6, 2.6),
     ]);
     kit.prism(leftWing, 0.05, eave + 0.05, WALL, DECK, WALL);
-    kit.pediment(FRONT, L - 6.0, L - 0.6, eave + 0.05, 3.2, 0.3, WALL, RED_ROOF, 0.28);
+    const wingFace: Wall = { ...FRONT, origin: onWall(FRONT, 0, 2.6) };
+    frontGable(kit, wingFace, L - 6.0, L - 0.6, eave + 0.05, 4.2, 8.0, WALL, RED_ROOF);
+    opening(kit, wingFace, L - 3.3, eave + 0.6, eave + 2.6, 1.1, { lit: 0.25, frame: FRAME, surround: null });
     for (const u of [L - 4.4, L - 2.2] as const) {
       opening(kit, FRONT, u, 0.7, lobby - 0.4, 1.15, { lit: 0.35, frame: FRAME, surround: "#d0c8bc", hood: "flat" });
       opening(kit, FRONT, u, lobby + 0.4, lobby + storey - 0.4, 1.1, { lit: 0.3, frame: FRAME, surround: "#d0c8bc", hood: "flat" });
@@ -132,18 +132,15 @@ export const aliceGraham: Landmark = {
     kit.hipRoof(5.2, 11.4, -4.5, 0.3, eave - 0.1, 1.8, COPPER);
 
     // Commons far-right gable end (lowest u / screen-right).
-    kit.pediment(FRONT, 0.3, 5.0, eave + 0.05, 2.8, 0.25, WALL, RED_ROOF, 0.26);
+    frontGable(kit, FRONT, 0.3, 5.0, eave + 0.05, 3.8, 5.0, WALL, RED_ROOF);
+    opening(kit, FRONT, 2.65, eave + 0.6, eave + 2.3, 1.0, { lit: 0.25, frame: FRAME, surround: null });
 
-    // Solid copper attic band (no floating gap), then a red hip seated on its lid.
-    kit.prism(outline, eave, copper, COPPER, COPPER, COPPER);
-    kit.hipRoof(-0.2, 22.9, -0.2, 15.6, copper, ridge - copper, RED_ROOF);
+    // One red hip over the whole block, from the eave (no copper band), square to the plan; the gables above cross it.
+    kit.hipRoof(-0.2, 22.9, -0.2, 15.6, eave, ridge - eave, RED_ROOF);
 
-    // Dormers on the front slope.
-    for (const t of [0.28, 0.55, 0.78] as const) {
-      const u = L * t;
-      kit.pediment(FRONT, u - 1.05, u + 1.05, copper + 0.1, 1.7, 0.85, WALL, RED_ROOF, 0.2);
-      opening(kit, FRONT, u, copper + 0.25, copper + 1.4, 0.8, { lit: 0.25, frame: FRAME, surround: null });
-    }
+    // A copper-roofed dormer on the front slope above the porch.
+    const slope: MansardSlope = { eave, inset: 7.9, rise: ridge - eave };
+    mansardDormer(kit, FRONT, slope, 13.6, 2.2, 0.8, 1.8, 1.0, WALL, COPPER, { lit: 0.25, frame: FRAME });
 
     // Clustered brick chimneys across the ridge — Commons silhouette.
     for (const [s, d] of [[4.5, 5.5], [10.5, 7.0], [16.5, 6.0]] as const) {

@@ -13,6 +13,7 @@ import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening, roundArch } from "./stonework.ts";
 import { dentils, outlineQuoins } from "./ornament.ts";
+import { frontGable } from "./houseRoofs.ts";
 
 /** Pull a CCW ring inward so a roof sits on the mass instead of an axis-aligned AABB. */
 function inset(poly: readonly P2[], d: number): P2[] {
@@ -51,7 +52,7 @@ function facade(kit: Kit, wall: Wall, length: number): void {
     roundArch(kit, wall, u, 5.0, 11.0, 1.7, TRIM, { lit: 0.55, frame: FRAME });
   }
   kit.slab(wall, 0, length, BIRKS_HEIGHT.eave - 0.35, BIRKS_HEIGHT.eave + 0.2, 0.3, TRIM);
-  if (length > 4) dentils(kit, wall, 0.3, length - 0.3, BIRKS_HEIGHT.eave - 0.8, TRIM, 0.5, 0.32, 0.28);
+  if (length > 4) dentils(kit, wall, 0.3, length - 0.3, BIRKS_HEIGHT.eave - 0.8, TRIM, 0.7, 0.32, 0.28);
 }
 
 /** Deep projecting chapel porch aimed at University Street. */
@@ -124,6 +125,16 @@ export const birks: Landmark = {
       const eaveB = [b[0], eave, b[1]] as const;
       if (Math.hypot(ra[0] - rb[0], ra[2] - rb[2]) < 0.05) kit.triangle([eaveA, eaveB, ra], toward, SLATE);
       else kit.quad([eaveA, eaveB, rb, ra], toward, SLATE);
+    }
+    // The steep front gable of Divinity Hall over the porch, with its big arched window and two lancets: the hip
+    // roof above keeps its pitch (the ridge is unchanged), the gable crosses it and ends where it meets the slope.
+    const gableRise = 9.5;
+    const slopeRun = 1.2 + (half * gableRise) / (ridge - eave);
+    const fm = FRONT.length / 2;
+    frontGable(kit, FRONT, fm - 6.6, fm + 6.6, eave + 0.2, gableRise, slopeRun, WALL, SLATE);
+    roundArch(kit, FRONT, fm, eave + 0.9, eave + 5.3, 3.4, TRIM, { lit: 0.55, frame: FRAME });
+    for (const side of [-1, 1] as const) {
+      roundArch(kit, FRONT, fm + side * 5.4, 7.6, 11.0, 1.3, TRIM, { lit: 0.4, frame: FRAME });
     }
     porch(kit);
   },

@@ -18,9 +18,9 @@ export const PURVIS_HEIGHT = { lobby: 4.2, piano: 8.2, upper: 11.6, attic: 13.8,
 /** Street front (Commons façade). */
 const FRONT = edgeWall([-446.91, -98.57], [-458.96, -81.16]);
 
-const WALL: Paint = stone("greystone", "#d8d2c6");
-const TRIM: Paint = stone("smooth", "#c4beb2");
-const TRIM_C = "#c4beb2";
+const WALL: Paint = stone("greystone", "#f0e8d6", 1.1, 2.5);
+const TRIM: Paint = stone("smooth", "#f6efe0", 1, 1.6);
+const TRIM_C = "#f0e8d8";
 const COPPER: Paint = { surface: "smooth", color: "#6a8a72", kind: KIND.bare };
 const IRON: Paint = { surface: "smooth", color: "#1e2024", kind: KIND.bare };
 const DECK: Paint = { surface: "flat", color: "#9a968e" };
@@ -81,14 +81,15 @@ export const purvis: Landmark = {
         });
       }
       // Cornice + green copper flash under attic.
-      kit.slab(wall, 0, wall.length, upper - 0.15, upper + 0.2, 0.35, COPPER);
-      kit.slab(wall, 0, wall.length, attic - 0.2, attic + 0.25, 0.4, TRIM);
-      kit.slab(wall, 0, wall.length, roof - 0.35, roof + 0.15, 0.3, TRIM);
-      // Low balustrade posts.
+      kit.sill(wall, 0, wall.length, upper - 0.15, upper + 0.2, 0.35, COPPER);
+      kit.sill(wall, 0, wall.length, attic - 0.2, attic + 0.25, 0.4, TRIM);
+      // Deep bracketed cornice, then the balustrade: a rail along every side and flat balusters on the street face.
+      kit.sill(wall, 0, wall.length, roof - 0.55, roof + 0.2, 0.55, TRIM);
+      kit.sill(wall, 0, wall.length, roof + 0.78, roof + 1.0, 0.3, TRIM);
       if (front) {
-        for (let i = 0; i <= 10; i++) {
-          const u = (i / 10) * wall.length;
-          kit.slab(wall, u - 0.12, u + 0.12, roof, roof + 0.85, 0.25, TRIM);
+        for (let i = 0; i <= 14; i++) {
+          const u = 0.2 + (i / 14) * (wall.length - 0.4);
+          kit.panel(wall, u - 0.13, u + 0.13, roof + 0.2, roof + 0.8, 0.3, TRIM);
         }
       }
     });

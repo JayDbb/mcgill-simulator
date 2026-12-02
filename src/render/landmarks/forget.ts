@@ -16,6 +16,7 @@ import { ccw, edgeWall, onWall, type Paint, type Wall } from "./kit.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening } from "./stonework.ts";
+import { mansardDormer, type MansardSlope } from "./houseRoofs.ts";
 
 export const FORGET_HEIGHT = {
   lobby: 4.6, storey: 3.6, eave: 8.8, mansard: 13.8, ridge: 15.3,
@@ -26,18 +27,22 @@ const AXIS: readonly [number, number] = [-19.96, -14.39];
 const ORIGIN: readonly [number, number] = [-191.68, 335.43];
 const FRONT = edgeWall([0, 0], [24.61, 0]);
 
-const WALL: Paint = stone("greystone", "#ddd6ca");
-const TRIM: Paint = stone("smooth", "#efe8dc");
+const WALL: Paint = stone("greystone", "#f2e9d0", 1.1, 2.1);
+const TRIM: Paint = stone("smooth", "#f8f1e0", 1, 1.6);
 const SLATE: Paint = { surface: "slate", color: "#3a444e", kind: KIND.bare };
 const DECK: Paint = { surface: "flat", color: "#5a6068" };
 const IRON: Paint = { surface: "smooth", color: "#1a1c20", kind: KIND.bare };
-const GLASS: Paint = { surface: "smooth", color: "#101218", kind: KIND.bare };
 const FRAME = "#3a3834";
 
 type LongWall = Wall & { length: number };
 
 function isFront(wall: LongWall): boolean {
   return wall.length > 20 && wall.origin[1]! < 1;
+}
+
+/** The long wall on the far side of the plan (d = 15), visible from the road beyond it. */
+function isRear(wall: LongWall): boolean {
+  return wall.length > 14 && wall.length < 20 && wall.out[1] > 0.5;
 }
 
 export const forget: Landmark = {
@@ -55,11 +60,13 @@ export const forget: Landmark = {
     kit.datum = kit.ground(centre);
     const { lobby, storey, eave, mansard, ridge } = FORGET_HEIGHT;
     kit.mass(outline, eave, WALL, DECK);
+    const slope: MansardSlope = { eave, inset: 2.6, rise: mansard - eave };
 
     eachWall(outline, (wall) => {
       if (wall.length < 2.5) return;
       const front = isFront(wall);
-      const bays = front ? 3 : Math.max(1, Math.floor(wall.length / 5));
+      const rear = isRear(wall);
+      const bays = front ? 3 : rear ? 3 : Math.max(1, Math.floor(wall.length / 5));
       const bayW = wall.length / bays;
       for (let i = 0; i < bays; i++) {
         const u = (i + 0.5) * bayW;
@@ -83,30 +90,20 @@ export const forget: Landmark = {
           });
         }
       }
-      kit.slab(wall, 0, wall.length, eave - 0.35, eave + 0.3, 0.55, TRIM);
+      if (front || rear) {
+        for (let i = 0; i < 3; i++) {
+          const m = Math.max(0.9, bayW * 0.22);
+          mansardDormer(kit, wall, slope, (i + 0.5) * bayW, bayW - 2 * m, 0.7, 2.5, 1.3, TRIM, SLATE, { lit: 0.35, frame: FRAME });
+        }
+      }
+      kit.sill(wall, 0, wall.length, eave - 0.35, eave + 0.15, 0.55, TRIM);
     });
 
     const L = FRONT.length;
 
-    // Steep slate mansard.
-    skirtRoof(kit, outline, eave, 2.6, mansard - eave, SLATE, DECK);
-    kit.hipRoof(1.2, L - 1.2, 1.0, 13.5, mansard - 0.1, ridge - mansard + 0.35, SLATE);
-
-    // Three large projecting stone dormers (Reid-Wilson pattern) so the trio reads at street level.
-    for (const [u0, u1] of [[0.08, 0.28], [0.36, 0.56], [0.64, 0.84]] as const) {
-      kit.prism(
-        [
-          [L * u0, 0.2],
-          [L * u1, 0.2],
-          [L * u1, -3.4],
-          [L * u0, -3.4],
-        ],
-        eave + 0.05, mansard + 0.55, TRIM, TRIM, TRIM,
-      );
-      const mid = L * ((u0 + u1) / 2);
-      kit.box(mid - 1.0, mid + 1.0, -3.5, -3.2, eave + 0.55, mansard - 0.2, GLASS);
-      kit.pediment(FRONT, L * u0 - 0.1, L * u1 + 0.1, mansard + 0.55, 1.2, 3.4, TRIM, SLATE, 0.3);
-    }
+    // Steep slate mansard (the dormers stand on it, above), and a low slate hip over the deck.
+    skirtRoof(kit, outline, eave, slope.inset, slope.rise, SLATE, DECK);
+    kit.hipRoof(2.7, L - 2.7, 2.7, 12.1, mansard, ridge - mansard, SLATE);
 
     // Canted bay on Commons-left (high u).
     const bay = ccw([

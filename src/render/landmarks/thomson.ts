@@ -18,8 +18,8 @@ export const THOMSON_HEIGHT = { lobby: 4.4, storey: 3.5, storeys: 3, roof: 15.5 
 /** McTavish Street front (Commons façade). */
 const FRONT = edgeWall([-338.35, -51.83], [-326.18, -69.4]);
 
-const WALL: Paint = stone("greystone", "#e0d8cc");
-const TRIM: Paint = stone("smooth", "#cfc8bc");
+const WALL: Paint = stone("greystone", "#f0e6d0", 1.1, 2.5);
+const TRIM: Paint = stone("smooth", "#f6eedd", 1, 1.6);
 const DECK: Paint = { surface: "flat", color: "#9a968e" };
 const DOOR: Paint = { surface: "smooth", color: "#2a2824", kind: KIND.bare };
 const FRAME = "#3a3834";
@@ -56,28 +56,31 @@ export const thomson: Landmark = {
         const door = front && i === 1;
         if (door) {
           opening(kit, wall, u, 1.2, lobby - 0.15, Math.min(2.8, bayW - 0.8), {
-            lit: 0.9, frame: FRAME, opening: "portal", surround: "#d2ccc0",
+            lit: 0.9, frame: FRAME, opening: "portal", surround: "#f0e8d8",
           });
           kit.panel(wall, u - 1.0, u + 1.0, 1.35, lobby - 0.35, 0.08, DOOR);
           kit.slab(wall, u - 1.3, u + 1.3, lobby - 0.15, lobby + 0.35, 0.2, TRIM);
         } else {
           opening(kit, wall, u, 0.9, lobby - 0.4, Math.min(1.7, bayW - 0.9), {
-            lit: 0.45, frame: FRAME, surround: "#d2ccc0", hood: "flat",
+            lit: 0.45, frame: FRAME, surround: "#f0e8d8", hood: "flat",
           });
         }
         for (let k = 0; k < storeys; k++) {
           const y0 = lobby + k * storey + 0.45;
           const y1 = lobby + (k + 1) * storey - 0.5;
           opening(kit, wall, u, y0, y1, Math.min(door ? 2.0 : 1.55, bayW - 0.85), {
-            lit: 0.35, frame: FRAME, surround: "#d2ccc0", hood: "flat",
+            lit: 0.35, frame: FRAME, surround: "#f0e8d8", hood: "flat",
           });
         }
       }
-      kit.slab(wall, 0, wall.length, roof - 0.6, roof + 0.25, 0.45, TRIM);
+      // Deep cornice on brackets, a frieze band below it and a low parapet above (flat faces: 15 m away the sides are lost).
+      kit.sill(wall, 0, wall.length, roof - 0.6, roof + 0.25, 0.7, TRIM);
+      kit.sill(wall, 0, wall.length, roof + 0.7, roof + 0.95, 0.35, TRIM);
+      kit.panel(wall, 0, wall.length, roof + 0.25, roof + 0.7, 0.3, TRIM);
       if (front) {
-        for (let i = 0; i < 12; i++) {
-          const u = ((i + 0.5) / 12) * wall.length;
-          kit.slab(wall, u - 0.16, u + 0.16, roof - 1.05, roof - 0.6, 0.25, TRIM);
+        for (let i = 0; i < 14; i++) {
+          const u = ((i + 0.5) / 14) * wall.length;
+          kit.panel(wall, u - 0.17, u + 0.17, roof - 1.1, roof - 0.6, 0.66, TRIM);
         }
       }
     });
