@@ -89,4 +89,24 @@ describe("FEAT-301.1 MpClient", () => {
     vi.advanceTimersByTime(1);
     expect(sockets).toHaveLength(2);
   });
+
+  it("reconnects a guest, whose hello token is empty", () => {
+    vi.useFakeTimers();
+    const sockets: FakeSocket[] = [];
+    const client = new MpClient({
+      open: () => {
+        const socket = new FakeSocket();
+        sockets.push(socket);
+        return socket;
+      },
+    });
+    client.connect("https://mcgillsimulator.com", "");
+    sockets[0]!.open();
+    sockets[0]!.close(1006);
+    vi.advanceTimersByTime(1000);
+    expect(sockets).toHaveLength(2);
+    sockets[1]!.open();
+    const hello = JSON.parse(String(sockets[1]!.sent[0]));
+    expect(hello.token).toBe("");
+  });
 });

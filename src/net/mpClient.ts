@@ -238,7 +238,8 @@ export class MpClient {
     this.backoffMs = Math.min(MAX_BACKOFF_MS, this.backoffMs * 2);
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
-      if (!this.intentionalClose && this.token) this.openSocket();
+      // Guests hello with an empty token, so a dropped socket still has to come back.
+      if (!this.intentionalClose && this.origin) this.openSocket();
     }, wait);
   }
 

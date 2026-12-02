@@ -84,6 +84,42 @@ export interface GatewayDeps {
   heartbeatMs?: number;
 }
 
+/** Hostnames the browser connected to: the Host header, then the proxy's forwarded host. */
+function connectedHosts(request: IncomingMessage): string[] {
+  const raw = [request.headers.host, request.headers["x-forwarded-host"]];
+  const names: string[] = [];
+  for (const value of raw) {
+    const text = Array.isArray(value) ? value.join(",") : value;
+    if (!text) continue;
+    for (const part of text.split(",")) {
+      const host = part.trim().replace(/:\d+$/, "").toLowerCase();
+      if (host) names.push(host);
+    }
+  }
+  return names;
+}
+
+/**
+ * Listed origins are allowed. On a public host the https address the browser actually opened is too.
+ * A page on another site still does not match.
+ */
+export function originAllowed(
+  origin: string | undefined,
+  request: IncomingMessage,
+  config: Pick<Config, "allowedOrigins" | "publicHost">,
+): boolean {
+  if (origin === undefined || config.allowedOrigins.includes(origin)) return true;
+  if (!config.publicHost) return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== "https:") return false;
+  return connectedHosts(request).includes(parsed.hostname.toLowerCase());
+}
+
 export class Gateway {
   private readonly wss = new WebSocketServer({
     noServer: true,
@@ -125,7 +161,7 @@ export class Gateway {
     if (!this.deps.config.socialEnabled) return refuse("503 Service Unavailable");
     // No query string: tokens belong in the hello message, not in URLs.
     if (request.url !== WS_PATH) return refuse("404 Not Found");
-    if (origin !== undefined && !this.deps.config.allowedOrigins.includes(origin)) return refuse("403 Forbidden");
+    if (!originAllowed(origin, request, this.deps.config)) return refuse("403 Forbidden");
     if (!this.connectRate.take(ip)) return refuse("429 Too Many Requests");
     const fromIp = [...this.peers].filter((p) => p.ip === ip).length;
     if (this.peers.size >= this.deps.config.maxConnections || fromIp >= MAX_CONNECTIONS_PER_IP) {

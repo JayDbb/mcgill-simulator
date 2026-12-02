@@ -384,6 +384,17 @@ describe("WebSocket gateway abuse", () => {
     expect(await upgradeStatus(s.port, WS_PATH, { Origin: ORIGIN })).toBe(101);
   });
 
+  it("on a public host accepts the address the browser opened, and still refuses another site", async () => {
+    const s = await start({
+      SERVER_PUBLIC_HOST: "true",
+      DATABASE_URL: "postgres://example",
+      SERVER_PUBLIC_URL: "https://railway.example",
+      SERVER_ALLOWED_ORIGINS: "https://railway.example",
+    });
+    expect(await upgradeStatus(s.port, WS_PATH, { Host: "mcgillsimulator.com", Origin: "https://mcgillsimulator.com" })).toBe(101);
+    expect(await upgradeStatus(s.port, WS_PATH, { Host: "mcgillsimulator.com", Origin: "https://evil.example" })).toBe(403);
+  });
+
   it("closes on anything but a valid hello", async () => {
     const s = await start();
     const attempt = async (send: (ws: WebSocket) => void): Promise<number> => {
