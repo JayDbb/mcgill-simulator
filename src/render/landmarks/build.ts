@@ -5,6 +5,7 @@
 import type * as THREE from "three";
 import type { SolidOverrides } from "../../world/collision.ts";
 import type { WorldData } from "../../world/types.ts";
+import { span } from "../../core/perf.ts";
 import { finish, type Steps } from "../../core/slice.ts";
 import type { Buffers } from "../facades/geometry.ts";
 import { Kit } from "./kit.ts";
@@ -92,8 +93,12 @@ function* construct(world: WorldData, landmarks: readonly Landmark[]): Steps<Mem
     if (![...landmark.replaces, ...(landmark.needs ?? [])].every((id) => present.has(id))) continue;
     const start = kit.out.count;
     const solidStart = kit.solids.length;
+    const endBuild = span(`lm:${landmark.name}`);
     landmark.build(kit);
+    endBuild();
+    const endCull = span(`cull:${landmark.name}`);
     kit.cullFlush(start);
+    endCull();
     for (const id of landmark.replaces) replaced.add(id);
     ranges.push({
       name: landmark.name, start, count: kit.out.count - start,

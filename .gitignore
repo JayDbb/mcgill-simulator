@@ -11,6 +11,9 @@ JUSTIN-CURSOR.md
 JUSTIN-CODEX.md
 .claude/worktrees/
 
+# PERF-505: made by `npm run build` (tools/build-cull-cache.ts).
+public/data/cull-cache.json
+
 # Third-party reference photos: local only, never commit or push (see assets/README.md).
 assets/references/*
 !assets/references/.gitkeep

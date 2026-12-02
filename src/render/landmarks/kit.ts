@@ -13,6 +13,7 @@ import type { Building, WorldData } from "../../world/types.ts";
 import { openingLayer, surfaceLayer, type Surface } from "../facades/atlas.ts";
 import { Buffers, KIND, NO_BAYS, NO_DOOR, type Corner, type Face, type P2, type P3 } from "../facades/geometry.ts";
 import { hashString, unit } from "../facades/hash.ts";
+import { culled } from "./cullCache.ts";
 import { coveredRanges, type Volume } from "./flush.ts";
 import { grime, mottled, SNOW_LEDGE, toneOf, weathered } from "./weather.ts";
 
@@ -133,7 +134,11 @@ export class Kit {
     const solid = this.solidFaces.filter(([start]) => start >= from);
     this.solidFaces = [];
     this.volumes = [];
-    if (ranges.length) this.out.remove(coveredRanges(this.out, ranges, volumes, solid));
+    // PERF-505: the ranges come from the build-time cache when this landmark's inputs are unchanged.
+    if (ranges.length) {
+      this.out.remove(culled(this.out.position, from, this.out.count, ranges, solid, volumes,
+        () => coveredRanges(this.out, ranges, volumes, solid)));
+    }
   }
 
   constructor(world: WorldData) {

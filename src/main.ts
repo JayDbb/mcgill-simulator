@@ -36,7 +36,7 @@ import {
   saveSensitivityMultiplier,
 } from "./camera/sensitivity.ts";
 import { FIXED_DT, FixedStepper } from "./core/fixedStep.ts";
-import { stageDurations, startStage } from "./core/perf.ts";
+import { span, stageDurations, startStage } from "./core/perf.ts";
 import { loadWorld } from "./pack/load.ts";
 import { cellFromQuery, chunkSteps, cullByDistance, type Chunk } from "./render/chunks.ts";
 import { drawFrame } from "./render/frame.ts";
@@ -45,6 +45,7 @@ import { configureShadows } from "./render/lighting.ts";
 import { createLook } from "./render/look.ts";
 import { sliced, yieldToEventLoop } from "./core/slice.ts";
 import { forgetLandmarks, landmarkSteps, rememberLandmarks } from "./render/landmarks/build.ts";
+import { fetchCullCache, useCullCache } from "./render/landmarks/cullCache.ts";
 import { stairTreads } from "./render/layers/ground/build.ts";
 import { POSES, REVIEW_POSES, type Pose } from "./render/poses.ts";
 import { FIRST_LAYERS, LAYERS } from "./render/registry.ts";
@@ -174,6 +175,22 @@ const nextFrame = (): Promise<void> => new Promise((resolve) => {
   });
 });
 
+/** The last time a frame was waited for. */
+let lastPaint = 0;
+
+/**
+ * Between two layers: waits for a frame only if the screen has not had one for a while (PERF-505: a
+ * wait for every one of twenty layers was 17 ms or more each at 60 Hz, and most layers take under 10 ms).
+ */
+async function paintIfDue(): Promise<void> {
+  if (performance.now() - lastPaint < 150) {
+    await yieldToEventLoop();
+    return;
+  }
+  await nextFrame();
+  lastPaint = performance.now();
+}
+
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
   if (!found) throw new Error(`Missing #${id}`);
@@ -270,6 +287,8 @@ async function start(): Promise<void> {
 
   const gray = query.get("look") === "gray";
   let shown = 0;
+  // PERF-505: the face culling of the landmarks, done at build time; fetched while the pack downloads.
+  const cullCache = gray ? null : fetchCullCache("data/cull-cache.json");
   const { world, manifest, props, propsError } = await loadWorld({
     props: gray ? null : { url: "data/props.json", bytes: __PROPS_BYTES__ },
     onProgress: ({ loaded, total }) => {
@@ -330,16 +349,21 @@ async function start(): Promise<void> {
   // Collision follows what is drawn: landmark shapes, except in the gray-box comparison view.
   // The ground and facade layers need the same build; they share this one until the layers are made.
   rememberLandmarks(world);
+  useCullCache(await cullCache);
+  const endLandmarks = span("step:landmarks");
   const landmarks = gray ? undefined : await sliced(landmarkSteps(world));
+  endLandmarks();
   landmarks?.geometry.dispose();
   // The collision index is built in one go; it should not share a task with the end of the landmark build.
   await yieldToEventLoop();
   // The treads the ground layer draws: the collision walks on them and the avatar's boots stand on them.
   const treads = landmarks ? stairTreads(world, landmarks.solids) : [];
+  const endCollision = span("step:collision");
   const collision = new PropCollision(new FootprintCollision(world,
     landmarks && { ...landmarks, treads },
     // Mapped walls, fences and water are drawn by layers that the gray-box view does not run.
     { barriers: !gray, water: !gray }));
+  endCollision();
   // The gray-box comparison view has no street furniture.
   const racks = gray ? null : createBikeRackView(collision);
   if (racks) {
@@ -372,7 +396,7 @@ async function start(): Promise<void> {
   for (const [i, layer] of first.entries()) {
     await look.add(layer);
     setLoading(PROGRESS.decode + ((i + 1) / first.length) * (PROGRESS.core - PROGRESS.decode), "building");
-    await nextFrame();
+    await paintIfDue();
   }
   let ambientAudio = createAmbientAudio();
   // The first gesture of any kind (a key, a tap, a click) makes the audio context while the title is
@@ -1775,7 +1799,7 @@ async function start(): Promise<void> {
   for (const [i, layer] of rest.entries()) {
     await look.add(layer);
     setLoading(PROGRESS.core + ((i + 1) / rest.length) * (PROGRESS.layers - PROGRESS.core), "building");
-    await nextFrame();
+    await paintIfDue();
   }
   forgetLandmarks(world);
   const endChunks = startStage("chunks");
