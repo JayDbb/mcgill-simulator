@@ -2,19 +2,54 @@
  * ART-105 and ART-104: tiled snow ground in place of the stretched texture, with street, walkway,
  * paint, curb, stair and steep-face meshes that sit on the terrain triangles. Season and weather
  * (FEAT-204) swap the textures and wet the surfaces; no mesh is added or rebuilt for them.
+ *
+ * It is built whole (the `ground` layer) or ring by ring (PERF-506, `createGround`): the same steps with
+ * a share of the ways each time, and the same materials, so a later ring adds meshes and no shader.
  */
 import * as THREE from "three";
 import { environmentOf, type Environment } from "../environment.ts";
 import { span } from "../../core/perf.ts";
 import { sliced, yieldToEventLoop } from "../../core/slice.ts";
-import type { AsyncLayerFactory } from "../layer.ts";
-import { detailSteps, edgeContext, surfaceSteps } from "./ground/build.ts";
+import type { AsyncLayerFactory, Layer, LookContext } from "../layer.ts";
+import { detailSteps, edgeContext, surfaceSteps, type Region } from "./ground/build.ts";
+import type { EdgeContext } from "./ground/edges.ts";
 import type { MeshBuilder } from "./ground/mesh.ts";
-import { terrainMaterialSteps } from "./ground/terrainMaterial.ts";
+import { createLawnMask, terrainMaterialSteps, type LawnMask, type MaskRegion, type TerrainMaterial } from "./ground/terrainMaterial.ts";
 import { TEXTURES, withoutSnow } from "./ground/textures.ts";
+import type { Ribbon } from "./ground/ways.ts";
 import { wettable, type WetUniforms } from "./ground/wet.ts";
+import { warmMesh } from "../progressive/warm.ts";
 
-export const ground: AsyncLayerFactory = async ({ renderer, scene, world }) => {
+/** What one pass of the ground makes; a missing field means all of it. */
+export interface GroundPart {
+  /** The polygons of the surfaces, by a point in them. */
+  region?: Region;
+  /** The ways of the details (paint, curbs, stairs). */
+  ribbon?: (ribbon: Ribbon) => boolean;
+  /** The stone faces and their coping: once, with the first pass. */
+  walls?: boolean;
+  /** Added to the names of the meshes, so that a ring's meshes can be told apart. */
+  suffix?: string;
+}
+
+export interface GroundBuilder {
+  layer: Layer;
+  /** The texture swaps, the terrain's mask painted for `region` (all of it with none) and the terrain's material. */
+  start(region?: MaskRegion): Promise<void>;
+  /** Paints more of the mask and marks it for upload. */
+  paintMask(region: MaskRegion): Promise<void>;
+  /** Makes one pass: its meshes are in the scene when it returns. */
+  build(part?: GroundPart): Promise<THREE.Mesh[]>;
+  /** Makes every material at once, so that no pass makes a shader the others did not. */
+  reserveMaterials(): void;
+  /** The lookups the passes share (made by `start`); the snowbanks use them too. */
+  edges(): EdgeContext;
+}
+
+/** The names of the meshes the ground makes, with the layer of each in depth. */
+const SURFACES = ["asphalt", "concrete", "pavers", "wood"] as const;
+
+export function createGround({ renderer, scene, world }: LookContext): GroundBuilder {
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
   const cached = new Map<keyof typeof TEXTURES, THREE.DataTexture>();
   const texture = (name: keyof typeof TEXTURES): THREE.DataTexture => {
@@ -31,69 +66,58 @@ export const ground: AsyncLayerFactory = async ({ renderer, scene, world }) => {
   const swappable: { material: THREE.MeshLambertMaterial; snowy: THREE.DataTexture; bare: THREE.DataTexture | null }[] = [];
 
   const terrain = scene.getObjectByName("terrain") as THREE.Mesh;
-  const old = terrain.material as THREE.MeshLambertMaterial;
-  old.map?.dispose();
-  old.dispose();
-  const endMask = span("ground:mask");
-  const splat = await sliced(terrainMaterialSteps(world, {
-    snow: texture("snow"), packed: texture("packed"), lawn: texture("lawn"), soil: texture("soil"),
-    paved: withoutSnow(texture("concrete")),
-  }));
-  endMask();
-  wettable(splat, wetness);
-  terrain.material = splat;
-
+  let splat: TerrainMaterial | null = null;
+  let mask: LawnMask | null = null;
+  let context: EdgeContext | null = null;
   const group = new THREE.Group();
   group.name = "ground-details";
   scene.add(group);
+  const materials = new Map<string, THREE.MeshLambertMaterial>();
   /** `layer` orders flat surfaces in the depth buffer, where millimetre lifts are too small far away. */
-  const add = (
-    name: string, mesh: MeshBuilder, parameters: THREE.MeshLambertMaterialParameters, layer = 0,
-  ): THREE.MeshLambertMaterial | null => {
-    if (!mesh.triangles) return null;
-    const material = new THREE.MeshLambertMaterial(parameters);
+  const materialFor = (name: string, parameters: THREE.MeshLambertMaterialParameters, layer = 0): THREE.MeshLambertMaterial => {
+    let material = materials.get(name);
+    if (material) return material;
+    material = new THREE.MeshLambertMaterial(parameters);
     if (layer) {
       material.polygonOffset = true;
       material.polygonOffsetFactor = -layer;
       material.polygonOffsetUnits = -4 * layer;
     }
-    const object = new THREE.Mesh(mesh.geometry(), material);
-    object.name = name;
-    // They lie over the terrain, so without this its shadows would stop at every street and path.
-    object.receiveShadow = true;
-    group.add(object);
     wettable(material, wetness);
     const map = parameters.map as THREE.DataTexture | undefined;
     if (map) swappable.push({ material, snowy: map, bare: null });
+    materials.set(name, material);
     return material;
   };
-
-  await yieldToEventLoop();
-  const endContext = span("ground:context");
-  const context = edgeContext(world);
-  endContext();
-  const endSurfaces = span("ground:surfaces");
-  const surfaces = await sliced(surfaceSteps(world, context));
-  endSurfaces();
-  for (const [key, { surface, mesh }] of surfaces) {
+  const surfaceMaterial = (key: string, surface: (typeof SURFACES)[number]): THREE.MeshLambertMaterial => {
     const layer = key.startsWith("road") ? 6 : { asphalt: 2, concrete: 3, pavers: 4, wood: 5 }[surface];
     // Walkways get a faint warm lift, so they stay readable against blue snow at dusk.
-    add(key, mesh, { map: texture(surface), emissive: key.startsWith("walk") ? "#1c120c" : "#000000" }, layer);
-  }
-  await yieldToEventLoop();
-  const endDetails = span("ground:details");
-  const details = await sliced(detailSteps(world, context));
-  endDetails();
-  add("paint-white", details.white, { color: "#c9d0dc" }, 8);
-  add("paint-yellow", details.yellow, { color: "#d9a83f" }, 8);
-  add("curbs", details.curbs, { vertexColors: true });
-  add("stairs", details.stairs, { vertexColors: true });
-  add("walls", details.walls, { map: texture("stone"), emissive: "#14161f" }, 1);
-  const coping = add("wall-coping", details.coping, { vertexColors: true });
+    return materialFor(key, { map: texture(surface), emissive: key.startsWith("walk") ? "#1c120c" : "#000000" }, layer);
+  };
+  const detailMaterials = {
+    "paint-white": () => materialFor("paint-white", { color: "#c9d0dc" }, 8),
+    "paint-yellow": () => materialFor("paint-yellow", { color: "#d9a83f" }, 8),
+    curbs: () => materialFor("curbs", { vertexColors: true }),
+    stairs: () => materialFor("stairs", { vertexColors: true }),
+    walls: () => materialFor("walls", { map: texture("stone"), emissive: "#14161f" }, 1),
+    "wall-coping": () => materialFor("wall-coping", { vertexColors: true }),
+  } as const;
+  let coping: THREE.MeshLambertMaterial | null = null;
+
+  const place = (name: string, builder: MeshBuilder, material: THREE.MeshLambertMaterial, suffix: string): THREE.Mesh | null => {
+    if (!builder.triangles) return null;
+    const object = new THREE.Mesh(builder.geometry(), material);
+    object.name = suffix ? `${name}:${suffix}` : name;
+    // They lie over the terrain, so without this its shadows would stop at every street and path.
+    object.receiveShadow = true;
+    group.add(object);
+    return object;
+  };
 
   let shown: Environment | null = null;
-  return {
+  const layer: Layer = {
     update() {
+      if (!splat) return;
       const environment = environmentOf(scene);
       const sheen = scene.fog instanceof THREE.Fog ? scene.fog.color : null;
       if (sheen) wetness.uSheen.value.copy(sheen);
@@ -111,4 +135,73 @@ export const ground: AsyncLayerFactory = async ({ renderer, scene, world }) => {
       coping?.color.set(environment.snowCover > 0 ? "#ffffff" : "#8f8d92");
     },
   };
+
+  return {
+    layer,
+    edges: () => context!,
+    reserveMaterials() {
+      for (const role of ["road", "walk"] as const) for (const surface of SURFACES) surfaceMaterial(`${role}-${surface}`, surface);
+      for (const make of Object.values(detailMaterials)) make();
+      // Hidden and empty: only so that the warm-up compiles every material, whether or not ring 0 has a mesh of it.
+      for (const [name, material] of materials) group.add(warmMesh(material, name));
+    },
+    async start(region) {
+      const old = terrain.material as THREE.MeshLambertMaterial;
+      old.map?.dispose();
+      old.dispose();
+      const endMask = span("ground:mask");
+      const { minX, minZ, cellSize, cols, rows } = world.terrain;
+      mask = createLawnMask(world, minX, minZ, (cols - 1) * cellSize, (rows - 1) * cellSize);
+      await sliced(mask.paint(region));
+      splat = await sliced(terrainMaterialSteps(world, {
+        snow: texture("snow"), packed: texture("packed"), lawn: texture("lawn"), soil: texture("soil"),
+        paved: withoutSnow(texture("concrete")),
+      }, mask));
+      endMask();
+      wettable(splat, wetness);
+      terrain.material = splat;
+      await yieldToEventLoop();
+      const endContext = span("ground:context");
+      context = edgeContext(world);
+      endContext();
+    },
+    async paintMask(region) {
+      await sliced(mask!.paint(region));
+      mask!.texture.needsUpdate = true;
+    },
+    async build(part = {}) {
+      const suffix = part.suffix ?? "";
+      const made: THREE.Mesh[] = [];
+      const keep = (object: THREE.Mesh | null): void => {
+        if (object) made.push(object);
+      };
+      await yieldToEventLoop();
+      const endSurfaces = span("ground:surfaces");
+      const surfaces = await sliced(surfaceSteps(world, context!, part.region));
+      endSurfaces();
+      for (const [key, { surface, mesh }] of surfaces) {
+        if (!mesh.triangles) continue;
+        keep(place(key, mesh, surfaceMaterial(key, surface), suffix));
+      }
+      await yieldToEventLoop();
+      const endDetails = span("ground:details");
+      const details = await sliced(detailSteps(world, context!, { ribbon: part.ribbon, walls: part.walls }));
+      endDetails();
+      for (const name of ["paint-white", "paint-yellow", "curbs", "stairs", "walls", "wall-coping"] as const) {
+        const builder = ({ "paint-white": details.white, "paint-yellow": details.yellow, curbs: details.curbs, stairs: details.stairs, walls: details.walls, "wall-coping": details.coping })[name];
+        if (!builder.triangles) continue;
+        const material = detailMaterials[name]();
+        if (name === "wall-coping") coping = material;
+        keep(place(name, builder, material, suffix));
+      }
+      return made;
+    },
+  };
+}
+
+export const ground: AsyncLayerFactory = async (context) => {
+  const builder = createGround(context);
+  await builder.start();
+  await builder.build();
+  return builder.layer;
 };

@@ -38,17 +38,24 @@ import {
 import { FIXED_DT, FixedStepper } from "./core/fixedStep.ts";
 import { span, stageDurations, startStage } from "./core/perf.ts";
 import { loadWorld } from "./pack/load.ts";
-import { cellFromQuery, chunkSteps, cullByDistance, type Chunk } from "./render/chunks.ts";
+import { cellFromQuery, chunkSteps, cullByDistance, type Chunk, type ChunkedMesh } from "./render/chunks.ts";
 import { drawFrame } from "./render/frame.ts";
 import { applyEnvironment } from "./render/weatherLight.ts";
 import { configureShadows } from "./render/lighting.ts";
 import { createLook } from "./render/look.ts";
-import { sliced, yieldToEventLoop } from "./core/slice.ts";
+import { paceByFrame, paceByTurn, pacing, sliced, yieldToEventLoop } from "./core/slice.ts";
+import { featureAllowed, RING_COUNT, WorldBuild } from "./core/progressive.ts";
+import { createRingLoader, type RingLoader } from "./render/progressive/loader.ts";
+import { SHARE_PARAM } from "./ui/share/link.ts";
 import { adoptLandmarks, forgetLandmarks, landmarkSteps, rememberLandmarks } from "./render/landmarks/build.ts";
 import { fetchCullCache, useCullCache } from "./render/landmarks/cullCache.ts";
 import { stairTreads } from "./render/layers/ground/build.ts";
 import { POSES, REVIEW_POSES, type Pose } from "./render/poses.ts";
 import { FIRST_LAYERS, LAYERS } from "./render/registry.ts";
+import { facades as facadesLayer } from "./render/layers/facades.ts";
+import { ground as groundLayer } from "./render/layers/ground.ts";
+import { roofSnow as roofSnowLayer } from "./render/layers/roofSnow.ts";
+import { snowbanks as snowbanksLayer } from "./render/layers/snowbanks.ts";
 import { releaseAfterUpload, type Released } from "./render/release.ts";
 import { COMPILE_TIMEOUT_MS, showEverything, warmUp } from "./render/warmup.ts";
 import { createCharacter, type AvatarSnapshot } from "./render/character/character.ts";
@@ -157,6 +164,10 @@ import { CAMERA_FAR } from "./render/cameraFar.ts";
 /** Size of data/props.json in bytes, set by vite.config.ts. */
 declare const __PROPS_BYTES__: number;
 
+/** Work between two frames while the rest of the world is built, and while the player nears the edge of what is built. */
+const BACKGROUND_MS = 8;
+const HURRY_MS = 16;
+
 /** The share of the progress bar taken by each stage; the first is filled by downloaded bytes. */
 const PROGRESS = { download: 0.5, decode: 0.55, core: 0.65, layers: 0.9, shaders: 0.92 } as const;
 
@@ -218,6 +229,8 @@ export interface SimSnapshot {
   chunks: { total: number; near: number };
   /** Bytes of CPU vertex data dropped after upload. */
   releasedBytes: number;
+  /** PERF-506: whether the whole campus is built, the highest ring built (-1 before ring 0) and the radius the player may reach. */
+  world: { built: boolean; ring: number; safeRadius: number | null };
   time: string;
   weather: string;
   season: string;
@@ -283,6 +296,12 @@ async function start(): Promise<void> {
   setLoading(0, "loadingDownload");
 
   const gray = query.get("look") === "gray";
+  // PERF-506: the world is built in rings, the first before Play and the rest after it. `?load=full` builds it all
+  // first, as before; a review pose, the gray-box view and a shared link (which can start anywhere) need all of it.
+  // Automation (the browser tests, which teleport anywhere at once) gets the whole world unless it asks for `?load=progressive`.
+  const asked = query.get("load");
+  const progressive = !gray && !query.has("pose") && !query.has(SHARE_PARAM) &&
+    (asked === "progressive" || (asked !== "full" && !navigator.webdriver));
   let shown = 0;
   // PERF-505: the face culling of the landmarks, done at build time; fetched while the pack downloads.
   const cullCache = gray ? null : fetchCullCache("data/cull-cache.json");
@@ -312,7 +331,7 @@ async function start(): Promise<void> {
   await yieldToEventLoop();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, ...(context ? { context } : {}) });
   await yieldToEventLoop();
-  const scene = await sliced(buildSceneSteps(world, renderer.capabilities.getMaxAnisotropy()));
+  const scene = await sliced(buildSceneSteps(world, renderer.capabilities.getMaxAnisotropy(), { buildings: !progressive }));
   configureShadows(renderer, scene);
   renderer.shadowMap.autoUpdate = false;
   const camera = new THREE.PerspectiveCamera(EXPLORE.fov, 1, EXPLORE.near, CAMERA_FAR);
@@ -345,6 +364,13 @@ async function start(): Promise<void> {
   const steamView = createSteamView();
   scene.add(steamView.root);
 
+  // What the ring loader splits into cells: kept until the culling and release lists below exist, then passed on.
+  const splitsSeen: ChunkedMesh[] = [];
+  let takeSplits: ((splits: ChunkedMesh[]) => void) | null = null;
+  const world_build = new WorldBuild(PLAY_SPAWN);
+  // Where the player may go while the rest of the world is built: the world's own bounds, read live by everything that moves.
+  const playBounds = { ...world.bounds };
+  world_build.onChange(() => world_build.applyTo(playBounds, world.bounds));
   // Collision follows what is drawn: landmark shapes, except in the gray-box comparison view.
   // The ground and facade layers need the same build; they share this one until the layers are made.
   rememberLandmarks(world);
@@ -394,7 +420,26 @@ async function start(): Promise<void> {
   // The rest follow once the title scene is drawing.
   const look = createLook({ renderer, scene, camera, world, collision, props }, []);
   const first = layers.filter((layer) => FIRST_LAYERS.has(layer));
+  let rings: RingLoader | null = null;
   for (const [i, layer] of first.entries()) {
+    if (progressive && layer === groundLayer) continue;
+    if (progressive && layer === facadesLayer) {
+      // The facades and the ground of ring 0, with the snow and banks that go with them (render/progressive).
+      rings = createRingLoader({
+        context: { renderer, scene, camera, world, collision, props }, world, built: landmarks!, build: world_build,
+        cell: cellFromQuery(query.get("cell")),
+        onSplit: (splits) => {
+          splitsSeen.push(...splits);
+          takeSplits?.(splits);
+        },
+      });
+      await rings.prepare();
+      await rings.buildRing(0);
+      for (const ringLayer of rings.layers) await look.add(() => ringLayer);
+      setLoading(PROGRESS.decode + ((i + 1) / first.length) * (PROGRESS.core - PROGRESS.decode), "building");
+      await paintIfDue();
+      continue;
+    }
     await look.add(layer);
     setLoading(PROGRESS.decode + ((i + 1) / first.length) * (PROGRESS.core - PROGRESS.decode), "building");
     await paintIfDue();
@@ -476,6 +521,7 @@ async function start(): Promise<void> {
   const frameFeet = { x: 0, z: 0 };
   const registry = new FeatureRegistry({
     language: () => locale.lang(),
+    worldBuilt: () => world_build.isDone(),
     context: () => {
       const inGame = title.isPlaying();
       return {
@@ -491,7 +537,8 @@ async function start(): Promise<void> {
   });
   /** A feature's own key works when the game is on and no other panel is open (its own panel may be). */
   const canAct = (self: string): boolean =>
-    title.isPlaying() && transitionT === null && !(fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || registry.blocking(self));
+    title.isPlaying() && transitionT === null && featureAllowed(self, world_build.isDone()) &&
+    !(fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || registry.blocking(self));
   const wayfindDirection = new THREE.Vector3();
   const wayfinding = new Wayfinding({
     hud,
@@ -899,6 +946,14 @@ async function start(): Promise<void> {
   const chunkCounts = (): { total: number; near: number } =>
     ({ total: chunks.length, near: chunks.filter((chunk) => chunk.mesh.visible).length });
   // Measurement only (PERF-501.2): ?cull=0 turns the distance culling off; three's frustum test stays.
+  const adoptSplits = (splits: ChunkedMesh[]): void => {
+    for (const split of splits) {
+      chunks = [...chunks, ...split.chunks];
+      if (split.rebuild) released.push(releaseAfterUpload(split.whole, split.rebuild, split.rebuildSteps ?? undefined));
+    }
+  };
+  adoptSplits(splitsSeen);
+  takeSplits = adoptSplits;
   const distanceCulling = query.get("cull") !== "0";
   const renderFrame = (): void => {
     if (shadersPending || restoring) return;
@@ -1043,7 +1098,7 @@ async function start(): Promise<void> {
   decorateIconButton(chatEntry, "chat");
   chatEntry.addEventListener("click", () => chat.open("campus"));
   fullMap.onTeleportRequest((x, z) => {
-    const next = teleportPlayer(current, x, z, collision, world.bounds);
+    const next = teleportPlayer(current, x, z, collision, playBounds);
     if (next === current) return false;
     // A bike teleported away from stays where it was, upright and still.
     if (current.mounted) bike = previousBike = parkBike(bike);
@@ -1059,7 +1114,7 @@ async function start(): Promise<void> {
   const activities = new Activities({
     input,
     collision,
-    bounds: world.bounds,
+    bounds: playBounds,
     orbit,
     t: (message) => locale.t(message),
     player: () => current,
@@ -1109,7 +1164,7 @@ async function start(): Promise<void> {
   const emotes = new Emotes({
     input,
     collision,
-    bounds: world.bounds,
+    bounds: playBounds,
     imprints: imprintStoreOf(scene),
     t: (message) => locale.t(message),
     player: () => current,
@@ -1124,7 +1179,7 @@ async function start(): Promise<void> {
     canvas,
     collision,
     orbit,
-    canOpen: playing,
+    canOpen: () => playing() && featureAllowed("photo", world_build.isDone()),
     preferences: () => gameHud.preferences(),
     setPreference: (name, value) => {
       const select = element<HTMLSelectElement>(name === "time" ? "hud-time" : "hud-weather");
@@ -1192,7 +1247,7 @@ async function start(): Promise<void> {
   registry.register(photoFeature(photo));
   const flight: FlightFeature = registry.register(flightFeature({
     collision,
-    bounds: world.bounds,
+    bounds: playBounds,
     orbit,
     input,
     player: () => current,
@@ -1235,7 +1290,7 @@ async function start(): Promise<void> {
     if (document.hidden) ambientAudio.ride(null);
   });
   input.onPress("dash", () => {
-    if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
+    if (!title.isPlaying() || transitionT !== null || panelOpen() || !featureAllowed("dash", world_build.isDone())) return;
     if (dash.phase === "running" || activities.riding) return;
     dash = startDash(dash, "regular");
     dashRecorded = false;
@@ -1324,7 +1379,7 @@ async function start(): Promise<void> {
         // A tap hops once; holding Space no longer bounces the bike over and over.
         hop: hopQueued,
         sprint: input.isDown("sprint"),
-      }, collision, world.bounds, FIXED_DT);
+      }, collision, playBounds, FIXED_DT);
       current = {
         ...current,
         position: { ...bike.position },
@@ -1350,7 +1405,7 @@ async function start(): Promise<void> {
         roll: input.isDown("roll"),
         releaseLedge: input.isDown("releaseLedge"),
         cameraYaw: orbit.yaw,
-      }, collision, world.bounds, FIXED_DT);
+      }, collision, playBounds, FIXED_DT);
       jumpQueued = false;
       current = withRideAvailability(current, bike);
     }
@@ -1528,6 +1583,11 @@ async function start(): Promise<void> {
         programs: renderer.info.programs?.length ?? 0,
         chunks: chunkCounts(),
         releasedBytes: released.reduce((sum, item) => sum + item.freedBytes(), 0),
+        world: {
+          built: world_build.isDone(),
+          ring: world_build.builtRing(),
+          safeRadius: Number.isFinite(world_build.safeRadius()) ? world_build.safeRadius() : null,
+        },
         time: prefs.time,
         weather: prefs.weather,
         season: prefs.season,
@@ -1560,6 +1620,9 @@ async function start(): Promise<void> {
   let sinceDrawn = 0;
   let fpsFrames = 0;
   let fpsElapsed = 0;
+  // A small note while the far part of the campus is still being made; gone when it is (EN/FR in the locale).
+  const worldLoading = element("world-loading");
+  let worldLoadingShown = false;
   const frame = (now: number): void => {
     // The canvas keeps its last picture when nothing is drawn. Redrawing a still scene while it
     // loads would only slow the loading, a great deal on a software GPU.
@@ -1622,6 +1685,12 @@ async function start(): Promise<void> {
       return;
     }
 
+    const buildingRest = !world_build.isDone();
+    if (buildingRest) pacing.budgetMs = world_build.needsHurry(current.position) ? HURRY_MS : BACKGROUND_MS;
+    if (buildingRest !== worldLoadingShown) {
+      worldLoadingShown = buildingRest;
+      worldLoading.hidden = !buildingRest;
+    }
     const alpha = stepper.advance(seconds);
     if (transitionT !== null) {
       transitionT = Math.min(TITLE_TRANSITION_SECONDS, transitionT + seconds);
@@ -1826,7 +1895,7 @@ async function start(): Promise<void> {
   });
 
   // The title scene is drawing. Decoration follows one layer at a time, so the page stays alive.
-  const rest = layers.filter((layer) => !FIRST_LAYERS.has(layer));
+  const rest = layers.filter((layer) => !FIRST_LAYERS.has(layer) && !(progressive && (layer === snowbanksLayer || layer === roofSnowLayer)));
   setLoading(PROGRESS.core, "building");
   await nextFrame();
   for (const [i, layer] of rest.entries()) {
@@ -1836,11 +1905,9 @@ async function start(): Promise<void> {
   }
   forgetLandmarks(world);
   const endChunks = startStage("chunks");
-  const splits = await sliced(chunkSteps(scene, cellFromQuery(query.get("cell"))));
-  for (const split of splits) {
-    chunks = [...chunks, ...split.chunks];
-    if (split.rebuild) released.push(releaseAfterUpload(split.whole, split.rebuild, split.rebuildSteps ?? undefined));
-  }
+  // The rings split what they make as they make it; ring 0's cells are what the warm-up leaves out below.
+  const splits = progressive ? splitsSeen.slice() : await sliced(chunkSteps(scene, cellFromQuery(query.get("cell"))));
+  if (!progressive) adoptSplits(splits);
   endChunks();
   setLoading(PROGRESS.shaders, "loadingShaders");
   await nextFrame();
@@ -1866,6 +1933,24 @@ async function start(): Promise<void> {
   // The real view over the warm-up frame, in the same task and whatever the frame cap says.
   renderCarry = 1;
   frame(performance.now());
+  if (!rings) world_build.markBuilt(RING_COUNT - 1);
+  else {
+    // The other rings, between frames: a few milliseconds of work after each, and more when the player nears the edge.
+    const loader = rings;
+    paceByFrame(BACKGROUND_MS);
+    void (async () => {
+      try {
+        for (let ring = 1; ring < RING_COUNT; ring++) await loader.buildRing(ring);
+      } catch (error) {
+        // A ring that fails leaves the campus without its far part, and the player free to go on in what is there.
+        console.error(error);
+        world_build.markBuilt(RING_COUNT - 1);
+      } finally {
+        paceByTurn();
+        landmarks?.geometry.dispose();
+      }
+    })();
+  }
 }
 
 start().catch((error: unknown) => {

@@ -32,8 +32,35 @@ export function ringOfDistance(distance: number): number {
   return RING_EDGES.length;
 }
 
+export interface Box {
+  minX: number;
+  minZ: number;
+  maxX: number;
+  maxZ: number;
+}
+
+/**
+ * The square a ring ends at, as a box, and the square it begins at (the one before). The last ring ends at
+ * the edge of `world`. Squares are cut to the world, so a box is never larger than the terrain it paints.
+ */
+export function ringBox(ring: number, centre: Point2, world: Box): { outer: Box; inner: Box | null } {
+  const square = (half: number): Box => ({
+    minX: Math.max(world.minX, centre.x - half), maxX: Math.min(world.maxX, centre.x + half),
+    minZ: Math.max(world.minZ, centre.z - half), maxZ: Math.min(world.maxZ, centre.z + half),
+  });
+  return {
+    outer: ring < RING_EDGES.length ? square(RING_EDGES[ring]!) : { ...world },
+    inner: ring > 0 ? square(RING_EDGES[ring - 1]!) : null,
+  };
+}
+
+/** True where a point lies in ring `ring`: inside its outer square and outside its inner one. */
+export function inRing(ring: number, x: number, z: number, centre: Point2): boolean {
+  return ringOfDistance(chebyshev(x, z, centre)) === ring;
+}
+
 /** The box round flat `[x, z, ...]` rings. */
-export function boxOf(rings: readonly ArrayLike<number>[]): { minX: number; minZ: number; maxX: number; maxZ: number } {
+export function boxOf(rings: readonly ArrayLike<number>[]): Box {
   const box = { minX: Infinity, minZ: Infinity, maxX: -Infinity, maxZ: -Infinity };
   for (const ring of rings) {
     for (let i = 0; i + 1 < ring.length; i += 2) {
@@ -157,8 +184,11 @@ export class WorldBuild {
   }
 }
 
-/** Features that need every part of the world: a shared place can be anywhere, a clue and a photo show far views. */
-export const NEEDS_FULL_WORLD: ReadonlySet<string> = new Set(["share", "whereis", "photo", "flight"]);
+/**
+ * Features that need every part of the world: a shared place can be anywhere, a clue and a photo show far
+ * views, a flight shows them from the air, and the dash runs to checkpoints all over the campus.
+ */
+export const NEEDS_FULL_WORLD: ReadonlySet<string> = new Set(["share", "whereis", "photo", "flight", "dash"]);
 
 /** Whether a feature may start now: all of them once the world is built, the others always. */
 export function featureAllowed(feature: string, worldDone: boolean): boolean {

@@ -123,7 +123,7 @@ describe("the safe radius", () => {
 
 describe("what waits for the whole world", () => {
   it("holds the shared place, the where-is clue, photo mode and take-off until the world is built", () => {
-    for (const feature of ["share", "whereis", "photo", "flight"]) {
+    for (const feature of ["share", "whereis", "photo", "flight", "dash"]) {
       expect(NEEDS_FULL_WORLD.has(feature)).toBe(true);
       expect(featureAllowed(feature, false)).toBe(false);
       expect(featureAllowed(feature, true)).toBe(true);

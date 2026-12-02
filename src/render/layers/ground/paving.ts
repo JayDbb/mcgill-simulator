@@ -12,6 +12,7 @@
  * Mapped lawn (OSM green areas) is painted after this and still wins.
  */
 import { closestOnSegment } from "../../../core/geometry2d.ts";
+import { boxOf, type Box } from "../../../core/progressive.ts";
 import { sampleTerrain } from "../../../world/terrain.ts";
 import type { TerrainGrid, WorldData } from "../../../world/types.ts";
 import { osmTags, ribbonsOf } from "./ways.ts";
@@ -41,7 +42,7 @@ const CELL = 16;
 const key = (c: number, r: number): number => c * 100_000 + r;
 
 /** Distance to the nearest footprint edge, over a coarse grid of edges. */
-class EdgeIndex {
+export class EdgeIndex {
   private readonly cells = new Map<number, number[]>();
 
   constructor(rings: readonly Float32Array[]) {
@@ -78,12 +79,25 @@ class EdgeIndex {
   }
 }
 
-/** `rings` are every footprint ring that is built: OSM buildings and hand-built landmarks. */
-export function pavingOf(world: WorldData, rings: readonly Float32Array[], forecourts: readonly number[][] = []): Paving {
-  const edges = new EdgeIndex(rings);
+/** How far from a ribbon its paving can reach: its half width, the widest margin and the nearest footprint it looks for. */
+const PAVING_REACH = 60;
+
+/**
+ * `rings` are every footprint ring that is built: OSM buildings and hand-built landmarks. With `region`
+ * only the ribbons that can reach it are walked (a ring of the progressive load); every footprint still counts.
+ */
+export function pavingOf(
+  world: WorldData, rings: readonly Float32Array[], forecourts: readonly number[][] = [], region?: Box,
+  edges: EdgeIndex = new EdgeIndex(rings),
+): Paving {
   const lines: Paving["lines"] = [];
   const discs: Paving["discs"] = [];
   for (const ribbon of ribbonsOf(world)) {
+    if (region) {
+      const box = boxOf([ribbon.points]);
+      if (box.maxX + PAVING_REACH < region.minX || box.minX - PAVING_REACH > region.maxX ||
+        box.maxZ + PAVING_REACH < region.minZ || box.minZ - PAVING_REACH > region.maxZ) continue;
+    }
     const service = ribbon.role === "road" && osmTags(ribbon.id).highway === "service";
     const street = ribbon.role === "road" && !service;
     const walk = ribbon.role === "path" || ribbon.role === "sidewalk" || ribbon.role === "steps";

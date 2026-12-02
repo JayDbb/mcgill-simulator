@@ -42,6 +42,9 @@ export function cellFromQuery(value: string | null): CellSizes {
 export const CHUNKED_NAMES = ["terrain", "buildings", "roof-snow", "ground-details"] as const;
 export const DETAIL_NAMES: ReadonlySet<string> = new Set(["paint-white", "paint-yellow", "curbs"]);
 
+/** A mesh made for a ring of the progressive load is named "curbs:2": the part before the colon is its kind. */
+export const baseName = (name: string): string => name.split(":")[0]!;
+
 export interface Range {
   /** In indices for an indexed geometry, else in vertices. */
   start: number;
@@ -206,7 +209,7 @@ export function chunkMesh(mesh: THREE.Mesh, cell: number = CHUNKING.cell): Chunk
   return finish(chunkMeshSteps(mesh, cell));
 }
 
-function* chunkMeshSteps(mesh: THREE.Mesh, cell: number): Steps<ChunkedMesh> {
+export function* chunkMeshSteps(mesh: THREE.Mesh, cell: number): Steps<ChunkedMesh> {
   const source = mesh.geometry;
   const again = source.userData.rebuild as (() => THREE.BufferGeometry) | undefined;
   const againSteps = source.userData.rebuildSteps as (() => Steps<THREE.BufferGeometry>) | undefined;
@@ -217,7 +220,7 @@ function* chunkMeshSteps(mesh: THREE.Mesh, cell: number): Steps<ChunkedMesh> {
   group.name = mesh.name;
   // A layer may already have hidden it, such as roof snow out of season.
   group.visible = mesh.visible;
-  const detail = DETAIL_NAMES.has(mesh.name);
+  const detail = DETAIL_NAMES.has(baseName(mesh.name));
   const chunks = ranges.map((range, i): Chunk => {
     const part = new THREE.Mesh(cellGeometry(whole, range), mesh.material);
     part.name = `${mesh.name}#${i}`;
@@ -244,20 +247,31 @@ export function chunkScene(scene: THREE.Scene, cell: CellSizes = CHUNKING.cell):
   return finish(chunkSteps(scene, cell));
 }
 
+/** True for a mesh large enough to split. */
+export const chunkable = (object: THREE.Object3D): object is THREE.Mesh =>
+  object instanceof THREE.Mesh && !(object instanceof THREE.InstancedMesh) && triangleCount(object.geometry) >= CHUNKING.minTriangles;
+
 /** The same split in steps, one per mesh, for `sliced`. */
 export function* chunkSteps(scene: THREE.Scene, cell: CellSizes = CHUNKING.cell): Steps<ChunkedMesh[]> {
   const meshes: THREE.Mesh[] = [];
   for (const name of CHUNKED_NAMES) {
     const found = scene.getObjectByName(name);
     if (!found) continue;
-    for (const object of found instanceof THREE.Mesh ? [found] : found.children) {
-      if (object instanceof THREE.Mesh && !(object instanceof THREE.InstancedMesh) &&
-        triangleCount(object.geometry) >= CHUNKING.minTriangles) meshes.push(object);
-    }
+    for (const object of found instanceof THREE.Mesh ? [found] : found.children) if (chunkable(object)) meshes.push(object);
   }
+  return yield* chunkSome(meshes, cell);
+}
+
+/**
+ * Splits these meshes (those large enough), one after another with a turn between. The progressive load
+ * calls it for what a ring made, where `chunkSteps` would meet the cells of the rings before it again.
+ */
+export function* chunkSome(meshes: readonly THREE.Mesh[], cell: CellSizes = CHUNKING.cell): Steps<ChunkedMesh[]> {
   const split: ChunkedMesh[] = [];
   for (const mesh of meshes) {
-    split.push(yield* chunkMeshSteps(mesh, typeof cell === "number" ? cell : (cell[mesh.name] ?? (mesh.parent ? cell[mesh.parent.name] : undefined) ?? CHUNKING.cell)));
+    if (!chunkable(mesh)) continue;
+    const kind = baseName(mesh.name);
+    split.push(yield* chunkMeshSteps(mesh, typeof cell === "number" ? cell : (cell[kind] ?? (mesh.parent ? cell[mesh.parent.name] : undefined) ?? CHUNKING.cell)));
     yield;
   }
   return split;

@@ -6,6 +6,8 @@
 import { boxOf, extentOf, RING_COUNT, ringOfDistance, type Extent, type Point2, type WorldBuild } from "../../core/progressive.ts";
 import type { Solid } from "../../world/collision.ts";
 import type { Building, WorldData } from "../../world/types.ts";
+import { ribbonPolygons } from "../layers/ground/drape.ts";
+import { ribbonsOf, type Ribbon } from "../layers/ground/ways.ts";
 import type { LandmarkRange } from "../landmarks/build.ts";
 import { LANDMARKS } from "../landmarks/registry.ts";
 
@@ -70,4 +72,32 @@ export function grayIds(plan: BuildingPlan, ring: number): Set<string> {
   const ids = new Set<string>();
   for (const [id, at] of plan.grayRing) if (at === ring) ids.add(id);
   return ids;
+}
+
+export interface GroundPlan {
+  /** The ring of each way's details (paint, curbs, stairs) and snowbanks: by the nearest point of the way. */
+  ribbonRing: Map<Ribbon, number>;
+}
+
+/**
+ * The ring of every way, and what the ground's surfaces leave unbuilt in each: a polygon belongs to the ring of
+ * its middle, a way (for its details) to the ring of its nearest point, so that what is beside the player is
+ * made first even when the way runs on for a kilometre.
+ */
+export function planGround(world: WorldData, build: WorldBuild): GroundPlan {
+  const { centre } = build;
+  const ribbonRing = new Map<Ribbon, number>();
+  for (const ribbon of ribbonsOf(world)) {
+    const extent = extentOfRings([ribbon.points], centre);
+    ribbonRing.set(ribbon, ringOfDistance(extent.near));
+    // Details, snowbanks and curbs are made with the way's own ring.
+    build.expect(ringOfDistance(extent.near), extent.near);
+    if (ribbon.role === "steps") continue;
+    for (const polygon of ribbonPolygons(ribbon.points, ribbon.halfWidth)) {
+      const box = boxOf([polygon.flat()]);
+      const polygonExtent = extentOf(box, centre);
+      build.expect(ringOfDistance(polygonExtent.rep), polygonExtent.near);
+    }
+  }
+  return { ribbonRing };
 }

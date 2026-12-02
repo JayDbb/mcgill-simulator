@@ -4,6 +4,7 @@
  * main.ts builds one, features register themselves with one line, and main.ts calls `update` once per frame.
  * The quick menu and the touch buttons (menu.ts) and the context action are built on what is declared.
  */
+import { featureAllowed } from "../core/progressive.ts";
 import type { Action } from "../player/input.ts";
 
 export type Language = "en" | "fr";
@@ -71,6 +72,8 @@ export interface Feature {
 export interface RegistryHost {
   context(): FeatureContext;
   language(): Language;
+  /** False while the rest of the world is still being built (PERF-506): some features then wait (core/progressive.ts). */
+  worldBuilt?(): boolean;
 }
 
 export class FeatureRegistry {
@@ -114,6 +117,7 @@ export class FeatureRegistry {
   isAvailable(feature: Feature, ctx: FeatureContext = this.host.context()): boolean {
     const where = feature.where;
     if (!ctx.playing) return false;
+    if (!featureAllowed(feature.id, this.host.worldBuilt?.() ?? true)) return false;
     if (where?.season && !where.season.includes(ctx.season)) return false;
     if (where?.onFoot && !ctx.onFoot) return false;
     if (where?.near && !where.near(ctx)) return false;

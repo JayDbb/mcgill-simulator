@@ -3,12 +3,13 @@
  * winter; lawn and soil without snow; a patchy mix of both under a dusting (FEAT-204.1).
  */
 import * as THREE from "three";
+import { boxOf, type Box } from "../../../core/progressive.ts";
 import { type Steps } from "../../../core/slice.ts";
 import type { WorldData } from "../../../world/types.ts";
 import { landmarkOutlines } from "./build.ts";
 import { driftTexture, rippleTexture } from "./textures.ts";
 import { landmarkPaved } from "../../landmarks/build.ts";
-import { MAX_SLOPE, FORECOURT_MARGIN, MASK_TILE, paintedTiles, pavingOf, slopeAt } from "./paving.ts";
+import { MAX_SLOPE, FORECOURT_MARGIN, MASK_TILE, EdgeIndex, paintedTiles, pavingOf, slopeAt } from "./paving.ts";
 import { paintRink } from "./rink.ts";
 import { snowStrokes, type Stroke } from "./tracks.ts";
 
@@ -47,15 +48,43 @@ function drawStrokes(ctx: CanvasRenderingContext2D, strokes: Stroke[], green: nu
   ctx.globalCompositeOperation = "source-over";
 }
 
+/** Where on the mask one pass paints: inside `outer`, outside `inner` (a ring of the progressive load). */
+export interface MaskRegion {
+  outer: Box;
+  inner: Box | null;
+}
+
+/** Clips a context to a region, on whole texels so that two regions that meet leave no seam and no overlap. */
+function clipTo(ctx: CanvasRenderingContext2D, region: MaskRegion, minX: number, minZ: number): void {
+  const rect = (box: Box): [number, number, number, number] => {
+    const left = Math.floor((box.minX - minX) / TEXEL);
+    const top = Math.floor((box.minZ - minZ) / TEXEL);
+    return [left, top, Math.ceil((box.maxX - minX) / TEXEL) - left, Math.ceil((box.maxZ - minZ) / TEXEL) - top];
+  };
+  ctx.beginPath();
+  ctx.rect(...rect(region.outer));
+  if (region.inner) ctx.rect(...rect(region.inner));
+  ctx.clip("evenodd");
+}
+
+/** True if something with this box and `reach` metres of paint round it can touch the region. */
+const touches = (box: Box, region: MaskRegion | undefined, reach: number): boolean =>
+  !region || (box.maxX + reach >= region.outer.minX && box.minX - reach <= region.outer.maxX &&
+    box.maxZ + reach >= region.outer.minZ && box.minZ - reach <= region.outer.maxZ);
+
 /** Blue alone marks paving that OSM does not map (see `pavingOf`), drawn on the verge before lawn areas. */
 function* drawPaving(
-  ctx: CanvasRenderingContext2D, world: WorldData, rings: readonly Float32Array[], minX: number, minZ: number,
+  ctx: CanvasRenderingContext2D, layer: HTMLCanvasElement, world: WorldData, footprints: readonly Float32Array[],
+  edges: EdgeIndex, minX: number, minZ: number, region?: MaskRegion,
 ): Steps<void> {
-  const layer = document.createElement("canvas");
-  layer.width = ctx.canvas.width;
-  layer.height = ctx.canvas.height;
-  const pave = layer.getContext("2d")!;
-  const paving = pavingOf(world, rings, landmarkPaved(world));
+  const pave = layer.getContext("2d", { willReadFrequently: true })!;
+  pave.clearRect(0, 0, layer.width, layer.height);
+  pave.save();
+  if (region) clipTo(pave, region, minX, minZ);
+  const forecourts = region
+    ? landmarkPaved(world).filter((ring) => touches(boxOf([ring]), region, FORECOURT_MARGIN + 2))
+    : landmarkPaved(world);
+  const paving = pavingOf(world, footprints, forecourts, region?.outer, edges);
   const { lines, discs, polys } = paving;
   pave.fillStyle = "#00f";
   pave.strokeStyle = "#00f";
@@ -90,6 +119,7 @@ function* drawPaving(
     pave.fill();
     pave.stroke();
   }
+  pave.restore();
   // Banks stay lawn: clear every painted pixel on ground steeper than a plaza. In bands of a few
   // dozen rows (PERF-505): one getImageData of the whole mask is 150 MB and a task of 300 ms or more.
   yield;
@@ -123,59 +153,89 @@ function* drawPaving(
 /**
  * Red where OSM maps a lawn, park or garden; red and blue on pitches; blue alone on paving; black elsewhere. Green marks
  * snow that is heaped (about a third) or trodden flat (full): see `snowStrokes`.
+ *
+ * It is painted by region (PERF-506): a pass clips to its region and leaves out what cannot touch it, so
+ * painting a ring takes time in proportion to the ring, and the passes together paint every texel exactly as
+ * one pass over the whole would, in the same order.
  */
-function* lawnMask(world: WorldData, minX: number, minZ: number, width: number, depth: number): Steps<THREE.CanvasTexture> {
+export interface LawnMask {
+  texture: THREE.CanvasTexture;
+  /** Paints a region, or all of the mask with none. Mark the texture for upload after each. */
+  paint(region?: MaskRegion): Steps<void>;
+}
+
+export function createLawnMask(world: WorldData, minX: number, minZ: number, width: number, depth: number): LawnMask {
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(width / TEXEL);
   canvas.height = Math.ceil(depth / TEXEL);
   const ctx = canvas.getContext("2d")!;
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = "#f00";
-  ctx.fillStyle = "#f00";
-  ctx.lineWidth = (VERGE * 2) / TEXEL;
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  const footprints = [...world.buildings, ...landmarkOutlines(world)];
-  for (const building of footprints) {
-    for (const ring of building.rings) {
-      for (let i = 0; i < ring.length; i += 2) {
-        const x = (ring[i]! - minX) / TEXEL, y = (ring[i + 1]! - minZ) / TEXEL;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-    }
-  }
-  ctx.stroke();
-  yield;
-  yield* drawPaving(ctx, world, footprints.flatMap((building) => building.rings), minX, minZ);
-  yield;
-  for (const patch of world.areas) {
-    ctx.beginPath();
-    for (const ring of patch.rings) {
-      for (let i = 0; i < ring.length; i += 2) {
-        const x = (ring[i]! - minX) / TEXEL;
-        const y = (ring[i + 1]! - minZ) / TEXEL;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-    }
-    ctx.fillStyle = patch.kind === "pitch" ? "#f0f" : "#f00";
-    ctx.fill("evenodd");
-  }
-  yield;
-  const { piles, trodden } = snowStrokes(world);
-  drawStrokes(ctx, piles, 96, minX, minZ);
-  drawStrokes(ctx, trodden, 255, minX, minZ);
-  paintRink(ctx, minX, minZ, TEXEL);
   const texture = new THREE.CanvasTexture(canvas);
   texture.flipY = false;
   texture.generateMipmaps = false;
   texture.minFilter = THREE.NearestFilter;
   texture.magFilter = THREE.NearestFilter;
-  return texture;
+  // Made on the first pass and kept for the others.
+  let footprints: { rings: readonly Float32Array[]; box: Box }[] | null = null;
+  let edges: EdgeIndex | null = null;
+  let strokes: { piles: Stroke[]; trodden: Stroke[] } | null = null;
+  const paveLayer = document.createElement("canvas");
+  paveLayer.width = canvas.width;
+  paveLayer.height = canvas.height;
+  return {
+    texture,
+    *paint(region) {
+      footprints ??= [...world.buildings, ...landmarkOutlines(world)].map((building) => ({ rings: building.rings, box: boxOf(building.rings) }));
+      ctx.save();
+      if (region) clipTo(ctx, region, minX, minZ);
+      ctx.strokeStyle = "#f00";
+      ctx.fillStyle = "#f00";
+      ctx.lineWidth = (VERGE * 2) / TEXEL;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      for (const { rings, box } of footprints) {
+        if (!touches(box, region, VERGE + 1)) continue;
+        for (const ring of rings) {
+          for (let i = 0; i < ring.length; i += 2) {
+            const x = (ring[i]! - minX) / TEXEL, y = (ring[i + 1]! - minZ) / TEXEL;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+        }
+      }
+      ctx.stroke();
+      yield;
+      const all = footprints.flatMap(({ rings }) => rings);
+      edges ??= new EdgeIndex(all);
+      yield* drawPaving(ctx, paveLayer, world, all, edges, minX, minZ, region);
+      yield;
+      for (const patch of world.areas) {
+        if (region && !touches(boxOf(patch.rings), region, 1)) continue;
+        ctx.beginPath();
+        for (const ring of patch.rings) {
+          for (let i = 0; i < ring.length; i += 2) {
+            const x = (ring[i]! - minX) / TEXEL;
+            const y = (ring[i + 1]! - minZ) / TEXEL;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+        }
+        ctx.fillStyle = patch.kind === "pitch" ? "#f0f" : "#f00";
+        ctx.fill("evenodd");
+      }
+      yield;
+      strokes ??= snowStrokes(world);
+      const near = (list: Stroke[]): Stroke[] =>
+        region ? list.filter((stroke) => touches(boxOf([stroke.points]), region, stroke.width)) : list;
+      drawStrokes(ctx, near(strokes.piles), 96, minX, minZ);
+      drawStrokes(ctx, near(strokes.trodden), 255, minX, minZ);
+      paintRink(ctx, minX, minZ, TEXEL);
+      ctx.restore();
+    },
+  };
 }
 
 export interface TerrainTextures {
@@ -193,13 +253,22 @@ export interface TerrainMaterial extends THREE.MeshLambertMaterial {
   setSurface(cover: number, lawn: THREE.Texture): void;
 }
 
-/** The terrain material in turns (the mask is the long part), for `sliced`. */
-export function* terrainMaterialSteps(world: WorldData, { snow, packed, lawn, soil, paved }: TerrainTextures): Steps<TerrainMaterial> {
+/**
+ * The terrain material in turns (the mask is the long part), for `sliced`. With `mask` the caller paints
+ * the mask, region by region; without it the whole mask is painted here.
+ */
+export function* terrainMaterialSteps(
+  world: WorldData, { snow, packed, lawn, soil, paved }: TerrainTextures, mask?: LawnMask,
+): Steps<TerrainMaterial> {
   const { minX, minZ, cellSize, cols, rows } = world.terrain;
   const width = (cols - 1) * cellSize;
   const depth = (rows - 1) * cellSize;
+  if (!mask) {
+    mask = createLawnMask(world, minX, minZ, width, depth);
+    yield* mask.paint();
+  }
   const uniforms = {
-    lawnMask: { value: yield* lawnMask(world, minX, minZ, width, depth) },
+    lawnMask: { value: mask.texture },
     snowMap: { value: snow },
     packedMap: { value: packed },
     driftMap: { value: driftTexture() },

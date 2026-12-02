@@ -852,6 +852,37 @@ html, body {
   padding: 0.35rem 0.45rem;
   min-height: 2.25rem;
 }
+/* PERF-506: a quiet note while the far part of the campus is still being built; the game is playable meanwhile. */
+#world-loading {
+  left: 50%;
+  bottom: calc(var(--edge-bottom) + 1rem);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(22rem, calc(100vw - var(--edge-left) - var(--edge-right)));
+  padding: 0.25rem 0.7rem;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  opacity: 0.72;
+  pointer-events: none;
+}
+#world-loading::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--ui-accent);
+  animation: world-loading-pulse 1.4s ease-in-out infinite;
+}
+@keyframes world-loading-pulse {
+  50% { opacity: 0.25; }
+}
+html.reduced-motion #world-loading::before { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  #world-loading::before { animation: none; }
+}
 #hud-prompts {
   left: 50%;
   bottom: calc(var(--edge-bottom) + 4.5rem);

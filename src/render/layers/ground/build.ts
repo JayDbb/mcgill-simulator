@@ -11,7 +11,7 @@ import { crosswalk, laneLines } from "./markings.ts";
 import { MeshBuilder, planarUv } from "./mesh.ts";
 import { stairs, treadsOf, type StairTread } from "./stairs.ts";
 import { retainingWallSteps } from "./walls.ts";
-import { ribbonsOf, type Role, type Surface } from "./ways.ts";
+import { ribbonsOf, type Ribbon, type Role, type Surface } from "./ways.ts";
 
 /**
  * Height of each surface above the terrain, in metres. Where two overlap the higher one shows:
@@ -43,8 +43,26 @@ export function buildSurfaces(world: WorldData, context: EdgeContext = edgeConte
   return finish(surfaceSteps(world, context));
 }
 
-/** The same build in steps, one per way, for `sliced`. */
-export function* surfaceSteps(world: WorldData, context: EdgeContext): Steps<Map<SurfaceKey, SurfaceMesh>> {
+/** A part of the ground, by a point on it: the polygons of a ring of the progressive load (PERF-506). */
+export type Region = (x: number, z: number) => boolean;
+
+/** The middle of a polygon's box: the point that decides which ring (see render/progressive/plan.ts) lays it. */
+const middleOf = (polygon: readonly (readonly [number, number])[]): [number, number] => {
+  let [minX, minZ, maxX, maxZ] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, z] of polygon) {
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minZ = Math.min(minZ, z);
+    maxZ = Math.max(maxZ, z);
+  }
+  return [(minX + maxX) / 2, (minZ + maxZ) / 2];
+};
+
+/**
+ * The same build in steps, one per way, for `sliced`. With `region` only the polygons whose middle lies in it
+ * are laid: each polygon is laid on its own, so the region's meshes hold exactly the triangles the whole would.
+ */
+export function* surfaceSteps(world: WorldData, context: EdgeContext, region?: Region): Steps<Map<SurfaceKey, SurfaceMesh>> {
   const out = new Map<SurfaceKey, SurfaceMesh>();
   for (const ribbon of ribbonsOf(world)) {
     if (ribbon.role === "steps") continue;
@@ -58,6 +76,7 @@ export function* surfaceSteps(world: WorldData, context: EdgeContext): Steps<Map
     const along = Math.atan2(p[p.length - 1]! - p[1]!, p[p.length - 2]! - p[0]!);
     const uv = planarUv(TILE[ribbon.surface], ribbon.surface === "asphalt" ? along : GRID_ANGLE);
     for (const polygon of ribbonPolygons(ribbon.points, ribbon.halfWidth)) {
+      if (region && !region(...middleOf(polygon))) continue;
       drape(entry.mesh, world.terrain, polygon, entry.lift, uv, context.landmarks);
     }
     yield;
@@ -70,8 +89,9 @@ export function* surfaceSteps(world: WorldData, context: EdgeContext): Steps<Map
       Y_PLAZA.z + Math.sin((i / 24) * Math.PI * 2) * Y_PLAZA.radius,
     ];
     for (let i = 0; i < 24; i++) {
-      drape(entry.mesh, world.terrain, [[Y_PLAZA.x, Y_PLAZA.z], rim(i), rim(i + 1)], entry.lift,
-        planarUv(TILE.pavers, GRID_ANGLE), context.landmarks);
+      const piece: [number, number][] = [[Y_PLAZA.x, Y_PLAZA.z], rim(i), rim(i + 1)];
+      if (region && !region(...middleOf(piece))) continue;
+      drape(entry.mesh, world.terrain, piece, entry.lift, planarUv(TILE.pavers, GRID_ANGLE), context.landmarks);
     }
   }
   return out;
@@ -141,8 +161,14 @@ export function buildDetails(world: WorldData, context: EdgeContext = edgeContex
   return finish(detailSteps(world, context));
 }
 
-/** The same build in steps, one per way, for `sliced`. */
-export function* detailSteps(world: WorldData, context: EdgeContext) {
+/** Which ways a pass of the details takes, and whether it makes the stone faces (those come once, with the first pass). */
+export interface DetailPart {
+  ribbon?: (ribbon: Ribbon) => boolean;
+  walls?: boolean;
+}
+
+/** The same build in steps, one per way, for `sliced`. `part` makes a share of it: a ring of the progressive load. */
+export function* detailSteps(world: WorldData, context: EdgeContext, part: DetailPart = {}) {
   const white = new MeshBuilder();
   const yellow = new MeshBuilder();
   const kerbs = new MeshBuilder();
@@ -151,6 +177,7 @@ export function* detailSteps(world: WorldData, context: EdgeContext) {
   const coping = new MeshBuilder();
   const counts = { crossingsPainted: 0, roadsWithLanes: 0, stairWays: 0, treads: 0, wallTriangles: 0 };
   for (const ribbon of ribbonsOf(world)) {
+    if (part.ribbon && !part.ribbon(ribbon)) continue;
     if (ribbon.role === "road") {
       curbs(kerbs, context, ribbon);
       laneLines(white, yellow, world.terrain, ribbon, context.ribbons, LIFT.paint, context.landmarks);
@@ -165,8 +192,10 @@ export function* detailSteps(world: WorldData, context: EdgeContext) {
     }
     yield;
   }
-  counts.wallTriangles = yield* retainingWallSteps(walls, coping, world.terrain, context.buildings,
-    (x, z) => nearLandmark(context.landmarks, x, z));
+  if (part.walls !== false) {
+    counts.wallTriangles = yield* retainingWallSteps(walls, coping, world.terrain, context.buildings,
+      (x, z) => nearLandmark(context.landmarks, x, z));
+  }
   return { white, yellow, curbs: kerbs, stairs: steps, walls, coping, counts };
 }
 
@@ -176,8 +205,10 @@ export function buildSnowbanks(world: WorldData, chunk = 480, context: EdgeConte
   return finish(snowbankSteps(world, chunk, context));
 }
 
-/** The same build in steps, one per way, for `sliced`. */
-export function* snowbankSteps(world: WorldData, chunk: number, context: EdgeContext): Steps<MeshBuilder[]> {
+/** The same build in steps, one per way, for `sliced`; `ribbon` takes some ways only (a ring of the progressive load). */
+export function* snowbankSteps(
+  world: WorldData, chunk: number, context: EdgeContext, ribbon?: (ribbon: Ribbon) => boolean,
+): Steps<MeshBuilder[]> {
   const chunks = new Map<string, MeshBuilder>();
   const meshAt = (x: number, z: number): MeshBuilder => {
     const key = `${Math.floor(x / chunk)},${Math.floor(z / chunk)}`;
@@ -185,8 +216,9 @@ export function* snowbankSteps(world: WorldData, chunk: number, context: EdgeCon
     if (!mesh) chunks.set(key, (mesh = new MeshBuilder()));
     return mesh;
   };
-  for (const ribbon of ribbonsOf(world)) {
-    snowbank(meshAt, context, ribbon);
+  for (const each of ribbonsOf(world)) {
+    if (ribbon && !ribbon(each)) continue;
+    snowbank(meshAt, context, each);
     yield;
   }
   return [...chunks.values()];

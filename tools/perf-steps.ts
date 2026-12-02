@@ -2,7 +2,8 @@
  * PERF-505: where does the load time go? Cold loads of the production build, each step's performance
  * measure (fetch, decode, terrain, buildings, landmark builds and their face culling, layers, collision,
  * chunks, warm-up, first frame) ranked by wall time and by its longest single task, with the long tasks
- * over 50 and 100 ms. Usage: `npm run build && node tools/perf-steps.ts` (RUNS, default 3; GPU=nvidia; TAG).
+ * over 50 and 100 ms. Usage: `npm run build && node tools/perf-steps.ts` (RUNS, default 3; GPU=nvidia; TAG; LOAD=full
+ * for the build that makes the whole world before Play, progressive by default).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { attribute, type CpuProfile } from "./perf/profile.ts";
@@ -22,7 +23,7 @@ try {
       await cdp.send("Performance.enable");
       await cdp.send("Profiler.start");
     }
-    await page.goto(machine.url);
+    await page.goto(`${machine.url}?load=${process.env.LOAD ?? "progressive"}`);
     const ready = await page.waitForFunction(() => {
       const button = document.getElementById("play") as HTMLButtonElement | null;
       return !!button && !button.disabled && performance.now();
