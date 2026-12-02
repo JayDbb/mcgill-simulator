@@ -80,7 +80,7 @@ p1v-look/
 │   ├── [-] ART-113.4 Simplify, apply project materials and build collision
 │   └── [-] ART-113.5 Attribution and provenance
 └── [I] ART-114 Look gate -> ../../details/p1v-look/look-gate.md {owner:brik}
-    ├── [I] ART-114.1 After screenshots at the five poses {owner:brik}
-    ├── [I] ART-114.2 Blind landmark recognition {owner:brik}
-    ├── [I] ART-114.3 Frame times at 1080p, recorded honestly {owner:brik}
-    └── [I] ART-114.4 Morning summary with before and after pairs {owner:brik}
+    ├── [R] ART-114.1 After screenshots at the five poses
+    ├── [R] ART-114.2 Blind landmark recognition
+    ├── [R] ART-114.3 Frame times at 1080p, recorded honestly
+    └── [R] ART-114.4 Morning summary with before and after pairs
