@@ -510,3 +510,5 @@ none after this commit
 - 2026-12-02T12:50Z FEAT-215.6: J.K.L. Ross recognition APPROVE → [Q]. Next: Irving Ludmer / Harrisson Commons.
 - 2026-12-02T13:20Z FEAT-215.6: McConnell Arena hand-built (Commons CC BY-SA 3.0; OSM way/30176590); pose `ba`. REJECT×n (pose underground / vault misaligned) → rotated frame + terrain-aware heights.
 - 2026-12-02T13:25Z FEAT-215.6: McConnell Arena recognition APPROVE → [Q]. Next: Harrisson / Seagram or review swarm Education/Stewart.
+
+- 2026-12-02T09:05Z FEAT-215.6: Angus–McIntyre Houses recognition APPROVE → [Q]. Next: Harrisson / Seagram / Peterson if Commons.

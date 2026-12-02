@@ -137,4 +137,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   az: { eye: { x: -364.0, z: 12.6, height: 11 }, target: { x: -351.6, z: -5.5, height: 8 } },
   /** McConnell Arena: SE flank — brick mass, copper vault and glass atrium. */
   ba: { eye: { x: -501.5, z: -998.3, height: 40 }, target: { x: -545.5, z: -931.5, height: 34 } },
+  /** Angus–McIntyre Houses: Peel front — brownstone, bay, porch and conical turret. */
+  bb: { eye: { x: -402.5, z: -48.0, height: 11 }, target: { x: -377.5, z: -36.5, height: 10 } },
 };

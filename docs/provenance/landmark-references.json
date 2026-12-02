@@ -585,6 +585,16 @@
       "date": "2012-02-26",
       "retrievedAt": "2026-12-02",
       "note": "OSM way/30176590 McConnell Winter Stadium; no lettering or crests modelled"
+    },
+    {
+      "landmark": "angus-mcintyre-houses",
+      "title": "File:Elspeh Angus and Duncan McIntyre Houses, Montreal 01.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Elspeh_Angus_and_Duncan_McIntyre_Houses,_Montreal_01.jpg",
+      "author": "Thomas1313",
+      "license": "CC BY-SA 3.0",
+      "date": "2012-11-23",
+      "retrievedAt": "2026-12-02",
+      "note": "3674-3690 Peel; OSM way/340264125"
     }
   ]
 }
