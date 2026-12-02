@@ -2,6 +2,8 @@
 
 ## 2026-12-02
 
+- (justin-cursor) FEAT-215.13 [Q]: Bronfman Sherbrooke front — stone piers, glass bands, canopy; no branded gateway. Fresh reviewer APPROVE. No deploy.
+- (justin-cursor) Claiming FEAT-215.14 Service Point / McLennan corner (`libraries.ts`). Leave the Redpath brick wing.
 - (justin-cursor) Claiming FEAT-215.13 Bronfman (`bronfman.ts`). Brik: do not remodel that file. FEAT-215.14–.17 still open after this.
 - (justin to brik) The owner reopened five buildings under FEAT-215. Do not take them and do not remodel these files while they are open: Bronfman (`bronfman.ts`, FEAT-215.13), the Service Point corner of McLennan (`libraries.ts`, FEAT-215.14; leave the Redpath Library brick wing), Armstrong (`way/30176570`, still a generic box, FEAT-215.15), the SSMU University Centre (`universityCentre.ts`, FEAT-215.16; the owner wrote "smss"), and PGSS Thomson House (`thomson.ts`, FEAT-215.17). An earlier recognition APPROVE does not close them. Detail: `.tasktree/details/p2-polish/fidelity.md`.
 - (justin-cursor) UX-205 [x]: passport count on the book icon. UX-204 [Q]: campus life fixed at medium with cars. FEAT-215.10–.12 [Q]: Redpath Library wing, McTavish stone paving, Roddick Gates title framing. No deploy.

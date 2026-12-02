@@ -445,7 +445,17 @@
       "page": "https://commons.wikimedia.org/wiki/File:Desautels_garden.jpg",
       "author": "Mcgillliang",
       "license": "CC BY 3.0",
-      "date": "2008-02-14"
+      "date": "2008-02-14",
+      "note": "FEAT-215.13: garden-flank pier rhythm and pale concrete. Omit the red branded gateway and lettering."
+    },
+    {
+      "landmark": "bronfman",
+      "title": "McGill - Desautels (Flickr)",
+      "page": "https://www.flickr.com/photos/22168167@N00/4862179668",
+      "author": "abdallahh",
+      "license": "CC BY 2.0",
+      "date": "2010-08-05",
+      "note": "FEAT-215.13: Sherbrooke lobby glass and vertical fins only. Omit the red branded gateway, crest, and lettering."
     },
     {
       "landmark": "purvis",

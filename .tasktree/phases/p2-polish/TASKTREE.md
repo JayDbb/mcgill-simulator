@@ -71,8 +71,8 @@ p2-polish/
 │   ├── [Q] FEAT-215.10 Redpath Library reads as the real library {owner:justin-cursor}
 │   ├── [Q] FEAT-215.11 Rue McTavish as the pedestrian campus street {owner:justin-cursor}
 │   ├── [Q] FEAT-215.12 Loading shot shows the real Roddick Gates {owner:justin-cursor}
-│   ├── [I] FEAT-215.13 Bronfman matches the real building {owner:justin-cursor}
-│   ├── [ ] FEAT-215.14 Service Point matches the real McLennan corner {owner:justin-cursor}
+│   ├── [Q] FEAT-215.13 Bronfman matches the real building {owner:justin-cursor}
+│   ├── [I] FEAT-215.14 Service Point matches the real McLennan corner {owner:justin-cursor}
 │   ├── [ ] FEAT-215.15 Armstrong Building matches the real building {owner:justin-cursor}
 │   ├── [ ] FEAT-215.16 SSMU University Centre matches the real building {owner:justin-cursor}
 │   └── [ ] FEAT-215.17 PGSS Thomson House matches the real building {owner:justin-cursor}
