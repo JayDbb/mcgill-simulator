@@ -7,14 +7,14 @@
  * Verified from the pack: the pitch quad (OSM way/166433461) fixes the field's centre and its axis,
  * which is also the grid of the surrounding streets; terrain heights give the field floor and the
  * hillside under the west stand; the wall of the Sports Complex (way/28994383) bounds the east stand.
- * Estimated from the aerial reference (docs/provenance/landmark-references.json): the end zones, the
+ * Estimated from the aerial reference (local photos indexed in assets/README.md; none is stored or used as a texture): the end zones, the
  * track width, the depth and length of both stands, row sizes, the blue seating, the press box and
  * the masts. Seat counts, signs and the scoreboard are left out. The track, lines and crest are flat
  * decals over the ground layer's own lawn (it turns to snow in winter; the decals do not, so the red
- * track shows through the snow); the one floor solid over them lets the player stand on them.
+ * track shows through the snow). They are 0.1 m thick at most, so they carry no collision: the player walks on the ground beneath.
  */
 import { KIND } from "../facades/geometry.ts";
-import { ccw, ngon, rect, sideWall, type Kit, type P2, type Paint } from "./kit.ts";
+import { ngon, rect, sideWall, type Kit, type P2, type Paint } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
 
 /** Direction of the pitch's short side, and the middle of the OSM pitch quad, in local metres. */
@@ -79,7 +79,7 @@ function field(kit: Kit, cs: number, cd: number): number {
   // The floor lies a hand above the middle of the flat ground; the hill and the south bank are left to cover its corners.
   const heights: number[] = [];
   for (let s = -30; s <= 30; s += 6) for (let d = -hd; d <= hd; d += 7) heights.push(kit.ground([cs + s, cd + d]));
-  const y = heights.sort((p, q) => p - q)[Math.floor(heights.length * 0.75)]! + 0.1;
+  const y = heights.sort((p, q) => p - q)[Math.floor(heights.length * 0.75)]! + 0.08;
   const inner = roundedRect(cs, cd, hs, hd, corner);
   const outer = roundedRect(cs, cd, hs + TRACK_WIDTH, hd + TRACK_WIDTH, corner + TRACK_WIDTH);
   ring(kit, inner, outer, y, CLAY);
@@ -106,7 +106,6 @@ function field(kit: Kit, cs: number, cd: number): number {
   kit.cap(ngon(cs, cd, 4.2, 20), y + 0.03, { surface: "smooth", color: "#a82d35" });
   kit.cap(ngon(cs, cd, 2.6, 16), y + 0.06, LINE);
   kit.cap(ngon(cs, cd, 1.7, 12), y + 0.09, { surface: "smooth", color: "#a82d35" });
-  kit.floor(ccw(roundedRect(cs, cd, hs + TRACK_WIDTH, hd + TRACK_WIDTH, corner + TRACK_WIDTH)), y);
   return y;
 }
 

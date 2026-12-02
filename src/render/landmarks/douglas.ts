@@ -6,7 +6,7 @@
  *
  * Verified from the pack: the outline, which is walled as it stands and fixes where each wing is
  * (the wing boxes below are read off its coordinates in the stadium's grid). Estimated from the
- * aerial reference (docs/provenance/landmark-references.json): storeys, eave and ridge heights, wall
+ * aerial reference (local photos indexed in assets/README.md; none is stored or used as a texture): storeys, eave and ridge heights, wall
  * colour (buff brick with stone trim), dormer count and size, rooftop boxes. Entrances, the water
  * tank and the parked cars are left out.
  */

@@ -8,7 +8,7 @@
  * Verified from the pack: the outline (cut here into four parts at lines of the stadium's grid) and
  * the facts that its west wall backs the east stand and its south end is Currie, from the Street View
  * camera position in the reference index (45.5096, -73.5793), which stands in front of the entrance.
- * Estimated from the reference photo and the aerial: every height, the window rhythm, the tower, the
+ * Estimated from the local reference photo and the aerial (assets/README.md; not stored, not a texture): every height, the window rhythm, the tower, the
  * ivy and rack positions, and which part of the outline is Currie. The lettering is drawn as tiny
  * blocks, not as letters. Signs, the air-conditioning units and the lower-right bench are left out.
  */
