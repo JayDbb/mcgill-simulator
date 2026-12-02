@@ -67,3 +67,4 @@ p3-social/
 └── [ ] TEST-301 Load, abuse testing and gate -> ../../details/p3-social/gate-p3.md
     ├── [Q] TEST-301.1 Network fault and load tests {owner:justin-cursor}
     └── [Q] TEST-301.2 Abuse and security tests {owner:justin-cursor}
+├── [ ] FEAT-307 Online snow fight: opt-in PvP, server-authoritative hits, respawn -> ../../details/p3-social/online-snow-fight.md

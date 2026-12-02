@@ -1,0 +1,3 @@
+# UX-206: Action bar and simpler controls
+
+First feedback from the live site (2026-12-02): too many keys, nothing on screen tells what a key does on PC, a click is needed before the command menu works, and a key can silently do nothing (the snowball needs winter). Done when: a bottom action bar shows the core commands and the contextual ones with key caps for desktop and touch, every slot is clickable, unavailable ones say why, the left mouse button is the primary action of the active feature (hold and release), keys work right after Enter Campus and after closing a panel without an extra click, the old long help line is gone, the layout is tidy at 1280x720, 1920x1080, 390x844 and 844x390.
