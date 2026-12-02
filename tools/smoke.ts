@@ -565,10 +565,22 @@ const sections: Record<SectionName, () => Promise<void>> = {
       };
       requestAnimationFrame(read);
     }));
-    const off = await frameDraws();
+    // Quality and look changes are applied over several frames (time slicing since PERF-101.5), and on the CI renderer
+    // (llvmpipe) that takes longer than the fixed 500 ms: read again until two reads in a row agree, up to 10 s.
+    const settledDraws = async (): Promise<[number, number]> => {
+      let last = await frameDraws();
+      for (let tries = 0; tries < 20; tries += 1) {
+        await page.waitForTimeout(500);
+        const next = await frameDraws();
+        if (next[0] === last[0] && next[1] === last[1]) return next;
+        last = next;
+      }
+      return last;
+    };
+    const off = await settledDraws();
     await page.locator("#pixel-look").check();
     await page.waitForTimeout(500);
-    const on = await frameDraws();
+    const on = await settledDraws();
     // The same view, plus the one upscale pass: both passes are counted.
     // Low draws 270 lines at most (PERF-501.3), so a 1280x720 window takes whole 3x3 art pixels: 427x240.
     const lowSize = pixelSize(1280, 720, 1, qualityProfile("low").maxLines);
@@ -586,7 +598,7 @@ const sections: Record<SectionName, () => Promise<void>> = {
     for (const quality of ["medium", "high"]) {
       await page.locator("#quality").selectOption(quality);
       await page.waitForTimeout(1500);
-      const counts = await frameDraws();
+      const counts = await settledDraws();
       const sized = await viewSize() === `${lines.width}x${lines.height}` && lines.height === 360;
       // Medium alternates shadow and plain frames, so its counts differ between frames; High redraws the shadows every
       // frame, so its count does not. Both draw more than Low, and High more than Medium.
