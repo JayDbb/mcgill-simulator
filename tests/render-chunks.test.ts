@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { compileShaders } from "../src/render/compile.ts";
-import { CHUNKING, chunkScene, cullByDistance, orderByCell, orderByCellSteps, triangleCount, type Chunk } from "../src/render/chunks.ts";
+import { CHUNKING, cellFromQuery, chunkScene, cullByDistance, orderByCell, orderByCellSteps, triangleCount, type Chunk } from "../src/render/chunks.ts";
 import type { LookContext } from "../src/render/layer.ts";
 import { createLook } from "../src/render/look.ts";
 import { campusBuildingsGeometry } from "../src/render/layers/facades.ts";
@@ -111,6 +111,24 @@ describe("cells", () => {
     const inView = split!.chunks.filter(({ mesh }) => frustum.intersectsObject(mesh)).length;
     expect(inView).toBeGreaterThan(0);
     expect(inView).toBeLessThan(split!.chunks.length / 2);
+  });
+
+  it("take their size from ?cell=N for measurement, and fall back to the default for nonsense", () => {
+    expect(cellFromQuery(null)).toBe(CHUNKING.cell);
+    expect(cellFromQuery("768")).toBe(768);
+    expect(cellFromQuery("192")).toBe(192);
+    for (const bad of ["", "abc", "0", "-5", "10", "1e9", "NaN"]) expect(cellFromQuery(bad)).toBe(CHUNKING.cell);
+    const scene = new THREE.Scene();
+    const large = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000, 100, 100).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial());
+    large.name = "buildings";
+    scene.add(large);
+    const [coarse] = chunkScene(scene, 1536);
+    expect(coarse!.chunks.length).toBeLessThanOrEqual(4);
+    const fine = new THREE.Scene();
+    const again = large.clone();
+    again.geometry = new THREE.PlaneGeometry(1000, 1000, 100, 100).rotateX(-Math.PI / 2);
+    fine.add(again);
+    expect(chunkScene(fine, 192)[0]!.chunks.length).toBeGreaterThan(coarse!.chunks.length);
   });
 
   it("are hidden only when wholly past the fog, measured as fog is, and details sooner", () => {

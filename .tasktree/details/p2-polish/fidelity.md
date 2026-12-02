@@ -7,7 +7,7 @@ Spec: SPEC.md landmark and art-direction sections
 
 Owner: Justin's lane (`JUSTIN.md`). Brik is informed and does not take this task.
 
-Progress 2026-12-02: Recognition APPROVE → inventory `[Q]`: Molson, Lower Field, Burnside, James, Schulich, McIntyre, Music/RVC, McConnell, Otto Maass, Macdonald-Harrington, Queen Victoria, Trottier, Wong, Duff, Birks, Brown, Elizabeth Wirth, The Falcon, Three Graces, Adams, James McGill, Bronfman, Purvis, Wilson, Chancellor Day, Hosmer, Thomson. Sports Complex already `currie.ts` on main — skipped duplicate. Next: FEAT-215.2 heroes (Gates / Arts / Museum / libraries / Leacock) still lacking FEAT-215 [Q]. No Commons yet for Stewart/Ferrier. Commons refs in `docs/provenance/landmark-references.json`. Mark `[Q]` only after APPROVE. Do not mark `[x]` while REL-001 is blocked.
+Progress 2026-12-02: Recognition APPROVE → inventory `[Q]`: Molson, Lower Field, Burnside, James, Schulich, McIntyre, Music/RVC, McConnell, Otto Maass, Macdonald-Harrington, Queen Victoria, Trottier, Wong, Duff, Birks, Brown, Elizabeth Wirth, The Falcon, Three Graces, Adams, James McGill, Bronfman, Purvis, Wilson, Chancellor Day, Hosmer, Thomson, Roddick Gates, Arts, Redpath Museum, Libraries, Leacock, Faculty Club, Pulp & Paper. Heroes (.2) done. Next Commons-backed: Charles Meredith House / Davis House. No Commons yet for Stewart/Ferrier. Mark `[Q]` only after APPROVE. Do not mark `[x]` while REL-001 is blocked.
 
 ## Goal
 

@@ -481,3 +481,14 @@ none after this commit
 - 2026-12-02T09:30Z FEAT-215.6: Thomson REJECT (no stoop/door) → three-bay portal + raised stoop; close pose; re-review pending.
 - 2026-12-02T09:35Z FEAT-215.6: Thomson recognition APPROVE → [Q]. Next: FEAT-215.2 heroes (Gates first).
 - 2026-12-02T09:40Z FEAT-215.2: Roddick Gates recognition reviewer launched (pose `gates`); mesh unchanged pending APPROVE/REJECT.
+- 2026-12-02T09:45Z FEAT-215.2: Roddick Gates recognition APPROVE → [Q]. Next: Arts Building (pose `a`).
+- 2026-12-02T09:55Z FEAT-215.2: Arts Building recognition APPROVE → [Q]. Next: Redpath Museum (pose `e`).
+- 2026-12-02T10:00Z FEAT-215.2: Redpath Museum recognition APPROVE → [Q]. Next: libraries (pose `g` McLennan).
+- 2026-12-02T10:05Z FEAT-215.2: Libraries (McLennan) recognition APPROVE → [Q]. Next: Leacock (pose `f`).
+- 2026-12-02T10:10Z FEAT-215.2: Leacock recognition APPROVE → [Q]. Heroes done. Remodelling Faculty Club from Baumgarten Commons (pose `ar`).
+- 2026-12-02T10:20Z FEAT-215.6: Faculty Club recognition APPROVE → [Q]. Hand-building Pulp & Paper Research Centre (Commons CC BY-SA 4.0; pose `as`).
+
+- 2026-12-02T10:30Z FEAT-215.6: Pulp & Paper REJECT (rect ground openings) → fat arched ground floor; re-review pose `as`.
+- 2026-12-02T10:35Z FEAT-215.6: Pulp & Paper recognition APPROVE → [Q]. Next: Charles Meredith House (Commons).
+
+- 2026-12-02T10:40Z FEAT-215.6: Charles Meredith House hand-built (Commons CC BY-SA 3.0); pose `at` recognition pending.

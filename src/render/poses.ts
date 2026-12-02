@@ -117,4 +117,10 @@ export const REVIEW_POSES: Record<string, Pose> = {
   ap: { eye: { x: -492, z: 222, height: 8 }, target: { x: -512.2, z: 206.5, height: 9 } },
   /** Thomson House: close McTavish front — central stoop and door fill the frame. */
   aq: { eye: { x: -345, z: -72, height: 5 }, target: { x: -332.3, z: -60.6, height: 4.5 } },
+  /** Faculty Club / Baumgarten: elevated McTavish — portico, mansard dormers and brick corner. */
+  ar: { eye: { x: -165, z: 100, height: 12 }, target: { x: -140, z: 68, height: 8 } },
+  /** Pulp & Paper: University front — fat arched ground openings must read. */
+  as: { eye: { x: 88, z: -205, height: 5 }, target: { x: 68, z: -182, height: 3.5 } },
+  /** Charles Meredith House: elevated courtyard — brick, quoins, arched stone entry. */
+  at: { eye: { x: -488.9, z: 1.28, height: 12 }, target: { x: -509.15, z: -11.58, height: 5 } },
 };

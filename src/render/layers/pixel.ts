@@ -12,7 +12,7 @@
 import * as THREE from "three";
 import { compileShaders } from "../compile.ts";
 import type { LayerFactory } from "../layer.ts";
-import { BAYER, LEVELS, LUT_SIZE, MAX_LINES, STORAGE_KEY, gradeLut, pixelPreference, pixelSize } from "./pixelMath.ts";
+import { BAYER, LEVELS, LUT_SIZE, MAX_LINES, STORAGE_KEY, gradeLut, measuredProfile, pixelPreference, pixelSize } from "./pixelMath.ts";
 
 const VERTEX = /* glsl */ `
 void main() {
@@ -157,6 +157,7 @@ export const pixel: LayerFactory = ({ renderer, scene, camera }) => {
       return Promise.all(enabled ? [world, compileShaders(renderer, quad, quadCamera)] : [world]);
     },
     setQuality(profile) {
+      profile = measuredProfile(profile, query);
       if (profile.samples !== target.samples) {
         // The multisampled buffers are made again, at the size apply() sets.
         target.samples = profile.samples;

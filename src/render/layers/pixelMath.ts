@@ -6,6 +6,19 @@ export const MAX_LINES = 480;
 /** On short windows a larger scale would be too coarse, so the next smaller one is used. */
 export const MIN_LINES = 300;
 
+/**
+ * Measurement only (PERF-501.3): `?lines=N` and `?samples=N` replace a quality level's internal line
+ * count and multisample count, so one build can be timed at both. Anything else changes nothing.
+ */
+export function measuredProfile<T extends { maxLines: number; samples: number }>(profile: T, query: URLSearchParams): T {
+  const lines = Number(query.get("lines") ?? NaN);
+  const samples = Number(query.get("samples") ?? NaN);
+  const linesOk = Number.isInteger(lines) && lines >= 60 && lines <= 2160;
+  const samplesOk = [0, 1, 2, 4].includes(samples);
+  if (!linesOk && !samplesOk) return profile;
+  return { ...profile, ...(linesOk ? { maxLines: lines } : {}), ...(samplesOk ? { samples } : {}) };
+}
+
 export interface PixelSize {
   /** Whole number of physical pixels per art pixel, on both axes. */
   scale: number;
