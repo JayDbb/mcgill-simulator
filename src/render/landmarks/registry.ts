@@ -18,6 +18,7 @@ import { facultyClub } from "./facultyClub.ts";
 import { falcon } from "./falcon.ts";
 import { currie } from "./currie.ts";
 import { douglas } from "./douglas.ts";
+import { ferrier } from "./ferrier.ts";
 import { gates } from "./gates.ts";
 import { harrington } from "./harrington.ts";
 import { hall } from "./hall.ts";
@@ -42,6 +43,8 @@ import { ottoMaass } from "./ottoMaass.ts";
 import { pulpPaper } from "./pulpPaper.ts";
 import { purvis } from "./purvis.ts";
 import { rabinovitch } from "./rabinovitch.ts";
+import { royalVictoriaCollege } from "./royalVictoriaCollege.ts";
+import { rutherfordPhysics } from "./rutherfordPhysics.ts";
 import { schulich } from "./schulich.ts";
 import { strathcona } from "./strathcona.ts";
 import { strathconaMusic } from "./strathconaMusic.ts";
@@ -115,6 +118,9 @@ export const LANDMARKS: readonly Landmark[] = [
   davis,
   duggan,
   rabinovitch,
+  royalVictoriaCollege,
+  ferrier,
+  rutherfordPhysics,
   education,
   stewart,
   aliceGraham,
