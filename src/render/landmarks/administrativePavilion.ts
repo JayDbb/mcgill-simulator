@@ -14,10 +14,11 @@
  * is too jagged for a cheap hip roof, so the roof is a flat lid behind the slate skirt.
  */
 import { KIND } from "../facades/geometry.ts";
-import { onWall, type At, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
+import { ccw, edgeWall, onWall, type At, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
 import { cornice, windowGrid } from "./campusBlock.ts";
-import { skirtRoof } from "./campusShared.ts";
+import { insetRing, simplifyRing } from "./campusShared.ts";
 import { eachWall } from "./stonework.ts";
+import { portalDoor } from "./portalDoor.ts";
 import type { Landmark } from "./landmark.ts";
 import { stone } from "./weather.ts";
 
@@ -30,8 +31,55 @@ const DECK: Paint = { surface: "flat", color: "#8a8884" };
 
 const RIDGE: Paint = { surface: "smooth", color: "#8d97a3", kind: KIND.bare };
 const PANE: Paint = { surface: "smooth", color: "#252b33", kind: KIND.bare };
-const SKIRT_RISE = 2.6;
-const SKIRT_IN = 1.6;
+/** The pitched slate roof: a steep lower slope, a shallower upper slope, then a flat ridge deck. */
+const ROOF_TIERS = [[1.6, 3.8], [3.0, 3.4]] as const;
+const SLATE_UPPER: Paint = { surface: "smooth", color: "#6a727c", kind: KIND.bare };
+const FLUE: Paint = stone("greystone", "#8c8479", 0.6);
+
+/**
+ * A two-pitch slate roof that follows the whole outline: each tier steps in from the ring below, so the roof never
+ * passes the wall line (the outline is too jagged for a cheap hip, but a ring inset works at these widths).
+ * Returns the top ring, where the chimneys stand.
+ */
+function slateRoof(kit: Kit, outline: readonly P2[], eave: number): { ring: P2[]; top: number } {
+  let ring = ccw(simplifyRing(outline, 2.5));
+  let y = eave;
+  ROOF_TIERS.forEach(([inset, rise], tier) => {
+    const next = insetRing(ring, inset);
+    ring.forEach((a, i) => {
+      const j = (i + 1) % ring.length;
+      const out = edgeWall(a, ring[j]!).out;
+      kit.quad([[a[0], y, a[1]], [ring[j]![0], y, ring[j]![1]], [next[j]![0], y + rise, next[j]![1]], [next[i]![0], y + rise, next[i]![1]]],
+        [out[0], 0.7, out[1]], tier === 0 ? SLATE : SLATE_UPPER);
+    });
+    ring = next;
+    y += rise;
+  });
+  kit.cap(ring, y, RIDGE);
+  return { ring, top: y };
+}
+
+/** A stone chimney stack with a pale cap, standing on the roof deck. */
+function chimney(kit: Kit, s: number, d: number, y: number): void {
+  kit.box(s - 0.7, s + 0.7, d - 0.5, d + 0.5, y - 0.4, y + 3.6, FLUE, null);
+  kit.box(s - 0.85, s + 0.85, d - 0.65, d + 0.65, y + 3.6, y + 3.95, TRIM, TRIM);
+}
+
+/**
+ * The entrance: a two-storey stone porch projecting from the wall with a pointed-arch door, under a tall stone gable
+ * with a window, so the longest front has a gabled centre.
+ */
+function entrance(kit: Kit, wall: Wall, u: number, roof: number): void {
+  const half = 3.3;
+  const depth = 2.3;
+  const poly = ccw([onWall(wall, u - half, 0), onWall(wall, u + half, 0), onWall(wall, u + half, depth), onWall(wall, u - half, depth)]);
+  const top = ADMIN_PAVILION_HEIGHT.base + 4.4;
+  kit.prism(poly, "ground", top, WALL, TRIM);
+  const face: Wall = { origin: onWall(wall, 0, depth), along: wall.along, out: wall.out };
+  portalDoor(kit, face, u, 2.4, 2.9, TRIM, "#3b3d40");
+  kit.slab(face, u - half - 0.2, u + half + 0.2, top - 0.1, top + 0.4, 0.2, TRIM);
+  gablet(kit, wall, u - 4.3, u + 4.3, roof + 0.4, 6.4, 3.4);
+}
 
 /**
  * A slate-roofed gable on a wall: a stone triangle in the wall plane and the two roof slopes running back
@@ -99,16 +147,23 @@ export const administrativePavilion: Landmark = {
     ]);
     const { base, storey, roof } = ADMIN_PAVILION_HEIGHT;
     kit.mass(outline, roof, WALL, DECK);
+    // The main front: the longest wall (26 m, facing south-south-west); the porch takes its middle.
+    const walls: (Wall & { length: number })[] = [];
+    eachWall(outline, (wall) => walls.push(wall));
+    const front = walls.reduce((best, w) => (w.length > best.length ? w : best), walls[0]!);
+    const isFront = (wall: Wall): boolean => wall.origin[0] === front.origin[0] && wall.origin[1] === front.origin[1];
+    const door = front.length / 2;
     windowGrid(kit, outline, {
-      height: roof, base, storey, bay: 3.8, fill: 0.42, paneHeight: 2.3, sill: 0.9, frame: "#3b3d40", lit: 0.4,
-      minWall: 3.5, groundPane: { fill: 0.5, sill: 0.4, head: base - 0.5 },
+      height: roof, base, storey, bay: 5.0, fill: 0.4, paneHeight: 2.3, sill: 0.9, frame: "#3b3d40", lit: 0.4,
+      minWall: 6, groundPane: { fill: 0.5, sill: 0.4, head: base - 0.5 },
+      skip: (wall, u, k) => isFront(wall) && Math.abs(u - door) < 4 && k <= 1,
     });
     eachWall(outline, (wall) => {
       if (wall.length < 3.5) return;
       kit.panel(wall, 0.05, wall.length - 0.05, base - 0.15, base + 0.25, 0.12, TRIM);
       // Slate-roofed gables on the long fronts (the skirt roof is built once, from the whole outline, below).
       if (wall.length < 12) return;
-      const count = Math.floor(wall.length / 14) + 1;
+      const count = Math.floor(wall.length / 22) + 1;
       for (let i = 0; i < count; i++) {
         const u = ((i + 0.5) * wall.length) / count;
         // Depth of the roof behind the gable: 5 m at most, and never within 0.6 m of the far wall (checked at both eaves and the ridge).
@@ -117,11 +172,24 @@ export const administrativePavilion: Landmark = {
           return roomBehind(outline, px, pz, -wall.out[0], -wall.out[1]);
         }));
         const depth = Math.min(5, room - 0.6);
-        if (depth >= 2.5) gablet(kit, wall, u - 3.4, u + 3.4, roof + 0.4, 8.2, depth);
+        if (depth >= 2.5 && !(isFront(wall) && Math.abs(u - wall.length / 2) < 8)) gablet(kit, wall, u - 3.4, u + 3.4, roof + 0.4, 6.0, depth);
       }
     });
     cornice(kit, outline, roof, TRIM, 0.45, 3.5);
     // Steep slate skirt behind the cornice: one mitred ring inside the wall line, then a flat deck (a pitched attic seen from the street).
-    skirtRoof(kit, outline, roof, SKIRT_IN, SKIRT_RISE, SLATE, DECK);
+    const { ring, top } = slateRoof(kit, outline, roof);
+    entrance(kit, front, door, roof);
+    // Chimneys on the long edges of the ridge deck, spread round the ring (at most eight).
+    const stacks: { at: P2; len: number }[] = [];
+    ring.forEach((a, i) => {
+      const b = ring[(i + 1) % ring.length]!;
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (len >= 9) stacks.push({ at: [a[0] + (b[0] - a[0]) * 0.35, a[1] + (b[1] - a[1]) * 0.35], len });
+      if (len >= 16) stacks.push({ at: [a[0] + (b[0] - a[0]) * 0.8, a[1] + (b[1] - a[1]) * 0.8], len });
+    });
+    const step = Math.max(1, Math.ceil(stacks.length / 8));
+    stacks.forEach((st, i) => {
+      if (i % step === 0) chimney(kit, st.at[0], st.at[1], top);
+    });
   },
 };
