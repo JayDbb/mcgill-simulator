@@ -487,3 +487,5 @@ none after this commit
 - 2026-12-02T10:05Z FEAT-215.2: Libraries (McLennan) recognition APPROVE → [Q]. Next: Leacock (pose `f`).
 - 2026-12-02T10:10Z FEAT-215.2: Leacock recognition APPROVE → [Q]. Heroes done. Remodelling Faculty Club from Baumgarten Commons (pose `ar`).
 - 2026-12-02T10:20Z FEAT-215.6: Faculty Club recognition APPROVE → [Q]. Hand-building Pulp & Paper Research Centre (Commons CC BY-SA 4.0; pose `as`).
+
+- 2026-12-02T10:30Z FEAT-215.6: Pulp & Paper REJECT (rect ground openings) → fat arched ground floor; re-review pose `as`.
