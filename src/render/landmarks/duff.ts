@@ -15,11 +15,11 @@ import { dentils, outlineQuoins } from "./ornament.ts";
 
 export const DUFF_HEIGHT = { eave: 14.5, ridge: 28, turret: 32 } as const;
 
-/** Cool bare limestone — must not read as red brick. */
-const WALL: Paint = { surface: "smooth", color: "#d2d6da", kind: KIND.bare };
-const TRIM: Paint = { surface: "smooth", color: "#c0c4c8", kind: KIND.bare };
-const COPPER: Paint = { surface: "smooth", color: "#3f8a64", kind: KIND.bare };
-const COPPER_DARK: Paint = { surface: "smooth", color: "#2f6a4c", kind: KIND.bare };
+/** Cool greystone ashlar — smooth+tint still read as warm brick under the pixel look. */
+const WALL: Paint = { surface: "greystone", color: "#c5ccd4", kind: KIND.bare };
+const TRIM: Paint = { surface: "smooth", color: "#dce2e8", kind: KIND.bare };
+const COPPER: Paint = { surface: "copper", color: "#3f8a64", kind: KIND.bare };
+const COPPER_DARK: Paint = { surface: "copper", color: "#2f6a4c", kind: KIND.bare };
 const DECK: Paint = { surface: "flat", color: "#9a9ea2" };
 const FRAME = "#4a5048";
 

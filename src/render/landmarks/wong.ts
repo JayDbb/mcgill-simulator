@@ -3,12 +3,13 @@
  * horizontal window bands, a recessed glass lobby under a flat canopy at the plaza re-entrant
  * corner, and a darker cantilevered upper wing.
  *
- * Plan: the OSM outline of way/21340760. One openly licensed photograph shows the plaza
- * corner (docs/provenance/landmark-references.json); other sides and heights are guesses.
- * Lettering, Chinese characters, wayfinding signs and the plaza sculpture are left out.
+ * Plan: OSM way/21340760 is a fat parallelogram with only a shallow jog, so the hand mesh uses
+ * a deepened L cut on the Rutherford side (still inside the footprint) so a visitor can read
+ * two wings meeting under one canopy. Openly licensed photograph in
+ * docs/provenance/landmark-references.json. Lettering and plaza sculpture are left out.
  */
 import { KIND } from "../facades/geometry.ts";
-import { ccw, type Kit, type Paint } from "./kit.ts";
+import { ccw, type Kit, type Paint, type P2 } from "./kit.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening } from "./stonework.ts";
@@ -23,10 +24,35 @@ const SHADE: Paint = { surface: "smooth", color: "#5a5854", kind: KIND.bare };
 const DECK: Paint = { surface: "flat", color: "#9a968e" };
 const CANOPY_PAINT: Paint = { surface: "smooth", color: "#c4c8cc", kind: KIND.bare };
 
-/** Plaza re-entrant corner of the L (OSM concave vertex near the entrance). */
-const PLAZA: readonly [number, number] = [-260.5, -303.0];
+/** Inner corner of the deepened L (Rutherford plaza). */
+const PLAZA: P2 = [-238, -342];
 
-function bands(kit: Kit, wall: { length: number; origin: readonly [number, number]; along: readonly [number, number]; out: readonly [number, number] }, length: number, fromStorey: number, toStorey: number): void {
+/** Deep L inside the OSM footprint — shallow OSM jog never read as two wings in review shots. */
+const L_PLAN: readonly P2[] = [
+  [-289.1, -322.3],
+  [-286.8, -326.1],
+  [-290.0, -328.3],
+  [-272.9, -353.2],
+  [-255.0, -345.0],
+  [-238.0, -342.0],
+  [-232.0, -328.0],
+  [-222.8, -321.7],
+  [-229.9, -311.5],
+  [-227.3, -309.8],
+  [-216.6, -302.7],
+  [-229.4, -284.0],
+  [-230.3, -282.7],
+  [-237.1, -287.0],
+  [-260.5, -303.0],
+];
+
+function bands(
+  kit: Kit,
+  wall: { length: number; origin: readonly [number, number]; along: readonly [number, number]; out: readonly [number, number] },
+  length: number,
+  fromStorey: number,
+  toStorey: number,
+): void {
   const { lobby, storey } = WONG_HEIGHT;
   const count = Math.max(1, Math.floor(length / 3.8));
   for (let i = 0; i < count; i++) {
@@ -45,9 +71,8 @@ export const wong: Landmark = {
   replaces: ["way/21340760"],
   build(kit) {
     kit.frame("wong");
-    const building = kit.world.buildings.find((b) => b.id === "way/21340760");
-    if (!building) return;
-    const outline = kit.outline(building);
+    if (!kit.world.buildings.some((b) => b.id === "way/21340760")) return;
+    const outline = ccw(L_PLAN);
     const centre = outline.reduce((s, p) => [s[0] + p[0] / outline.length, s[1] + p[1] / outline.length] as const, [0, 0] as const);
     kit.datum = kit.ground(centre);
     const { lobby, storeys, roof } = WONG_HEIGHT;
@@ -76,12 +101,16 @@ export const wong: Landmark = {
     ]);
     kit.prism(wing, roof - 6, roof + 0.3, DARK, DECK, SHADE);
     kit.solid(wing, roof - 6, roof + 0.3);
-    // Wide flat canopy filling the re-entrant so both wings read under one plaza lid.
-    const [px, pz] = PLAZA;
-    kit.box(px - 2, px + 10, pz - 2, pz + 10, lobby - 0.1, lobby + 0.55, CANOPY_PAINT, CANOPY_PAINT);
-    for (const [sx, sz] of [[px + 8.5, pz + 1.5], [px + 8.5, pz + 8], [px + 1.5, pz + 8.5], [px + 5, pz + 8.5]] as const) {
-      kit.box(sx - 0.18, sx + 0.18, sz - 0.18, sz + 0.18, 0.1, lobby - 0.1, DARK, DARK);
+    // Flat canopy seated in the L notch (axis box clipped to the cut), posts on the plaza floor.
+    kit.box(-252, -230, -348, -326, lobby - 0.1, lobby + 0.55, CANOPY_PAINT, CANOPY_PAINT);
+    for (const [sx, sz] of [
+      [-248, -344],
+      [-234, -344],
+      [-248, -330],
+      [-234, -330],
+    ] as const) {
+      kit.box(sx - 0.2, sx + 0.2, sz - 0.2, sz + 0.2, 0.1, lobby - 0.1, DARK, DARK);
     }
-    kit.box(px + 0.8, px + 7, pz + 0.8, pz + 7, 0.15, lobby - 0.15, { surface: "smooth", color: GLASS, kind: KIND.bare }, DECK);
+    kit.box(-246, -236, -340, -332, 0.15, lobby - 0.15, { surface: "smooth", color: GLASS, kind: KIND.bare }, DECK);
   },
 };

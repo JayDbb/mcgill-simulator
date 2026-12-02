@@ -32,7 +32,7 @@ Dedicated Overpass pull 2026-12-02 (not in the campus building extract). Candida
 
 | Place | OSM | Notes |
 |---|---|---|
-| Queen Victoria | way/143873202 → `src/render/landmarks/victoria.ts` | Bare pedestal (no ledge bars); re-review |
+| Queen Victoria | way/143873202 → `src/render/landmarks/victoria.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Give Peace a Chance | node/4515421356 | Artwork |
 | Monument à Simon McTavish | node/6022681412 | Monument |
 | The Falcon | node/11837836601 | Statue |
@@ -50,13 +50,13 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Place | Mesh | Notes |
 |---|---|---|
 | Strathcona Music Building | `src/render/landmarks/strathconaMusic.ts` | [Q] recognition APPROVE (Sherbrooke portico) |
-| M. H. Wong Building | `src/render/landmarks/wong.ts` | L-plaza canopy; re-review after REJECT |
+| M. H. Wong Building | `src/render/landmarks/wong.ts` | True L re-entrant canopy; awaiting re-review after REJECT |
 | McConnell Engineering | `src/render/landmarks/mcconnell.ts` | [Q] recognition APPROVE |
-| Duff Medical Building | `src/render/landmarks/duff.ts` | Cool limestone + crow-steps; re-review after REJECT |
-| Lorne M. Trottier Building | `src/render/landmarks/trottier.ts` | Street canopy + glass curtain; re-review after REJECT |
+| Duff Medical Building | `src/render/landmarks/duff.ts` | Cool greystone + copper; awaiting re-review after REJECT |
+| Lorne M. Trottier Building | `src/render/landmarks/trottier.ts` | [Q] recognition APPROVE |
 | Otto Maass Chemistry | `src/render/landmarks/ottoMaass.ts` | [Q] recognition APPROVE |
 | Macdonald-Harrington | `src/render/landmarks/harrington.ts` | [Q] recognition APPROVE |
-| Birks Building | `src/render/landmarks/birks.ts` | Chapel windows + porch; awaiting recognition reviewer |
+| Birks Building | `src/render/landmarks/birks.ts` | Chapel porch + slate hip; awaiting recognition reviewer |
 
 Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next: Brown Building / Otto Maass siblings already done. No Commons yet for Stewart Biology / Ferrier.
 
