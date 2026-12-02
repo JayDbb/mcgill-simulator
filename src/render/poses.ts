@@ -97,6 +97,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   af: { eye: { x: -205, z: -45, height: 14 }, target: { x: -257, z: 15, height: 8 } },
   /** Elizabeth Wirth: east of the tower (avoids Strathcona) toward canopy + blue glass wing. */
   ag: { eye: { x: 245, z: -255, height: 10 }, target: { x: 195, z: -280, height: 16 } },
-  /** The Falcon: south of McLennan (z<14.2) looking at the winged bronze. */
-  ah: { eye: { x: -34, z: 2, height: 2.5 }, target: { x: -40, z: 8, height: 3.8 } },
+  /** The Falcon: side/3/4 so the back-wing separates from the body in silhouette. */
+  ah: { eye: { x: -33, z: 5, height: 2.5 }, target: { x: -40, z: 8, height: 3.7 } },
 };
