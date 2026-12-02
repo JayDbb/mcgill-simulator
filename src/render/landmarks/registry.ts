@@ -29,6 +29,7 @@ import { mcintyre } from "./mcintyre.ts";
 import { molson } from "./molson.ts";
 import { morrice } from "./morrice.ts";
 import { ottoMaass } from "./ottoMaass.ts";
+import { pulpPaper } from "./pulpPaper.ts";
 import { purvis } from "./purvis.ts";
 import { schulich } from "./schulich.ts";
 import { strathcona } from "./strathcona.ts";
@@ -95,6 +96,7 @@ export const LANDMARKS: readonly Landmark[] = [
   thomson,
   facultyClub,
   universityCentre,
+  pulpPaper,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
