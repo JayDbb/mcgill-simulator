@@ -1675,17 +1675,17 @@
   },
   "queen-victoria": {
    "prisms": 2,
-   "floors": 0,
+   "floors": 1,
    "points": 8
   },
   "the-falcon": {
    "prisms": 2,
-   "floors": 0,
+   "floors": 1,
    "points": 8
   },
   "three-graces": {
    "prisms": 1,
-   "floors": 0,
+   "floors": 1,
    "points": 22
   },
   "duff-medical": {
@@ -1745,7 +1745,7 @@
   },
   "james-mcgill": {
    "prisms": 2,
-   "floors": 0,
+   "floors": 1,
    "points": 8
   },
   "sports-complex": {
@@ -2021,7 +2021,7 @@
   },
   "elizabeth-wirth": {
    "minX": 138.52000427246094,
-   "minZ": -320.6300048828125,
+   "minZ": -319.6300048828125,
    "maxX": 215.3300018310547,
    "maxZ": -258.7900085449219
   },
@@ -2460,6 +2460,6 @@
   -7.696860461400698,
   7.571408799947465
  ],
- "propPosts": 2829,
- "propPostHeightSum": 10736.624189879303
+ "propPosts": 2832,
+ "propPostHeightSum": 10745.047480566851
 }
