@@ -1,15 +1,16 @@
 /**
- * The Macdonald-Harrington Building (815 Sherbrooke West), modelled by hand: warm sandstone over
- * a heavy dark rusticated base with round-headed windows, three storeys of tall windows in stone
- * frames, a round-arched top storey under a bracketed cornice, a steep dark roof with copper
- * dormers, a round corner tower and a carved doorway between two piers with lions.
+ * The Macdonald-Harrington Building (815 Sherbrooke West), modelled by hand: one pale grey-white
+ * stone over a rusticated base with round-headed windows, two storeys of tall windows in stone
+ * frames, two round-headed upper storeys under a heavy bracketed cornice, a steep dark roof with
+ * large copper dormers, a round corner tower rising to a belfry and spire, and a carved doorway
+ * between two piers with lions.
  *
  * Verified from the pack: the outline of way/20168782 (the frame is the same as the other
  * Sherbrooke landmarks), the height 29.2 m, and the door's place: the mapped steps way/1218393585
  * climb the south wall at s = -116. Approximated from one reference photograph (assets/README.md,
  * kept local only): the window rhythm and storey heights, the corner tower on the east corner, the
  * roof (the photograph shows only a cornice and dormers), the carved doorway and the lion piers.
- * The photograph's stone is a warm tan; the chatbot-made file name was checked against the OSM
+ * The photograph's stone is a pale grey-white (review 9; an earlier pass read it warm tan); the chatbot-made file name was checked against the OSM
  * names and it is this building, not the Engineering Building. Carved arms, lettering and the
  * lions' detail are left out.
  */
@@ -26,9 +27,11 @@ export const HARRINGTON_HEIGHT = { base: 5.2, eave: 26.2, ridge: 29.4 } as const
 const FRONT = -107.6;
 const DOOR = -116;
 
-const WALL: Paint = { ...stone("smooth", "#d8cba8"), mottle: 0.35 };
-const BASE: Paint = stone("rusticated", "#efe6d2");
-const TRIM: Paint = stone("smooth", "#ebe0c4");
+// One pale grey-white stone over the whole facade, base included (review 9: the photograph is a single tone, lifted
+// and mottled like arts.ts; the rusticated base is the same stone, not a darker grey).
+const WALL: Paint = { ...stone("smooth", "#c8cac9", 1.2, 1.45), mottle: 0.4 };
+const BASE: Paint = { ...stone("rusticated", "#c8cac9", 1.2, 1.45), mottle: 0.3 };
+const TRIM: Paint = stone("smooth", "#d2d4d3", 1, 1.35);
 const SHADE: Paint = { surface: "smooth", color: "#3a3631", kind: KIND.bare };
 const ROOF: Paint = { surface: "slate", color: "#aeb2c0" };
 const COPPER: Paint = { surface: "copper", color: "#c0773f", kind: KIND.bare };
@@ -36,6 +39,8 @@ const DECK: Paint = { surface: "flat" };
 const FRAME = "#44403a";
 
 function facade(kit: Kit, wall: Wall, length: number): void {
+  // The north and west walls are hidden behind the wings and the neighbours: windows and the cornice only.
+  const rear = wall.out[0] < 0.3 && wall.out[1] < 0.3;
   const { base, eave } = HARRINGTON_HEIGHT;
   const count = Math.max(1, Math.floor(length / 3.5));
   const width = length / count;
@@ -44,22 +49,28 @@ function facade(kit: Kit, wall: Wall, length: number): void {
     const u = (i + 0.5) * width;
     const lowDoor = door(u);
     if (!lowDoor) headed(kit, wall, u, 1, 3.9, 1.5, TRIM, { lit: 0.4, frame: FRAME });
-    for (const [y0, y1] of [[6.5, 9.9], [11.3, 14.7], [16.1, 19.5]] as const) {
+    for (const [y0, y1] of [[6.5, 9.9], [11.3, 14.7]] as const) {
       // The doorway's frame rises past the first of these.
       if (lowDoor && y0 < 11) continue;
       framed(kit, wall, u, y0, y1, 1.75, TRIM, { lit: 0.4, frame: FRAME });
-      kit.panel(wall, u - 1.15, u + 1.15, y1 + 0.2, y1 + 0.5, 0.12, TRIM);
+      if (!rear) kit.panel(wall, u - 1.15, u + 1.15, y1 + 0.2, y1 + 0.5, 0.12, TRIM);
     }
-    headed(kit, wall, u, 20.9, 24, 1.75, TRIM, { lit: 0.4, frame: FRAME });
+    // The two upper storeys have round heads under a stone hood (photograph).
+    headed(kit, wall, u, 16.1, 19.1, 1.75, TRIM, { lit: 0.4, frame: FRAME }, 4);
+    headed(kit, wall, u, 20.9, 24, 1.75, TRIM, { lit: 0.4, frame: FRAME }, 4);
     // Brackets under the cornice, two to a bay.
-    for (const du of [-width * 0.25, width * 0.25]) kit.panel(wall, u + du - 0.2, u + du + 0.2, eave - 2.1, eave - 0.45, 0.45, TRIM);
+    if (!rear) for (const du of [-width * 0.25, width * 0.25]) kit.panel(wall, u + du - 0.25, u + du + 0.25, eave - 2.4, eave - 0.45, 0.7, TRIM);
   }
   kit.slab(wall, 0, length, base - 0.1, base + 0.3, 0.32, TRIM);
   kit.slab(wall, 0, length, 20.2, 20.5, 0.22, TRIM);
-  kit.slab(wall, 0, length, 15.5, 15.7, 0.12, TRIM);
-  kit.slab(wall, 0, length, 10.7, 10.9, 0.12, TRIM);
-  kit.slab(wall, 0, length, eave - 0.5, eave + 0.3, 0.95, TRIM);
-  dentils(kit, wall, 0.2, length - 0.2, eave - 0.95, TRIM, 0.9, 0.35, 0.6);
+  if (!rear) {
+    kit.slab(wall, 0, length, 15.5, 15.7, 0.12, TRIM);
+    kit.slab(wall, 0, length, 10.7, 10.9, 0.12, TRIM);
+  }
+  // A heavy carved cornice: a frieze, the great overhanging slab and its dentils.
+  kit.slab(wall, 0, length, eave - 0.5, eave + 0.55, 1.5, TRIM);
+  kit.slab(wall, 0, length, eave - 1.45, eave - 0.5, 0.5, TRIM);
+  if (!rear) dentils(kit, wall, 0.2, length - 0.2, eave - 1.0, TRIM, 1.2, 0.4, 0.75);
 }
 
 /** A steep truncated roof over a rectangle: four sloping sides and a flat top. */
@@ -76,9 +87,9 @@ function mansard(kit: Kit, s0: number, s1: number, d0: number, d1: number, y: nu
 
 /** A dormer in the south face of a mansard, with a pediment head and a small window. */
 function dormer(kit: Kit, s: number, d: number, y: number, paint: Paint): void {
-  kit.box(s - 0.95, s + 0.95, d - 2, d, y, y + 2.4, paint, null);
-  kit.gableRoof(s - 1.2, s + 1.2, d - 2.2, d + 0.2, y + 2.4, 1.1, paint, paint);
-  kit.window(frontWall(d), s, y + 0.35, y + 2.2, 0.95, { lit: 0.45, surround: "#d9c9a6", frame: FRAME });
+  kit.box(s - 1.15, s + 1.15, d - 2.4, d, y, y + 3, paint, null);
+  kit.gableRoof(s - 1.45, s + 1.45, d - 2.6, d + 0.2, y + 3, 1.6, paint, paint);
+  kit.window(frontWall(d), s, y + 0.4, y + 2.7, 1.2, { lit: 0.45, surround: "#d9d6cd", frame: FRAME });
 }
 
 /** The carved doorway on two piers, with a lion on each gate pier. */
@@ -117,8 +128,17 @@ function tower(kit: Kit): void {
   kit.prism(ngon(s, d, r + 0.1, 20), "ground", HARRINGTON_HEIGHT.base, BASE, BASE);
   kit.prism(ngon(s, d, r + 0.18, 20), HARRINGTON_HEIGHT.base - 0.1, HARRINGTON_HEIGHT.base + 0.3, TRIM, TRIM, TRIM);
   kit.prism(ngon(s, d, r + 0.7, 20), eave - 0.5, eave + 0.3, TRIM, TRIM, TRIM);
-  kit.prism(ngon(s, d, r - 0.3, 20), eave + 0.3, eave + 1.2, WALL, DECK);
-  spire(kit, ngon(s, d, r + 0.4, 20), eave + 0.3, eave + 4.2, ROOF);
+  // Windows up the bay, on the faces that look out (south and east): two plain storeys, then round heads.
+  eachWall(drum, (wall, i) => {
+    if (i % 2 || wall.out[0] < -0.3 || wall.out[1] < -0.3) return;
+    for (const [y0, y1] of [[6.5, 9.9], [11.3, 14.7]] as const) framed(kit, wall, wall.length / 2, y0, y1, 0.75, TRIM, { lit: 0.4, frame: FRAME });
+    headed(kit, wall, wall.length / 2, 16.1, 19.1, 0.75, TRIM, { lit: 0.4, frame: FRAME }, 3);
+    headed(kit, wall, wall.length / 2, 20.9, 24, 0.75, TRIM, { lit: 0.4, frame: FRAME }, 3);
+  });
+  // The bay rises above the cornice as a belfry stage under a tall copper-grey spire, so the corner reads from afar.
+  kit.prism(ngon(s, d, r - 0.2, 20), eave + 0.3, eave + 3.4, WALL, DECK);
+  kit.prism(ngon(s, d, r + 0.3, 20), eave + 3.2, eave + 3.7, TRIM, TRIM, TRIM);
+  spire(kit, ngon(s, d, r + 0.4, 20), eave + 3.6, eave + 10.2, ROOF);
 }
 
 export const harrington: Landmark = {
