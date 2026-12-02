@@ -1,6 +1,23 @@
 # Performance report (PERF-501, PERF-101.3-.5, ART-102.2, ART-102.5)
 
-Measured by hand on 2026-12-01. Not reviewed. **Partial:** measuring stopped when another run needed the machine. This file is not generated.
+Measured by hand and rewritten as one document on 2026-12-01, after an independent review. This file is not generated. Numbers come from several runs on different builds and conditions; each section says which. Budgets are SPEC 12.3 and **no budget was changed to pass**. The owner's decision on the integrated-GPU budget is OPS-900.8.
+
+## Summary: met, missed, not measured
+
+**Met (on localhost, this machine):**
+- Title render, core packs and JS + CSS budgets, with their stretch targets. Play-ready is inside 8 s (4.7-5.6 s on warm runs after the load work; 7.0-7.9 s before it).
+- Draw calls (at most 149, budget 450) and the estimated GPU texture memory.
+- Desktop High on the NVIDIA card, 720p, headless: frame p95 16.8 ms in the 10-minute scripted route. **16.7 ms is the headless 60 Hz pacing cap, not headroom.** The evidence of headroom is the GPU timer (about 0.9-1.5 ms median), not the frame interval.
+- PERF-501.3 (quality levels): Low was reworked and now changes canvas size (427x240 against 640x360 for High at 720p), draws (about 13% fewer), triangles (about 20% fewer) and GPU time (12-15% less in the reviewer's runs, measured under contention). It is a modest gain, not a restored frame rate on the integrated GPU.
+
+**Missed:**
+- **The Intel integrated GPU misses the 45 and 60 fps budgets in every quality** in the runs made here (High, Medium and Low; 720p and 1080p). All were under contention from other programs on the shared iGPU (the tool's `otherGpu` field, 0-88% in the runs below). **The cause was not separated** (the build, the other GPU load, or headless against headed).
+- "No long task over 100 ms after the title": about ten tasks of 100-282 ms remain, mostly native waits. The 50 ms stretch is far off.
+- The 5 s play-ready stretch on cold runs.
+
+**Not measured:** the pan capture on NVIDIA, Low and Medium; phones and other browsers; a real display (all runs here are headless at 60 Hz pacing, or headed on a 165 Hz screen for the oldest tables); balanced and performance power profiles; the route at 1080p, and on Intel at Medium or Low; Low restoring an integrated-GPU frame rate on an idle machine; an hour-long run for leaks; broadband load.
+
+**Not performance evidence:** any run on a software renderer. The tools stop when the renderer is software, so none of the numbers here come from one. Headless runs on a real GPU (`--use-angle=gl`) are used, and they show neither compositing nor display pacing.
 
 ## Tools
 
@@ -9,13 +26,14 @@ Measured by hand on 2026-12-01. Not reviewed. **Partial:** measuring stopped whe
 - `npm run perf:longtasks` runs `tools/perf-longtasks.ts`: a cold load with Chrome's sampling CPU profiler, which prints every task over 50 ms with its heaviest functions (`INCLUSIVE=1` adds what was under them); `CHANGES=1` then presses Play and changes time, weather, season, quality and photo mode, and lists the tasks after each. `vite build --minify false` first gives function names.
 - `npm run perf:pan` runs `tools/perf-pan.ts` (ART-102.2).
 - Chrome is **headless by default** (real GPU, `--use-angle=gl`, 60 Hz pacing). **`HEADED=1` is an explicit opt-in: it opens visible windows, so ask whoever is at the machine first.** `GPU=nvidia` selects the NVIDIA card. A software renderer stops the run. Do not run beside `tools/smoke.ts`.
-- Each view row records the load, the Intel clock and the share of the Intel GPU used by other programs (`otherGpu`). The last was added **after** the baselines below. The headless default was also set afterwards and **the tools have not been run since that change**.
+- `CULLS=on,off` (views part) loads the build with `?cull=0` for the "off" rows, to measure distance culling (PERF-501.2). `?cull=0` is for measurement only, the default is on, and it is listed in `docs/features.md`.
+- Each view row records the load, the Intel clock and the share of the Intel GPU used by other programs (`otherGpu`); the oldest baselines predate it and have no contention figure. The load, views, route, long-task and pan parts have all been run headless since the headless default (the sections dated 2026-12-01 below); only the oldest tables were headed.
 - Output goes to `artifacts/perf/` (not committed).
-- The developer overlay (backquote) now also shows JS heap, quality, shadow cadence and visible world chunks, which completes the SPEC 12.4 list. Not checked in a browser.
+- The developer overlay (backquote) shows fps, p95, draws, JS heap, quality, shadow cadence and visible world chunks (SPEC 12.4); an independent reviewer saw it in a browser.
 
 ## Conditions
 
-- 24-thread laptop, Linux 7.0, Chrome 151.0.7922.173, **headed** (these runs predate the headless default) on a 165 Hz display, so frame intervals step by 6.06 ms. Device scale factor 1, frame cap off. Power profile **power-saver** (not changed).
+- Conditions of the oldest tables (views, load, early route): 24-thread laptop, Linux 7.0, Chrome 151.0.7922.173, **headed** (these runs predate the headless default) on a 165 Hz display, so frame intervals step by 6.06 ms. Device scale factor 1, frame cap off. Power profile **power-saver** (not changed).
 - Intel: `ANGLE (Intel, Mesa Intel(R) Graphics (ARL), OpenGL 4.6)`. NVIDIA: `ANGLE (NVIDIA ... GeForce RTX 5060 Laptop GPU, OpenGL ES 3.2)`, through ANGLE's `gl-egl` backend; with `gl`, a headed offload window fell back to SwiftShader.
 - Build: `4143843` plus this change's overlay, test hook and frame-time fix. Rendering is otherwise unchanged.
 - Load (1 min): NVIDIA baseline 2.3-3.8; Intel baseline 1.2-2.8.
@@ -58,7 +76,7 @@ Measured by hand on 2026-12-01. Not reviewed. **Partial:** measuring stopped whe
 
 - **ART-102.5:** the pixel look lowers GPU time, most at 1080p (Intel High p95 13.9 on, 22.6 off; NVIDIA 1.90 on, 5.90 off). Pixel look off at High and Medium also runs bloom and FXAA, so "off" is not only the larger canvas.
 - Heaviest spots by draw calls and triangles: spawn, gates and libraries (up to 135 draws and 1.27 million triangles with the look on). Rain, summer, autumn and night views drew no more.
-- **Chunk culling (PERF-501.2):** distance culling kept 96-105 of 111 cells at these spots, before three's frustum test. No run with culling off was made, so its gain is unmeasured.
+- **Chunk culling (PERF-501.2):** distance culling kept 96-105 of 111 cells at these spots, before three's frustum test. Its gain is measured in the culling section at the end.
 
 ## Load (cold cache, localhost, 1080p, three runs per GPU)
 
@@ -68,7 +86,7 @@ Measured by hand on 2026-12-01. Not reviewed. **Partial:** measuring stopped whe
 
 ## Route and memory (one early run, weak evidence)
 
-Intel, 720p, High, 231 s at 12 m/s, from the first version of the tool on the unmodified build, 12:42-12:50, load 1.4-3.6. Other GPU use was not recorded, and this was a period of unstable timings. Use the memory and counts, not the times.
+Intel, 720p, High, headed, 231 s at 12 m/s, from the first version of the tool on the unmodified build, 12:42-12:50, load 1.4-3.6. Other GPU use was not recorded, and this was a period of unstable timings. Use the memory and counts, not the times.
 
 | Look | Frame interval | Max draws | Max triangles | Long tasks > 100 ms | JS heap | Tab PSS | GPU process PSS | Textures + render buffers | Vertex buffers |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -130,7 +148,7 @@ So: bare trees (twigs 2-10 cm thick, far thinner than an art pixel beyond 20 m, 
 | Core packs | < 8 MiB (5) | Met, with stretch |
 | JS + CSS | < 1.5 MiB (900 KiB) | Met, with stretch |
 | Desktop High | p95 < 20 ms (16.7) | NVIDIA standing still: met with the look on (pooled p95 6.2-12.1 ms) and off (up to 18.2 ms; stretch missed at 1080p). Moving, 720p, headless 60 Hz: the 10-minute scripted route gave frame p50 / p95 / p99 16.7 / 16.8 / 16.8 ms and a GPU median of 0.9 ms (two runs). That meets 20 ms and sits on the 16.7 ms stretch within the pacing's 0.1 ms. 1080p and a real display unverified |
-| Integrated Medium | 45 fps (60) | **Unverified for Medium.** New: High at 720p on the Intel iGPU, scripted route, load under 2: frame p50 / p95 / p99 16.7 / 33.3 / 33.4 ms, GPU median 12.2 ms. Earlier, standing still, look on: median interval 12.1 ms (720p) and 18.1 ms (1080p), slowest view p95 24.2 ms. Look off at 1080p: median 18.2, p95 24.3 ms. The only route run was High and under unknown GPU contention |
+| Integrated Medium | 45 fps (60) | **Missed on the Intel iGPU in every quality run (see Summary); cause not separated; OPS-900.8. Medium alone is thinly measured.** New: High at 720p on the Intel iGPU, scripted route, load under 2: frame p50 / p95 / p99 16.7 / 33.3 / 33.4 ms, GPU median 12.2 ms. Earlier, standing still, look on: median interval 12.1 ms (720p) and 18.1 ms (1080p), slowest view p95 24.2 ms. Look off at 1080p: median 18.2, p95 24.3 ms. The only route run was High and under unknown GPU contention |
 | Mobile Low | 30 fps (45) | Unverified: no phone |
 | Long tasks after title | none > 100 ms (50) | **Missed.** Loading: 2-4 tasks of 100-195 ms (was 7-10, up to 322 ms); after Play, in the change script, 1-2 over 100 ms (was 4-5, up to 580 ms). See the 2026-12-01 section at the end |
 | Draw calls, Medium | < 450 (300) | Met with stretch at the sampled views (at most 149) |
@@ -139,13 +157,10 @@ So: bare trees (twigs 2-10 cm thick, far thinner than an art pixel beyond 20 m, 
 
 ## Gaps and findings
 
-- **PERF-501.3 is not met.** With the default pixel look, Low changes only the shadow cadence: Intel GPU p95 12.58 ms Low against 12.94 High at 720p, and 13.32 against 13.92 at 1080p. With the look off at 1080p, Low does help (15.61 against 22.62). No quality level changes pixel scale, prop distance, snow or grass. Nothing was changed, because a change could not be measured before and after. A cost breakdown was started and discarded because of GPU contention.
+- **PERF-501.3, Low, was reworked** (see the quality section). In the oldest tables, before the rework, Low changed only the shadow cadence (Intel GPU p95 12.58 ms Low against 12.94 High at 720p). The remaining gap is that Low does not bring the integrated GPU to its budgets.
+- **The Intel iGPU misses 45/60 fps in every quality**, and the cause under contention was not separated. The budget decision is OPS-900.8.
 - **PERF-101.5 is still open, with progress.** Most of the long tasks were found by profile and split (last section); a few of 100-195 ms remain, mostly native waits (canvas buffer allocation, first upload, shader links).
 - **Fixed, found by reading the code, not measured:** under a frame cap, the layers, the FPS readout and the overlay were given only the last animation-frame interval, not the time since the last drawn frame. On a display faster than the cap, snow and other layer animation would run slow and the frame rate would read high.
-
-## Not measured
-
-The route on NVIDIA; any route at 1080p, Medium or Low; the 10-minute route and its warnings and memory; moving-camera frame times without contention; headless runs of the final tools; the GPU cost breakdown; any Low improvement; chunk culling on against off; the pan capture on NVIDIA, Low and Medium; the new overlay lines and the frame-cap fix in a browser; the balanced or performance power profiles; phones, other browsers and device scale factors other than 1; `npm run smoke` on this change.
 
 ## Independent check, 2026-12-01
 
@@ -173,11 +188,11 @@ Low now means: no sun shadows (no shadow pass), at most 270 internal lines (High
 | Measured (Intel, 3 spots) | High | Low |
 |---|---:|---:|
 | Canvas | 640x360 | 427x240 |
-| Draw calls | 136 / 104 / 130 | 118 / 88 / 112 |
-| Triangles | 1.27 M / 0.99 M / 1.25 M | 1.02 M / 0.73 M / 0.99 M |
+| Draw calls (about 13% fewer) | 136 / 104 / 130 | 118 / 88 / 112 |
+| Triangles (about 20% fewer) | 1.27 M / 0.99 M / 1.25 M | 1.02 M / 0.73 M / 0.99 M |
 | Render buffers + textures | 7.9 + 36.6 MiB | 2.0 + 28.1 MiB |
 
-GPU time, three interleaved rounds: NVIDIA RTX 5060 median 0.59-0.73 ms High, 0.44-0.59 ms Low (about 20% less; load 8-15). On Intel the other program's use made High 19-54 ms and Low 13-47 ms median; the least contended pairs (under 12% other use) were 19.0 / 26.6 ms (High spawn, median / p95) against 15.2 / 23.4 ms (Low spawn), about 20% less. **Not verified:** Low restoring an integrated-GPU frame rate cleanly, at 1080p, or in motion. Re-run `QUALITIES=high,low VIEWS=spawn,libraries,lawn node tools/perf-report.ts views` on an idle machine.
+GPU time, three interleaved rounds: NVIDIA RTX 5060 median 0.59-0.73 ms High, 0.44-0.59 ms Low (load 8-15). On Intel the other program's use made High 19-54 ms and Low 13-47 ms median; the least contended pairs (under 12% other use) were 19.0 / 26.6 ms (High spawn, median / p95) against 15.2 / 23.4 ms (Low spawn). The author first read that as about 20% less; the independent reviewer measured **12% under contention**, so the honest range is 12-15%, not a clean figure. **Not verified:** Low restoring an integrated-GPU frame rate cleanly, at 1080p, or in motion. Re-run `QUALITIES=high,low VIEWS=spawn,libraries,lawn node tools/perf-report.ts views` on an idle machine.
 
 ## ART-114.3: 1080p views at the look gate (2026-12-01)
 
@@ -260,3 +275,27 @@ What the profile showed (`perf:longtasks`, 250 microsecond sampling), and what w
 - **"None over 100 ms after the title" is still not met.** Loading has 2-4 tasks of 100-195 ms, all native waits: the first canvas allocation (70-117 ms), the uploads of the first drawn frame (100-120 ms), and shader links in the warm-up (about 195, 125, 140 and 115 ms; the shadow pass's programs are not covered by a compile, and Mesa links the large ones in 100 ms and more). After Play: the first summer (one run 283 ms), the switch to Low (canvas 100-250 ms and a shader link), the context restore (up to 350 ms in the first frames, every buffer uploaded again) and the audio context made at the Play click (67-97 ms, native). The 50 ms stretch is far off.
 - Medium and Low on the Intel route, a 1080p route, a real display, a phone and the NVIDIA before were not run. The NVIDIA numbers are an after only.
 - The grass tile cache is not capped.
+
+## Chunk culling on and off (PERF-501.2), 2026-12-01
+
+`?cull=0` (measurement only, default on) turns off the distance culling of world chunks (`cullByDistance`: cells beyond the fog distance, and paint and curbs beyond 420 m). Three's own frustum test stays on in both cases, so "off" means all 111 cells go to the frustum test, not that nothing is culled. Run with `GPU=<card> SIZES=1280x720 LOOKS=on CULLS=on,off QUALITIES=high ROUNDS=2 VIEWS=spawn,lawn,libraries,mcintyre,strathcona node tools/perf-report.ts views` (headless Chrome 151, `--use-angle=gl`, 240 frames per view, two rounds, the order of on and off swapped between rounds). Poses: spawn, lawn, libraries, and two far views (mcintyre, strathcona; dusk, snow, winter).
+
+Conditions: `uptime` load average 0.8-1.9 during every run (limit 6, no re-run needed). In the NVIDIA runs Intel was only the desktop card. **The Intel iGPU was shared**: `otherGpu` showed other programs using 0-49% of it per run, so Intel timings are indicative only.
+
+Draws and triangles are exact and the same in every round. Times are the GPU timer median over 240 frames, ms, round 1 / round 2.
+
+| Pose | Cells shown on / off | Draws on / off | Triangles on / off | NVIDIA GPU on | NVIDIA GPU off | Intel GPU on | Intel GPU off |
+|---|---|---|---|---|---|---|---|
+| spawn | 105 / 111 | 139 / 142 | 1,396,611 / 1,398,535 | 1.37 / 1.37 | 1.42 / 1.31 | 38.6 / 35.3 | 19.5 / 37.4 |
+| lawn | 104 / 111 | 107 / 110 | 1,127,156 / 1,129,080 | 1.24 / 1.27 | 1.26 / 1.24 | 31.7 / 29.0 | 29.2 / 30.2 |
+| libraries | 101 / 111 | 133 / 137 | 1,371,158 / 1,375,132 | 1.32 / 1.36 | 1.37 / 1.37 | 37.3 / 18.8 | 36.8 / 37.1 |
+| mcintyre (far) | 96 / 111 | 80 / 82 | 865,623 / 874,400 | 1.06 / 1.15 | 1.12 / 1.15 | 24.8 / 12.2 | 12.7 / 23.5 |
+| strathcona (far) | 102 / 111 | 107 / 107 | 1,027,498 / 1,027,498 | 1.12 / 1.18 | 0.59 / 1.14 | 13.9 / 13.5 | 17.0 / 26.0 |
+
+Frame interval median: NVIDIA 16.7 ms in every run (the pacing cap). Intel 16.7-50 ms, moving between rounds with other programs' load and not following the culling switch.
+
+Reading:
+- **Culling hides 6-15 of 111 cells and saves little: 0-4 draw calls (0-3%) and 0-8,800 triangles (0-1.0%).** Three's frustum test already drops most of what the distance test would.
+- **Frame and GPU time: no gain can be shown.** On NVIDIA the medians differ by 0-0.1 ms in 9 of 10 pairs; the exception (strathcona, off, round 1, 0.59 ms against 1.1) is a step between runs, not an effect of the switch, since round 2 of the same setting read 1.14. On Intel the two rounds of the *same* setting differ by up to 2x (libraries on: 37.3 and 18.8) while other programs use the GPU, so any on and off difference is lost in that noise. Not measured: Intel on an idle iGPU.
+- So the culling is cheap, shows only as a small drop in draws and triangles, and its frame-time benefit is below what these runs can resolve. It was left as it is; no budget depends on it.
+- Not measured: 1080p, Low and Medium, a moving camera, rain or night views, a real display.

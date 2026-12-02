@@ -10,7 +10,7 @@
  * Chrome is headless unless HEADED=1, which opens visible windows: ask whoever is at the machine
  * first. Run on an idle machine, and not beside `npm run smoke`.
  * Environment: GPU=nvidia (default is the machine's default card), HEADED=1, QUALITIES, SIZES,
- * LOOKS, VIEWS (comma separated), ROUNDS, FRAMES, ROUTE_SPEED (m/s), ROUTE_MINUTES (repeat the
+ * LOOKS, CULLS, VIEWS (comma separated), ROUNDS, FRAMES, ROUTE_SPEED (m/s), ROUTE_MINUTES (repeat the
  * route for this long; PERF-101.4 asks for 10), TAG (added to the file name).
  * Writes artifacts/perf/<gpu>[-tag].json and prints Markdown tables. A software renderer stops the
  * run: its timings are not performance evidence. See data/reports/performance.md.
@@ -27,6 +27,8 @@ import { along, summary } from "./perf/stats.ts";
 const list = (name: string, fallback: string): string[] => (process.env[name] ?? fallback).split(",").filter(Boolean);
 const SIZES = list("SIZES", "1280x720,1920x1080").map((size) => size.split("x").map(Number) as [number, number]);
 const LOOKS = list("LOOKS", "on,off");
+/** PERF-501.2: CULLS=on,off measures distance culling on and off (`?cull=0`). */
+const CULLS = list("CULLS", "on");
 const QUALITIES = list("QUALITIES", "high,medium,low");
 const ROUNDS = Number(process.env.ROUNDS ?? 1);
 const FRAMES = Number(process.env.FRAMES ?? 240);
@@ -164,9 +166,9 @@ async function viewsPart(machine: Machine) {
     for (const [width, height] of SIZES) {
       for (const quality of QUALITIES) {
         // Alternate the order so that drift hits both settings alike.
-        for (const look of round % 2 ? [...LOOKS].reverse() : LOOKS) {
+        for (const look of round % 2 ? [...LOOKS].reverse() : LOOKS) for (const cull of round % 2 ? [...CULLS].reverse() : CULLS) {
           const { context, page, problems } = await newPage(machine, width, height, display(quality));
-          await play(page, `${machine.url}?pixel=${look}`);
+          await play(page, `${machine.url}?pixel=${look}${cull === "off" ? "&cull=0" : ""}`);
           renderer = await page.evaluate(() => window.__perf.renderer());
           assertRealGpu(renderer);
           for (const view of VIEWS) {
@@ -187,14 +189,14 @@ async function viewsPart(machine: Machine) {
             const now = await snapshot(page);
             const canvas = await page.locator("#view").evaluate((c: HTMLCanvasElement) => `${c.width}x${c.height}`);
             rows.push({
-              round, size: `${width}x${height}`, quality, look, view: view.name, canvas, load: before,
+              round, size: `${width}x${height}`, quality, look, cull, view: view.name, canvas, load: before,
               intelMhz: summary(clocks)?.median ?? null, otherGpu,
               chunks: now.chunks, ...summarize(frames),
               raw: { intervals: frames.intervals, cpu: frames.cpu, gpu: frames.gpu },
             });
           }
           const content = await page.evaluate(() => window.__perf.bytes());
-          console.error(`${width}x${height} ${quality} look ${look}: done, load ${load1()}, textures ${mib(content.textures)} MiB, renderbuffers ${mib(content.renderbuffers)} MiB`);
+          console.error(`${width}x${height} ${quality} look ${look} cull ${cull}: done, load ${load1()}, textures ${mib(content.textures)} MiB, renderbuffers ${mib(content.renderbuffers)} MiB`);
           if (problems.length) console.error(problems.join("\n"));
           await context.close();
         }
@@ -298,7 +300,7 @@ if (views) {
   console.log("|---|---|---|---|---|---|---:|---:|---|---:|---|");
   const groups = new Map<string, typeof views.rows>();
   for (const row of views.rows) {
-    const key = `${row.size} | ${row.quality} | ${row.look}`;
+    const key = `${row.size} | ${row.quality} | ${row.look}${CULLS.length > 1 ? ` | cull ${row.cull}` : ""}`;
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
   for (const [key, rows] of groups) {
@@ -307,10 +309,10 @@ if (views) {
     const loads = rows.map((row) => row.load);
     console.log(`| ${key} | ${ms(pooled("intervals"))} | ${ms(pooled("gpu"))} | ${ms(pooled("cpu"))} | ${Math.max(...rows.map((r) => r.drawCalls))} | ${Math.max(...rows.map((r) => r.triangles))} | ${slowest.view} (${slowest.gpuMs?.p95 ?? "n/a"}, frame p95 ${slowest.frameMs!.p95}) | ${Math.max(...rows.map((r) => r.otherGpu))} | ${Math.min(...loads)}-${Math.max(...loads)} |`);
   }
-  console.log("\n| View | Size | Quality | Look | Canvas | Frame p95 | GPU median / p95 | Draws | Triangles | Cells shown | Intel MHz | Others on Intel GPU, % | Load |");
-  console.log("|---|---|---|---|---|---:|---|---:|---:|---|---:|---:|---:|");
+  console.log("\n| View | Size | Quality | Look | Cull | Canvas | Frame p95 | GPU median / p95 | Draws | Triangles | Cells shown | Intel MHz | Others on Intel GPU, % | Load |");
+  console.log("|---|---|---|---|---|---|---:|---|---:|---:|---|---:|---:|---:|");
   for (const r of views.rows) {
-    console.log(`| ${r.view} | ${r.size} | ${r.quality} | ${r.look} | ${r.canvas} | ${r.frameMs!.p95} | ${r.gpuMs?.median ?? "n/a"} / ${r.gpuMs?.p95 ?? "n/a"} | ${r.drawCalls} | ${r.triangles} | ${r.chunks.near}/${r.chunks.total} | ${r.intelMhz} | ${r.otherGpu} | ${r.load} |`);
+    console.log(`| ${r.view} | ${r.size} | ${r.quality} | ${r.look} | ${r.cull} | ${r.canvas} | ${r.frameMs!.p95} | ${r.gpuMs?.median ?? "n/a"} / ${r.gpuMs?.p95 ?? "n/a"} | ${r.drawCalls} | ${r.triangles} | ${r.chunks.near}/${r.chunks.total} | ${r.intelMhz} | ${r.otherGpu} | ${r.load} |`);
   }
 }
 const routes = report.route as Awaited<ReturnType<typeof routePart>> | undefined;

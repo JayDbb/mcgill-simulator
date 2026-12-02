@@ -12,6 +12,7 @@ What is built and reachable in the running game, where it lives, and how to try 
 | `?at=<code>` | Starts at a shared spot, see "Share this place" | `src/ui/share/` |
 | `?coat=red\|mustard\|teal\|violet\|slate\|forest` | Starts with that coat colour and remembers it | `src/ui/characterSettings.ts` |
 | `?pixel=on\|off`, `?dither=1` | Pixel look on or off, dither | `src/render/layers/pixel.ts` |
+| `?cull=0` | Measurement only (PERF-501.2): turns the distance culling of world chunks off (default on); three's frustum test stays | `src/main.ts` |
 | `?view=directory` | A map and search list of the named campus places, without the game | `src/ui/campusDirectory.ts` |
 | `/viewer.html` | The map data drawn from the pack | `src/viewer.ts` |
 

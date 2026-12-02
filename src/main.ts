@@ -793,11 +793,14 @@ async function start(): Promise<void> {
   const released: Released[] = [];
   const chunkCounts = (): { total: number; near: number } =>
     ({ total: chunks.length, near: chunks.filter((chunk) => chunk.mesh.visible).length });
+  // Measurement only (PERF-501.2): ?cull=0 turns the distance culling off; three's frustum test stays.
+  const distanceCulling = query.get("cull") !== "0";
   const renderFrame = (): void => {
     if (shadersPending || restoring) return;
     if (shadowFrame % shadowCadence === 0) renderer.shadowMap.needsUpdate = true;
     shadowFrame += 1;
-    if (scene.fog instanceof THREE.Fog) cullByDistance(chunks, camera, scene.fog.far, profile.detailDistance);
+    if (!distanceCulling) for (const chunk of chunks) chunk.mesh.visible = true;
+    else if (scene.fog instanceof THREE.Fog) cullByDistance(chunks, camera, scene.fog.far, profile.detailDistance);
     drawFrame(look, post, renderer.info);
   };
 
