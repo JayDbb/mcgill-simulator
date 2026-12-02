@@ -1,5 +1,6 @@
 /** FEAT-401.1: Fun Mode master switch + per-ability registry (SPEC §5.4). */
 import type { PlayerAbilities } from "../player/controller.ts";
+import type { Action } from "../player/input.ts";
 
 const STORAGE_KEY = "mcgill.fun.v1";
 
@@ -85,4 +86,16 @@ export function toPlayerAbilities(settings: FunSettings): PlayerAbilities {
     chargeJump: a.chargeJump,
     roll: a.roll,
   };
+}
+
+/**
+ * Does the Fun Mode ability on a shared default key apply right now? (precedence for Input.suppress: X is the glider
+ * in the air, C is the charge jump on the ground and the ledge release on a hang; Fly and the snowball yield then.)
+ */
+export function funWinnerApplies(winner: Action, mode: string, settings: FunSettings): boolean {
+  const a = toPlayerAbilities(settings);
+  if (winner === "glider") return Boolean(a.glider) && mode === "air";
+  if (winner === "releaseLedge") return Boolean(a.ledgeGrab) && mode === "hang";
+  if (winner === "chargeJump") return Boolean(a.chargeJump) && (mode === "ground" || mode === "climb");
+  return false;
 }

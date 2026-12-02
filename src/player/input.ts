@@ -74,7 +74,8 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   glider: ["KeyX"],
   roll: ["ControlLeft"],
   sled: ["KeyL"],
-  snowball: ["KeyJ"],
+  /** C first (beside WASD); J stays as the alternate for older muscle memory. C is split with Fun Mode (see CONTEXT_SPLIT_OVERLAPS). */
+  snowball: ["KeyC", "KeyJ"],
   findPlace: ["KeyP"],
   clearWaypoint: ["KeyO"],
   campusPassport: ["KeyK"],
@@ -86,7 +87,8 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   emoteSit: ["Digit3"],
   snowAngel: ["Digit4"],
   menu: ["KeyZ"],
-  fly: ["Digit5"],
+  /** X first; 5 stays as the alternate. X is split with the Fun Mode glider (see CONTEXT_SPLIT_OVERLAPS). */
+  fly: ["KeyX", "Digit5"],
   /**
    * The racket: hold to wind up, let go to swing. Starting tennis is the context action (E) or the menu (Z).
    * Not Enter (it opens the campus chat) and not Space (it jumps).
@@ -99,11 +101,23 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
 };
 
 /**
+ * Default-key pairs [action, winner] that share a key on purpose and are split by context: when Fun Mode makes the
+ * winner apply (glider in the air, charge jump on the ground, ledge release on a hang), the key does the winner's
+ * job and `action` does not fire (Input.suppress, wired in main.ts). The action keeps its alternate key.
+ */
+export const CONTEXT_SPLIT_OVERLAPS: ReadonlyArray<readonly [Action, Action]> = [
+  ["fly", "glider"],
+  ["snowball", "chargeJump"],
+  ["snowball", "releaseLedge"],
+];
+
+/**
  * Action pairs that may share a key (SPEC §6.1 intentional overlaps).
  * Wall run reuses sprint; charge jump and ledge release share C.
  */
 export const ALLOWED_OVERLAPS: ReadonlyArray<readonly [Action, Action]> = [
   ["chargeJump", "releaseLedge"],
+  ...CONTEXT_SPLIT_OVERLAPS,
 ];
 
 /**
@@ -111,6 +125,9 @@ export const ALLOWED_OVERLAPS: ReadonlyArray<readonly [Action, Action]> = [
  * No action may be bound to them, so a remap can never collide with those listeners.
  */
 export const RESERVED_KEYS: readonly string[] = ["Enter", "Slash", "KeyN", "KeyT"];
+
+/** Single-key values that older versions saved as the default; only these move to the new defaults. */
+const OLD_DEFAULTS: Partial<Record<Action, string>> = { fly: "Digit5", snowball: "KeyJ" };
 
 const STORAGE_KEY = "mcgill.bindings.v1";
 
@@ -137,6 +154,8 @@ function loadBindings(): BindingMap {
     for (const action of ACTIONS) {
       const value = parsed[action];
       if (!Array.isArray(value)) continue;
+      // The old defaults (fly on 5, snowball on J) were saved with the whole map: that is "unset", so the new defaults apply.
+      if (OLD_DEFAULTS[action] && value.length === 1 && value[0] === OLD_DEFAULTS[action]) continue;
       const codes = value.filter((code): code is string => typeof code === "string" && code.length > 0 && !RESERVED_KEYS.includes(code));
       if (codes.length === 0) continue;
       defaults[action] = codes.slice(0, 2);
@@ -145,7 +164,7 @@ function loadBindings(): BindingMap {
     // A later action must not take a key the player has given to another one.
     for (const action of LATER_ACTIONS) {
       if (stored.includes(action)) continue;
-      defaults[action] = defaults[action].filter((code) => !stored.some((other) => defaults[other].includes(code)));
+      defaults[action] = defaults[action].filter((code) => !stored.some((other) => defaults[other].includes(code) && !overlapAllowed(action, other)));
     }
   } catch {
     // Offline / private mode: keep defaults in memory.
@@ -170,6 +189,8 @@ export class Input {
   private readonly virtualDown = new Set<Action>();
   private readonly virtualAxis = new Map<Action, number>();
   private bindings: BindingMap;
+  /** Context precedence: `action` does not fire (or count as held) on a key bound to `winner` while `applies()`. */
+  private readonly suppressors: Array<{ action: Action; winner: Action; applies: () => boolean }> = [];
 
   constructor(target: Window, initial?: BindingMap) {
     this.bindings = initial ? structuredClone(initial) : loadBindings();
@@ -188,6 +209,7 @@ export class Input {
       this.down.add(event.code);
       for (const action of ACTIONS) {
         if (!this.bindings[action].includes(event.code)) continue;
+        if (this.suppressed(action, event.code)) continue;
         event.preventDefault();
         if (!event.repeat) this.firePress(action);
       }
@@ -204,6 +226,15 @@ export class Input {
     });
     // A key released while unfocused never sends keyup.
     target.addEventListener("blur", () => this.down.clear());
+  }
+
+  /** `action` yields to `winner` on a shared key while `applies()`; its other keys and the touch buttons still work. */
+  suppress(action: Action, winner: Action, applies: () => boolean): void {
+    this.suppressors.push({ action, winner, applies });
+  }
+
+  private suppressed(action: Action, code: string): boolean {
+    return this.suppressors.some((s) => s.action === action && this.bindings[s.winner].includes(code) && s.applies());
   }
 
   onPress(action: Action, handler: () => void): void {
@@ -254,7 +285,7 @@ export class Input {
 
   isDown(action: Action): boolean {
     if (this.virtualDown.has(action)) return true;
-    return this.bindings[action].some((code) => this.down.has(code));
+    return this.isKeyDown(action);
   }
 
   private strength(action: Action): number {
@@ -262,7 +293,7 @@ export class Input {
   }
 
   private isKeyDown(action: Action): boolean {
-    return this.bindings[action].some((code) => this.down.has(code));
+    return this.bindings[action].some((code) => this.down.has(code) && !this.suppressed(action, code));
   }
 
   axis(positive: Action, negative: Action): number {

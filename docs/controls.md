@@ -29,9 +29,9 @@ On foot you walk at 4 m/s (`PLAYER.walkSpeed`) and sprint at 7 m/s (`PLAYER.spri
 | "Where on campus?" game | I |
 | Photo mode | Y |
 | Emotes: wave, cheer, sit, snow angel (winter, level open ground) | 1, 2, 3, 4 |
-| Fly: take off, glide down and land (a second press, or Escape, sets you down at once) | 5 |
+| Fly: take off, glide down and land (a second press, or Escape, sets you down at once) | X (or 5) |
 | Sled: sit down, stand up (winter, at a sled spot) | L |
-| Snowball: pack, then throw (winter) | J |
+| Snowball: pack, then throw (winter) | C (or J) |
 | Tennis swing: hold to wind up (power), release to hit; aim with the camera (on a court, any season) | 7 |
 | Skis: put on, take off (winter, at a ski spot; E and the quick menu do the same) | 6 |
 | Debug overlay | Backquote (`) |
@@ -45,7 +45,7 @@ On a bike: W pedals, S brakes (hold to back up), A and D steer, Shift sprints, S
 
 On a tennis court (beside Forbes Field) E starts a match and the quick menu (Z) also offers a practice rally; E or Esc leaves. Hold 7 to wind up, release to swing; walk with W A S D to reach the ball.
 
-### Free flight (always available; start with 5, the quick menu or the Fly touch button)
+### Free flight (always available; start with X, the quick menu or the Fly touch button)
 
 You run up and lift off. The craft always moves and turns toward where the camera looks while a move key is held; the camera's pitch tilts the nose. W follows the camera, A and D turn, S slows (below about 12 m/s it sinks), Shift is full throttle (up to 40 m/s), Space climbs, C descends. The HUD shows altitude and speed; at the edge of the playable bounds an "Edge of the map" message shows and the craft is pushed back. Buildings and landmarks block it (it slides or bounces). Land by pressing 5 (it glides down), by flying low and slow onto the ground or a roof, or press 5 again or Escape to be set down at the nearest safe spot at once. Photo mode (Y) and Share this place (U) work in the air; the link holds the position only. On touch: the stick steers, Jump climbs, Dive descends, Boost is full throttle, Land lands. Reduced motion removes the speed lines and keeps the camera steady.
 

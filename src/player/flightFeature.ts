@@ -148,7 +148,7 @@ export function flightFeature(host: FlightHost): FlightFeature {
   holdButton("touch-fly-dive", TEXT.dive, TEXT.diveLabel, "chargeJump");
   holdButton("touch-fly-boost", TEXT.boost, TEXT.boostLabel, "sprint");
 
-  const key = (): string => keyLabel(host.input.getBindings().fly[0]) ?? "5";
+  const key = (): string => keyLabel(host.input.getBindings().fly[0]) ?? "X";
 
   const reset = (): void => {
     flight = null;

@@ -104,7 +104,7 @@ try {
     step(`${tag}: V shows the hand (${(handShare * 100).toFixed(1)}% of the bottom right), body hidden, ${drawn - calls} draw calls`);
 
     // Pack: hold J and watch the ball grow.
-    await page.keyboard.down("KeyJ");
+    await page.keyboard.down("KeyC");
     const early = await until(page, "packing", (x) => x.viewmodel.hand === "packing");
     const packA = await shot("3-pack-start");
     keep("3-pack-start", "hand-packing");
@@ -120,9 +120,9 @@ try {
     step(`${tag}: packing ${early.viewmodel.pack.toFixed(2)} to ready, the ball shows`);
 
     // Throw: release (or press again where the throw is a second press), watch the swing and the arm return.
-    await page.keyboard.up("KeyJ");
+    await page.keyboard.up("KeyC");
     await page.waitForTimeout(30);
-    if ((await snapshot(page)).viewmodel.hand === "ready") await page.keyboard.press("KeyJ");
+    if ((await snapshot(page)).viewmodel.hand === "ready") await page.keyboard.press("KeyC");
     const swinging = await until(page, "swing", (x) => x.viewmodel.swing > 0.05);
     const throwShot = await shot("5-swing");
     keep("5-swing", "hand-swing");

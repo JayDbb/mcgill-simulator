@@ -97,7 +97,8 @@ import {
   stepDash,
   type DashState,
 } from "./player/dash.ts";
-import { Input, type Action } from "./player/input.ts";
+import { CONTEXT_SPLIT_OVERLAPS, Input, type Action } from "./player/input.ts";
+import { funWinnerApplies, loadFunSettings } from "./ui/funSettings.ts";
 import { callBike, parkBike, withRideAvailability } from "./player/ride.ts";
 import { blendBike, createBikeMesh, syncBikeMesh } from "./life/bikeMesh.ts";
 import { createBikeRackView } from "./life/bikeRackView.ts";
@@ -1431,6 +1432,11 @@ async function start(): Promise<void> {
     if (document.pointerLockElement) document.exitPointerLock();
     settings.show();
   });
+  // Fun Mode keeps X (glider, in the air) and C (charge jump, ledge release); Fly and the snowball yield on those
+  // keys and keep their alternates (5, J).
+  for (const [action, winner] of CONTEXT_SPLIT_OVERLAPS) {
+    input.suppress(action, winner, () => funWinnerApplies(winner, current.mode, loadFunSettings()));
+  }
   // Queued so a tap shorter than one simulation step still jumps.
   input.onPress("jump", () => {
     if (title.isPlaying() && transitionT === null && !panelOpen()) {

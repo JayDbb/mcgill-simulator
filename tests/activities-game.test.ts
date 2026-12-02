@@ -102,7 +102,9 @@ describe("activities in the game", () => {
   it("uses keys no other action has", () => {
     for (const action of ["sled", "snowball"] as const) {
       for (const code of DEFAULT_BINDINGS[action]) {
-        expect(ACTIONS.filter((other) => DEFAULT_BINDINGS[other].includes(code))).toEqual([action]);
+        // C is shared on purpose with Fun Mode's charge jump and ledge release (CONTEXT_SPLIT_OVERLAPS).
+        const sharing = ACTIONS.filter((other) => DEFAULT_BINDINGS[other].includes(code) && !(code === "KeyC" && (other === "chargeJump" || other === "releaseLedge")));
+        expect(sharing).toEqual([action]);
         // Taken by raw listeners: notes, tag, chat and menus.
         expect(["KeyN", "KeyT", "Slash", "Enter", "Escape"]).not.toContain(code);
       }
@@ -120,7 +122,7 @@ describe("activities in the game", () => {
       const bindings = new Input(new EventTarget() as unknown as Window).getBindings();
       expect(bindings.glider).toEqual(["KeyL"]);
       expect(bindings.sled).toEqual([]);
-      expect(bindings.snowball).toEqual(["KeyJ"]);
+      expect(bindings.snowball).toEqual(["KeyC", "KeyJ"]);
     } finally {
       Object.defineProperty(globalThis, "localStorage", { configurable: true, value: before });
     }
@@ -156,7 +158,7 @@ describe("activities in the game", () => {
     expect(g.activities.pins()).toEqual([]);
     expect(g.activities.prompt()).toBeNull();
     g.press("KeyL");
-    g.press("KeyJ");
+    g.press("KeyC");
     g.tick(1);
     expect(g.activities.riding).toBe(false);
     expect(g.activities.snowState().hand).toBe("empty");
@@ -166,7 +168,7 @@ describe("activities in the game", () => {
     const g = game();
     g.flags.canAct = false;
     g.press("KeyL");
-    g.press("KeyJ");
+    g.press("KeyC");
     expect(g.activities.riding).toBe(false);
     expect(g.activities.snowState().hand).toBe("empty");
     g.flags.canAct = true;
@@ -177,11 +179,11 @@ describe("activities in the game", () => {
 
   it("packs on one press and throws on the next", () => {
     const g = game(flatWorld([box("far", 90, 90, 95, 95)], slope));
-    g.press("KeyJ");
+    g.press("KeyC");
     expect(g.activities.prompt()).toBe("Packing a snowball…");
     g.tick(1);
-    expect(g.activities.prompt()).toContain("J · throw");
-    g.press("KeyJ");
+    expect(g.activities.prompt()).toContain("C · throw");
+    g.press("KeyC");
     // The arm winds up first: the ball leaves the hand at the end of it, not at the key.
     expect(g.activities.snowState().balls).toHaveLength(0);
     g.tick(SNOWBALL.windupSeconds + 0.05);

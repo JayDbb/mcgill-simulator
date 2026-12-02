@@ -337,7 +337,7 @@ try {
     }
     // Free flight: the game's own state, with its touch buttons.
     await blur();
-    await key("Digit5");
+    await key("KeyX");
     await page.waitForFunction(() => window.__flight?.state() != null, null, { timeout: 30_000 });
     await page.waitForTimeout(800);
     report("flying", await collectBoxes(page));

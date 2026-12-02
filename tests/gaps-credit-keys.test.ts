@@ -35,6 +35,7 @@ describe("remappable key rows", () => {
 });
 
 describe("default bindings", () => {
+  // ALLOWED_OVERLAPS holds the charge-jump/ledge-release pair and the context-split pairs (fly+glider on X, snowball+chargeJump/releaseLedge on C).
   it("never share a key between two actions, except the declared overlaps", () => {
     const owner = new Map<string, Action>();
     for (const action of ACTIONS) {

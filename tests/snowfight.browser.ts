@@ -157,9 +157,9 @@ async function fightRun(page: Page, touch: boolean, tag: string): Promise<void> 
       await page.mouse.up();
     }
     await page.waitForTimeout(150);
-    await page.keyboard.down("KeyJ");
+    await page.keyboard.down("KeyC");
     await page.waitForTimeout(750);
-    await page.keyboard.up("KeyJ");
+    await page.keyboard.up("KeyC");
     await page.waitForTimeout(900);
     if (process.env.SF_DEBUG) console.log("attempt", attempt, "dist", Math.hypot(target.x - s.position.x, target.z - s.position.z).toFixed(1), "pitch", (await snapshot(page)).fight.aimPitch.toFixed(2), "hits", (await snapshot(page)).fight.hits);
   }

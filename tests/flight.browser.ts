@@ -62,7 +62,7 @@ async function counts(page: Page): Promise<{ calls: number; triangles: number }>
 /** Takes off by the key and waits for the run-up to finish. */
 async function takeOff(page: Page): Promise<void> {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await page.keyboard.press("Digit5");
+  await page.keyboard.press("KeyX");
   await until(page, "flight started", () => flying(page));
   await page.keyboard.down("KeyW");
   await page.keyboard.down("Space");
@@ -75,7 +75,7 @@ async function measure(page: Page, label: string, x: number, z: number): Promise
   assert.ok(await page.evaluate(([px, pz]) => window.__sim!.place(px!, pz!, 0), [x, z]), `teleport to ${label}`);
   await page.waitForTimeout(500);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await page.keyboard.press("Digit5");
+  await page.keyboard.press("KeyX");
   await until(page, `${label}: flight started`, () => flying(page));
   const rows: string[] = [];
   for (const height of [100, 250, 400]) {
@@ -102,7 +102,7 @@ async function desktop(): Promise<void> {
   // The menu lists it with its key; the key starts it with a short run-up and a lift-off.
   await page.keyboard.press("KeyZ");
   await page.locator("#features-menu").waitFor({ state: "visible" });
-  assert.equal(await page.locator('[data-feature="fly"] kbd').innerText(), "5");
+  assert.equal(await page.locator('[data-feature="fly"] kbd').innerText(), "X");
   await page.keyboard.press("Escape");
   await takeOff(page);
   const lifted = await snapshot(page);
@@ -110,7 +110,7 @@ async function desktop(): Promise<void> {
   assert.ok(await visible(page, "#flight-hud"), "the altitude readout shows");
   assert.match(await page.locator("#flight-hud").innerText(), /Altitude \d+ m · Speed \d+ m\/s/);
   assert.match(await page.locator("#hud-prompts").innerText(), /5 Land/);
-  step("desktop: the menu lists Fly with its key; 5 runs up and lifts off; the readout and prompt show");
+  step("desktop: the menu lists Fly with its key; X runs up and lifts off; the readout and prompt show");
 
   // Steer and fly across the campus at full throttle, climbing; the camera never ends inside a building.
   await page.keyboard.down("KeyW");
@@ -155,7 +155,7 @@ async function desktop(): Promise<void> {
 
   // The key glides down and lands; the walker is back on the ground and moves.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await page.keyboard.press("Digit5");
+  await page.keyboard.press("KeyX");
   await until(page, "landed", async () => !(await flying(page)), 90_000);
   const down = await snapshot(page);
   assert.ok(["ground", "air"].includes(down.mode));

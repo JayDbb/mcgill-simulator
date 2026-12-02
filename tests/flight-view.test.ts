@@ -100,9 +100,10 @@ describe("FEAT-223 wind, speed lines and HUD text", () => {
 
 describe("FEAT-223 key and strings", () => {
   it("has a free default key, a settings row and strings in both languages", () => {
-    expect(DEFAULT_BINDINGS.fly).toEqual(["Digit5"]);
-    const taken = ACTIONS.filter((a) => a !== "fly").flatMap((a) => DEFAULT_BINDINGS[a]);
+    expect(DEFAULT_BINDINGS.fly).toEqual(["KeyX", "Digit5"]);
+    const taken = ACTIONS.filter((a) => a !== "fly" && a !== "glider").flatMap((a) => DEFAULT_BINDINGS[a]);
     expect(taken).not.toContain("Digit5");
+    expect(taken).not.toContain("KeyX");
     expect(KEY_BINDING_ROWS.some((row) => row.action === "fly" && row.label === "bindFly")).toBe(true);
     expect(messages.en.bindFly).toMatch(/fly/i);
     expect(messages.fr.bindFly).toMatch(/voler/i);

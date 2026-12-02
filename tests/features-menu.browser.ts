@@ -170,9 +170,9 @@ async function noClickFirst(): Promise<void> {
   await page.locator("#settings-open").click();
   await page.locator("#settings-resume").click();
   await until(page, "settings closed", async () => !(await visible(page, "#settings")));
-  await page.keyboard.press("KeyJ");
-  await until(page, "snowball started by J after Resume", async () => (await snapshot(page)).activity.snow.hand !== "empty", 5000);
-  step("desktop: J starts a snowball right after Resume, with no click on the canvas");
+  await page.keyboard.press("KeyC");
+  await until(page, "snowball started by C after Resume", async () => (await snapshot(page)).activity.snow.hand !== "empty", 5000);
+  step("desktop: C starts a snowball right after Resume, with no click on the canvas");
   await page.close();
 }
 

@@ -121,12 +121,12 @@ try {
 
   // Snowballs.
   await goTo(page, 0);
-  await page.keyboard.press("KeyJ");
+  await page.keyboard.press("KeyC");
   await until(page, "ready", (s) => s.activity.snow.hand === "ready");
   await page.waitForTimeout(150);
-  assert.match(await prompt(page), /J · throw/);
+  assert.match(await prompt(page), /C · throw/);
   await shot(page, "snow-1-ready");
-  await page.keyboard.press("KeyJ");
+  await page.keyboard.press("KeyC");
   await until(page, "in flight", (s) => (s.activity.snow.balls[0]?.age ?? 0) > 0.2);
   await shot(page, "snow-2-flight");
   const hit = await until(page, "puff", (s) => s.activity.snow.puffs.length > 0);
@@ -135,9 +135,9 @@ try {
   // Looking down lobs it short.
   await page.waitForTimeout(900);
   await drag(page, 0, 160);
-  await page.keyboard.press("KeyJ");
+  await page.keyboard.press("KeyC");
   await until(page, "packed again", (s) => s.activity.snow.hand === "ready");
-  await page.keyboard.press("KeyJ");
+  await page.keyboard.press("KeyC");
   const near = await until(page, "near puff", (s) => s.activity.snow.puffs.some((p) => p.age > 0.08));
   await shot(page, "snow-4-near-puff");
   assert.ok(Math.hypot(near.activity.snow.puffs[0]!.position.x - near.position.x, near.activity.snow.puffs[0]!.position.z - near.position.z) < 12);
@@ -162,7 +162,7 @@ try {
   await goTo(page, 0);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press("KeyL");
-  await page.keyboard.press("KeyJ");
+  await page.keyboard.press("KeyC");
   await page.waitForTimeout(900);
   const summer = await snapshot(page);
   assert.equal(summer.activity.sled, null);
