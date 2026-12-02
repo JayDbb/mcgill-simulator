@@ -17,7 +17,7 @@ export interface SledSpot {
 export const SLED_SPOTS: readonly SledSpot[] = [
   { id: "lowerField", x: -126.7, z: -48, yaw: 1.96 },
   { id: "quad", x: -156.7, z: -131, yaw: 2.23 },
-  { id: "south", x: -46.7, z: 12, yaw: 0.98 },
+  { id: "south", x: -46.7, z: 12, yaw: 0.7 },
 ];
 
 /** How close to the start a walker has to be to sit on the sled. */
