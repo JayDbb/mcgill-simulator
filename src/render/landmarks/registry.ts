@@ -2,6 +2,7 @@
 import { adams } from "./adams.ts";
 import { arts } from "./arts.ts";
 import { birks } from "./birks.ts";
+import { bishopMountain } from "./bishopMountain.ts";
 import { bronfman } from "./bronfman.ts";
 import { brown } from "./brown.ts";
 import { artsGarden } from "./artsGarden.ts";
@@ -25,6 +26,8 @@ import { macdonald } from "./macdonald.ts";
 import { mcconnell } from "./mcconnell.ts";
 import { mcintyre } from "./mcintyre.ts";
 import { molson } from "./molson.ts";
+import { molsonHall } from "./molsonHall.ts";
+import { mcconnellHall } from "./mcconnellHall.ts";
 import { morrice } from "./morrice.ts";
 import { ottoMaass } from "./ottoMaass.ts";
 import { purvis } from "./purvis.ts";
@@ -89,6 +92,9 @@ export const LANDMARKS: readonly Landmark[] = [
   chancellorDay,
   hosmer,
   thomson,
+  molsonHall,
+  mcconnellHall,
+  bishopMountain,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
