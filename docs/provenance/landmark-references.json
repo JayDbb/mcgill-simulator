@@ -715,6 +715,16 @@
       "date": "2016-08-06",
       "retrievedAt": "2026-12-02",
       "note": "Sherbrooke street tower; OSM way/340072817; no logos/flags modelled"
+    },
+    {
+      "landmark": "hot-dog-cart",
+      "title": "Proportions approximated; no usable openly licensed photograph of the campus cart alone",
+      "page": "",
+      "author": "",
+      "license": "n/a",
+      "date": "",
+      "retrievedAt": "2026-12-02",
+      "note": "Y-plaza edge cart (FEAT-215.7); place from Y_PLAZA; New York-style body and umbrella by eye from campus descriptions; no lettering or logos"
     }
   ]
 }

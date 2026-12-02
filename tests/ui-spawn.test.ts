@@ -13,10 +13,11 @@ import { PropCollision } from "../src/world/propCollision.ts";
 import { loadRealWorld } from "./helpers.ts";
 
 describe("UX-101.5 play spawn and transition", () => {
-  it("places the player near Roddick Gates facing the Arts Building", () => {
-    const roddick = toLocal({ lat: 45.50337, lon: -73.57468 });
+  it("places the player at the Roddick Gates entrance facing the Arts Building", () => {
+    const gates = toLocal({ lat: 45.50362, lon: -73.57443 });
     const arts = toLocal({ lat: 45.505233, lon: -73.577635 });
-    expect(Math.hypot(PLAY_SPAWN.x - roddick.x, PLAY_SPAWN.z - roddick.z)).toBeLessThan(40);
+    // On pavement by the gates pose, not out on the Lower Field lawn.
+    expect(Math.hypot(PLAY_SPAWN.x - gates.x, PLAY_SPAWN.z - gates.z)).toBeLessThan(20);
     const expected = Math.atan2(arts.x - PLAY_SPAWN.x, -(arts.z - PLAY_SPAWN.z));
     expect(PLAY_SPAWN.facing).toBeCloseTo(expected, 5);
   });

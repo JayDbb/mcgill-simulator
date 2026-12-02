@@ -64,7 +64,10 @@ p2-polish/
 │   ├── [I] FEAT-215.3 Burnside, Schulich, Macdonald Engineering, Strathcona, James, Morrice, McIntyre {owner:justin-cursor}
 │   ├── [I] FEAT-215.4 Campus sculptures and monuments, one at a time {owner:justin-cursor}
 │   ├── [Q] FEAT-215.5 Open grounds, including Lower Field and the Molson Stadium field {owner:justin-cursor}
-│   └── [I] FEAT-215.6 Keep improving the next generic building or area {owner:justin-cursor}
+│   ├── [I] FEAT-215.6 Keep improving the next generic building or area {owner:justin-cursor}
+│   ├── [Q] FEAT-215.7 Hot-dog cart at the Y-intersection, not on the lawn {owner:justin-cursor}
+│   ├── [Q] FEAT-215.8 Remove the stand from the Lower Field lawn {owner:justin-cursor}
+│   └── [Q] FEAT-215.9 Spawn players at the Roddick Gates entrance {owner:justin-cursor}
 ├── [I] FEAT-220 Foundations: one context action and a quick menu instead of more keys, feature registry for main.ts -> ../../details/p2-polish/feature-registry.md {owner:brik}
 ├── [Q] FEAT-221 Play tennis on the four courts beside Forbes Field -> ../../details/p2-polish/tennis.md
 ├── [Q] FEAT-222 Skiing in winter: downhill and cross-country -> ../../details/p2-polish/skiing.md

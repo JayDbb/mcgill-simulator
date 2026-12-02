@@ -52,35 +52,8 @@ export const artsGarden: Landmark = {
     kit.frame("arts-garden", ARTS_AXIS);
     kit.datum = kit.ground([MID, PORTICO_FRONT + 3.6]);
     garden(kit, MID, PORTICO_FRONT);
-    goalpost(kit);
   },
 };
-
-/**
- * The white football goalpost seen on the Lower Field lawn (OSM way/19912775, which draws the
- * grass) in the summer photograph of the Redpath Museum. It lives in this landmark because every
- * landmark needs collision, and this one has none: the posts are thin and walkable through.
- * Approximated: its place (inside the lawn, off the paths), its orientation (crossbar roughly
- * along the Museum front) and proportions (5.6 m between uprights, crossbar at 3 m, tall uprights).
- */
-export const GOALPOST: P2 = [-52, -31];
-
-function goalpost(kit: Kit): void {
-  const [s, d] = kit.toFrame(GOALPOST);
-  const g = kit.ground([s, d]);
-  const half = 2.8;
-  const t = 0.1;
-  const white: Paint = { surface: "smooth", color: "#f1f1ec", kind: KIND.bare };
-  const box = (s0: number, s1: number, d0: number, d1: number, y0: number, y1: number): void =>
-    kit.box(s0, s1, d0, d1, g + y0, g + y1, white);
-  for (const side of [-1, 1]) {
-    box(s + side * half - t, s + side * half + t, d - t, d + t, 3, 9);
-    box(s + side * half - t, s + side * half + t, d - t, d + t, 0, 3);
-    box(s + side * half - t, s + side * half + t, d - 1.5, d, 0, 0.14);
-  }
-  box(s - half, s + half, d - t, d + t, 2.93, 3.07);
-  box(s - half, s + half, d - 1.5 - t, d - 1.5 + t, 0, 0.14);
-}
 
 function garden(kit: Kit, mid: number, front: number): void {
   const [cs, cd] = [mid + 1.8, front + 13.8];

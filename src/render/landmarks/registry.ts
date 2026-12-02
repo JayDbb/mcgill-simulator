@@ -20,6 +20,7 @@ import { bishopMountain } from "./bishopMountain.ts";
 import { bronfman } from "./bronfman.ts";
 import { brown } from "./brown.ts";
 import { artsGarden } from "./artsGarden.ts";
+import { hotDogCart } from "./hotDogCart.ts";
 import { chancellorDay } from "./chancellorDay.ts";
 import { burnside } from "./burnside.ts";
 import { davis } from "./davis.ts";
@@ -87,6 +88,7 @@ import { tennisCourts } from "./tennisCourts.ts";
 export const LANDMARKS: readonly Landmark[] = [
   arts,
   artsGarden,
+  hotDogCart,
   gates,
   museum,
   libraries,

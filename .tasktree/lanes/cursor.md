@@ -548,3 +548,7 @@ none after this commit
 - 2026-12-02T11:55Z FEAT-215.6: Claiming Residence La Citadelle (way/340072817) — Commons CC BY-SA 4.0.
 
 - 2026-12-02T12:00Z FEAT-215.6: La Citadelle recognition APPROVE → [Q] (white pier-grid tower). Remaining generics lack Commons façade refs.
+
+- 2026-12-02T11:57Z Claimed FEAT-306 + FEAT-215.7/.8/.9.
+- 2026-12-02T11:58Z FEAT-306.1–.3 reviewer APPROVE → [Q] (McGill eligibility at sign-in, guest WS poses, chat refuse; offline when social off).
+- 2026-12-02T11:58Z FEAT-215.7/.8/.9 reviewer APPROVE → [Q] (Y-plaza cart, goalpost removed, Roddick Gates spawn).
