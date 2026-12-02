@@ -23,7 +23,7 @@ const lit = (u: number, y: number, width: number): boolean => width < 1.6 && Mat
  * `mullion` adds one stone bar up the middle for the tall gable lights.
  */
 export function roundWindow(
-  kit: Kit, wall: Wall, u: number, y0: number, spring: number, width: number, trim: Paint, mullion = false, steps = 8,
+  kit: Kit, wall: Wall, u: number, y0: number, spring: number, width: number, trim: Paint, mullion = false, steps = 8, ring = 0.3,
 ): void {
   if (kit.ground(onWall(wall, u)) > y0 - 0.2) return;
   const half = width / 2;
@@ -42,9 +42,9 @@ export function roundWindow(
     }
   };
   // The stone ring first (behind), then the glass in front of it.
-  head(half + 0.3, 0.09, trim);
-  kit.panel(wall, u - half - 0.3, u - half, y0 - 0.1, spring, 0.09, trim);
-  kit.panel(wall, u + half, u + half + 0.3, y0 - 0.1, spring, 0.09, trim);
+  head(half + ring, 0.09, trim);
+  kit.panel(wall, u - half - ring, u - half, y0 - 0.1, spring, 0.09, trim);
+  kit.panel(wall, u + half, u + half + ring, y0 - 0.1, spring, 0.09, trim);
   kit.quad([at(-half, y0, 0.14), at(half, y0, 0.14), at(half, spring, 0.14), at(-half, spring, 0.14)], facing, glass);
   head(half, 0.14, glass);
   if (mullion) kit.panel(wall, u - 0.08, u + 0.08, y0, spring + half, 0.19, trim);

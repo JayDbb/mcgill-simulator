@@ -18,7 +18,7 @@ import { cornerTurret } from "./ornament.ts";
 import { ivy } from "./redpath.ts";
 import { roundWindow } from "./hallwork.ts";
 
-export const HALL_HEIGHT = { eave: 12.5, ridge: 20.5, tower: 27, apex: 41 } as const;
+export const HALL_HEIGHT = { eave: 12.5, ridge: 20.5, tower: 28, apex: 49 } as const;
 
 // Pink-grey rock-faced ashlar (photograph): lifted above the tile's mid grey with a wide tone spread, as arts.ts does.
 const WALL: Paint = stone("greystone", "#eedcd8", 1.4, 1.6);
@@ -48,7 +48,7 @@ function tower(kit: Kit): void {
     kit.slab(wall, 0, wall.length, eave + 0.3, eave + 0.65, 0.3, TRIM);
     kit.slab(wall, 0, wall.length, top - 6.6, top - 6.3, 0.3, TRIM);
     // Narrow lancets up the shaft and a trio of round arches either side of the belfry.
-    for (const [y0, y1] of [[eave + 1.4, eave + 4], [eave + 6, top - 7.6]] as const) {
+    for (const [y0, y1] of [[eave + 6.5, top - 7.8]] as const) {
       if (y1 > y0 + 0.8) roundWindow(kit, wall, wall.length / 2, y0, y1, 0.8, TRIM, false, 3);
     }
     for (const du of [-1.9, 0, 1.9]) {
@@ -102,7 +102,7 @@ function gableFace(kit: Kit, wall: Wall & { length: number }, rise: number, entr
     for (const du of [-5.9, -2.6, 2.6, 5.9]) roundWindow(kit, wall, mid + du, 0.8, 3.9, 1.45, TRIM, false, 5);
     const k = L / 16.4;
     for (const [du, spring] of [[-6.4, 12.4], [-3.2, 14.8], [0, 17.2], [3.2, 14.8], [6.4, 12.4]] as const) {
-      roundWindow(kit, wall, mid + du * k, 5.2, spring + (rise - 7.4) * 0.2, 2, TRIM, true, 7);
+      roundWindow(kit, wall, mid + du * k, 5.2, spring + (rise - 7.4) * 0.2, 2.3, TRIM, true, 7, 0.5);
     }
     kit.slab(wall, mid - 7 * k, mid + 7 * k, 4.9, 5.1, 0.3, TRIM);
     kit.pediment(wall, u0 - 0.2, u1 + 0.2, eave + 0.1, rise, 0.05, WALL, TRIM, 0.45);
@@ -115,7 +115,7 @@ function gableFace(kit: Kit, wall: Wall & { length: number }, rise: number, entr
   }
   const k = L / 17.5;
   for (const [du, spring] of [[-5.1, 13.9], [-1.7, 16.6], [1.7, 16.6], [5.1, 13.9]] as const) {
-    roundWindow(kit, wall, mid + du * k, 5.2, spring + (rise - 7.9) * 0.2, 2, TRIM, true, 7);
+    roundWindow(kit, wall, mid + du * k, 5.2, spring + (rise - 7.9) * 0.2, 2.3, TRIM, true, 7, 0.5);
   }
   kit.slab(wall, mid - 7 * k, mid + 7 * k, 4.9, 5.1, 0.3, TRIM);
   kit.pediment(wall, -0.2, L + 0.2, eave + 0.1, rise, 0.05, WALL, TRIM, 0.45);
@@ -177,18 +177,19 @@ export const hall: Landmark = {
     // about a metre proud of the outline's bump of short edges, with three arched lights low and a cone over a corbel ring.
     // Centred at (-154.4, 5.7) rather than the bump's own centre so that a lawn spot 4.8 m from it (camera-fuzz fixture) stays outside.
     const [bx, bz] = [-154.4, 5.7];
-    const drumBay = ngon(bx, bz, 4.7, 9);
+    const SIDES = 11;
+    const drumBay = ngon(bx, bz, 4.9, SIDES);
     kit.prism(drumBay, "ground", eave, WALL, null, BASE);
-    kit.solid(drumBay, "ground", eave);
-    for (let k = 0; k < 9; k++) {
-      const a = edgeWall(drumBay[k]!, drumBay[(k + 1) % 9]!);
+    kit.solid(ngon(bx, bz, 4.7, 9), "ground", eave);
+    for (let k = 0; k < SIDES; k++) {
+      const a = edgeWall(drumBay[k]!, drumBay[(k + 1) % SIDES]!);
       // Only the sides that face the street (south-west) and the lawn (west) are worth windows.
       if (a.out[0] * -0.6 + a.out[1] * 0.8 < -0.25) continue;
-      roundWindow(kit, a, a.length / 2, 0.9, 4.2, 1.55, TRIM, false, 5);
-      kit.window(a, a.length / 2, 6.6, 9.4, 1.1, { lit: 0.4, surround: null, frame: FRAME });
+      roundWindow(kit, a, a.length / 2, 0.9, 4.3, 1.7, TRIM, false, 5);
+      kit.window(a, a.length / 2, 6.4, 9.6, 1.25, { lit: 0.4, surround: null, frame: FRAME });
     }
-    kit.prism(ngon(bx, bz, 5.1, 9), eave - 0.8, eave + 0.2, TRIM, TRIM, null);
-    spire(kit, ngon(bx, bz, 5.5, 9), eave + 0.2, eave + 7.8, SLATE);
+    kit.prism(ngon(bx, bz, 5.3, SIDES), eave - 0.8, eave + 0.2, TRIM, TRIM, null);
+    spire(kit, ngon(bx, bz, 5.7, SIDES), eave + 0.2, eave + 9.6, SLATE);
 
     // The drum turret at the north corner, with its own cone.
     const [tx, tz] = pt(54.1, -122.5);

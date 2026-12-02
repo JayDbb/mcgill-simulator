@@ -45,6 +45,7 @@
     { "name": "schulich", "x": 24.3, "z": -138.7, "heading": 0.662, "length": 12, "reason": "Schulich two-tier porch with its three arches at s=-59.7, d=-127.5 (schulich.ts porch()); the derived face lies 20 m north-east of it" },
     { "name": "education", "x": -401, "z": -75, "heading": -0.95, "length": 12, "reason": "Education entrance canopy at DOOR_WORLD (education.ts), on the footprint edge nearest the door" },
     { "name": "meredith-stables", "x": -484.5, "z": -11.3, "heading": -0.963, "length": 32, "reason": "Meredith Stables courtyard doors and metal canopies on FRONT, d=-13 (meredithStables.ts); the derived face is the opposite long wall" },
-    { "name": "redpath-hall", "x": -125.4, "z": -20, "heading": 0.592, "length": 18, "reason": "Redpath Hall north-east gable front with the entrance (hall.ts: wall.length>15 and out facing -z); the derived face is the long south-east side" }
+    { "name": "redpath-hall", "x": -125.4, "z": -20, "heading": 0.592, "length": 18, "reason": "Redpath Hall north-east gable front with the entrance (hall.ts: wall.length>15 and out facing -z); the derived face is the long south-east side" },
+    { "name": "redpath-hall-mctavish", "x": -146.5, "z": 10.8, "heading": -2.554, "length": 22, "depth": 14, "reason": "Redpath Hall south-west gable front on Rue McTavish (hall.ts gableFace with span, outward along the hall axis A = -0.551, 0.833): the owner's photograph shows its five tall arched lights, and street trees covered them" }
   ]
 }
