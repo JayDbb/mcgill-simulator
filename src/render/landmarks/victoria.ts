@@ -37,7 +37,7 @@ export const victoria: Landmark = {
     kit.prism(base, 0, 0.45, PEDESTAL, TRIM, PEDESTAL);
     kit.floor(base, 0.45);
     kit.prism(step, 0.45, 0.9, TRIM, PEDESTAL, TRIM);
-    kit.solid(step, 0.45, 0.9);
+    kit.floor(step, 0.9);
     kit.prism(mid, 0.9, 2.6, PEDESTAL, TRIM, PEDESTAL);
     kit.solid(mid, 0.45, 2.6);
     kit.prism(top, 2.6, 2.95, TRIM, TRIM, TRIM);
