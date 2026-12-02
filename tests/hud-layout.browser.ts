@@ -147,6 +147,22 @@ async function showToasts(page: Page, on: boolean): Promise<void> {
       w.__toastObs.push(obs);
       force();
     }
+    // The Snow fight health bar (bottom, above the action bar or the dock) is measured with the toasts: shown, with a hit pill.
+    const fight = document.getElementById("snowfight-hud");
+    if (fight) {
+      if (!on) fight.hidden = true;
+      else {
+        const showFight = (): void => {
+          if (fight.hidden) fight.hidden = false;
+          const pill = fight.querySelector<HTMLElement>(".sf-hits");
+          if (pill?.hidden) pill.hidden = false;
+        };
+        const obs = new MutationObserver(showFight);
+        obs.observe(fight, { attributes: true, attributeFilter: ["hidden"], subtree: true });
+        w.__toastObs.push(obs);
+        showFight();
+      }
+    }
     await new Promise((r) => setTimeout(r, 450)); // the entry animation ends
   }, [on, TOASTS] as const);
 }

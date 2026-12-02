@@ -157,7 +157,7 @@ export class SnowFight {
 
   /** The opponents as bodies a snowball can splat on (the player's balls use the activities' own list). */
   bodies(): Body[] {
-    return this.opponents.map((o) => ({ x: o.x, y: o.y, z: o.z, radius: OPPONENTS.radius, height: o.mode === "down" ? 0.5 : OPPONENTS.height }));
+    return this.opponents.map((o) => ({ x: o.x, y: o.y, z: o.z, radius: OPPONENTS.hitRadius, height: o.mode === "down" ? 0.5 : OPPONENTS.height }));
   }
 
   fighters(): readonly Opponent[] { return this.opponents; }
@@ -275,7 +275,7 @@ export class SnowFight {
       if (puff.age > 0) continue;
       for (let i = 0; i < this.opponents.length; i++) {
         const o = this.opponents[i]!;
-        const reach = OPPONENTS.radius + SNOWBALL.radius + 0.35;
+        const reach = OPPONENTS.hitRadius + SNOWBALL.radius + 0.35;
         const { x, y, z } = puff.position;
         if (Math.hypot(x - o.x, z - o.z) > reach || y < o.y - 0.2 || y > o.y + OPPONENTS.height + 0.2) continue;
         const ball = nearestBall(before, puff.position);

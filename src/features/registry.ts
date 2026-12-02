@@ -76,7 +76,7 @@ export interface Feature {
    * available or running, in contextPriority order, and dimmed with a reason when it is relevant but not available here.
    * `key` names the action whose key the cap shows when it is not `action` (tennis starts with E); `label` defaults to the title.
    */
-  bar?: { icon: BarIcon; label?: Bilingual; key?: Action; hint?: Bilingual };
+  bar?: { icon: BarIcon; label?: Bilingual; key?: Action; hint?: Bilingual; mouse?: boolean };
   /** Kept out of the quick menu (the menu itself). */
   unlisted?: boolean;
   start(): void;

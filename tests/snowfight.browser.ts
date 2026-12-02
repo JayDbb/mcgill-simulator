@@ -171,7 +171,7 @@ async function fightRun(page: Page, touch: boolean, tag: string): Promise<void> 
     await shot(page, `${tag}-4-hit-opponent`);
     step(`hit an opponent: ${landed.fight.hits} hit(s), best streak ${landed.fight.bestStreak}`);
   } else {
-    assert.ok(!process.env.SF_STRICT, "a snowball landed on an opponent");
+    assert.ok(process.env.SF_LENIENT === "1", "a snowball landed on an opponent (SF_LENIENT=1 only logs a gap)");
     console.log("GAP  no snowball landed on an opponent in the scripted run (not verified)");
   }
 

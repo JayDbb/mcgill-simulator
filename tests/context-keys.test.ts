@@ -28,19 +28,19 @@ const press = (win: EventTarget, code: string): void => {
 const fullMap = (): Record<string, string[]> => Object.fromEntries(ACTIONS.map((a) => [a, [...DEFAULT_BINDINGS[a]]]));
 
 describe("fly and snowball defaults", () => {
-  it("fly is X then 5, the snowball is C then J", () => {
+  it("fly is X then 5, the snowball is J only (the mouse throws)", () => {
     expect(DEFAULT_BINDINGS.fly).toEqual(["KeyX", "Digit5"]);
-    expect(DEFAULT_BINDINGS.snowball).toEqual(["KeyC", "KeyJ"]);
+    expect(DEFAULT_BINDINGS.snowball).toEqual(["KeyJ"]);
   });
 
   it("only the documented context-split pairs share a default key", () => {
-    expect(CONTEXT_SPLIT_OVERLAPS.map((p) => p.join("+"))).toEqual(["fly+glider", "snowball+chargeJump", "snowball+releaseLedge"]);
+    expect(CONTEXT_SPLIT_OVERLAPS.map((p) => p.join("+"))).toEqual(["fly+glider"]);
     const shared = new Set<string>();
     for (const a of ACTIONS) for (const b of ACTIONS) {
       if (a >= b) continue;
       if (DEFAULT_BINDINGS[a].some((code) => DEFAULT_BINDINGS[b].includes(code))) shared.add(`${a}+${b}`);
     }
-    expect([...shared].sort()).toEqual(["chargeJump+releaseLedge", "chargeJump+snowball", "fly+glider", "releaseLedge+snowball"]);
+    expect([...shared].sort()).toEqual(["chargeJump+releaseLedge", "fly+glider"]);
   });
 
   it("both alternates still fire the actions", () => {
@@ -49,8 +49,8 @@ describe("fly and snowball defaults", () => {
     const fired: string[] = [];
     input.onPress("fly", () => fired.push("fly"));
     input.onPress("snowball", () => fired.push("snowball"));
-    for (const code of ["KeyX", "Digit5", "KeyC", "KeyJ"]) press(win, code);
-    expect(fired).toEqual(["fly", "fly", "snowball", "snowball"]);
+    for (const code of ["KeyX", "Digit5", "KeyJ"]) press(win, code);
+    expect(fired).toEqual(["fly", "fly", "snowball"]);
   });
 });
 
@@ -59,7 +59,7 @@ describe("saved profiles", () => {
     installStorage({ ...fullMap(), fly: ["Digit5"], snowball: ["KeyJ"] });
     const bindings = make().input.getBindings();
     expect(bindings.fly).toEqual(["KeyX", "Digit5"]);
-    expect(bindings.snowball).toEqual(["KeyC", "KeyJ"]);
+    expect(bindings.snowball).toEqual(["KeyJ"]);
     expect(bindings.glider).toEqual(["KeyX"]);
   });
 
@@ -74,7 +74,7 @@ describe("saved profiles", () => {
     installStorage({ sprint: ["KeyK"] });
     const bindings = make().input.getBindings();
     expect(bindings.fly).toEqual(["KeyX", "Digit5"]);
-    expect(bindings.snowball).toEqual(["KeyC", "KeyJ"]);
+    expect(bindings.snowball).toEqual(["KeyJ"]);
   });
 });
 
@@ -98,11 +98,11 @@ describe("Fun Mode precedence", () => {
     const fired: string[] = [];
     input.onPress("fly", () => fired.push("fly"));
     input.onPress("snowball", () => fired.push("snowball"));
-    for (const code of ["KeyX", "KeyC", "Digit5", "KeyJ"]) press(win, code);
+    for (const code of ["KeyX", "Digit5", "KeyJ"]) press(win, code);
     expect(fired).toEqual(["fly", "snowball"]);
     active = false;
     fired.length = 0;
-    for (const code of ["KeyX", "KeyC"]) press(win, code);
+    for (const code of ["KeyX", "KeyJ"]) press(win, code);
     expect(fired).toEqual(["fly", "snowball"]);
   });
 });

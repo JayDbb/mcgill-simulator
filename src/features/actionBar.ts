@@ -91,7 +91,7 @@ export function mountActionBar(host: ActionBarHost): ActionBar {
       case "cycleView":
       case "swapShoulder":
         // The same press the key makes, so the game's own guards (playing, no panel) apply.
-        button.title = slot.label;
+        button.title = slot.full ?? slot.label;
         button.addEventListener("click", (event) => {
           input.triggerPress(slot.id as (typeof CAMERA_PRIORITY)[number]);
           release(event, button);
@@ -114,11 +114,15 @@ export function mountActionBar(host: ActionBarHost): ActionBar {
   };
 
   const draw = (slot: BarSlot): HTMLElement => {
-    const aria = [slot.label, slot.key ? `(${slot.key})` : "", slot.reason ? `: ${slot.reason}` : ""].filter(Boolean).join(" ");
+    const aria = [slot.full ?? slot.label, slot.key ? `(${slot.key})` : "", slot.reason ? `: ${slot.reason}` : ""].filter(Boolean).join(" ");
     const cap = document.createElement("kbd");
     cap.className = "bar-key";
     cap.textContent = slot.key ?? "";
     cap.hidden = !slot.key;
+    const mouse = document.createElement("span");
+    mouse.className = "bar-mouse";
+    mouse.setAttribute("aria-hidden", "true");
+    mouse.append(document.createElement("i"));
     const label = document.createElement("span");
     label.className = "bar-label";
     label.textContent = slot.label;
@@ -141,7 +145,7 @@ export function mountActionBar(host: ActionBarHost): ActionBar {
     button.setAttribute("aria-label", aria);
     if (slot.state === "unavailable") button.setAttribute("aria-disabled", "true");
     if (slot.state === "active") button.setAttribute("aria-pressed", "true");
-    button.append(cap, pixelIcon(slot.icon), label);
+    button.append(slot.mouse ? mouse : cap, pixelIcon(slot.icon), label);
     if (slot.reason) {
       const tip = document.createElement("span");
       tip.className = "bar-tip";

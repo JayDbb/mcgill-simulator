@@ -50,7 +50,7 @@ export function snowballFeature(activities: Activities, yieldsTo: () => boolean 
     action: "snowball",
     // Snow to take: winter, snow weather or snow-covered ground (the activity checks it).
     where: { onFoot: true },
-    bar: { icon: "snowball", hint: { en: "Not while riding", fr: "Pas en roulant" } },
+    bar: { icon: "snowball", label: { en: "Throw", fr: "Lancer" }, mouse: true, hint: { en: "Not while riding", fr: "Pas en roulant" } },
     available: () => activities.snowOffered(),
     prompt: () => activities.prompt(),
     touch: { label: { en: "Snow", fr: "Neige" }, className: "touch-snow", hold: true },

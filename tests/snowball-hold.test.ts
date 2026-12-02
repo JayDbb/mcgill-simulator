@@ -140,22 +140,22 @@ describe("hold to pack, release to throw", () => {
   it("throws on a held key let go, and keeps the old tap, tap protocol", () => {
     const held = game();
     held.flags.winter = true;
-    key(held.keys, "keydown", "KeyC");
+    key(held.keys, "keydown", "KeyJ");
     held.tick(0.5);
     expect(held.activities.snowState().hand).toBe("packing");
-    key(held.keys, "keyup", "KeyC");
+    key(held.keys, "keyup", "KeyJ");
     expect(held.activities.snowState().hand).toBe("throwing");
     expect(thrown(held)!.power).toBeCloseTo(packPower(0.5), 1);
 
     const tap = game();
     tap.flags.winter = true;
-    key(tap.keys, "keydown", "KeyC");
-    key(tap.keys, "keyup", "KeyC");
+    key(tap.keys, "keydown", "KeyJ");
+    key(tap.keys, "keyup", "KeyJ");
     expect(tap.activities.snowState().hand).toBe("packing");
     tap.tick(1);
     expect(tap.activities.snowState().hand).toBe("ready");
-    key(tap.keys, "keydown", "KeyC");
-    key(tap.keys, "keyup", "KeyC");
+    key(tap.keys, "keydown", "KeyJ");
+    key(tap.keys, "keyup", "KeyJ");
     expect(thrown(tap)!.power).toBe(1);
   });
 
@@ -178,8 +178,8 @@ describe("never silent about why not", () => {
     expect(g.activities.snowMissing()).toBe(true);
     expect(feature.available!({} as never)).toBe(true);
     expect(feature.prompt!({} as never)).toBeNull();
-    key(g.keys, "keydown", "KeyC");
-    key(g.keys, "keyup", "KeyC");
+    key(g.keys, "keydown", "KeyJ");
+    key(g.keys, "keyup", "KeyJ");
     expect(feature.prompt!({} as never)).toEqual({ en: activityEnglish.snowNone, fr: activityFrench.snowNone });
     expect(activityEnglish.snowNone).toBe("No snow here: snowballs need winter or snow weather");
     expect(activityFrench.snowNone).toContain("neige");

@@ -74,8 +74,8 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   glider: ["KeyX"],
   roll: ["ControlLeft"],
   sled: ["KeyL"],
-  /** C first (beside WASD); J stays as the alternate for older muscle memory. C is split with Fun Mode (see CONTEXT_SPLIT_OVERLAPS). */
-  snowball: ["KeyC", "KeyJ"],
+  /** The left mouse button throws; J is the only key (hidden from the bar). C belongs to Fun Mode's charge jump and ledge release. */
+  snowball: ["KeyJ"],
   findPlace: ["KeyP"],
   clearWaypoint: ["KeyO"],
   campusPassport: ["KeyK"],
@@ -107,8 +107,6 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
  */
 export const CONTEXT_SPLIT_OVERLAPS: ReadonlyArray<readonly [Action, Action]> = [
   ["fly", "glider"],
-  ["snowball", "chargeJump"],
-  ["snowball", "releaseLedge"],
 ];
 
 /**
@@ -156,6 +154,8 @@ function loadBindings(): BindingMap {
       if (!Array.isArray(value)) continue;
       // The old defaults (fly on 5, snowball on J) were saved with the whole map: that is "unset", so the new defaults apply.
       if (OLD_DEFAULTS[action] && value.length === 1 && value[0] === OLD_DEFAULTS[action]) continue;
+      // The snowball briefly defaulted to C then J; C now belongs to Fun Mode, so that saved default is "unset" too.
+      if (action === "snowball" && value.length === 2 && value[0] === "KeyC" && value[1] === "KeyJ") continue;
       const codes = value.filter((code): code is string => typeof code === "string" && code.length > 0 && !RESERVED_KEYS.includes(code));
       if (codes.length === 0) continue;
       defaults[action] = codes.slice(0, 2);

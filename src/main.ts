@@ -157,7 +157,8 @@ import { loadOnlineSettings, saveOnlineSettings } from "./ui/onlineSettings.ts";
 import { fetchTitleOnline, formatOnlineCount } from "./ui/titleOnline.ts";
 import { TouchControls } from "./ui/touchControls.ts";
 import { Share, readSharedStart } from "./ui/share/share.ts";
-import { PLAY_SPAWN, TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn.ts";
+import { TITLE_TRANSITION_SECONDS, easeInOutCubic } from "./ui/spawn.ts";
+import { chooseStart } from "./ui/spawnPoints.ts";
 import { KEY_BINDING_ROWS } from "./ui/bindingRows.ts";
 import { TitleScreen, collisionPlayReady } from "./ui/title.ts";
 import { decorateIconButton } from "./ui/icons.ts";
@@ -296,6 +297,12 @@ async function start(): Promise<void> {
   }).observe(credits);
   new CreditsPanel(element("credits-details"), element<HTMLButtonElement>("credits-toggle"), locale);
   const query = new URLSearchParams(location.search);
+  /** Where this visit starts, chosen before any loading so the first built ring is centred on it. */
+  const START = chooseStart({
+    query,
+    webdriver: navigator.webdriver,
+    storage: (() => { try { return localStorage; } catch { return null; } })(),
+  });
   if (query.get("view") === "directory") {
     canvas.hidden = true;
     document.documentElement.classList.remove("is-booting");
@@ -393,7 +400,7 @@ async function start(): Promise<void> {
   // What the ring loader splits into cells: kept until the culling and release lists below exist, then passed on.
   const splitsSeen: ChunkedMesh[] = [];
   let takeSplits: ((splits: ChunkedMesh[]) => void) | null = null;
-  const world_build = new WorldBuild(PLAY_SPAWN);
+  const world_build = new WorldBuild(START);
   // Where the player may go while the rest of the world is built: the world's own bounds, read live by everything that moves.
   const playBounds = { ...world.bounds };
   world_build.onChange(() => world_build.applyTo(playBounds, world.bounds));
@@ -427,7 +434,7 @@ async function start(): Promise<void> {
     scene.add(racks.root);
   }
   title.setCollision(collision);
-  title.setCollisionReady(collisionPlayReady(collision, PLAY_SPAWN.x, PLAY_SPAWN.z));
+  title.setCollisionReady(collisionPlayReady(collision, START.x, START.z));
   const poseName = query.get("pose") ?? "";
   let pose = POSES[poseName] ?? REVIEW_POSES[poseName];
   let characterSettings: CharacterSettings = loadCharacterSettings(query.get("coat"));
@@ -500,7 +507,7 @@ async function start(): Promise<void> {
   const steamSites = collectSteamSites(world, (x, z) => collision.terrainHeight(x, z));
   let steam: SteamState = createSteamState(steamSites, "off");
   const input = new Input(window);
-  const orbit = new OrbitCamera(PLAY_SPAWN.facing);
+  const orbit = new OrbitCamera(START.facing);
   let rideCamera = createRideCamera();
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
   const hud = element("hud");
@@ -1108,9 +1115,9 @@ async function start(): Promise<void> {
   }, { passive: false });
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
-  let current: PlayerState = createPlayer(collision, PLAY_SPAWN.x, PLAY_SPAWN.z, PLAY_SPAWN.facing);
+  let current: PlayerState = createPlayer(collision, START.x, START.z, START.facing);
   let previous = current;
-  let bike: BikeState = createBike(collision, PLAY_SPAWN.x + 2.5, PLAY_SPAWN.z + 1.5, PLAY_SPAWN.facing);
+  let bike: BikeState = createBike(collision, START.x + 2.5, START.z + 1.5, START.facing);
   let previousBike = bike;
   // --- Share this place (src/ui/share/): a link starts the player at a shared spot. ---
   const share = new Share({
@@ -1127,8 +1134,8 @@ async function start(): Promise<void> {
     },
   });
   /** Where a visit starts: the shared link's spot for this whole session, else the default spawn. */
-  let sessionSpawn: { x: number; z: number; facing: number } = PLAY_SPAWN;
-  const sharedStart = pose ? null : readSharedStart({ applyEnvironment: (choice) => gameHud.applyForSession(choice), collision, bounds: world.bounds, spawn: PLAY_SPAWN }, query);
+  let sessionSpawn: { x: number; z: number; facing: number } = START;
+  const sharedStart = pose ? null : readSharedStart({ applyEnvironment: (choice) => gameHud.applyForSession(choice), collision, bounds: world.bounds, spawn: START }, query);
   if (sharedStart) {
     const s = sharedStart.start;
     sessionSpawn = s;
@@ -1441,7 +1448,10 @@ async function start(): Promise<void> {
   snowFight = fight;
   const fightView = createFightView();
   scene.add(fightView.root);
-  const fightHud = createSnowFightHud(document.getElementById("toast-stack") ?? document.body);
+  const fightHud = createSnowFightHud(document.getElementById("hud") ?? document.body);
+  const fightBox = element<HTMLInputElement>("snowfight-checkbox");
+  fightBox.checked = fight.isPreferred();
+  fightBox.addEventListener("change", () => fight.choose(fightBox.checked));
   for (const feature of snowFightFeatures(fight, () => activities.snowAvailable())) registry.register(feature);
   window.addEventListener("keydown", (event) => {
     if (event.code !== "Escape" || event.defaultPrevented || !title.isPlaying()) return;
@@ -1475,12 +1485,43 @@ async function start(): Promise<void> {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) ambientAudio.ride(null);
   });
-  input.onPress("dash", () => {
-    if (!title.isPlaying() || transitionT !== null || panelOpen() || !featureAllowed("dash", world_build.isDone())) return;
+  // One short hint on the first Play in snow: gone after the first throw or 15 s, remembered so it never repeats.
+  const SNOW_HINT_KEY = "mcgill.hint.snowball.v1";
+  let snowHintDone = false;
+  try { snowHintDone = localStorage.getItem(SNOW_HINT_KEY) !== null; } catch { /* private mode: show it once per visit */ }
+  let snowHintSince: number | null = null;
+  const snowHintVisible = (): boolean => {
+    if (snowHintDone || !title.isPlaying() || !world_build.isDone() || !activities.snowOffered()) return false;
+    const now = performance.now();
+    snowHintSince ??= now;
+    if (activities.snowState().hand !== "empty" || activities.snowState().balls.length > 0 || now - snowHintSince > 15000) {
+      snowHintDone = true;
+      try { localStorage.setItem(SNOW_HINT_KEY, "1"); } catch { /* ignore */ }
+      return false;
+    }
+    return true;
+  };
+  const beginDash = (): void => {
+    if (!title.isPlaying() || transitionT !== null || !featureAllowed("dash", world_build.isDone())) return;
     if (dash.phase === "running" || activities.riding) return;
     dash = startDash(dash, "regular");
     dashRecorded = false;
     // Tag uses T; dash uses H — leave KeyT for FEAT-305 via raw listener below.
+  };
+  input.onPress("dash", () => {
+    if (panelOpen()) return;
+    beginDash();
+  });
+  // Secondary, like the campus tour: a quick-menu entry (the menu is a panel; it closes on choosing) and the H key; no permanent prompt.
+  registry.register({
+    id: "campus-dash",
+    title: { en: "Campus Dash (timed run)", fr: "Course du campus (chrono)" },
+    note: { en: "Race through 5 checkpoints", fr: "Cinq points de passage à la course" },
+    action: "dash",
+    where: { onFoot: true },
+    isActive: () => dash.phase === "running",
+    start: () => beginDash(),
+    stop: () => {},
   });
   input.onPress("cycleView", () => {
     if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
@@ -1963,18 +2004,19 @@ async function start(): Promise<void> {
     steamView.sync(steam);
     const featurePrompt = emotes.prompt() ?? registry.prompt();
     if (featurePrompt !== null) gameHud.setPrompt(featurePrompt);
-    else if (dash.phase === "idle" && world_build.isDone()) gameHud.setPrompt(locale.t("dashStartPrompt"));
+    else if (snowHintVisible()) gameHud.setPrompt(locale.t("snowHint"));
     else gameHud.setPrompt("");
     bikeHud.update(current.ride?.speed ?? null, document.body.classList.contains("touch-hud"));
     touchControls.setRiding(current.mounted);
     if (dash.phase === "running") {
       const nearest = nearestOpenCheckpoint(dash, dashPoints, feet.x, feet.z);
       const near = nearest ? ` · ${nearest.point.name} ${nearest.distance.toFixed(0)} m` : "";
+      // The chip stays slim: the abandon hint shows only while H is held .
       const abandon = dash.abandonHold > 0
         ? `${locale.t("dashAbandoning")} ${locale.timer(dash.abandonHold)}/${locale.timer(DASH_ABANDON_HOLD)}`
-        : locale.t("dashHoldAbandon");
+        : "";
       const dashLabel = dash.mode === "fun" ? locale.t("dashNameFun") : locale.t("dashName");
-      gameHud.setDash(`${dashLabel} ${locale.timer(dash.elapsed)} s · ${dash.captured.length}/${dashPoints.length}${near} · ${abandon}`);
+      gameHud.setDash(`${dashLabel} ${locale.timer(dash.elapsed)} s · ${dash.captured.length}/${dashPoints.length}${near}${abandon ? ` · ${abandon}` : ""}`);
     } else if (dash.phase === "finished") {
       // FEAT-402.1: local boards stay partitioned by DashMode (online Fun board needs server).
       const history = loadDashHistory().filter((e) => e.mode === dash.mode);
@@ -2113,6 +2155,7 @@ async function start(): Promise<void> {
       time: now / 1000,
     });
     fightHud.sync(fight.hud(), locale.lang());
+    if (fightBox.checked !== fight.isPreferred()) fightBox.checked = fight.isPreferred();
     emoteButtons.sync();
     look.setTreadSamples(activities.treadSamples() ?? grassTreadUniform(current, current.mounted ? bike : null));
     look.update(drawnSeconds, feet);
