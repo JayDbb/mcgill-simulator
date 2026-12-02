@@ -463,4 +463,4 @@ none after this commit
 - 2026-12-02T07:55Z FEAT-215.6: Adams recognition APPROVE → [Q]. Next: Sports Complex / Tomlinson or James McGill statue.
 - 2026-12-02T08:00Z FEAT-215.4: James McGill statue hand-built (Commons GPS); pose `ak`. Recognition reviewer pending.
 - 2026-12-02T08:05Z FEAT-215.4: James McGill recognition APPROVE → [Q]. Next: Sports Complex / Tomlinson Fieldhouse.
-- 2026-12-02T08:10Z FEAT-215.6: Tomlinson Fieldhouse / Sports Complex hand-built (Commons CC0); pose `al`. Recognition reviewer pending.
+- 2026-12-02T08:10Z FEAT-215.6: Skipped Tomlinson duplicate — `currie.ts` already replaces way/28994383 on main. Next: Bronfman or hero fidelity (.2).

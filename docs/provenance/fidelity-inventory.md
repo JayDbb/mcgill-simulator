@@ -62,9 +62,9 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Brown Student Services | `src/render/landmarks/brown.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Elizabeth Wirth Music | `src/render/landmarks/wirth.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Frank Dawson Adams | `src/render/landmarks/adams.ts` | [Q] recognition APPROVE (FEAT-215) |
-| Tomlinson Fieldhouse / Sports Complex | `src/render/landmarks/tomlinson.ts` | Red brick pier arcade; awaiting recognition reviewer |
+| McGill Sports Complex / Currie Gym | `src/render/landmarks/currie.ts` | Already on main (way/28994383); do not duplicate |
 
-Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next: Bronfman / Desautels garden if usable. No Commons yet for Stewart Biology / Ferrier.
+Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next: Bronfman / Purvis / heroes (.2) still lacking FEAT-215 [Q]. No Commons yet for Stewart Biology / Ferrier.
 
 ## Rules (from fidelity.md)
 
