@@ -31,6 +31,10 @@ In a screenshot of Stanford Simulator, edges look stair-stepped and colours flat
 | Accent red | `#c8102e` |
 | Deep shadow | `#141826` |
 
+### Interface palette
+
+The 3D world uses the table above. The interface (ART-119, Montréal Collegiate) has its own `--mc-*` tokens in the `:root` of `src/ui/style.css`, listed in `.tasktree/details/p2-polish/montreal-collegiate.md`. Its scarlet `#ed1b2f` is an interface token only: it is declared once in that `:root` and used through `var(--mc-scarlet)`. The old scarlet stays out of the world and of every other literal (`tests/art-tokens.test.ts`).
+
 ## Rendering
 
 - Render the 3D scene at a low internal height (start near 360-480 lines) and upscale with nearest-neighbour. HUD text stays at native resolution.

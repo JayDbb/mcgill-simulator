@@ -16,8 +16,14 @@ describe("ART-101.1 art tokens", () => {
   });
 
   it("has no trace of the old accent in app code or UI", () => {
+    // ART-119 adopted #ed1b2f as the interface's one scarlet token (--mc-scarlet in the stylesheet's :root, used
+    // via var()). Everywhere else, including the world code and any other literal in the stylesheet, it stays retired.
     const old = /ed1b2f|rgba?\(\s*237[\s,]+27[\s,]+47/i;
-    expect(sources.filter((path) => old.test(read(path)))).toEqual([]);
+    const uses = (path: string): boolean => {
+      const text = read(path);
+      return old.test(path === "src/ui/style.css" ? text.replace(/:root\s*\{[^}]*\}/, "") : text);
+    };
+    expect(sources.filter(uses)).toEqual([]);
   });
 
   it("writes palette colours only in tokens.ts and the stylesheet's :root", () => {
@@ -30,18 +36,31 @@ describe("ART-101.1 art tokens", () => {
     expect(copies).toEqual([]);
   });
 
-  it("keeps the stylesheet's :root copies equal to the tokens", () => {
+  it("keeps the stylesheet's :root interface tokens as documented (ART-119)", () => {
+    // The interface palette is separate from the world palette (docs/art-direction.md, "Interface palette").
     const root = /:root\s*\{([^}]*)\}/.exec(read("src/ui/style.css"))![1]!;
-    const css = Object.fromEntries([...root.matchAll(/(--[\w-]+):\s*(#[0-9a-f]{6});/g)].map((m) => [m[1], m[2]]));
+    const css = Object.fromEntries([...root.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]!.trim()]));
     expect(css).toMatchObject({
-      "--ui-background": PALETTE.deepShadow,
-      "--ui-text": PALETTE.snowLight,
-      "--ui-link": PALETTE.snowShade,
-      "--ui-notice": PALETTE.warmLight,
-      "--ui-focus": PALETTE.accent,
-      "--ui-accent": PALETTE.accent,
-      "--ui-sky": PALETTE.skyHorizon,
-      "--panel-solid": PALETTE.skyTop,
+      "--mc-scarlet": "#ed1b2f",
+      "--mc-burgundy": "#821e32",
+      "--mc-parchment": "#f3ebdd",
+      "--mc-limestone": "#b9b1a3",
+      "--mc-ink": "#1c2226",
+      "--mc-mount-royal": "#465746",
+      "--mc-brass": "#c4a46c",
+      "--mc-winter": "#faf8f3",
+      "--mc-slate": "#30383e",
+      "--ui-background": "var(--mc-ink)",
+      "--ui-text": "var(--mc-winter)",
+      "--ui-link": "var(--mc-limestone)",
+      "--ui-notice": "var(--mc-brass)",
+      "--ui-focus": "var(--mc-burgundy)",
+      "--ui-accent": "var(--mc-scarlet)",
+      "--ui-sky": "var(--mc-limestone)",
     });
+  });
+
+  it("keeps the world accent out of the interface scarlet", () => {
+    expect(PALETTE.accent).toBe("#c8102e");
   });
 });
