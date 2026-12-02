@@ -188,23 +188,19 @@ function stand(kit: Kit, cs: number, cd: number, spec: Stand): { top: number; ba
     // A tread that stands more than a step above the ground along its length is a block, not a floor: a floor has
     // no walls, and the player would walk in under it and stand inside it.
     const tread_ = rect(Math.min(s0, s1), Math.max(s0, s1), cd + d0, cd + d1);
-    // Judged on the highest ground under any stretch between the flights (a hill in the middle of a row counts), not on
-    // the corners of the whole row alone.
-    const stretches: [number, number][] = [];
-    for (let f = d0, k = 0; k <= flights.length; k++) {
-      const to = Math.min((flights[k] ?? d1 + 1.4) - 1.4, d1);
-      if (to - f > 0.5) stretches.push([f, to]);
-      f = Math.max(f, (flights[k] ?? 0) + 1.4);
-    }
-    const hill = Math.max(kit.highestGround(tread_), ...stretches.map(([f, t]) => kit.highestGround(rect(Math.min(s0, s1), Math.max(s0, s1), cd + f, cd + t))));
-    if (y[i]! - hill <= 1.15) kit.floor(tread_, y[i]!);
+    if (y[i]! - kit.highestGround(tread_) <= 1.15) kit.floor(tread_, y[i]!);
     else {
       // A block leaves the mapped flights of steps through the stand open, as the back wall does: they stay a way up and
       // down, and a player standing on one (or on its railing) is in the channel, not embedded in the rows.
       let from = d0;
       for (const d of [...flights, d1 + 1.4]) {
         const to = Math.min(d - 1.4, d1);
-        if (to - from > 0.5) kit.solid(rect(Math.min(s0, s1), Math.max(s0, s1), cd + from, cd + to), "ground", y[i]!);
+        if (to - from > 0.5) {
+          const piece = rect(Math.min(s0, s1), Math.max(s0, s1), cd + from, cd + to);
+          // Where a hill under this stretch leaves the block no more than a climb tall, it is a floor: a wall that low is walked into.
+          if (y[i]! - kit.highestGround(piece) <= 1.15) kit.floor(piece, y[i]!);
+          else kit.solid(piece, "ground", y[i]!);
+        }
         from = Math.max(from, d + 1.4);
       }
     }
