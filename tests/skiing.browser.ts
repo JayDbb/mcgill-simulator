@@ -26,7 +26,7 @@ const until = async (page: Page, what: string, test: (s: SimSnapshot) => boolean
   for (;;) {
     const s = await snapshot(page);
     if (test(s)) return s;
-    assert.ok(Date.now() < end, `timed out: ${what}`);
+    assert.ok(Date.now() < end, `timed out: ${what}: ${JSON.stringify(s.activity.ski)} ${s.position.x},${s.position.z}`);
     await page.waitForTimeout(40);
   }
 };
@@ -57,7 +57,11 @@ async function session(width: number, height: number, touch: boolean): Promise<v
   await play(page);
   const toggle = async (): Promise<void> => {
     // Entry and exit by the touch button on a phone, by the context action (E) on a keyboard.
-    if (touch) await page.locator(".touch-ski").tap();
+    // A tapped button keeps focus, and keys are ignored while a button has it, so the test lets go of it.
+    if (touch) {
+      await page.locator(".touch-ski").tap();
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    }
     else await page.keyboard.press("KeyE");
   };
 
