@@ -92,19 +92,25 @@ describe("backdrop", () => {
     expect(intrusions).toBe(0);
   });
 
-  it("is within the camera far plane from every corner of the playable bounds", () => {
+  it("is within the camera far plane from every corner of the playable bounds, on the ground and up to flight height", () => {
     const { positions } = backdrop(input);
     const { minX, minZ, maxX, maxZ } = world.bounds;
-    let farthest = 0;
-    for (const x of [minX, maxX]) {
-      for (const z of [minZ, maxZ]) {
-        const y = sampleTerrain(world.terrain, x, z) + 2;
-        for (let i = 0; i < positions.length; i += 3) {
-          farthest = Math.max(farthest, Math.hypot(positions[i]! - x, positions[i + 1]! - y, positions[i + 2]! - z));
+    // Flight reaches 400 m above the ground (FLIGHT in src/player/flight.ts); the camera rides a little higher.
+    const MARGIN = 50;
+    const worst: string[] = [];
+    for (const altitude of [0, 200, 400]) {
+      let farthest = 0;
+      for (const x of [minX, maxX]) {
+        for (const z of [minZ, maxZ]) {
+          const y = sampleTerrain(world.terrain, x, z) + 2 + altitude;
+          for (let i = 0; i < positions.length; i += 3) {
+            farthest = Math.max(farthest, Math.hypot(positions[i]! - x, positions[i + 1]! - y, positions[i + 2]! - z));
+          }
         }
       }
+      worst.push(`${altitude} m: ${farthest.toFixed(0)}`);
+      expect(farthest, `farthest backdrop point at ${altitude} m (${worst.join(", ")})`).toBeLessThan(CAMERA_FAR - MARGIN);
     }
-    expect(farthest).toBeLessThan(CAMERA_FAR - 10);
   });
 
   it("raises the mountain west and north-west, with the cross near the top of it", () => {

@@ -299,3 +299,40 @@ Reading:
 - **Frame and GPU time: no gain can be shown.** On NVIDIA the medians differ by 0-0.1 ms in 9 of 10 pairs; the exception (strathcona, off, round 1, 0.59 ms against 1.1) is a step between runs, not an effect of the switch, since round 2 of the same setting read 1.14. On Intel the two rounds of the *same* setting differ by up to 2x (libraries on: 37.3 and 18.8) while other programs use the GPU, so any on and off difference is lost in that noise. Not measured: Intel on an idle iGPU.
 - So the culling is cheap, shows only as a small drop in draws and triangles, and its frame-time benefit is below what these runs can resolve. It was left as it is; no budget depends on it.
 - Not measured: 1080p, Low and Medium, a moving camera, rain or night views, a real display.
+
+## World cell size, GPU time by pass and Medium multisampling (PERF-501.2, PERF-501.3, PERF-502), 2026-12-02
+
+Tools: `?cell=N` and `?cell=buildings:192,terrain:768` (cell side per mesh), `?lines=N`, `?samples=N` (measurement only, in `docs/features.md`), `CELLS=` in `perf-report`, and `tools/perf-passes.ts` (one timer query per draw call, filed by render target and program; `VARIANTS`, `ROUNDS`). Headless Chrome 151, `--use-angle=gl`. **`uptime` load was 3-47 through the session (other agents' test runs); only the last Intel run was at 3-10, and the other programs used 40-85% of the Intel GPU in every Intel run (`otherGpu`).** Draw and triangle counts are exact; every Intel time is weak evidence.
+
+### Cell size (NVIDIA, 1280x720 High, look on, counts exact; `mcintyre` far view)
+
+| Cell | spawn draws / triangles | lawn | libraries | mcintyre |
+|---|---|---|---|---|
+| 192 m | 246 / 1.18 M | 193 / 0.97 M | 231 / 1.11 M | 142 / 0.67 M |
+| 384 m (default) | 139 / 1.40 M | 107 / 1.13 M | 133 / 1.37 M | 80 / 0.87 M |
+| 768 m | 98 / 1.55 M | 84 / 1.44 M | 96 / 1.54 M | 66 / 1.16 M |
+| 1536 m | 95 / 1.55 M | 82 / 1.44 M | 93 / 1.54 M | 65 / 1.17 M |
+
+(Counts from the build before the map grew; the later per-mesh run on the larger map gave the same shape.) 768 and 1536 m cut draws by 28-32% but raise triangles by 11-34%, over the 5% limit; 192 m cuts triangles 15-23% but adds 77% draws. GPU time cannot be told apart: NVIDIA 0.6-1.5 ms in every cell, Intel 6-93 ms at load 12-36. **The default stays 384 m.** Per-mesh cells on the larger map (draws / triangles, spawn, lawn, libraries, mcintyre): default 155 / 127 / 148 / 93 draws and 1.77 / 1.58 / 1.72 / 1.17 M triangles; `buildings:192` +25 / +20 / +23 / +15 draws and -4% / -9% / -8% / -16% triangles; adding `terrain:768` saves 4-6 draws only. Finer building cells cost more draws than the triangles they save, so nothing was adopted.
+
+### Where the Intel GPU time goes (High, 1080p window, internal 640x360, spawn and libraries)
+
+Shares of the summed per-draw queries (the sum is larger than the frame timer: query overhead): facades (the `buildings` mesh, 9 draws) about 50%, terrain and walkway surfaces (about 60 draws) 15-20%, other Lambert meshes (landmarks and roofs) 25-30%, the shadow pass 2-4%, the pixel upscale about 0.1%, sky, props, snow and points under 5%. The post stack is not run at the pixel look. **So the shadow cascade and the upscale are not worth cutting, and resolution is not the lever:** a run with the facade shader's window and wall texture work removed (a temporary uniform, not kept) changed the facade time from 11.2 to 10.2 ms (best of 5 rounds), and 1/4 of the pixels (`?lines=180`) was not faster. The facades are bound by triangles, not shader instructions: the frame draws 1.4-1.8 M triangles into 230,000 pixels. The `buildings` mesh holds 368,000 triangles: 245,000 are hand-built landmarks (160,000 roof, 60,000 `bare`), which are not this task's to change, and 124,000 are generic facades, 44% of them cornices; 94% of the generic ones lie more than 250 m from spawn.
+
+### Medium multisampling 2x (shipped), what is and is not shown
+
+Medium used 4x like High. It now uses 2x (as Low does). Side by side shots at the fixed poses are in `docs/screenshots/perf-medium-4x-left-2x-right-{vista,gates}.png`; 1.9-3.2% of pixels differ by more than 16/255 (edges), the picture is otherwise the same, High is unchanged. **The saving is not established.** Interleaved at load 3-10 (4 rounds, `otherGpu` 40-64%): Medium summed draw time 11.3 vs 11.5 ms (spawn, 2x vs 4x) and 5.8 vs 11.5 (libraries); High 2x vs 4x did not separate either. An earlier run at load 12-47 had read 43 vs 16 ms, the best round being equal (10.8 / 10.2), i.e. a difference that showed only under contention. Treat it as a possible gain on a shared GPU, not a measured one.
+
+### Draw and triangle counts by quality (Intel run, same build)
+
+| Quality | Canvas | Draws spawn / libraries | Triangles spawn / libraries |
+|---|---|---|---|
+| High | 640x360 | 155 / 148 | 1.79 M / 1.74 M |
+| Medium | 640x360 | 148 / 143 | 1.73 M / 1.68 M |
+| Low | 480x270 | 133 / 122 | 1.40 M / 1.34 M |
+
+Medium saves 4% of the triangles and Low 22%. Facade time was 12-13 ms in every quality in that run (noise 6-25 ms between rounds), so **the Intel iGPU still misses 45 and 60 fps at every quality and this work did not change that.**
+
+### What would lower the triangles, not built
+
+Finer culling (BatchedMesh, per-cell occlusion by building prisms) and far facade LOD were not prototyped beyond the cell test. Estimated from the exact counts: dropping cornices beyond 250 m saves at most 45,000 of 1.77 M triangles (2.5%); the larger sources are the landmark roofs (160,000, other lane) and the ground surfaces (about 400,000 in 60 draws). The free-flight view (about 1.5-1.7 M triangles at any altitude) needs LOD of the ground and tree cards, which would be the first thing to build; the frame budget for the integrated GPU itself is the owner's decision (OPS-900.8).
