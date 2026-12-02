@@ -10,7 +10,7 @@ import { KIND } from "../facades/geometry.ts";
 import type { Paint } from "./kit.ts";
 
 /** A weathered stone paint. `weather` (0 to 1) scales the tone spread, grime and streaks. */
-export const stone = (surface: Surface, color: string, weather = 1): Paint => ({ surface, color, weather });
+export const stone = (surface: Surface, color: string, weather = 1, lift = 1): Paint => ({ surface, color, weather, ...(lift === 1 ? {} : { lift }) });
 
 /**
  * A dark, mottled brick paint. On top of the stone weathering it gives each corner its own

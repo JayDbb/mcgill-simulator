@@ -29,6 +29,8 @@ export interface Paint {
   weather?: number;
   /** Brick mottling (see `brick` in weather.ts), from 0 to 1; needs `weather`. */
   mottle?: number;
+  /** Brightens weathered stone beyond its tile (vertex colour above 1), for pale limestone; default 1. */
+  lift?: number;
 }
 
 /** A point in the landmark frame: s, height above the datum, d. */
@@ -226,7 +228,9 @@ export class Kit {
   private weather(paint: Paint, corners: Corner[]): Corner[] {
     const w = paint.weather;
     if (!w) return corners;
-    const base = this.face(paint).color!;
+    const lit = this.face(paint).color!;
+    const lift = paint.lift ?? 1;
+    const base: [number, number, number] = [lit[0] * lift, lit[1] * lift, lit[2] * lift];
     const n = this.tones++;
     const tone = toneOf((label) => unit(this.seed, `${label} ${n}`));
     const top = Math.max(...corners.map((c) => c.p[1]));
