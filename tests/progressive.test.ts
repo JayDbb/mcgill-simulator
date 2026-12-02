@@ -5,6 +5,7 @@ import {
   SAFE_MARGIN, WorldBuild,
 } from "../src/core/progressive.ts";
 import { pacing, paceByTurn, sliced, SLICE_MS } from "../src/core/slice.ts";
+import { FeatureRegistry, type Feature, type FeatureContext } from "../src/features/registry.ts";
 
 const centre = { x: 100, z: -50 };
 
@@ -167,5 +168,36 @@ describe("pacing", () => {
     expect(turns).toBeGreaterThanOrEqual(2);
     paceByTurn();
     expect(pacing.budgetMs).toBe(SLICE_MS);
+  });
+});
+
+describe("the feature registry while the campus is still being built", () => {
+  const context: FeatureContext = { inGame: true, playing: true, onFoot: true, season: "winter", x: 0, z: 0, now: 0 };
+  const feature = (id: string): Feature => {
+    let active = false;
+    return { id, title: { en: id, fr: id }, start: () => void (active = true), stop: () => void (active = false), isActive: () => active };
+  };
+
+  it("does not start flight, the dash, a photo or a shared place until the world is built, and starts the rest", () => {
+    let built = false;
+    const registry = new FeatureRegistry({ context: () => context, language: () => "en", worldBuilt: () => built });
+    for (const id of ["flight", "dash", "photo", "share", "whereis", "sled"]) registry.register(feature(id));
+    for (const id of ["flight", "dash", "photo", "share", "whereis"]) {
+      expect(registry.toggle(id), id).toBe(false);
+      expect(registry.get(id)!.isActive(), id).toBe(false);
+    }
+    expect(registry.toggle("sled")).toBe(true);
+    built = true;
+    for (const id of ["flight", "dash", "photo", "share", "whereis"]) expect(registry.toggle(id), id).toBe(true);
+  });
+
+  it("lists no gated feature in the quick menu before then", () => {
+    let built = false;
+    const registry = new FeatureRegistry({ context: () => context, language: () => "en", worldBuilt: () => built });
+    registry.register(feature("flight"));
+    registry.register(feature("sled"));
+    expect(registry.listed().map((each) => each.id)).toEqual(["sled"]);
+    built = true;
+    expect(registry.listed().map((each) => each.id)).toEqual(["flight", "sled"]);
   });
 });

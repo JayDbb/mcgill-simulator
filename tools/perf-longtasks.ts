@@ -8,7 +8,8 @@
  * quality, photo mode), two and a half seconds apart, and lists the long tasks after each.
  *
  * Usage: `npm run perf:longtasks` (builds first; `vite build --minify false` first gives function names
- * instead of letters). Environment: CHANGES=1, GPU=nvidia, RUNS (default 2),
+ * instead of letters). Environment: CHANGES=1, BUILD=1 (press Play and wait for the whole campus), LOAD=full
+ * (the world made before Play; progressive by default), GPU=nvidia, RUNS (default 2),
  * MIN_MS (default 50), TOP (functions per task, default 4), TAG. The first run of a cold browser is
  * slower than the rest and is kept. A software renderer stops the run.
  */
@@ -46,13 +47,18 @@ try {
     await cdp.send("Profiler.setSamplingInterval", { interval: 250 });
     await cdp.send("Performance.enable");
     await cdp.send("Profiler.start");
-    await page.goto(machine.url);
+    await page.goto(`${machine.url}?load=${process.env.LOAD ?? "progressive"}`);
     await page.waitForFunction(() => {
       const button = document.getElementById("play") as HTMLButtonElement | null;
       return !!button && !button.disabled;
     }, undefined, { timeout: 120_000, polling: "raf" });
     const playReadyMs = await page.evaluate(() => performance.now());
     await page.waitForTimeout(1500);
+    if (process.env.BUILD) {
+      // PERF-506: press Play and wait for the rest of the campus to be built, so its tasks are listed too.
+      await page.locator("#play").click();
+      await page.waitForFunction(() => (window.__sim?.snapshot().world.built ?? false), undefined, { timeout: 180_000, polling: 250 });
+    }
     if (process.env.CHANGES) {
       await page.locator("#play").click();
       await page.locator("#minimap").waitFor({ state: "visible", timeout: 30_000 });

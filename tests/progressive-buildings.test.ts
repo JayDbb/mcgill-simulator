@@ -9,31 +9,7 @@ import { facadeRingSteps } from "../src/render/progressive/buildings.ts";
 import { planBuildings } from "../src/render/progressive/plan.ts";
 import { PLAY_SPAWN } from "../src/ui/spawn.ts";
 import { loadRealWorld } from "./helpers.ts";
-
-/** One number for a set of triangles that does not depend on their order: a sum of a hash of each. */
-function triangleSum(geometry: THREE.BufferGeometry): { triangles: number; sum: number[] } {
-  const names = Object.keys(geometry.attributes).sort();
-  const attributes = names.map((name) => geometry.getAttribute(name) as THREE.BufferAttribute);
-  const count = geometry.getAttribute("position").count;
-  const view = new Float32Array(1);
-  const bits = new Uint32Array(view.buffer);
-  const sum = [0, 0];
-  for (let t = 0; t + 2 < count; t += 3) {
-    let a = 0x811c9dc5;
-    let b = 0x9747b28c;
-    for (const attribute of attributes) {
-      const { array, itemSize } = attribute;
-      for (let i = t * itemSize; i < (t + 3) * itemSize; i++) {
-        view[0] = array[i]!;
-        a = Math.imul(a ^ bits[0]!, 0x01000193);
-        b = Math.imul(b ^ (bits[0]! + i - t * itemSize), 0x85ebca6b) ^ (b >>> 15);
-      }
-    }
-    sum[0] = (sum[0]! + (a >>> 0)) % 4294967291;
-    sum[1] = (sum[1]! + (b >>> 0)) % 4294967291;
-  }
-  return { triangles: count / 3, sum };
-}
+import { together, triangleSum } from "./triangle-sum.ts";
 
 describe("buildings by ring", () => {
   it("make the same triangles as the whole campus in one go, and the first ring is small", async () => {
@@ -64,16 +40,11 @@ describe("buildings by ring", () => {
     }
     forgetLandmarks(world);
 
-    const together = { triangles: 0, sum: [0, 0] };
-    for (const part of parts) {
-      const one = triangleSum(part);
-      together.triangles += one.triangles;
-      together.sum = together.sum.map((value, i) => (value + one.sum[i]!) % 4294967291);
-    }
+    const joined = together(parts);
     rememberLandmarks(world);
     const whole = triangleSum(finish(campusBuildingsSteps(world)));
     forgetLandmarks(world);
-    expect(together.triangles).toBe(whole.triangles);
-    expect(together.sum).toEqual(whole.sum);
+    expect(joined.triangles).toBe(whole.triangles);
+    expect(joined.sum).toEqual(whole.sum);
   }, 120_000);
 });

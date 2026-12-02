@@ -297,11 +297,12 @@ async function start(): Promise<void> {
 
   const gray = query.get("look") === "gray";
   // PERF-506: the world is built in rings, the first before Play and the rest after it. `?load=full` builds it all
-  // first, as before; a review pose, the gray-box view and a shared link (which can start anywhere) need all of it.
+  // first, as before; a review pose, the gray-box view and a shared link (which can start anywhere) need all of it
+  // (a pose waits for it, and `?pose=x&load=progressive` shows the same view from a progressive load).
   // Automation (the browser tests, which teleport anywhere at once) gets the whole world unless it asks for `?load=progressive`.
   const asked = query.get("load");
-  const progressive = !gray && !query.has("pose") && !query.has(SHARE_PARAM) &&
-    (asked === "progressive" || (asked !== "full" && !navigator.webdriver));
+  const progressive = !gray && !query.has(SHARE_PARAM) &&
+    (asked === "progressive" || (asked !== "full" && !query.has("pose") && !navigator.webdriver));
   let shown = 0;
   // PERF-505: the face culling of the landmarks, done at build time; fetched while the pack downloads.
   const cullCache = gray ? null : fetchCullCache("data/cull-cache.json");
@@ -1655,7 +1656,8 @@ async function start(): Promise<void> {
       const [x, y, z] = place(pose.target);
       look.update(seconds, { x, y, z });
       renderFrame();
-      if (ready && firstFrame) {
+      // A review pose is the whole campus: it is ready when the last ring is.
+      if (ready && firstFrame && world_build.isDone()) {
         firstFrame = false;
         endFirstFrame();
         document.body.dataset.poseReady = "true";
@@ -1930,11 +1932,11 @@ async function start(): Promise<void> {
   });
   endWarmUp();
   ready = true;
+  if (!rings) world_build.markBuilt(RING_COUNT - 1);
   // The real view over the warm-up frame, in the same task and whatever the frame cap says.
   renderCarry = 1;
   frame(performance.now());
-  if (!rings) world_build.markBuilt(RING_COUNT - 1);
-  else {
+  if (rings) {
     // The other rings, between frames: a few milliseconds of work after each, and more when the player nears the edge.
     const loader = rings;
     paceByFrame(BACKGROUND_MS);
