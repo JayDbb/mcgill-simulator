@@ -1,7 +1,7 @@
 /** FEAT-103.3: fixed 60 Hz simulation; render alpha comes from FixedStepper. */
 import { describe, expect, it } from "vitest";
 import { FIXED_DT, FixedStepper } from "../src/core/fixedStep.ts";
-import { createPlayer, stepPlayer, type MoveIntent } from "../src/player/controller.ts";
+import { createPlayer, PLAYER, stepPlayer, type MoveIntent } from "../src/player/controller.ts";
 import { FootprintCollision } from "../src/world/collision.ts";
 import { flatWorld } from "./helpers.ts";
 
@@ -27,6 +27,6 @@ describe("FEAT-103.3 fixed step", () => {
     const alphaNext = stepper.advance(FIXED_DT * 0.75);
     expect(steps).toBe(1);
     expect(alphaNext).toBeGreaterThan(0);
-    expect(state.position.z).toBeCloseTo(-3.2 * FIXED_DT, 5);
+    expect(state.position.z).toBeCloseTo(-PLAYER.walkSpeed * FIXED_DT, 5);
   });
 });

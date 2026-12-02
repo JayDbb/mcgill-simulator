@@ -6,7 +6,7 @@
  * The model faces -z. A positive x rotation swings a hanging limb forward and tips the torso
  * backward. A positive z rotation moves a hanging limb toward +x, the character's right.
  */
-import type { AnimClip, PlayerState } from "../../player/controller.ts";
+import { PLAYER, type AnimClip, type PlayerState } from "../../player/controller.ts";
 import { BIKE_SEAT, gripAt, PEDAL, pedalAt, SLED_FIT } from "./bikeFit.ts";
 import { applyRacket, type RacketAction } from "./racketPose.ts";
 
@@ -59,9 +59,9 @@ export interface Pose {
 }
 
 /** Metres travelled in one full cycle (two steps, or one turn of the pedals). */
-export const STRIDE = { walk: 1.7, run: 2.8, bike: 4 } as const;
+export const STRIDE = { walk: 2.1, run: 2.8, bike: 4 } as const;
 /** Metres per second at which each gait is drawn at full size. */
-const FULL_SPEED = { walk: 3.2, run: 7, bike: 5 } as const;
+export const FULL_SPEED = { walk: PLAYER.walkSpeed, run: PLAYER.sprintSpeed, bike: 5 } as const;
 /** Seconds a clip stays on screen. The simulation reports climbing and landing for one step only. */
 export const HOLD = { climb: 0.45, land: 0.16 } as const;
 /** Airtime before a drop shows the falling pose: about 0.5 m, so stair edges and curbs do not. */

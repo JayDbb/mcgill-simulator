@@ -6,7 +6,7 @@ import { FIXED_DT } from "../src/core/fixedStep.ts";
 import { DASH_CHECKPOINTS } from "../src/player/dash.ts";
 import { RACK_STATIONS } from "../src/player/bikeRacks.ts";
 import { createBike, stepBike } from "../src/player/bike.ts";
-import { createPlayer, stepPlayer, teleportPlayer } from "../src/player/controller.ts";
+import { createPlayer, PLAYER, stepPlayer, teleportPlayer } from "../src/player/controller.ts";
 import { SLED_SPOTS } from "../src/activities/spots.ts";
 import { PLAY_SPAWN } from "../src/ui/spawn.ts";
 import { snapToWalkable } from "../src/ui/share/start.ts";
@@ -73,14 +73,17 @@ describe("solid mapped water", () => {
     expect(wet.waterAt(-90, -100)).toBeNull();
   });
 
+  /** The walk runs for the time that covers this many metres at the walking pace. */
+  const WALK_METRES = 25.6;
+
   it("stops a player walking into the Three Bares fountain at its edge", () => {
     const [cx, cz] = centroid(bares.points);
     const yaw = Math.PI / 2; // facing +x: from the west, through the middle
-    const trail = walk(wet, cx - 14, cz, yaw, 8);
+    const trail = walk(wet, cx - 14, cz, yaw, WALK_METRES / PLAYER.walkSpeed);
     expect(trail.some((p) => wet.waterAt(p.x, p.z)), "never in water").toBe(false);
     expect(trail.at(-1)!.x, "stopped on the west side").toBeLessThan(cx);
     // Same walk with no water: straight through.
-    expect(walk(dry, cx - 14, cz, yaw, 8).at(-1)!.x).toBeGreaterThan(cx + 3);
+    expect(walk(dry, cx - 14, cz, yaw, WALK_METRES / PLAYER.walkSpeed).at(-1)!.x).toBeGreaterThan(cx + 3);
   });
 
   it("does not let a player walk onto the stream", () => {
@@ -94,9 +97,9 @@ describe("solid mapped water", () => {
     const yaw = Math.atan2(-nx, nz);
     const start = [mx + nx * 3, mz + nz * 3] as const;
     expect(wet.waterAt(...start)).toBeNull();
-    const trail = walk(wet, start[0], start[1], yaw, 2);
+    const trail = walk(wet, start[0], start[1], yaw, 6.4 / PLAYER.walkSpeed);
     expect(trail.some((q) => wet.waterAt(q.x, q.z)), "never in water").toBe(false);
-    expect(walk(dry, start[0], start[1], yaw, 2).some((q) => wet.waterAt(q.x, q.z)), "without it the walk wades in").toBe(true);
+    expect(walk(dry, start[0], start[1], yaw, 6.4 / PLAYER.walkSpeed).some((q) => wet.waterAt(q.x, q.z)), "without it the walk wades in").toBe(true);
   });
 
   it("pushes a player who is already in the water out to the nearest shore, never trapped", () => {

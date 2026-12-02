@@ -2,6 +2,9 @@
 import { AUDIO_PROVENANCE } from "./provenance.ts";
 import { loadAudioSettings, saveAudioSettings, type AudioSettings } from "./settings.ts";
 
+/** Shortest gap between two footstep sounds: below the step interval of the sprint (half a stride at sprint speed), so every step sounds. */
+export const FOOTSTEP_MIN_INTERVAL = 0.18;
+
 export type FootSurface = "snow" | "pavement" | "stairs";
 
 /** Walking sounds snowy only while snow covers the ground: winter, or a dusting. */
@@ -165,7 +168,7 @@ export function createAmbientAudio(target: typeof globalThis = globalThis): Ambi
     footstep(surface) {
       if (!unlocked || !ctx || !master || settings.muted || settings.volume <= 0) return;
       const now = ctx.currentTime;
-      if (now - lastStep < 0.22) return;
+      if (now - lastStep < FOOTSTEP_MIN_INTERVAL) return;
       lastStep = now;
       const src = ctx.createBufferSource();
       src.buffer = noiseBuffer(ctx, 0.05);

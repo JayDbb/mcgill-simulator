@@ -7,7 +7,7 @@ import { findWebAnchor, stepWebSwing, type WebAnchor } from "./webSwing.ts";
 export const PLAYER = {
   radius: 0.35,
   height: 1.75,
-  walkSpeed: 3.2,
+  walkSpeed: 4,
   sprintSpeed: 7,
   jumpSpeed: 5.5,
   gravity: 18,

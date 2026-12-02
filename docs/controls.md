@@ -4,6 +4,8 @@ The keys below are the defaults in `DEFAULT_BINDINGS` (`src/player/input.ts`). T
 
 ## Keyboard and mouse
 
+On foot you walk at 4 m/s (`PLAYER.walkSpeed`) and sprint at 7 m/s (`PLAYER.sprintSpeed`); the bike is faster than both (FEAT-228). The legs, footprints and footstep sounds are tied to the distance walked, so they keep up at either pace.
+
 | Action | Default key |
 |---|---|
 | Move | W A S D or the arrow keys |
