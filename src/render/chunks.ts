@@ -174,6 +174,8 @@ export interface ChunkedMesh {
   whole: THREE.BufferGeometry;
   /** Builds the same buffers again, if the geometry said how (`userData.rebuild`). */
   rebuild: (() => THREE.BufferGeometry) | null;
+  /** The same in turns (`userData.rebuildSteps` if the geometry gave one, else its `rebuild` in one turn). */
+  rebuildSteps: (() => Steps<THREE.BufferGeometry>) | null;
   chunks: Chunk[];
 }
 
@@ -185,6 +187,7 @@ export function chunkMesh(mesh: THREE.Mesh, cell: number = CHUNKING.cell): Chunk
 function* chunkMeshSteps(mesh: THREE.Mesh, cell: number): Steps<ChunkedMesh> {
   const source = mesh.geometry;
   const again = source.userData.rebuild as (() => THREE.BufferGeometry) | undefined;
+  const againSteps = source.userData.rebuildSteps as (() => Steps<THREE.BufferGeometry>) | undefined;
   const { geometry: whole, ranges } = yield* orderByCellSteps(source, cell);
   // Frees any GPU buffers made while the title scene drew the unsplit mesh.
   source.dispose();
@@ -204,7 +207,14 @@ function* chunkMeshSteps(mesh: THREE.Mesh, cell: number): Steps<ChunkedMesh> {
   });
   mesh.parent!.add(group);
   mesh.removeFromParent();
-  return { name: group.name, whole, rebuild: again ? () => orderByCell(again(), cell).geometry : null, chunks };
+  return {
+    name: group.name, whole, rebuild: again ? () => orderByCell(again(), cell).geometry : null,
+    rebuildSteps: again ? function* () {
+      const rebuilt = againSteps ? yield* againSteps() : again();
+      return (yield* orderByCellSteps(rebuilt, cell)).geometry;
+    } : null,
+    chunks,
+  };
 }
 
 /** Splits every large mesh listed in `CHUNKED_NAMES`. Call once, after the layers. */

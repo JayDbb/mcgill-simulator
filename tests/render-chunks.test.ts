@@ -162,6 +162,40 @@ describe("dropping CPU data after upload", () => {
     expect(heights()).toEqual(before);
   }, 60_000);
 
+  it("rebuilds in turns when it is told how, to the very bytes of the one-go restore (PERF-101.5)", () => {
+    const build = (): THREE.BufferGeometry => new THREE.PlaneGeometry(2000, 2000, 150, 150).rotateX(-Math.PI / 2);
+    const ordered = orderByCell(build(), CHUNKING.cell).geometry;
+    const original = copyOf(ordered);
+    const released = releaseAfterUpload(
+      ordered, () => orderByCell(build(), CHUNKING.cell).geometry,
+      function* () {
+        const { geometry } = yield* orderByCellSteps(build(), CHUNKING.cell);
+        return geometry;
+      },
+    );
+    upload(ordered);
+    expect(ordered.getAttribute("position").array).toBeNull();
+    const steps = released.restoreSteps();
+    let turns = 0;
+    while (!steps.next().done) turns++;
+    expect(turns).toBeGreaterThan(3);
+    expect(released.freedBytes()).toBe(0);
+    expect(copyOf(ordered)).toEqual(original);
+  });
+
+  it("restores in one turn when there is no stepwise rebuild", () => {
+    const build = (): THREE.BufferGeometry => new THREE.PlaneGeometry(10, 10, 4, 4);
+    const geometry = build();
+    const original = copyOf(geometry);
+    const released = releaseAfterUpload(geometry, build);
+    upload(geometry);
+    const steps = released.restoreSteps();
+    let turns = 0;
+    while (!steps.next().done) turns++;
+    expect(turns).toBeLessThanOrEqual(1);
+    expect(copyOf(geometry)).toEqual(original);
+  });
+
   it("refuses to restore from a rebuild that does not match", () => {
     const geometry = new THREE.PlaneGeometry(1, 1, 2, 2);
     const released = releaseAfterUpload(geometry, () => new THREE.PlaneGeometry(1, 1, 3, 3));

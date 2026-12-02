@@ -7,8 +7,8 @@
  *
  * Usage: `npm run perf:route` (builds first). Environment: QUALITY (high, medium or low at the start), GPU=nvidia (default is the machine's
  * default card, the Intel iGPU here), SIZE (1280x720), MINUTES (10; shorter runs are for trying the
- * tool, the script is cut at that time), LOAD_LIMIT (6), ATTEMPTS (2: a run whose 1-minute load went
- * above the limit is repeated), TAG (added to the file names). Chrome is headless unless HEADED=1,
+ * tool, the script is cut at that time), LOAD_LIMIT (6), WAIT_MIN (5: minutes to wait for the load to fall under the limit before a run),
+ * ATTEMPTS (2: a run whose 1-minute load went above the limit is repeated), TAG (added to the file names). Chrome is headless unless HEADED=1,
  * which opens a window: ask whoever is at the machine first. A software renderer stops the run.
  *
  * Writes artifacts/perf/route-<gpu>[-tag].json and .md. Forcing a garbage collection at each window
@@ -216,7 +216,12 @@ async function attempt(machine: Machine, script: Step[]) {
     renderer, size: `${WIDTH}x${HEIGHT}`, seconds: SECONDS,
     load: { start: loadAtStart, end: loadAtEnd, max: Math.max(loadAtStart, loadAtEnd, ...read.map((r) => r.load)) },
     otherGpuPercent: otherGpu, intelMhz: summary(clocks)?.median ?? null,
-    refusedPlaces: state.refused, problems: [...state.problems, ...problems],
+    refusedPlaces: state.refused,
+  // Each distinct message once, with how often it came.
+  problems: [...new Map([...state.problems, ...problems].map((p) => [p, 0])).keys()].map((p) => {
+    const n = [...state.problems, ...problems].filter((q) => q === p).length;
+    return n > 1 ? `${p} (x${n})` : p;
+  }),
     whole: {
       frameMs: all, gpuMs: summary(frames.gpu), longTasksOver50: longTasks.filter((t) => t.ms > 50).length, longTasksOver100: longTasks.filter((t) => t.ms > 100).length,
       longTasks: longTasks.map((t) => ({ at: Math.round(t.at / 100) / 10, ms: Math.round(t.ms) })).filter((t) => t.ms > 50),
@@ -235,6 +240,8 @@ const header = {
 };
 try {
   for (let n = 0; n < ATTEMPTS; n++) {
+    // Wait (up to WAIT_MIN minutes) for the machine to quiet down before starting.
+    for (let waited = 0; load1() > LOAD_LIMIT && waited < Number(process.env.WAIT_MIN ?? 5) * 60; waited += 15) await sleep(15_000);
     console.error(`attempt ${n + 1}: load ${load1()}, ${SECONDS} s`);
     const done = await attempt(machine, script);
     attempts.push(done);

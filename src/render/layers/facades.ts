@@ -36,6 +36,7 @@ function install(renderer: THREE.WebGLRenderer, scene: THREE.Scene, world: World
   const mesh = scene.getObjectByName("buildings") as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
   // Lets its CPU copy be dropped after upload (render/release.ts).
   geometry.userData.rebuild = () => campusBuildingsGeometry(world);
+  geometry.userData.rebuildSteps = () => campusBuildingsSteps(world);
   mesh.geometry.dispose();
   mesh.material.dispose();
   // The same object keeps its name and any references held elsewhere.

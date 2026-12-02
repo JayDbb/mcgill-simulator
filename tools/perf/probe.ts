@@ -39,6 +39,8 @@ export function installProbe(): void {
 
   let draws = 0;
   let triangles = 0;
+  // Timer queries waiting for their result. A lost context takes them with it.
+  const pending: { query: WebGLQuery; into: Frames }[] = [];
   let context: WebGL2RenderingContext | null = null;
   const sizes = { textures: new Map<object, Map<string, number>>(), renderbuffers: new Map<object, number>(), buffers: new Map<object, number>() };
 
@@ -46,6 +48,7 @@ export function installProbe(): void {
     context = gl;
     // A lost context frees everything on the GPU without a delete call for each object.
     (gl.canvas as HTMLCanvasElement).addEventListener("webglcontextlost", () => {
+      pending.length = 0;
       sizes.textures.clear();
       sizes.renderbuffers.clear();
       sizes.buffers.clear();
@@ -142,7 +145,6 @@ export function installProbe(): void {
 
   let recording: Frames | null = null;
   let last: number | null = null;
-  const pending: { query: WebGLQuery; into: Frames }[] = [];
   const raf = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = (callback) => raf((now) => {
     const gl = context;

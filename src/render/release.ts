@@ -5,12 +5,15 @@
  * meshes: it works from the world data. Everything else keeps its arrays.
  */
 import type * as THREE from "three";
+import type { Steps } from "../core/slice.ts";
 
 export interface Released {
   /** Bytes of the arrays dropped so far and not rebuilt since. */
   freedBytes(): number;
   /** Rebuilds every dropped array. Call when the context is restored, before the next frame. */
   restore(): void;
+  /** The same in turns, for `sliced`, when it was told how to rebuild in turns; else in one turn. */
+  restoreSteps(): Steps<void>;
 }
 
 type Droppable = Omit<THREE.BufferAttribute, "array"> & { array: THREE.TypedArray | null };
@@ -24,7 +27,9 @@ const entries = (geometry: THREE.BufferGeometry): [string, Droppable][] => {
 };
 
 /** `rebuild` must return the same attributes, in the same order, as `geometry` holds now. */
-export function releaseAfterUpload(geometry: THREE.BufferGeometry, rebuild: () => THREE.BufferGeometry): Released {
+export function releaseAfterUpload(
+  geometry: THREE.BufferGeometry, rebuild: () => THREE.BufferGeometry, rebuildSteps?: () => Steps<THREE.BufferGeometry>,
+): Released {
   const held = entries(geometry);
   const dropped = new Map<Droppable, number>();
   for (const [, attribute] of held) {
@@ -34,19 +39,25 @@ export function releaseAfterUpload(geometry: THREE.BufferGeometry, rebuild: () =
       attribute.array = null;
     });
   }
+  const refill = (rebuilt: THREE.BufferGeometry): void => {
+    const fresh = new Map(entries(rebuilt));
+    for (const [name, attribute] of held) {
+      const bytes = dropped.get(attribute);
+      if (bytes === undefined) continue;
+      const array = fresh.get(name)?.array;
+      if (!array || array.byteLength !== bytes) throw new Error(`Could not rebuild the released "${name}" data`);
+      attribute.array = array;
+      dropped.delete(attribute);
+    }
+  };
   return {
     freedBytes: () => [...dropped.values()].reduce((sum, bytes) => sum + bytes, 0),
     restore() {
+      if (dropped.size) refill(rebuild());
+    },
+    *restoreSteps() {
       if (!dropped.size) return;
-      const fresh = new Map(entries(rebuild()));
-      for (const [name, attribute] of held) {
-        const bytes = dropped.get(attribute);
-        if (bytes === undefined) continue;
-        const array = fresh.get(name)?.array;
-        if (!array || array.byteLength !== bytes) throw new Error(`Could not rebuild the released "${name}" data`);
-        attribute.array = array;
-        dropped.delete(attribute);
-      }
+      refill(rebuildSteps ? yield* rebuildSteps() : rebuild());
     },
   };
 }

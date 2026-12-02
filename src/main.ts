@@ -676,6 +676,8 @@ async function start(): Promise<void> {
   let ready = false;
   /** True while shaders for a new quality level compile in the background; the last frame stays up. */
   let shadersPending = false;
+  /** True while the arrays dropped after upload are rebuilt for a restored context. */
+  let restoring = false;
   // The post-process targets, then the first canvas size, are each a wait on the GPU process.
   await yieldToEventLoop();
   const post = createPostProcess(renderer, scene, camera, resolvedQuality);
@@ -792,7 +794,7 @@ async function start(): Promise<void> {
   const chunkCounts = (): { total: number; near: number } =>
     ({ total: chunks.length, near: chunks.filter((chunk) => chunk.mesh.visible).length });
   const renderFrame = (): void => {
-    if (shadersPending) return;
+    if (shadersPending || restoring) return;
     if (shadowFrame % shadowCadence === 0) renderer.shadowMap.needsUpdate = true;
     shadowFrame += 1;
     if (scene.fog instanceof THREE.Fog) cullByDistance(chunks, camera, scene.fog.far, profile.detailDistance);
@@ -1577,8 +1579,14 @@ async function start(): Promise<void> {
     locale.setText(status, "contextLost");
   });
   canvas.addEventListener("webglcontextrestored", () => {
-    // Three uploads everything again on the next frame, so the dropped arrays must be back first.
-    for (const item of released) item.restore();
+    // Three uploads everything again on the next frame, so the dropped arrays must be back first. They
+    // are rebuilt in turns (in one go it was a task of 1.3 s), and no frame is drawn until they are.
+    restoring = true;
+    void sliced((function* () {
+      for (const item of released) yield* item.restoreSteps();
+    })()).catch((error: unknown) => console.error(error)).finally(() => {
+      restoring = false;
+    });
     display = saveDisplaySettings({ ...display, quality: "low" });
     qualitySelect.value = "low";
     applyQuality();
@@ -1603,7 +1611,7 @@ async function start(): Promise<void> {
   const splits = await sliced(chunkSteps(scene));
   for (const split of splits) {
     chunks = [...chunks, ...split.chunks];
-    if (split.rebuild) released.push(releaseAfterUpload(split.whole, split.rebuild));
+    if (split.rebuild) released.push(releaseAfterUpload(split.whole, split.rebuild, split.rebuildSteps ?? undefined));
   }
   endChunks();
   setLoading(PROGRESS.shaders, "loadingShaders");
