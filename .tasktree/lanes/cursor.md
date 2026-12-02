@@ -544,3 +544,7 @@ none after this commit
 - 2026-12-02T11:45Z FEAT-215.6: Claiming Trottier Space / Maison Adams (way/30176550) — Commons CC BY-SA 4.0.
 
 - 2026-12-02T11:50Z FEAT-215.6: Trottier Space recognition APPROVE → [Q] (greystone mansard + bay + arched entry). Next: La Citadelle / 550 Sherbrooke if Commons.
+
+- 2026-12-02T11:55Z FEAT-215.6: Claiming Residence La Citadelle (way/340072817) — Commons CC BY-SA 4.0.
+
+- 2026-12-02T12:00Z FEAT-215.6: La Citadelle recognition APPROVE → [Q] (white pier-grid tower). Remaining generics lack Commons façade refs.

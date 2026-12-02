@@ -705,6 +705,16 @@
       "date": "1989",
       "retrievedAt": "2026-12-02",
       "note": "Arched entry and flanking windows; no signs modelled"
+    },
+    {
+      "landmark": "la-citadelle",
+      "title": "File:Residence La Citadelle - 01.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Residence_La_Citadelle_-_01.jpg",
+      "author": "Jeangagnon",
+      "license": "CC BY-SA 4.0",
+      "date": "2016-08-06",
+      "retrievedAt": "2026-12-02",
+      "note": "Sherbrooke street tower; OSM way/340072817; no logos/flags modelled"
     }
   ]
 }
