@@ -2,7 +2,7 @@
  * The McLennan and Redpath library complex (FEAT-102.5), modelled by hand: a cool grey
  * concrete tower of stepped bays and snow-covered sunshades over a recessed ground floor,
  * with a broken roofline and copper penthouse roofs, beside a brick Redpath wing: stone plinth, string courses,
- * round-headed windows, a corbelled cornice, slate dormers and a pinnacled tower.
+ * round-headed windows, a corbelled cornice and slate dormers. The slate pyramid tower is Redpath Hall's (hall.ts), not this wing's.
  *
  * Plans are the OSM outlines of way/19912993 and way/20168923. The look of each is read by
  * eye from openly licensed photographs (docs/provenance/landmark-references.json) that show
@@ -10,9 +10,8 @@
  * as are the heights, storey counts and entrances. Banners and lettering are left out.
  */
 import { KIND } from "../facades/geometry.ts";
-import { bays, ccw, edgeWall, ngon, onWall, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
+import { bays, ccw, edgeWall, onWall, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
 import { brick, stone } from "./weather.ts";
-import { roundArch, spire } from "./stonework.ts";
 import { dentils } from "./ornament.ts";
 import type { Landmark } from "./landmark.ts";
 import { PALETTE } from "../tokens.ts";
@@ -162,36 +161,6 @@ function lowWing(kit: Kit, wall: Wall, length: number): void {
   kit.slab(wall, 0, length, top - 0.6, top, 0.35, TRIM);
 }
 
-/** The tower on a wing: a square brick shaft with belts, a round-headed belfry, pinnacles and a pyramid roof. */
-function bellTower(kit: Kit, wall: Wall & { length: number }, u: number): void {
-  const half = 2.8;
-  const [shaft, belfry, cap] = [24.4, 20.6, 30];
-  const plan = ccw([onWall(wall, u - half, -0.6), onWall(wall, u + half, -0.6), onWall(wall, u + half, 2.4), onWall(wall, u - half, 2.4)]);
-  kit.prism(plan, "ground", shaft, BRICK, TRIM, TRIM);
-  kit.solid(plan, "ground", shaft);
-  plan.forEach((a, k) => {
-    const w = edgeWall(a, plan[(k + 1) % 4]!);
-    kit.slab(w, 0, w.length, kit.footing(plan) + 0.1, 1.4, 0.2, PLINTH);
-    for (const y of [7.4, 14.2, belfry - 0.6]) kit.slab(w, 0, w.length, y, y + 0.35, 0.25, TRIM);
-    // Narrow lights in the shaft and a round-headed pair in the belfry, on the two broad faces.
-    if (w.length > 4) {
-      for (const y of [4, 10.4]) kit.window(w, w.length / 2, y, y + 2.2, 0.8, { lit: 0.5, surround: "#cdc4b0", frame: FRAME });
-      for (const du of [-0.9, 0.9]) roundArch(kit, w, w.length / 2 + du, belfry, belfry + 2.6, 0.9, TRIM, { lit: 0.5, frame: FRAME });
-    }
-    kit.slab(w, 0, w.length, shaft - 1.2, shaft - 0.7, 0.5, TRIM);
-    kit.slab(w, 0, 0.5, 1.4, shaft - 1.2, 0.18, TRIM);
-  });
-  // A pinnacle at each corner, and the pyramid with a finial.
-  for (const p of plan) {
-    kit.prism(ngon(p[0], p[1], 0.42, 4, Math.PI / 4), shaft, shaft + 1.1, TRIM, TRIM, null);
-    spire(kit, ngon(p[0], p[1], 0.45, 4, Math.PI / 4), shaft + 1.1, shaft + 2.2, SLATE);
-  }
-  const cs = plan.reduce((n, p) => n + p[0], 0) / 4;
-  const cd = plan.reduce((n, p) => n + p[1], 0) / 4;
-  spire(kit, inset(plan, 0.25), shaft + 0.3, cap, SLATE);
-  kit.prism(ngon(cs, cd, 0.12, 4), cap, cap + 1.2, TRIM, TRIM, null);
-}
-
 /** A slate roof round the edge of the wing, with gabled dormers, over a flat deck. */
 function roofline(kit: Kit, outline: readonly P2[]): void {
   const { low } = LIBRARY_HEIGHT;
@@ -249,15 +218,11 @@ export const libraries: Landmark = {
     kit.datum = 0;
     kit.datum = kit.ground([-100, -2]);
     kit.mass(redpath, low, BRICK, DECK);
-    let longest = 0;
     redpath.forEach((a, i) => {
       const wall = edgeWall(a, redpath[(i + 1) % redpath.length]!);
       if (wall.length >= 4) lowWing(kit, wall, wall.length);
-      if (wall.length > edgeWall(redpath[longest]!, redpath[(longest + 1) % redpath.length]!).length) longest = i;
     });
     roofline(kit, redpath);
-    // The tower stands out from the middle of the long front.
-    const front = edgeWall(redpath[longest]!, redpath[(longest + 1) % redpath.length]!);
-    bellTower(kit, front, front.length * 0.45);
+    // No tower here: the slate pyramid tower belongs to Redpath Hall (way/20168924, hall.ts).
   },
 };

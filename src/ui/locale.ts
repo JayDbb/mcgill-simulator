@@ -2,6 +2,7 @@ import { activityEnglish, activityFrench } from "../activities/strings.ts";
 import { emoteEnglish, emoteFrench } from "../emotes/strings.ts";
 import { photoEnglish, photoFrench } from "../photo/strings.ts";
 import { featEnglish, featFrench } from "../features/strings.ts";
+import { flightEnglish, flightFrench } from "../player/flightStrings.ts";
 import { socialEnglish, socialFrench } from "./social/strings.ts";
 import { wayfindEnglish, wayfindFrench } from "./wayfinding/strings.ts";
 import { passportEnglish, passportFrench } from "./passport/strings.ts";
@@ -20,6 +21,7 @@ const english = {
   ...emoteEnglish,
   ...photoEnglish,
   ...featEnglish,
+  ...flightEnglish,
   title: "McGill Simulator (prototype)",
   productTitle: "McGill Simulator",
   play: "Play",
@@ -256,6 +258,7 @@ const french: Record<Message, string> = {
   ...emoteFrench,
   ...photoFrench,
   ...featFrench,
+  ...flightFrench,
   title: "Simulateur McGill (prototype)",
   productTitle: "Simulateur McGill",
   play: "Jouer",

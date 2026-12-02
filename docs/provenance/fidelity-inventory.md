@@ -37,7 +37,7 @@ Dedicated Overpass pull 2026-12-02 (not in the campus building extract). Candida
 | Monument à Simon McTavish | node/6022681412 | Monument |
 | The Falcon | node/11837836601 → `src/render/landmarks/falcon.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Three Graces / Friendship Fountain | Commons GPS → `src/render/landmarks/threeGraces.ts` | [Q] recognition APPROVE (FEAT-215) |
-| James McGill statue | Commons GPS → `src/render/landmarks/jamesMcGill.ts` | Walking bronze on pedestal; awaiting recognition reviewer |
+| James McGill statue | Commons GPS → `src/render/landmarks/jamesMcGill.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Square Forms and Circles | node/11837836602 | Sculpture |
 | Exaltation | node/11837836603 | Sculpture |
 | Polypède | node/11837836616 | Sculpture |
@@ -62,8 +62,11 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Brown Student Services | `src/render/landmarks/brown.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Elizabeth Wirth Music | `src/render/landmarks/wirth.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Frank Dawson Adams | `src/render/landmarks/adams.ts` | [Q] recognition APPROVE (FEAT-215) |
+| McGill Sports Complex / Currie Gym | `src/render/landmarks/currie.ts` | Already on main (way/28994383); do not duplicate |
+| Bronfman / Desautels | `src/render/landmarks/bronfman.ts` | [Q] recognition APPROVE (FEAT-215) |
+| Purvis Hall | `src/render/landmarks/purvis.ts` | Beaux-Arts limestone; awaiting recognition reviewer |
 
-Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next: Tomlinson / Sports Complex (way/28994383), Bronfman. No Commons yet for Stewart Biology / Ferrier.
+Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next: heroes (.2) still lacking FEAT-215 [Q]. No Commons yet for Stewart Biology / Ferrier.
 
 ## Rules (from fidelity.md)
 

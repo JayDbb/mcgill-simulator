@@ -1,0 +1,50 @@
+/* Free flight (src/player/flightFeature.ts): readout, edge-of-the-map cue, speed lines and two touch buttons. */
+#flight-hud {
+  position: fixed;
+  top: calc(var(--edge-top) + 3.4rem);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.25rem 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#flight-hud[hidden], #flight-edge[hidden], #flight-lines[hidden], #flight-shade[hidden] { display: none; }
+#flight-edge {
+  position: fixed;
+  top: 32%;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(24rem, calc(100vw - 2rem));
+  padding: 0.5rem 1rem;
+  text-align: center;
+  font-weight: 700;
+  color: var(--ui-notice);
+  border-color: var(--ui-notice);
+  pointer-events: none;
+}
+/* Faint streaks from the edges toward the middle, only at speed; none with reduced motion. */
+#flight-lines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: repeating-conic-gradient(from 3deg at 50% 50%, transparent 0 7deg, rgb(255 255 255 / 55%) 7deg 7.5deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 42%, #000 92%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 42%, #000 92%);
+}
+html.reduced-motion #flight-lines { display: none; }
+/* A warm vignette that deepens near the edge of the map, a cue that needs no motion. */
+#flight-shade {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: inset 0 0 8rem 2rem rgb(255 160 60 / 55%);
+}
+.touch-fly-dive, .touch-fly-boost { right: calc(max(0.75rem, var(--edge-right)) + 4.3rem); }
+.touch-fly-dive { bottom: calc(var(--touch-bike-bottom) + 4.3rem); }
+.touch-fly-boost { bottom: calc(var(--touch-bike-bottom) + 12.9rem); }
+.touch-fly-dive[hidden], .touch-fly-boost[hidden] { display: none; }
+/* On a phone it sits under the minimap, clear of the time, weather and season panel. */
+body.touch-hud #flight-hud { top: calc(var(--edge-top) + 10.5rem); left: var(--edge-left); transform: none; }

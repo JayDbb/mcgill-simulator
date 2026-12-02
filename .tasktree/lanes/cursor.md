@@ -462,3 +462,9 @@ none after this commit
 - 2026-12-02T07:50Z FEAT-215.6: Frank Dawson Adams Building hand-built (Commons CC BY-SA 4.0); pose `aj`. Recognition reviewer pending.
 - 2026-12-02T07:55Z FEAT-215.6: Adams recognition APPROVE → [Q]. Next: Sports Complex / Tomlinson or James McGill statue.
 - 2026-12-02T08:00Z FEAT-215.4: James McGill statue hand-built (Commons GPS); pose `ak`. Recognition reviewer pending.
+- 2026-12-02T08:05Z FEAT-215.4: James McGill recognition APPROVE → [Q]. Next: Sports Complex / Tomlinson Fieldhouse.
+- 2026-12-02T08:10Z FEAT-215.6: Skipped Tomlinson duplicate — `currie.ts` already replaces way/28994383 on main. Next: Bronfman or hero fidelity (.2).
+- 2026-12-02T08:20Z FEAT-215.6: Bronfman / Desautels hand-built (Commons garden flank; no logo gateway); pose `al`. Recognition reviewer pending.
+- 2026-12-02T08:25Z FEAT-215.6: Bronfman REJECT (horizontal ribbons) → deep vertical piers + recessed bays; re-review pending.
+- 2026-12-02T08:30Z FEAT-215.6: Bronfman recognition APPROVE → [Q]. Next: Purvis Hall or hero fidelity (.2).
+- 2026-12-02T08:35Z FEAT-215.6: Purvis Hall hand-built (Commons CC BY-SA 3.0); pose `am`. Recognition reviewer pending.

@@ -27,6 +27,7 @@ The keys below are the defaults in `DEFAULT_BINDINGS` (`src/player/input.ts`). T
 | "Where on campus?" game | I |
 | Photo mode | Y |
 | Emotes: wave, cheer, sit, snow angel (winter, level open ground) | 1, 2, 3, 4 |
+| Fly: take off, glide down and land (a second press, or Escape, sets you down at once) | 5 |
 | Sled: sit down, stand up (winter, at a sled spot) | L |
 | Snowball: pack, then throw (winter) | J |
 | Debug overlay | Backquote (`) |
@@ -35,6 +36,10 @@ The keys below are the defaults in `DEFAULT_BINDINGS` (`src/player/input.ts`). T
 In photo mode: arrows or W A S D orbit, Q and E change height, + and - change distance, Enter saves, Escape leaves (Y also leaves). The mouse drags to orbit and the wheel moves closer.
 
 On a bike: W pedals, S brakes (hold to back up), A and D steer, Shift sprints, Space hops, G rings the bell. On a sled: forward or Space pushes off, A and D steer, S brakes, L stands up.
+
+### Free flight (always available; start with 5, the quick menu or the Fly touch button)
+
+You run up and lift off. The craft always moves and turns toward where the camera looks while a move key is held; the camera's pitch tilts the nose. W follows the camera, A and D turn, S slows (below about 12 m/s it sinks), Shift is full throttle (up to 40 m/s), Space climbs, C descends. The HUD shows altitude and speed; at the edge of the playable bounds an "Edge of the map" message shows and the craft is pushed back. Buildings and landmarks block it (it slides or bounces). Land by pressing 5 (it glides down), by flying low and slow onto the ground or a roof, or press 5 again or Escape to be set down at the nearest safe spot at once. Photo mode (Y) and Share this place (U) work in the air; the link holds the position only. On touch: the stick steers, Jump climbs, Dive descends, Boost is full throttle, Land lands. Reduced motion removes the speed lines and keeps the camera steady.
 
 ### Fun Mode (off until enabled in Settings, Fun Mode)
 
