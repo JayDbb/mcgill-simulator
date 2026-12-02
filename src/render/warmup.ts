@@ -84,6 +84,21 @@ export function showOnly(scene: THREE.Object3D, shown: readonly THREE.Object3D[]
   };
 }
 
+/** Every texture the scene's materials use, each once. */
+export function sceneTextures(scene: THREE.Object3D): THREE.Texture[] {
+  const found = new Set<THREE.Texture>();
+  scene.traverse((object) => {
+    const material = (object as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+    for (const m of Array.isArray(material) ? material : material ? [material] : []) {
+      for (const value of Object.values(m)) if ((value as THREE.Texture | null)?.isTexture) found.add(value as THREE.Texture);
+    }
+  });
+  return [...found];
+}
+
+/** One turn of texture uploads is kept under about this many milliseconds. */
+export const UPLOAD_SLICE_MS = 6;
+
 export interface WarmUp {
   scene: THREE.Object3D;
   compile(): Promise<unknown>;
@@ -98,6 +113,9 @@ export interface WarmUp {
   /** Called after each group with how many are done of how many. */
   progress?: (done: number, total: number) => void;
   batchVertices?: number;
+  /** Uploads one texture to the GPU now (`renderer.initTexture`). */
+  initTexture?: (texture: THREE.Texture) => void;
+  uploadSliceMs?: number;
   yieldNow?: () => Promise<void>;
   leaveOut?: ReadonlySet<THREE.Object3D>;
   timeoutMs?: number;
@@ -108,7 +126,7 @@ export interface WarmUp {
  * so that the forced one is never shown.
  */
 export async function warmUp({
-  scene, compile, draw, after, progress, leaveOut, timeoutMs = COMPILE_TIMEOUT_MS, batchVertices = BATCH_VERTICES, yieldNow = yieldToEventLoop,
+  scene, compile, draw, after, progress, leaveOut, initTexture, uploadSliceMs = UPLOAD_SLICE_MS, timeoutMs = COMPILE_TIMEOUT_MS, batchVertices = BATCH_VERTICES, yieldNow = yieldToEventLoop,
 }: WarmUp): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   // Three compiles what is visible when it is asked to. The objects hidden now (avatar, weather and
@@ -122,6 +140,18 @@ export async function warmUp({
   }
   await Promise.race([compiling, new Promise((resolve) => { timer = setTimeout(resolve, timeoutMs); })]);
   clearTimeout(timer);
+  if (initTexture) {
+    // The first frame would upload every texture inside its own task. Here each goes up alone, and
+    // the browser gets a turn whenever a slice's worth of time has gone.
+    let sliceStart = performance.now();
+    for (const texture of sceneTextures(scene)) {
+      initTexture(texture);
+      if (performance.now() - sliceStart >= uploadSliceMs) {
+        await yieldNow();
+        sliceStart = performance.now();
+      }
+    }
+  }
   if (after) {
     const groups = warmBatches(scene, batchVertices);
     for (const [done, batch] of groups.entries()) {

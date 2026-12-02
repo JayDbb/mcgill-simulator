@@ -344,6 +344,14 @@ async function start(): Promise<void> {
     await nextFrame();
   }
   let ambientAudio = createAmbientAudio();
+  // The first gesture of any kind (a key, a tap, a click) makes the audio context while the title is
+  // still showing, so that the Play click does not carry its 60-100 ms. Autoplay rules are met: it is
+  // made inside a gesture, and stays silent until Play unlocks it.
+  const prepareAudio = (): void => {
+    for (const type of ["pointerdown", "keydown"]) window.removeEventListener(type, prepareAudio, true);
+    ambientAudio.prepare();
+  };
+  for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, prepareAudio, true);
   let ambient: AmbientState = createAmbientState(
     ambientPaths,
     "off",
@@ -1624,6 +1632,7 @@ async function start(): Promise<void> {
   await warmUp({
     scene,
     compile: () => look.compile(),
+    initTexture: (texture) => renderer.initTexture(texture),
     leaveOut: new Set(splits.flatMap((split) => split.chunks.slice(1).map((chunk) => chunk.mesh))),
     draw: () => {
       renderer.shadowMap.needsUpdate = true;

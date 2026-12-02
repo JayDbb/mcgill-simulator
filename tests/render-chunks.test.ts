@@ -8,7 +8,7 @@ import { createLook } from "../src/render/look.ts";
 import { campusBuildingsGeometry } from "../src/render/layers/facades.ts";
 import { roofSnow } from "../src/render/layers/roofSnow.ts";
 import { releaseAfterUpload } from "../src/render/release.ts";
-import { showEverything, warmBatches, warmUp } from "../src/render/warmup.ts";
+import { sceneTextures, showEverything, warmBatches, warmUp } from "../src/render/warmup.ts";
 import { FootprintCollision } from "../src/world/collision.ts";
 import { terrainGeometry } from "../src/world/scene.ts";
 import { loadRealWorld } from "./helpers.ts";
@@ -293,6 +293,30 @@ describe("warm-up", () => {
       "forced big culled=false", "real a culled=true", "turn",
       "forced c+inner culled=false", "real a culled=true", "turn",
     ]);
+  });
+
+  it("uploads each texture of the scene once, one at a time with a turn between, before the forced frames (PERF-101.5)", async () => {
+    const root = new THREE.Scene();
+    const shared = new THREE.Texture();
+    const own = new THREE.Texture();
+    const normal = new THREE.Texture();
+    const a = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: shared, normalMap: normal }));
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), [new THREE.MeshBasicMaterial({ map: shared }), new THREE.MeshBasicMaterial({ map: own })]);
+    root.add(a, b);
+    expect(new Set(sceneTextures(root))).toEqual(new Set([shared, own, normal]));
+    expect(sceneTextures(root)).toHaveLength(3);
+
+    const log: string[] = [];
+    await warmUp({
+      scene: root, compile: async () => {}, batchVertices: 1,
+      initTexture: () => void log.push("upload"),
+      draw: () => log.push("forced"), after: () => log.push("real"),
+      yieldNow: async () => void log.push("turn"),
+      uploadSliceMs: 0,
+    });
+    const firstDraw = log.indexOf("forced");
+    expect(log.slice(0, firstDraw).filter((l) => l === "upload")).toHaveLength(3);
+    expect(log.slice(0, firstDraw).filter((l) => l === "turn")).toHaveLength(3);
   });
 
   it("puts every flag back", () => {
