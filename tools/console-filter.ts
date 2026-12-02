@@ -32,6 +32,8 @@ export async function webglRenderer(browser: Browser): Promise<string> {
 /** A console error that a page is expected to log because a test broke one of its files. */
 export interface ExpectedError {
   text: RegExp;
+  /** The console message type; an error unless it says otherwise. */
+  type?: "warning";
   /** For Chrome's own resource errors, whose text does not name the file: the exact address. */
   url?: string;
 }
@@ -46,10 +48,16 @@ const appError = (message: string): ExpectedError =>
 const notFound = (url: string): ExpectedError =>
   ({ text: /^Failed to load resource: the server responded with a status of 404 \(Not Found\)$/, url });
 
+/** The two landmark workers (src/pack/workerReply.ts) each report the corrupt pack once and build their landmarks on the page. */
+const landmarkWorkerWarnings = (): ExpectedError[] => [1, 2].map((worker) => ({
+  type: "warning" as const,
+  text: new RegExp(`^${literal(`Landmark worker ${worker}: World pack does not match its manifest. Rebuild with: npm run data:build; building those landmarks here.`)}$`),
+}));
+
 /** What the smoke pages with a deliberately broken or missing file log; `base` ends in "/". */
 export const expectedFailures = {
   corruptPack: (): ExpectedError[] =>
-    [appError("World pack does not match its manifest. Rebuild with: npm run data:build")],
+    [appError("World pack does not match its manifest. Rebuild with: npm run data:build"), ...landmarkWorkerWarnings()],
   missingPack: (base: string): ExpectedError[] => [
     notFound(`${base}data/pack/world.pack.gz`),
     appError("Could not load data/pack/world.pack.gz (HTTP 404). Reload to try again."),
@@ -72,12 +80,10 @@ export function consoleProblem(
   const { type, text, url } = message;
   if (type !== "error" && type !== "warning") return null;
   if (isSwiftShaderStall(type, text, renderer)) return null;
-  if (type === "error") {
-    const found = expected.findIndex((e) => e.text.test(text) && (e.url === undefined || e.url === url));
-    if (found >= 0) {
-      expected.splice(found, 1);
-      return null;
-    }
+  const found = expected.findIndex((e) => (e.type ?? "error") === type && e.text.test(text) && (e.url === undefined || e.url === url));
+  if (found >= 0) {
+    expected.splice(found, 1);
+    return null;
   }
   return `console ${type}: ${text}`;
 }

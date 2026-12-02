@@ -18,6 +18,7 @@ const NO_PACK = "u: Could not load data/pack/world.pack.gz (HTTP 404). Reload to
 const NO_PROPS = "u: Could not load data/props.json (HTTP 404). Reload to try again.\n" +
   `    at f (${STYLE}:1:1935)\n    at async ${STYLE}:1:3139`;
 
+const warning = (text: string): { type: string; text: string; url: string } => ({ type: "warning", text, url: MAIN });
 const error = (text: string, url = MAIN): { type: string; text: string; url: string } => ({ type: "error", text, url });
 
 describe("the SwiftShader stall warning", () => {
@@ -62,7 +63,7 @@ describe("the SwiftShader stall warning", () => {
 
 describe("the expected errors of the broken pages", () => {
   const pages: [string, () => ExpectedError[], { type: string; text: string; url: string }[]][] = [
-    ["corrupt pack", expectedFailures.corruptPack, [error(CORRUPT)]],
+    ["corrupt pack", expectedFailures.corruptPack, [error(CORRUPT), ...[1, 2].map((worker) => warning(`Landmark worker ${worker}: World pack does not match its manifest. Rebuild with: npm run data:build; building those landmarks here.`))]],
     ["missing pack", () => expectedFailures.missingPack(BASE),
       [error(NOT_FOUND, `${BASE}data/pack/world.pack.gz`), error(NO_PACK)]],
     ["missing props", () => expectedFailures.missingProps(BASE),
@@ -82,7 +83,7 @@ describe("the expected errors of the broken pages", () => {
         { ...message, text: `${message.text} and more` },
         { ...message, text: `${message.text}\nTypeError: x is undefined` },
         { ...message, text: `${message.text}\n    at TypeError: x is undefined ${MAIN}:1:2` },
-        { ...message, type: "warning" },
+        { ...message, type: message.type === "warning" ? "error" : "warning" },
       ]) {
         expect(consoleProblem(changed, SWIFTSHADER, expected())).not.toBeNull();
       }
