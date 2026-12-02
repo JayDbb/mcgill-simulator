@@ -7,7 +7,6 @@
  * (docs/provenance/landmark-references.json) shows the street front; other sides and heights
  * are guesses.
  */
-import { KIND } from "../facades/geometry.ts";
 import { ccw, edgeWall, onWall, type Paint, type Wall } from "./kit.ts";
 import { brick, stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
