@@ -22,6 +22,7 @@ const CZ = -215.7;
 export const victoria: Landmark = {
   name: "queen-victoria",
   replaces: [],
+  needs: ["way/80263147"],
   build(kit) {
     kit.frame("queen-victoria");
     kit.datum = kit.ground([CX, CZ]);
@@ -30,7 +31,7 @@ export const victoria: Landmark = {
     const mid = rect(CX - 1.05, CX + 1.05, CZ - 1.05, CZ + 1.05);
     const top = rect(CX - 0.85, CX + 0.85, CZ - 0.85, CZ + 0.85);
     kit.prism(base, 0, 0.45, PEDESTAL, TRIM, PEDESTAL);
-    kit.solid(base, 0, 0.45);
+    kit.floor(base, 0.45);
     kit.prism(mid, 0.45, 1.8, PEDESTAL, TRIM, PEDESTAL);
     kit.solid(mid, 0.45, 1.8);
     kit.prism(top, 1.8, 2.1, TRIM, TRIM, TRIM);

@@ -55,6 +55,7 @@ function worn(kit: Kit, at: P2, rx: number, rz: number, y: number, paint: Paint)
 export const lowerField: Landmark = {
   name: "lower-field",
   replaces: [],
+  needs: ["way/20168831"],
   build(kit) {
     kit.frame("lower-field");
     kit.datum = kit.ground([0, 0]);

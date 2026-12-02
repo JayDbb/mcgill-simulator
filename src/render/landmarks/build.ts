@@ -81,7 +81,7 @@ function* construct(world: WorldData, landmarks: readonly Landmark[]): Steps<Mem
   const replaced = new Set<string>();
   const ranges: LandmarkRange[] = [];
   for (const landmark of landmarks) {
-    if (!landmark.replaces.every((id) => present.has(id))) continue;
+    if (![...landmark.replaces, ...(landmark.needs ?? [])].every((id) => present.has(id))) continue;
     const start = kit.out.count;
     const solidStart = kit.solids.length;
     landmark.build(kit);

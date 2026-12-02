@@ -107,6 +107,8 @@ describe("landmark exclusion", () => {
 describe("landmark collision matches what is drawn", () => {
   it("keeps every landmark's lids at or below a drawn surface", () => {
     for (const range of built.ranges) {
+      // Ground-only landmarks (the lawn, with no walls) have no collision prisms to compare.
+      if (range.solidCount === 0) continue;
       const mesh = meshOf(range.name);
       let sampled = 0;
       for (const solid of built.solids.slice(range.solidStart, range.solidStart + range.solidCount)) {
@@ -131,6 +133,8 @@ describe("landmark collision matches what is drawn", () => {
 
   it("has no invisible or inward-facing walls at walking height", () => {
     for (const range of built.ranges) {
+      // Ground-only landmarks (the lawn, with no walls) have no collision prisms to compare.
+      if (range.solidCount === 0) continue;
       const mesh = meshOf(range.name);
       let hits = 0;
       const solids = built.solids.slice(range.solidStart, range.solidStart + range.solidCount);
