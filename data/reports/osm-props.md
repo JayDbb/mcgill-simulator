@@ -20,7 +20,7 @@ Source: © OpenStreetMap contributors, ODbL 1.0, via the Overpass API. Retrieved
 | Type | From OSM | From OSM, in the core box | Artistic hand placement |
 |---|---:|---:|---:|
 | tree | 2201 | 572 | 0 |
-| lamp | 86 | 83 | 16 |
+| lamp | 86 | 83 | 15 |
 | bench | 172 | 113 | 0 |
 | bin | 14 | 10 | 5 |
 | rack | 203 | 75 | 0 |
@@ -62,7 +62,7 @@ OSM features that conflict with the footprints or ways, trees hidden for the vie
 - bench: on a drawn road or path with no free spot within 3.5 m: 2
 - lamp (hand run): in a landmark sight window: 1
 - lamp (hand run): one is already nearby: 10
-- lamp (hand run): too close to a road, path or building: 5
+- lamp (hand run): too close to a road, path or building: 6
 - lamp: in front of a landmark's main face (sight window): 5
 - lamp: inside a hand-built landmark model: 3
 - rack: inside a building footprint: 8
