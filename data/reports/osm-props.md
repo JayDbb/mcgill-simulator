@@ -11,7 +11,7 @@ Source: © OpenStreetMap contributors, ODbL 1.0, via the Overpass API. Retrieved
 - Coverage is uneven. The "core box" column below counts mapped features between latitude 45.5028 and 45.5068 and longitude -73.5805 and -73.5735. Nearly all mapped street lamps fall inside it, so the surrounding city streets, which surely have lighting, are effectively unmapped for lamps.
 - Waste baskets are very sparse for a campus and are almost certainly under-mapped.
 - No tree rows (`natural=tree_row`) were returned; the build supports them but none were exercised on real data.
-- Trees: only `leaf_type` was used, and only to pick spruce for needleleaved trees. Which broadleaved or untagged tree is a maple, an elm or an oak, all heights and all crown shapes are invented. 21 kept trees take their kind from a tag; 2012 have an invented kind.
+- Trees: only `leaf_type` was used, and only to pick spruce for needleleaved trees. Which broadleaved or untagged tree is a maple, an elm or an oak, all heights and all crown shapes are invented. 21 kept trees take their kind from a tag; 2000 have an invented kind.
 - Most benches, lamps and racks have no direction tag; they are turned toward the nearest mapped way, which is a guess.
 - Positions are as mapped. Their accuracy is unverified, and the drawn road and path widths they are kept off are the ground layer's (`ribbonOf`): tagged widths where OSM has them, otherwise assumed. Bollards stay on ways. Other props are kept or moved so that their footprint is outside every drawn ribbon, or dropped.
 
@@ -19,11 +19,11 @@ Source: © OpenStreetMap contributors, ODbL 1.0, via the Overpass API. Retrieved
 
 | Type | From OSM | From OSM, in the core box | Artistic hand placement |
 |---|---:|---:|---:|
-| tree | 2033 | 618 | 0 |
+| tree | 2021 | 618 | 0 |
 | lamp | 90 | 88 | 17 |
 | bench | 160 | 123 | 0 |
 | bin | 14 | 10 | 5 |
-| rack | 198 | 75 | 0 |
+| rack | 197 | 75 | 0 |
 | bollard | 28 | 25 | 0 |
 | cone | 0 | 0 | 6 |
 | barrier | 0 | 0 | 2 |
@@ -51,7 +51,7 @@ Artistic placement: these props fill visual gaps and add Montreal winter details
 - bin: moved off a drawn road or path, by at most 3.5 m: 2
 - lamp: moved off a drawn road or path, by at most 3.5 m: 9
 - rack: moved off a drawn road or path, by at most 3.5 m: 89
-- tree: moved off a drawn road or path, by at most 3.5 m: 756
+- tree: moved off a drawn road or path, by at most 3.5 m: 746
 
 ## Dropped or skipped
 
@@ -65,9 +65,9 @@ OSM features that conflict with the footprints or ways, trees hidden for the vie
 - lamp: inside a hand-built landmark model: 3
 - rack: inside a building footprint: 8
 - rack: inside a hand-built landmark model: 1
-- rack: on a drawn road or path with no free spot within 3.5 m: 8
+- rack: on a drawn road or path with no free spot within 3.5 m: 9
 - tree: hidden to keep the Lower Field to Arts view clear (artistic choice): 9
 - tree: in the middle of a road: 10
 - tree: inside a building footprint: 2
 - tree: inside a hand-built landmark model: 2
-- tree: on a drawn road or path with no free spot within 3.5 m: 31
+- tree: on a drawn road or path with no free spot within 3.5 m: 43
