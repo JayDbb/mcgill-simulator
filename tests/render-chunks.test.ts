@@ -8,7 +8,7 @@ import { createLook } from "../src/render/look.ts";
 import { campusBuildingsGeometry } from "../src/render/layers/facades.ts";
 import { roofSnow } from "../src/render/layers/roofSnow.ts";
 import { releaseAfterUpload } from "../src/render/release.ts";
-import { showEverything, warmUp } from "../src/render/warmup.ts";
+import { showEverything, warmBatches, warmUp } from "../src/render/warmup.ts";
 import { FootprintCollision } from "../src/world/collision.ts";
 import { terrainGeometry } from "../src/world/scene.ts";
 import { loadRealWorld } from "./helpers.ts";
@@ -228,6 +228,37 @@ describe("warm-up", () => {
     });
     expect(drawn).toEqual(split!.chunks.map((_, i) => i === 0));
     expect(split!.chunks.every((c) => c.mesh.visible)).toBe(true);
+  });
+
+  it("forces the scene in group by group, with a turn between, and draws the real view after each (PERF-101.5)", async () => {
+    const root = new THREE.Scene();
+    const mesh = (name: string, side: number): THREE.Mesh => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, side, side));
+      m.name = name;
+      return m;
+    };
+    // 4 + 4 + 40,401 + 4 vertices, and a light that is left as it is.
+    const [a, b, big, c] = [mesh("a", 1), mesh("b", 1), mesh("big", 200), mesh("c", 1)];
+    const lamp = new THREE.PointLight();
+    const inner = mesh("inner", 1);
+    c.add(inner);
+    root.add(a, b, big, c, lamp);
+    expect(warmBatches(root, 10_000).map((batch) => batch.map((o) => o.name))).toEqual([["a", "b"], ["big"], ["c"]]);
+
+    const log: string[] = [];
+    const seen = (): string => [a, b, big, c, inner].filter((o) => o.visible).map((o) => o.name).join("+");
+    for (const o of [a, b, big, c, inner]) o.visible = o === a;
+    await warmUp({
+      scene: root, compile: async () => {}, batchVertices: 10_000,
+      draw: () => log.push(`forced ${seen()} culled=${a.frustumCulled}`),
+      after: () => log.push(`real ${seen()} culled=${a.frustumCulled}`),
+      yieldNow: async () => void log.push("turn"),
+    });
+    expect(log).toEqual([
+      "forced a+b culled=false", "real a culled=true", "turn",
+      "forced big culled=false", "real a culled=true", "turn",
+      "forced c+inner culled=false", "real a culled=true", "turn",
+    ]);
   });
 
   it("puts every flag back", () => {

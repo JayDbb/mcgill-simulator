@@ -119,7 +119,9 @@ export function* roofSnowSteps(
       }
     }
   }
+  let walked = 0;
   for (const { a, b, inner, uses } of edges.values()) {
+    if (++walked % 1500 === 0) yield;
     if (uses !== 1) continue;
     const down = (p: Point): Point => [p[0], p[1] - ROOF_SNOW.depth - 0.02, p[2]];
     // Outward: square to the edge, away from the triangle it belongs to.

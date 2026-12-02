@@ -68,6 +68,8 @@ export function* landmarkSteps(world: WorldData, landmarks: readonly Landmark[] 
   const memo = keep ? remembered.get(world) : null;
   const built = memo ?? (yield* construct(world, landmarks));
   if (keep && !memo) remembered.set(world, built);
+  // Turning a million numbers into typed arrays is 30 ms of its own.
+  yield;
   const geometry = built.out.geometry();
   geometry.computeBoundingSphere();
   return { geometry, solids: built.solids, replaced: built.replaced, ranges: built.ranges };

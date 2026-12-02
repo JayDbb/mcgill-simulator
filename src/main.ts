@@ -29,7 +29,7 @@ import { stairTreads } from "./render/layers/ground/build.ts";
 import { POSES, REVIEW_POSES, type Pose } from "./render/poses.ts";
 import { FIRST_LAYERS, LAYERS } from "./render/registry.ts";
 import { releaseAfterUpload, type Released } from "./render/release.ts";
-import { warmUp } from "./render/warmup.ts";
+import { COMPILE_TIMEOUT_MS, showEverything, warmUp } from "./render/warmup.ts";
 import { createCharacter, type AvatarSnapshot } from "./render/character/character.ts";
 import type { OutfitName } from "./render/character/colorways.ts";
 import { LOOK_KEYS, readLook, type LookOptions } from "./render/character/look.ts";
@@ -272,13 +272,14 @@ async function start(): Promise<void> {
   const camera = new THREE.PerspectiveCamera(EXPLORE.fov, 1, EXPLORE.near, 2000);
   // The one frame of the title scene shown while the rest loads.
   let stillDrawn = false;
-  /** True once the pixel pass draws the frame: it sizes the canvas itself, to its art lines. */
-  let canvasOwned = (): boolean => false;
+  /** The pixel pass sizes the canvas itself (to its art lines, or to the window with the look off); `?look=gray` has none. */
+  const canvasOwned = (): boolean => !gray;
   const resize = (): void => {
     // A new size clears the canvas, so the still frame is drawn again. A restored context also comes through here.
     stillDrawn = false;
     // Sizing the canvas to the window first would allocate a full-size multisampled buffer that the
-    // pixel pass then replaces (50-180 ms at 1080p).
+    // pixel pass then replaces (50-250 ms at 1080p). Until the layers exist the pass is expected to
+    // take it over (the canvas shows nothing before that); without layers (`?look=gray`) the window sizes it.
     if (!canvasOwned()) renderer.setSize(window.innerWidth, window.innerHeight, false);
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
@@ -303,6 +304,8 @@ async function start(): Promise<void> {
   rememberLandmarks(world);
   const landmarks = gray ? undefined : await sliced(landmarkSteps(world));
   landmarks?.geometry.dispose();
+  // The collision index is built in one go; it should not share a task with the end of the landmark build.
+  await yieldToEventLoop();
   const collision = new PropCollision(new FootprintCollision(world,
     landmarks && { ...landmarks, treads: stairTreads(world, landmarks.solids) },
     // Mapped walls, fences and water are drawn by layers that the gray-box view does not run.
@@ -334,7 +337,6 @@ async function start(): Promise<void> {
   const layers = gray ? [] : LAYERS;
   // The rest follow once the title scene is drawing.
   const look = createLook({ renderer, scene, camera, world, collision, props }, []);
-  canvasOwned = () => look.ownsFrame();
   const first = layers.filter((layer) => FIRST_LAYERS.has(layer));
   for (const [i, layer] of first.entries()) {
     await look.add(layer);
@@ -670,6 +672,12 @@ async function start(): Promise<void> {
   const fpsHud = element("fps");
   const reducedMotionInput = element<HTMLInputElement>("reduced-motion");
   const highContrastInput = element<HTMLInputElement>("high-contrast");
+  /** True once loading is done. */
+  let ready = false;
+  /** True while shaders for a new quality level compile in the background; the last frame stays up. */
+  let shadersPending = false;
+  // The post-process targets, then the first canvas size, are each a wait on the GPU process.
+  await yieldToEventLoop();
   const post = createPostProcess(renderer, scene, camera, resolvedQuality);
   const resizeLook = (): void => {
     const width = window.innerWidth;
@@ -687,6 +695,21 @@ async function start(): Promise<void> {
     scene.traverse((object) => {
       const material = (object as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
       for (const each of Array.isArray(material) ? material : material ? [material] : []) each.needsUpdate = true;
+    });
+    if (!ready) return;
+    // Left to the next frame they compile one after the other with the main thread waiting on each
+    // (80-250 ms in one task). Started together they compile in parallel in the GPU process while the
+    // page stays alive, and the frame already on screen stays until they are ready.
+    shadersPending = true;
+    const restore = showEverything(scene);
+    let compiling: Promise<unknown>;
+    try {
+      compiling = look.compile();
+    } finally {
+      restore();
+    }
+    void Promise.race([compiling, new Promise((resolve) => setTimeout(resolve, COMPILE_TIMEOUT_MS))]).finally(() => {
+      shadersPending = false;
     });
   };
   const applyQuality = (): void => {
@@ -706,6 +729,7 @@ async function start(): Promise<void> {
     resizeLook();
   };
   window.addEventListener("resize", resizeLook);
+  await yieldToEventLoop();
   applyQuality();
   showFpsInput.checked = display.showFps;
   reducedMotionInput.checked = display.reducedMotion;
@@ -765,10 +789,10 @@ async function start(): Promise<void> {
   // Filled in once every layer has been added.
   let chunks: Chunk[] = [];
   const released: Released[] = [];
-  let ready = false;
   const chunkCounts = (): { total: number; near: number } =>
     ({ total: chunks.length, near: chunks.filter((chunk) => chunk.mesh.visible).length });
   const renderFrame = (): void => {
+    if (shadersPending) return;
     if (shadowFrame % shadowCadence === 0) renderer.shadowMap.needsUpdate = true;
     shadowFrame += 1;
     if (scene.fog instanceof THREE.Fog) cullByDistance(chunks, camera, scene.fog.far, profile.detailDistance);
@@ -1590,6 +1614,12 @@ async function start(): Promise<void> {
     compile: () => look.compile(),
     leaveOut: new Set(splits.flatMap((split) => split.chunks.slice(1).map((chunk) => chunk.mesh))),
     draw: () => {
+      renderer.shadowMap.needsUpdate = true;
+      drawFrame(look, post, renderer.info);
+    },
+    progress: (done, total) => setLoading(PROGRESS.shaders + (0.99 - PROGRESS.shaders) * (done / total), "loadingShaders"),
+    // Forced in group by group; the real view goes back over each before the browser paints.
+    after: () => {
       renderer.shadowMap.needsUpdate = true;
       drawFrame(look, post, renderer.info);
     },

@@ -97,17 +97,17 @@ describe("barriers layer", () => {
   const context = (scene: THREE.Scene) =>
     ({ scene, world, collision: new FootprintCollision(world), camera: new THREE.PerspectiveCamera(), renderer: {} }) as never;
 
-  it("adds one mesh for the barriers and one for their snow: two draw calls", () => {
+  it("adds one mesh for the barriers and one for their snow: two draw calls", async () => {
     const scene = new THREE.Scene();
-    barriers(context(scene));
+    await barriers(context(scene));
     const meshes = scene.children.filter((o): o is THREE.Mesh => o instanceof THREE.Mesh);
     expect(meshes.map((m) => m.name).sort()).toEqual(["barrier-snow", "barriers"]);
     for (const mesh of meshes) expect(mesh.geometry.getAttribute("position").count).toBeGreaterThan(0);
   });
 
-  it("shows the snow in winter and with a dusting, and hides it on bare ground", () => {
+  it("shows the snow in winter and with a dusting, and hides it on bare ground", async () => {
     const scene = new THREE.Scene();
-    const layer = barriers(context(scene));
+    const layer = await barriers(context(scene));
     const snow = scene.getObjectByName("barrier-snow")!;
     scene.userData.environment = { time: "dusk", weather: "snow", season: "winter" };
     layer.update!({ dt: 0, elapsed: 0, focus: { x: 0, y: 0, z: 0 } });

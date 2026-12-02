@@ -53,11 +53,14 @@ export function installProbe(): void {
     const target = gl as unknown as Record<string, (...args: never[]) => unknown>;
     const after = (name: string, then: (args: number[], raw: unknown[]) => void): void => {
       const original = target[name]!.bind(gl) as (...args: unknown[]) => unknown;
-      (target as unknown as Record<string, unknown>)[name] = (...args: unknown[]) => {
+      const wrapper = (...args: unknown[]) => {
         const result = original(...args);
         then(args as number[], args);
         return result;
       };
+      // Named, so that a CPU profile says which GL call took the time.
+      Object.defineProperty(wrapper, "name", { value: `gl.${name}` });
+      (target as unknown as Record<string, unknown>)[name] = wrapper;
     };
     const tally = (mode: number, count: number, instances = 1): void => {
       draws++;

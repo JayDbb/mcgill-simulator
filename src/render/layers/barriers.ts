@@ -8,7 +8,8 @@ import * as THREE from "three";
 import { barrierPieces, FOOTING, isMasonry, pieceRing, type BarrierPiece } from "../../world/barriers.ts";
 import type { BarrierKind, WorldData } from "../../world/types.ts";
 import { environmentOf } from "../environment.ts";
-import type { LayerFactory } from "../layer.ts";
+import { finish, sliced, type Steps } from "../../core/slice.ts";
+import type { AsyncLayerFactory } from "../layer.ts";
 import { MeshBuilder, planarUv, rgb, type Color, type Point } from "./ground/mesh.ts";
 import { SNOW_GLOW } from "./ground/terrainMaterial.ts";
 
@@ -58,9 +59,19 @@ const slim = (piece: BarrierPiece, width: number): [number, number][] =>
   corners({ ...piece, thickness: Math.min(width, piece.thickness) });
 
 export function barrierGeometry(world: WorldData): { body: MeshBuilder; snow: MeshBuilder } {
+  return finish(barrierSteps(world));
+}
+
+/** Pieces made between two turns of the browser. */
+const PIECES_PER_TURN = 60;
+
+/** The same build in steps, for `sliced`: in one go it is 85-150 ms. */
+export function* barrierSteps(world: WorldData): Steps<{ body: MeshBuilder; snow: MeshBuilder }> {
   const body = new MeshBuilder();
   const snow = new MeshBuilder();
+  let made = 0;
   for (const piece of barrierPieces(world)) {
+    if (++made % PIECES_PER_TURN === 0) yield;
     const colour = COLORS[piece.kind];
     const lit = colour.map((v) => Math.min(1, v * 1.25)) as unknown as Color;
     if (isMasonry(piece.kind)) {
@@ -83,8 +94,8 @@ export function barrierGeometry(world: WorldData): { body: MeshBuilder; snow: Me
   return { body, snow };
 }
 
-export const barriers: LayerFactory = ({ scene, world }) => {
-  const { body, snow } = barrierGeometry(world);
+export const barriers: AsyncLayerFactory = async ({ scene, world }) => {
+  const { body, snow } = await sliced(barrierSteps(world));
   if (!body.triangles) return {};
   const wall = new THREE.Mesh(body.geometry(), new THREE.MeshLambertMaterial({ vertexColors: true }));
   wall.name = "barriers";

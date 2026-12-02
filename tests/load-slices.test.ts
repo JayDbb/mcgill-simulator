@@ -1,11 +1,16 @@
 /** PERF-101.5: long builds made in small turns give the very result of the one-go call, and work done once is not done again. */
 import { describe, expect, it } from "vitest";
+import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { finish, type Steps } from "../src/core/slice.ts";
+import { mergeSteps } from "../src/render/mergeSteps.ts";
 import { CLOUD_MAP, cloudMap, cloudMapSteps } from "../src/render/layers/skyClouds.ts";
 import { BACKDROP_PALETTES, backdrop, backdropSteps } from "../src/render/layers/skyBackdrop.ts";
 import { landmarkOutlines } from "../src/render/layers/ground/build.ts";
 import { buildBuildingsSteps } from "../src/world/scene.ts";
-import { box, flatWorld } from "./helpers.ts";
+import { barrierGeometry, barrierSteps } from "../src/render/layers/barriers.ts";
+import { barrierPieces } from "../src/world/barriers.ts";
+import { box, flatWorld, loadRealWorld } from "./helpers.ts";
 
 /** Runs steps to the end and says how many turns they asked for. */
 function turns<T>(steps: Steps<T>): { value: T; turns: number } {
@@ -57,4 +62,48 @@ describe("buildings in steps", () => {
     expect(Array.from(mesh.geometry.getAttribute("position").array)).toEqual(Array.from(whole.geometry.getAttribute("position").array));
     expect(count).toBeGreaterThanOrEqual(120 / 30);
   });
+});
+
+describe("merging geometries in steps", () => {
+  const part = (n: number, indexed: boolean): THREE.BufferGeometry => {
+    const g = new THREE.BoxGeometry(1 + n, 1, 1, 3, 3, 3).translate(n * 3, 0, 0);
+    if (!indexed) return g.toNonIndexed();
+    g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(g.getAttribute("position").count * 3).fill(n), 3));
+    return g;
+  };
+  const same = (a: THREE.BufferGeometry, b: THREE.BufferGeometry): void => {
+    expect(Object.keys(a.attributes)).toEqual(Object.keys(b.attributes));
+    for (const name of Object.keys(a.attributes)) {
+      expect(Array.from(a.getAttribute(name).array)).toEqual(Array.from(b.getAttribute(name).array));
+      expect(a.getAttribute(name).itemSize).toBe(b.getAttribute(name).itemSize);
+    }
+    expect(Array.from(a.getIndex()?.array ?? [])).toEqual(Array.from(b.getIndex()?.array ?? []));
+  };
+
+  it("give the very geometry of three's merge, indexed or not, and take more than one turn", () => {
+    for (const indexed of [true, false]) {
+      const parts = () => Array.from({ length: 5 }, (_, n) => {
+        const g = part(n, indexed);
+        if (indexed) g.deleteAttribute("uv");
+        return g;
+      });
+      const expected = mergeGeometries(parts())!;
+      const { value, turns: count } = turns(mergeSteps(parts(), 200));
+      same(value, expected);
+      expect(count).toBeGreaterThan(3);
+    }
+  });
+});
+
+describe("barriers in steps", () => {
+  it("make the very meshes of the one-go call, in turns of a few dozen pieces", async () => {
+    const world = await loadRealWorld();
+    const pieces = barrierPieces(world).length;
+    const whole = barrierGeometry(world);
+    const { value, turns: count } = turns(barrierSteps(world));
+    expect(value.body.triangles).toBe(whole.body.triangles);
+    expect(value.snow.triangles).toBe(whole.snow.triangles);
+    expect(count).toBeGreaterThanOrEqual(Math.floor(pieces / 60));
+    expect(pieces).toBeGreaterThan(300);
+  }, 30_000);
 });

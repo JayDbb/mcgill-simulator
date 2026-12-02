@@ -1,9 +1,9 @@
 /** Gray-box meshes. One draw call each for terrain and buildings. */
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { groupRings } from "../core/geometry2d.ts";
 import { finish, type Steps } from "../core/slice.ts";
 import { startStage } from "../core/perf.ts";
+import { mergeSteps } from "../render/mergeSteps.ts";
 import { GROUND_STYLE, rasterize } from "../ui/mapDraw.ts";
 import { buildingExtent } from "./collision.ts";
 import type { Building, WorldData, TerrainGrid } from "./types.ts";
@@ -99,8 +99,7 @@ export function* buildBuildingsSteps(world: WorldData): Steps<THREE.Mesh> {
     if (parts.length % BUILDINGS_PER_TURN === 0) yield;
   }
   yield;
-  const merged = mergeGeometries(parts);
-  if (!merged) throw new Error("Could not merge building geometry");
+  const merged = yield* mergeSteps(parts);
   parts.forEach((part) => part.dispose());
   return new THREE.Mesh(merged, new THREE.MeshLambertMaterial({ vertexColors: true }));
 }
