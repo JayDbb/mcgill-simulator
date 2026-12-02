@@ -49,7 +49,8 @@ describe("bicycle HUD", () => {
     }
   });
 
-  it("gives touch riders a bell button beside the others, not on top of one", () => {
-    expect(css).toMatch(/\.touch-bell \{[^}]*bottom: calc\(var\(--touch-bike-bottom\)[^}]*right:/);
+  it("gives touch riders a bell button in the touch dock, which places it clear of the others (tests/hud-layout.browser.ts)", () => {
+    expect(css).toMatch(/#touch-dock \{[^}]*display: grid/);
+    expect(css).not.toMatch(/\.touch-bell \{[^}]*(right|bottom):/);
   });
 });
