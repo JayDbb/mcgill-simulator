@@ -39,6 +39,6 @@ export const genome: Landmark = {
       spandrel: SPANDREL, minWall: 4, groundPane: { fill: 0.9, sill: 0.5, head: base - 0.6 },
     });
     cornice(kit, outline, roof, TRIM, 0.3, 4);
-    penthouse(kit, outline, roof, 3.2, [9, 5], PLANT, DECK);
+    penthouse(kit, outline, roof, 3.2, [9, 5], PLANT, { surface: "flat", color: "#b2aca2" });
   },
 };

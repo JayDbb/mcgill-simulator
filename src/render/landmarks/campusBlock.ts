@@ -23,6 +23,8 @@ export interface GridSpec {
   lit: number;
   /** A flat strip under every upper window (a spandrel or a sill course). */
   spandrel?: Paint;
+  /** Draw the spandrel as one strip along the whole wall per storey, not one under each window (half the quads). */
+  spandrelStrip?: boolean;
   /** A flat strip at each floor line. */
   band?: Paint;
   /** Walls shorter than this get no windows. */
@@ -46,6 +48,9 @@ export function windowGrid(kit: Kit, outline: readonly P2[], spec: GridSpec): vo
     for (let k = 0; k < floors; k++) {
       const floor = k === 0 ? 0 : spec.base + (k - 1) * spec.storey;
       if (spec.band && k > 0) kit.panel(wall, 0.05, wall.length - 0.05, floor - 0.2, floor + 0.2, 0.06, spec.band);
+      if (spec.spandrel && spec.spandrelStrip && k > 0) {
+        kit.panel(wall, 0.05, wall.length - 0.05, floor + spec.sill - 0.9, floor + spec.sill, 0.05, spec.spandrel);
+      }
       for (let i = 0; i < n; i++) {
         const u = (i + 0.5) * bay;
         if (spec.skip?.(wall, u, k)) continue;
@@ -55,7 +60,7 @@ export function windowGrid(kit: Kit, outline: readonly P2[], spec: GridSpec): vo
           continue;
         }
         const y0 = floor + spec.sill;
-        if (spec.spandrel) kit.panel(wall, u - bay * spec.fill / 2, u + bay * spec.fill / 2, y0 - 0.9, y0, 0.05, spec.spandrel);
+        if (spec.spandrel && !spec.spandrelStrip) kit.panel(wall, u - bay * spec.fill / 2, u + bay * spec.fill / 2, y0 - 0.9, y0, 0.05, spec.spandrel);
         opening(kit, wall, u, y0, y0 + spec.paneHeight, bay * spec.fill, { lit: spec.lit, frame: spec.frame });
       }
     }

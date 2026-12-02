@@ -18,7 +18,7 @@ const VIEWS: Record<string, Pose> = {
   "genome-threeq": pose([-300, -310, 14], [-317, -359, 12]),
   "genome-aerial": pose([-290, -320, 70], [-317, -359, 0]),
   "cours-street": pose([60, 340, 1.7], [110, 310, 18]),
-  "cours-threeq": pose([60, 380, 22], [142, 313, 18]),
+  "cours-threeq": pose([215, 420, 40], [142, 313, 18]),
   "cours-aerial": pose([60, 360, 110], [142, 313, 0]),
   "res-street": pose([-70, -740, 1.7], [-34, -794, 20]),
   "res-threeq": pose([-90, -770, 25], [-34, -794, 20]),
