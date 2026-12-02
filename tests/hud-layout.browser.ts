@@ -21,16 +21,21 @@ const browser = await chromium.launch({ channel: "chrome", headless: true, args:
 interface Box { id: string; x: number; y: number; w: number; h: number; parent?: string }
 
 /** Visible fixed HUD controls: buttons, links, inputs, plus the minimap, stick and status panels. */
-async function hudBoxes(page: Page, riding: boolean): Promise<Box[]> {
-  return page.evaluate((riding) => {
+type Mode = "foot" | "riding" | "sledding";
+
+async function hudBoxes(page: Page, mode: Mode): Promise<Box[]> {
+  return page.evaluate((mode) => {
+    const riding = mode === "riding";
     // Foot mode has no bell; riding mode has no sled or snowball. The emote menu is a transient popup.
     for (const el of document.querySelectorAll<HTMLElement>("#touch-controls [hidden]")) {
       if (!el.closest(".touch-emote-menu")) el.hidden = false;
     }
-    for (const el of document.querySelectorAll<HTMLElement>(riding ? ".touch-sled, .touch-snow" : ".touch-bell")) el.hidden = true;
+    // Sledding keeps the winter buttons and the bike hint too: the widest set of controls.
+    const hide = mode === "sledding" ? ".touch-bell" : riding ? ".touch-sled, .touch-snow" : ".touch-bell";
+    for (const el of document.querySelectorAll<HTMLElement>(hide)) el.hidden = true;
     // The bike hint only shows while riding.
     const bike = document.querySelector<HTMLElement>("#hud-bike");
-    if (bike) bike.hidden = !riding;
+    if (bike) bike.hidden = mode === "foot";
     const skip = ".touch-emote-menu, #title, #directory, #full-map, .sheet, #settings, #credits, #status, #title-progress";
     const fixed = (el: Element): boolean => {
       for (let n: Element | null = el; n && n !== document.body; n = n.parentElement) {
@@ -40,7 +45,7 @@ async function hudBoxes(page: Page, riding: boolean): Promise<Box[]> {
     };
     const out: Box[] = [];
     const label = (el: Element): string => el.id ? `#${el.id}` : `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`;
-    const picks = [...document.querySelectorAll<HTMLElement>("button, a[href], input, select, #minimap, .touch-stick, #credits-bar, #credits, #help, #hud-bike, [id^='hud-'], #whereis-open, #area-banner")];
+    const picks = [...document.querySelectorAll<HTMLElement>("button, a[href], input, select, #minimap, .touch-stick, #credits-bar, #credits, #help, #hud-bike, [id^='hud-'], #whereis-open, #whereis-round, #area-banner")];
     // De-duplicate (an element can match several selectors) and keep document order.
     picks.splice(0, picks.length, ...new Set(picks));
     for (const el of picks) {
@@ -53,7 +58,25 @@ async function hudBoxes(page: Page, riding: boolean): Promise<Box[]> {
       out.push({ id: label(el), x: r.x, y: r.y, w: r.width, h: r.height, parent: picks.filter((p) => p !== el && p.contains(el)).map(label).join("|") });
     }
     return out;
-  }, riding);
+  }, mode);
+}
+
+/** Round panel controls must sit inside the screen and be the topmost element at their centre (reachable by tap). */
+async function reachProblems(page: Page, ids: string[]): Promise<string[]> {
+  return page.evaluate((ids) => {
+    const out: string[] = [];
+    const vw = window.innerWidth, vh = window.innerHeight;
+    for (const id of ids) {
+      const el = document.querySelector<HTMLElement>(id);
+      if (!el || el.hidden || el.getClientRects().length === 0) { out.push(`${id} not shown`); continue; }
+      el.scrollIntoView({ block: "nearest" }); // inside the panel's own scroll area only
+      const r = el.getBoundingClientRect();
+      if (r.left < -0.5 || r.top < -0.5 || r.right > vw + 0.5 || r.bottom > vh + 0.5) out.push(`${id} outside the screen (${r.x.toFixed(0)},${r.y.toFixed(0)} ${r.width.toFixed(0)}x${r.height.toFixed(0)})`);
+      const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      if (!top || !(el === top || el.contains(top))) out.push(`${id} covered by ${top ? (top.id ? "#" + top.id : top.tagName.toLowerCase() + "." + top.className) : "nothing"}`);
+    }
+    return out;
+  }, ids);
 }
 
 function overlaps(boxes: Box[]): string[] {
@@ -72,7 +95,7 @@ function overlaps(boxes: Box[]): string[] {
 
 const problems: string[] = [];
 try {
-  for (const vp of VIEWPORTS) {
+  for (const vp of VIEWPORTS.filter((v) => !process.env.HUD_VP || v.name === process.env.HUD_VP)) {
     const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
     const page = await context.newPage();
     await page.goto(url);
@@ -80,14 +103,29 @@ try {
     await page.locator("#play").tap();
     await page.waitForFunction(() => document.body.classList.contains("touch-hud"), null, { timeout: 30_000 });
     await page.waitForTimeout(1500);
-    for (const riding of [false, true]) {
-      const boxes = await hudBoxes(page, riding);
-      if (process.env.HUD_DUMP) for (const b of boxes) console.log(`  ${vp.name} ${riding ? "ride" : "foot"} ${b.id} ${b.x.toFixed(0)},${b.y.toFixed(0)} ${b.w.toFixed(0)}x${b.h.toFixed(0)}`);
-      const found = overlaps(boxes);
-      const mode = riding ? "riding" : "on foot";
-      console.log(`${found.length === 0 ? "ok  " : "FAIL"} ${vp.name} ${mode}: ${boxes.length} HUD controls checked`);
-      for (const f of found) problems.push(`${vp.name} ${mode}: ${f}`);
-    }
+    const report = (label: string, boxes: Box[], extra: string[] = []): void => {
+      if (process.env.HUD_DUMP) for (const b of boxes) console.log(`  ${vp.name} ${label} ${b.id} ${b.x.toFixed(0)},${b.y.toFixed(0)} ${b.w.toFixed(0)}x${b.h.toFixed(0)}`);
+      const found = [...overlaps(boxes), ...extra];
+      console.log(`${found.length === 0 ? "ok  " : "FAIL"} ${vp.name} ${label}: ${boxes.length} HUD controls checked`);
+      for (const f of found) problems.push(`${vp.name} ${label}: ${f}`);
+    };
+    const modes: Mode[] = ["foot", "riding", "sledding"];
+    for (const mode of modes) report(mode, await hudBoxes(page, mode));
+    // A "Where on campus?" round: the panel with the clue picture, then with the hint, then the answer.
+    await page.locator("#whereis-open").tap();
+    await page.locator("#whereis-start").tap();
+    await page.waitForFunction(() => !document.querySelector<HTMLElement>("#whereis-round")?.hidden, null, { timeout: 30_000 });
+    assert.ok(await page.evaluate(() => !document.querySelector<HTMLElement>("#whereis-clue")?.hidden), "the clue picture is shown");
+    const round = ["#whereis-round", "#whereis-guess", "#whereis-hint-button", "#whereis-skip", "#whereis-quit"];
+    for (const mode of modes) report(`${mode} + round (picture)`, await hudBoxes(page, mode), await reachProblems(page, round));
+    await page.locator("#whereis-hint-button").tap();
+    const withHint = ["#whereis-round", "#whereis-guess", "#whereis-hint", "#whereis-skip", "#whereis-quit"];
+    for (const mode of modes) report(`${mode} + round (hint)`, await hudBoxes(page, mode), await reachProblems(page, withHint));
+    await page.locator("#whereis-guess").tap();
+    await page.waitForFunction(() => !!document.querySelector("#whereis-next"), null, { timeout: 10_000 });
+    const reveal = await reachProblems(page, ["#whereis-dialog", "#whereis-next", "#whereis-quit-dialog"]);
+    const roundHidden = await page.evaluate(() => document.querySelector<HTMLElement>("#whereis-round")?.hidden === true);
+    report("reveal", [], [...reveal, ...(roundHidden ? [] : ["#whereis-round still shown under the reveal"])]);
     await context.close();
   }
 } finally {

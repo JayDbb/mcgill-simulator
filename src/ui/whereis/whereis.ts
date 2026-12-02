@@ -70,6 +70,7 @@ export class WhereIs {
   private readonly trap: FocusTrap;
   private readonly roundPanel: HTMLElement;
   private readonly roundHead: HTMLElement;
+  private readonly clueToggle: HTMLButtonElement;
   private readonly clue: HTMLCanvasElement;
   private readonly hintText: HTMLElement;
   private readonly keysText: HTMLElement;
@@ -119,7 +120,17 @@ export class WhereIs {
     this.keysText = make("p", { id: "whereis-keys", className: "whereis-small" });
     this.live = make("p", { id: "whereis-live", className: "whereis-hidden" });
     this.live.setAttribute("role", "status");
-    this.roundPanel.append(this.roundHead, this.clue, this.hintText, buttons, this.keysText, this.live);
+    // On a phone the clue is a thumbnail that expands on a tap (or Enter / Space on the button).
+    this.clueToggle = make("button", { type: "button", id: "whereis-clue-toggle" });
+    this.clueToggle.setAttribute("aria-expanded", "false");
+    locale.setLabel(this.clueToggle, "whereClueExpand");
+    this.clueToggle.append(this.clue);
+    this.clueToggle.addEventListener("click", () => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      const big = this.roundPanel.classList.toggle("whereis-big");
+      this.clueToggle.setAttribute("aria-expanded", String(big));
+    });
+    this.roundPanel.append(this.roundHead, this.clueToggle, buttons, this.hintText, this.keysText, this.live);
 
     this.backdrop = make("div", { id: "whereis-backdrop", className: "sheet", hidden: true });
     this.dialog = make("div", { id: "whereis-dialog", className: "panel" });
@@ -250,6 +261,8 @@ export class WhereIs {
     }
     this.lastSecond = -1;
     this.roundPanel.hidden = false;
+    this.roundPanel.classList.remove("whereis-big");
+    this.clueToggle.setAttribute("aria-expanded", "false");
     this.render();
     this.live.textContent = this.t("whereStatus", { n: session.index() + 1, total: session.total() });
   }
@@ -375,6 +388,8 @@ export class WhereIs {
     this.renderHead(this.now());
     const text = this.saved.textOnly || !this.pictureOk;
     this.clue.hidden = text;
+    this.clueToggle.hidden = text;
+    this.roundPanel.classList.toggle("whereis-hinted", this.hintShown || text);
     const showHint = this.hintShown || text;
     this.hintText.hidden = !showHint;
     const hint = showHint ? this.hintSentence(session.current()) : "";
