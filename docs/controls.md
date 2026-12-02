@@ -47,22 +47,6 @@ On a tennis court (beside Forbes Field) E starts a match and the quick menu (Z) 
 
 You run up and lift off. The craft always moves and turns toward where the camera looks while a move key is held; the camera's pitch tilts the nose. W follows the camera, A and D turn, S slows (below about 12 m/s it sinks), Shift is full throttle (up to 40 m/s), Space climbs, C descends. The HUD shows altitude and speed; at the edge of the playable bounds an "Edge of the map" message shows and the craft is pushed back. Buildings and landmarks block it (it slides or bounces). Land by pressing 5 (it glides down), by flying low and slow onto the ground or a roof, or press 5 again or Escape to be set down at the nearest safe spot at once. Photo mode (Y) and Share this place (U) work in the air; the link holds the position only. On touch: the stick steers, Jump climbs, Dive descends, Boost is full throttle, Land lands. Reduced motion removes the speed lines and keeps the camera steady.
 
-### Fun Mode (off until enabled in Settings, Fun Mode)
-
-Each ability has its own switch and, where listed, its own key.
-
-| Ability | How |
-|---|---|
-| Web swing | R |
-| Double jump | Space again in the air |
-| Wall run | Sprint into a wall in the air |
-| Glider | X |
-| Ledge grab | Reach a ledge's lip in the air; the jump key climbs up, C lets go |
-| Charge jump | C |
-| Dodge roll | Left Ctrl |
-
-With Fun Mode on, the Campus Dash becomes the "Fun Campus Dash".
-
 ### Online keys (only when you have turned online features on and a local server is running)
 
 `/` opens chat to people nearby, Enter opens campus chat, N leaves a note, T starts or answers a tag invite (hold to quit). See [architecture](architecture.md#server-local-only). They are not bound through the Settings table.
@@ -75,7 +59,7 @@ Campus tour (any season): Z, Campus tour opens the stops and your progress; Star
 
 ## Touch
 
-On a coarse-pointer device a touch layer appears (`src/ui/touchControls.ts`, `src/emotes/touch.ts`, `src/features/menu.ts`): a stick on the left to move; buttons for Jump, Bike (ride or call), and, only when they would work, Bell on a bike, Swing and Glide (Fun Mode), Sled, Skis and Snow (winter; hold the stick forward to push the poles), Snowman (winter) and Dress (beside a snowman), Tour, Emote (a list of the four emotes), Photo and Menu (the quick menu). One finger dragging on the view looks around and two fingers pinching zoom. Map, search, passport, share and the game open from their on-screen buttons.
+On a coarse-pointer device a touch layer appears (`src/ui/touchControls.ts`, `src/emotes/touch.ts`, `src/features/menu.ts`): a stick on the left to move; buttons for Jump, Bike (ride or call), and, only when they would work, Bell on a bike, Sled, Skis and Snow (winter; hold the stick forward to push the poles), Snowman (winter) and Dress (beside a snowman), Tour, Emote (a list of the four emotes), Photo and Menu (the quick menu). One finger dragging on the view looks around and two fingers pinching zoom. Map, search, passport, share and the game open from their on-screen buttons.
 
 ## Where it is tested
 

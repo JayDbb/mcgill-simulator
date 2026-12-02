@@ -8,46 +8,49 @@
   </head>
   <body>
     <canvas id="view" data-label="view" aria-label="3D campus view"></canvas>
-    <div id="status" class="panel" role="status" aria-live="polite" data-text="loading">Loading campus data…</div>
+    <div id="status" class="panel loading-status" role="status" aria-live="polite" data-text="loading">Loading campus data…</div>
     <div id="title" hidden>
       <p id="title-place" data-text="wordmarkPlace">Montréal · Québec</p>
-      <h1 id="product-title">
-        <span class="wordmark-name" data-text="wordmarkName">McGill</span>
-        <span class="wordmark-product" data-text="wordmarkProduct">Simulator</span>
-        <span class="wordmark-tag" data-text="wordmarkTag">Walk the downtown campus in every season</span>
-      </h1>
+      <label class="title-lang title-lang-corner" for="title-language"><span class="visually-hidden" data-text="language">Language</span>
+        <select id="title-language" aria-label="Language">
+          <option value="en" lang="en">EN</option>
+          <option value="fr" lang="fr">FR</option>
+        </select>
+      </label>
+      <div id="title-centre">
+        <p id="title-eyebrow" data-text="titleEyebrow">Discover the campus</p>
+        <h1 id="product-title">
+          <span class="wordmark-name" data-text="wordmarkName">McGill</span>
+          <span class="wordmark-product" data-text="wordmarkProduct">Simulator</span>
+        </h1>
+        <div class="title-divider" aria-hidden="true"></div>
+        <p class="wordmark-tag" data-text="wordmarkTag">Walk the downtown campus in every season</p>
+        <button type="button" id="play" class="btn-primary" data-text="play" disabled>Enter Campus</button>
+        <p id="title-detail" data-text="loadingDownload">Downloading campus data</p>
+        <p id="title-online" hidden role="status"></p>
+        <div id="title-actions">
+          <button type="button" id="title-character" class="btn-secondary" data-text="titleCharacter">Character</button>
+          <button type="button" id="title-explore" class="btn-secondary" data-text="titleExplore">Explore</button>
+          <button type="button" id="title-settings" class="btn-secondary" data-text="settingsOpen">Settings</button>
+        </div>
+        <div id="title-customise" class="title-customise" hidden>
+          <button type="button" id="title-customise-open" data-text="customiseLook">Customise your look</button>
+          <button type="button" id="title-customise-dismiss" aria-label="Hide this link" data-label="customiseDismiss">&times;</button>
+        </div>
+        <div
+          id="title-progress"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+          data-label="loadingProgress"
+          aria-label="Loading progress"
+        >
+          <div id="title-progress-bar"></div>
+        </div>
+      </div>
       <p id="title-caption" data-text="captionLowerField">Lower Field</p>
-      <button type="button" id="play" data-text="play" disabled>Enter Campus</button>
-      <p id="title-detail" data-text="loadingDownload">Downloading campus data</p>
-      <p id="title-online" hidden role="status"></p>
       <p id="title-fan" class="title-fan" data-text="affiliation">Unofficial prototype, not affiliated with McGill University.</p>
-      <div id="title-actions">
-        <button type="button" id="title-character" data-text="titleCharacter">Character</button>
-        <button type="button" id="title-explore" data-text="titleExplore">Explore</button>
-        <button type="button" id="title-settings" data-text="settingsOpen">Settings</button>
-        <label class="title-lang" for="title-language"><span class="visually-hidden" data-text="language">Language</span>
-          <select id="title-language" aria-label="Language">
-            <option value="en" lang="en">EN</option>
-            <option value="fr" lang="fr">FR</option>
-          </select>
-        </label>
-      </div>
-      <div id="title-customise" class="title-customise" hidden>
-        <button type="button" id="title-customise-open" data-text="customiseLook">Customise your look</button>
-        <button type="button" id="title-customise-dismiss" aria-label="Hide this link" data-label="customiseDismiss">&times;</button>
-      </div>
-      <div
-        id="title-progress"
-        class="panel"
-        role="progressbar"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        aria-valuenow="0"
-        data-label="loadingProgress"
-        aria-label="Loading progress"
-      >
-        <div id="title-progress-bar"></div>
-      </div>
     </div>
     <main id="directory" hidden>
       <header class="directory-header">
@@ -69,14 +72,21 @@
     </main>
     <div id="full-map" class="sheet" hidden>
       <div class="sheet-panel">
-        <header class="sheet-header">
-          <h2 data-text="fullMapTitle">Campus map</h2>
-          <button type="button" id="full-map-close" data-text="close">Close</button>
+        <header class="sheet-header full-map-header">
+          <div class="full-map-heading">
+            <h2 data-text="fullMapTitle">Explore the campus</h2>
+            <label class="full-map-search" for="full-map-search">
+              <span class="visually-hidden" data-text="fullMapSearch">Find a building or landmark</span>
+              <input id="full-map-search" type="search" autocomplete="off" spellcheck="false" data-label="fullMapSearch" aria-label="Find a building or landmark" />
+            </label>
+            <ul id="full-map-results" hidden></ul>
+          </div>
+          <button type="button" id="full-map-close" class="btn-secondary" data-text="close">Close</button>
         </header>
         <canvas id="full-map-canvas" width="960" height="640" data-label="fullMapCanvas" aria-label="Campus map"></canvas>
         <div class="full-map-footer">
           <p id="full-map-place" data-text="mapPlaceHint">Click or press arrows to move, +/- to zoom, Enter to teleport</p>
-          <button type="button" id="full-map-teleport" data-text="teleport" disabled>Teleport</button>
+          <button type="button" id="full-map-teleport" class="btn-primary" data-text="teleport" disabled>Teleport</button>
         </div>
       </div>
     </div>
@@ -84,12 +94,12 @@
       <div class="sheet-panel settings-panel">
         <header class="sheet-header">
           <h2 data-text="settingsTitle">Settings</h2>
-          <button type="button" id="settings-resume" data-text="resume">Resume</button>
+          <button type="button" id="settings-resume" class="btn-primary" data-text="resume">Resume</button>
         </header>
         <div id="settings-tabs" class="settings-tabs" role="tablist">
           <button type="button" data-tab="controls" role="tab" aria-selected="true" data-text="tabControls">Controls</button>
+          <button type="button" data-tab="environment" role="tab" aria-selected="false" data-text="tabEnvironment">Environment</button>
           <button type="button" data-tab="character" role="tab" aria-selected="false" data-text="tabCharacter">Character</button>
-          <button type="button" data-tab="fun" role="tab" aria-selected="false" data-text="tabFun">Fun Mode</button>
           <button type="button" data-tab="display" role="tab" aria-selected="false" data-text="tabDisplay">Display</button>
           <button type="button" data-tab="online" role="tab" aria-selected="false" data-text="tabOnline">Online</button>
         </div>
@@ -100,10 +110,6 @@
           <div id="key-bindings" class="fun-bindings">
             <p class="settings-note" data-text="bindOthersNote">Other keys (click a row, then press a key):</p>
             <div id="key-binding-list" class="key-binding-list"></div>
-          </div>
-          <div id="fun-bindings" class="fun-bindings" hidden>
-            <p class="settings-note" data-text="funBindingsNote">Fun Mode keys (click a row, then press a key):</p>
-            <div id="fun-binding-list" class="fun-binding-list"></div>
           </div>
         </section>
         <section id="settings-character" role="tabpanel" hidden>
@@ -208,22 +214,6 @@
             </div>
           </div>
         </section>
-        <section id="settings-fun" role="tabpanel" hidden>
-          <label id="fun-master-control" for="fun-master">
-            <input type="checkbox" id="fun-master" />
-            <span data-text="funMaster">Enable Fun Mode</span>
-          </label>
-          <p class="settings-note" data-text="funMasterNote">Abilities stay off until Fun Mode is enabled. Each toggle works alone.</p>
-          <div id="fun-ability-list" class="fun-ability-list">
-            <label for="fun-webSwing"><input type="checkbox" id="fun-webSwing" data-fun-ability="webSwing" checked /><span data-text="funWebSwing">Web swing</span></label>
-            <label for="fun-wallRun"><input type="checkbox" id="fun-wallRun" data-fun-ability="wallRun" checked /><span data-text="funWallRun">Wall run</span></label>
-            <label for="fun-doubleJump"><input type="checkbox" id="fun-doubleJump" data-fun-ability="doubleJump" checked /><span data-text="funDoubleJump">Double jump</span></label>
-            <label for="fun-glider"><input type="checkbox" id="fun-glider" data-fun-ability="glider" checked /><span data-text="funGlider">Glider</span></label>
-            <label for="fun-ledgeGrab"><input type="checkbox" id="fun-ledgeGrab" data-fun-ability="ledgeGrab" checked /><span data-text="funLedgeGrab">Ledge grab</span></label>
-            <label for="fun-chargeJump"><input type="checkbox" id="fun-chargeJump" data-fun-ability="chargeJump" checked /><span data-text="funChargeJump">Charge jump</span></label>
-            <label for="fun-roll"><input type="checkbox" id="fun-roll" data-fun-ability="roll" checked /><span data-text="funRoll">Dodge roll</span></label>
-          </div>
-        </section>
         <section id="settings-online" role="tabpanel" hidden>
           <p class="settings-note" data-text="onlineNote">Online features stay off until you enable them under Account and safety. This tab only hides remotes once you are present.</p>
           <label id="hide-players-control" for="hide-players">
@@ -253,6 +243,11 @@
             <input type="checkbox" id="high-contrast" />
             <span data-text="highContrast">High contrast</span>
           </label>
+          <label id="hide-hud-control" for="hide-hud">
+            <input type="checkbox" id="hide-hud" />
+            <span data-text="hideHud">Hide HUD (\)</span>
+          </label>
+          <p class="settings-note" data-text="hideHudNote">Hides the play overlay for screenshots. Map attribution stays visible.</p>
           <label id="pixel-look-control" for="pixel-look" hidden>
             <input type="checkbox" id="pixel-look" checked />
             <span data-text="pixelLook">Pixel look</span>
@@ -277,10 +272,10 @@
           <label id="life-density-control" for="life-density">
             <span data-text="lifeDensity">Campus life</span>
             <select id="life-density">
-              <option value="auto" selected data-text="lifeDensityAuto">Auto</option>
+              <option value="auto" data-text="lifeDensityAuto">Auto</option>
               <option value="off" data-text="lifeDensityOff">Off</option>
               <option value="low" data-text="lifeDensityLow">Low</option>
-              <option value="medium" data-text="lifeDensityMedium">Medium</option>
+              <option value="medium" selected data-text="lifeDensityMedium">Medium</option>
               <option value="high" data-text="lifeDensityHigh">High</option>
             </select>
           </label>
@@ -292,6 +287,8 @@
             <span data-text="audioVolume">Ambient volume</span>
             <input type="range" id="audio-volume" min="0" max="1" step="0.05" value="0.55" />
           </label>
+        </section>
+        <section id="settings-environment" role="tabpanel" hidden>
           <div class="env-settings" role="group" aria-label="Environment">
             <p class="settings-note" data-text="envSettingsNote">Time, weather and season</p>
             <label for="hud-time"><span data-text="hudTime">Time</span>
@@ -319,7 +316,7 @@
           </div>
         </section>
         <footer class="settings-footer">
-          <button type="button" id="settings-main-menu" data-text="mainMenu">Main menu</button>
+          <button type="button" id="settings-main-menu" class="btn-secondary" data-text="mainMenu">Main menu</button>
           <button type="button" id="social-open" data-text="socialOpen" hidden>Account and safety (local test)</button>
         </footer>
       </div>
@@ -337,8 +334,8 @@
         <span id="hud-season-label"></span>
       </div>
       <div id="hud-tools">
-        <button type="button" id="map-open" data-text="mapOpen" data-label="mapOpen" aria-label="Map">Map</button>
-        <button type="button" id="settings-open" data-text="settingsOpen" data-label="settingsOpen" aria-label="Settings">Settings</button>
+        <button type="button" id="map-open" class="icon-btn" data-label="mapOpen" aria-label="Map" title="Map"></button>
+        <button type="button" id="settings-open" class="icon-btn" data-label="settingsOpen" aria-label="Settings" title="Settings"></button>
       </div>
       <div id="hud-prompts" class="panel" hidden role="status" aria-live="polite"></div>
       <div id="hud-bike" class="panel" hidden>
@@ -347,9 +344,9 @@
       </div>
       <pre id="debug" class="panel" hidden aria-hidden="true"></pre>
       <div id="fps" class="panel" hidden aria-live="polite">—</div>
-      <button type="button" id="chat-entry" data-text="chatEntry" hidden>Chat</button>
+      <button type="button" id="chat-entry" class="icon-btn" data-label="chatEntry" aria-label="Chat" title="Chat" hidden></button>
       <div id="help-wrap" class="is-collapsed">
-        <button type="button" id="help-toggle" data-text="helpToggle" aria-expanded="false" aria-controls="help">Controls</button>
+        <button type="button" id="help-toggle" class="icon-btn" data-label="helpToggle" aria-label="Controls" title="Controls" aria-expanded="false" aria-controls="help"></button>
         <div id="help" class="panel" data-text="help">Click to look around, Esc settings · WASD move · Shift sprint · Space jump · wheel zoom · M map · ` debug</div>
       </div>
     </div>

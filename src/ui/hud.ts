@@ -176,5 +176,6 @@ export class GameHud {
     if (this.clock) this.clock.textContent = TIME_CLOCK[this.prefs.time];
     if (this.temp) this.temp.textContent = TEMP_C[this.prefs.season][this.prefs.weather];
     if (this.seasonLabel) this.seasonLabel.textContent = this.seasonName(this.prefs.season);
+    document.documentElement.dataset.season = this.prefs.season;
   }
 }

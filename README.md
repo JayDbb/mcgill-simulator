@@ -10,7 +10,7 @@ What exists now (each item, where it lives and how to try it: [features](docs/fe
 
 - The campus from OpenStreetMap footprints on a 4 m terrain grid made from a 1 m federal elevation model, with facades and roofs styled from OSM tags, 12 hand-built landmarks (Arts, Roddick Gates, Redpath Museum, McLennan and Redpath libraries, Leacock, Burnside, Schulich, Macdonald Engineering, James Administration, Morrice, Strathcona, McIntyre), stairs with treads, and walls, fences and railings from OSM that block walking.
 - Trees, street lamps, benches, bins, bike racks and signs from OSM, plus a few props of our own placed as art, not survey data; water (fountains, streams) drawn only, with no swimming or collision; time of day, weather (clear, overcast, snow, rain) and seasons (winter, autumn, summer).
-- Walking, jumping, a bike with racks, sledding and snowballs in winter, photo mode, emotes (a snow angel leaves an imprint), the Campus Dash, and optional Fun Mode abilities.
+- Walking, jumping, a bike with racks, sledding and snowballs in winter, photo mode, emotes (a snow angel leaves an imprint), and the Campus Dash.
 - Place search with a waypoint arrow, a map with teleport, a campus passport, a "Where on campus?" guessing game, a "Share this place" link, English and French.
 - Optional online features (account, chat, notes, tag, rankings) need a server you start yourself on your own computer. They are off by default, talk only to a loopback address and are not deployed.
 

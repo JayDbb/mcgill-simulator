@@ -1,6 +1,12 @@
 import { FocusTrap } from "./focusTrap.ts";
 
-export type SettingsTab = "controls" | "character" | "fun" | "display" | "online";
+export type SettingsTab = "controls" | "environment" | "character" | "display" | "online";
+
+const TABS: readonly SettingsTab[] = ["controls", "environment", "character", "display", "online"];
+
+function isTab(value: string | undefined): value is SettingsTab {
+  return value !== undefined && (TABS as readonly string[]).includes(value);
+}
 
 export class SettingsSheet {
   private readonly root: HTMLElement;
@@ -18,27 +24,19 @@ export class SettingsSheet {
     this.trap = new FocusTrap(root);
     this.tabs = root.querySelector("#settings-tabs") as HTMLElement;
     const controls = root.querySelector("#settings-controls") as HTMLElement;
+    const environment = root.querySelector("#settings-environment") as HTMLElement;
     const character = root.querySelector("#settings-character") as HTMLElement;
-    const fun = root.querySelector("#settings-fun") as HTMLElement;
     const display = root.querySelector("#settings-display") as HTMLElement;
     const online = root.querySelector("#settings-online") as HTMLElement;
-    if (!this.tabs || !controls || !character || !fun || !display || !online) {
+    if (!this.tabs || !controls || !environment || !character || !display || !online) {
       throw new Error("Settings sheet is missing tabs");
     }
-    this.panels = { controls, character, fun, display, online };
+    this.panels = { controls, environment, character, display, online };
 
     this.tabs.addEventListener("click", (event) => {
       const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>("[data-tab]");
-      if (!button?.dataset.tab) return;
-      if (
-        button.dataset.tab === "controls" ||
-        button.dataset.tab === "character" ||
-        button.dataset.tab === "fun" ||
-        button.dataset.tab === "display" ||
-        button.dataset.tab === "online"
-      ) {
-        this.setTab(button.dataset.tab);
-      }
+      if (!isTab(button?.dataset.tab)) return;
+      this.setTab(button.dataset.tab);
     });
     root.querySelector("#settings-resume")?.addEventListener("click", () => this.hide());
     window.addEventListener("keydown", (event) => {

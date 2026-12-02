@@ -6,6 +6,7 @@ import { MapBaseRaster } from "./mapBase.ts";
 import { COLLEGIATE_MAP_STYLE, COLLEGIATE_MARKER } from "./mapDraw.ts";
 import { placeNameAt } from "./placeLookup.ts";
 import { drawWaypointBeacon, type WaypointPin } from "./wayfinding/mapMarker.ts";
+import { buildPlaces, filterPlaces, type Place } from "./wayfinding/places.ts";
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 8;
@@ -17,6 +18,9 @@ export class FullMap {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly placeLabel: HTMLElement;
   private readonly teleportButton: HTMLButtonElement;
+  private readonly search: HTMLInputElement | null;
+  private readonly results: HTMLUListElement | null;
+  private readonly places: Place[];
   private readonly base: MapBaseRaster;
   private readonly world: WorldData;
   private readonly locale: Locale;
@@ -48,6 +52,9 @@ export class FullMap {
     this.canvas = root.querySelector("#full-map-canvas") as HTMLCanvasElement;
     this.placeLabel = root.querySelector("#full-map-place") as HTMLElement;
     this.teleportButton = root.querySelector("#full-map-teleport") as HTMLButtonElement;
+    this.search = root.querySelector("#full-map-search");
+    this.results = root.querySelector("#full-map-results");
+    this.places = buildPlaces(world);
     const ctx = this.canvas.getContext("2d");
     if (!this.canvas || !ctx || !this.placeLabel || !this.teleportButton) {
       throw new Error("Full map controls are missing");
@@ -59,6 +66,21 @@ export class FullMap {
 
     root.querySelector("#full-map-close")?.addEventListener("click", () => this.hide());
     this.teleportButton.addEventListener("click", () => this.tryTeleport());
+    this.search?.addEventListener("input", () => this.renderSearch());
+    this.results?.addEventListener("click", (event) => {
+      const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>("button[data-x]");
+      if (!button) return;
+      const x = Number(button.dataset.x);
+      const z = Number(button.dataset.z);
+      if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+      this.centreX = x;
+      this.centreZ = z;
+      this.marker = { x, z };
+      this.setPlaceLabel(button.dataset.name ?? placeNameAt(this.world, x, z));
+      this.clearSearch();
+      this.clampCentre();
+      this.draw();
+    });
     // Capture phase so pan wins over Input (registered earlier on bubble) while the map is open.
     window.addEventListener("keydown", (event) => {
       if (!this.open || event.defaultPrevented) return;
@@ -194,6 +216,8 @@ export class FullMap {
     this.zoom = 2;
     this.marker = null;
     this.setPlaceLabel(null);
+    this.clearSearch();
+    if (this.search) this.search.placeholder = this.locale.t("fullMapSearch");
     this.open = true;
     this.root.hidden = false;
     this.resize();
@@ -206,8 +230,36 @@ export class FullMap {
     this.open = false;
     this.root.hidden = true;
     this.dragging = false;
+    this.clearSearch();
     this.trap.deactivate();
     this.onClose?.();
+  }
+
+  private clearSearch(): void {
+    if (this.search) this.search.value = "";
+    if (this.results) {
+      this.results.replaceChildren();
+      this.results.hidden = true;
+    }
+  }
+
+  private renderSearch(): void {
+    if (!this.search || !this.results) return;
+    const matches = filterPlaces(this.places, this.search.value, 8);
+    this.results.replaceChildren(
+      ...matches.map((place) => {
+        const item = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = place.name;
+        button.dataset.x = String(place.x);
+        button.dataset.z = String(place.z);
+        button.dataset.name = place.name;
+        item.append(button);
+        return item;
+      }),
+    );
+    this.results.hidden = matches.length === 0;
   }
 
   toggle(playerX: number, playerZ: number, facing: number): void {

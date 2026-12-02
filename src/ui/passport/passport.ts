@@ -1,10 +1,12 @@
 import type { Input } from "../../player/input.ts";
 import type { WorldData } from "../../world/types.ts";
+import { decorateIconButton } from "../icons.ts";
 import type { Locale, Message } from "../locale.ts";
 import { type Place } from "../wayfinding/places.ts";
 import { campusPlaces } from "./campus.ts";
 import { heroIds } from "./heroes.ts";
 import { isHero, progress } from "./progress.ts";
+import { stampMotif, stampSvg } from "./stamps.ts";
 import { clearVisited, loadVisited, saveVisited, type StorageGetter } from "./store.ts";
 import { VisitTracker, placeKey } from "./visits.ts";
 import "./passport.css";
@@ -46,6 +48,8 @@ export class Passport {
   private readonly tracker: VisitTracker;
   private readonly openButton: HTMLButtonElement;
   private readonly panel: HTMLElement;
+  private readonly cover: HTMLElement;
+  private readonly page: HTMLElement;
   private readonly title: HTMLElement;
   private readonly bar: HTMLProgressElement;
   private readonly barText: HTMLElement;
@@ -63,6 +67,7 @@ export class Passport {
   private labelText = "";
   private storageOk = true;
   private frames = 0;
+  private revealTimer = 0;
 
   constructor(host: PassportHost) {
     this.host = host;
@@ -70,10 +75,11 @@ export class Passport {
     this.tracker = new VisitTracker(this.places, loadVisited(host.storage));
     const { locale } = host;
 
-    this.openButton = make("button", { type: "button", id: "passport-open", className: "panel" });
+    this.openButton = make("button", { type: "button", id: "passport-open", className: "icon-btn" });
     this.openButton.setAttribute("aria-haspopup", "dialog");
     this.openButton.setAttribute("aria-expanded", "false");
-    // Top-right tool strip (ART-119.3); fall back to the wayfind column or the HUD root.
+    this.openButton.setAttribute("aria-label", locale.t("bindCampusPassport"));
+    // Top-right tool strip; fall back to the wayfind column or the HUD root.
     const tools = host.hud.querySelector<HTMLElement>("#hud-tools");
     const wayfind = host.hud.querySelector<HTMLElement>("#wayfind");
     if (tools) tools.insertBefore(this.openButton, tools.querySelector("#settings-open"));
@@ -84,8 +90,18 @@ export class Passport {
     this.panel.setAttribute("role", "dialog");
     this.panel.setAttribute("aria-modal", "true");
     this.panel.setAttribute("aria-labelledby", "passport-title");
+    this.cover = make("div", { id: "passport-cover", className: "passport-cover" });
+    const coverTitle = make("p", { className: "passport-cover-title" });
+    locale.setText(coverTitle, "passportSubtitle");
+    const coverHint = make("p", { className: "passport-cover-hint" });
+    locale.setText(coverHint, "passportTitle");
+    this.cover.append(coverTitle, coverHint);
+    this.cover.addEventListener("click", () => this.reveal());
+    this.page = make("div", { id: "passport-page", className: "passport-page" });
     this.title = make("h2", { id: "passport-title", tabIndex: -1 });
     locale.setText(this.title, "passportTitle");
+    const subtitle = make("p", { id: "passport-subtitle", className: "passport-subtitle" });
+    locale.setText(subtitle, "passportSubtitle");
     const progressBox = make("div");
     this.bar = make("progress", { id: "passport-bar" });
     locale.setLabel(this.bar, "passportProgressLabel");
@@ -119,7 +135,8 @@ export class Passport {
     this.closeButton = make("button", { type: "button", id: "passport-close" });
     locale.setText(this.closeButton, "passportClose");
     buttons.append(this.resetButton, this.closeButton);
-    this.panel.append(this.title, progressBox, notes, this.body, this.confirm, buttons);
+    this.page.append(this.title, subtitle, progressBox, notes, this.body, this.confirm, buttons);
+    this.panel.append(this.cover, this.page);
 
     this.toast = make("div", { id: "passport-toast", className: "panel", hidden: true });
     this.toast.setAttribute("role", "status");
@@ -197,16 +214,38 @@ export class Passport {
     if (document.pointerLockElement) document.exitPointerLock();
     this.opened = true;
     this.panel.hidden = false;
+    this.panel.classList.remove("is-open");
     this.openButton.setAttribute("aria-expanded", "true");
     this.hideConfirm(false);
     this.syncKeys();
     this.render();
-    this.title.focus();
+    // Closed burgundy cover first; click or a short hold reveals the page.
+    const reduce =
+      document.documentElement.classList.contains("reduced-motion") ||
+      (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    window.clearTimeout(this.revealTimer);
+    this.revealTimer = window.setTimeout(() => this.reveal(), reduce ? 500 : 320);
+  }
+
+  /** Flip/hide the cover and focus the passport page. */
+  private reveal(): void {
+    if (!this.opened || this.panel.classList.contains("is-open")) return;
+    window.clearTimeout(this.revealTimer);
+    this.revealTimer = 0;
+    this.panel.classList.add("is-open");
+    const reduce =
+      document.documentElement.classList.contains("reduced-motion") ||
+      (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (reduce) this.title.focus();
+    else window.setTimeout(() => { if (this.opened) this.title.focus(); }, 220);
   }
 
   close(): void {
     if (!this.opened) return;
     this.opened = false;
+    window.clearTimeout(this.revealTimer);
+    this.revealTimer = 0;
+    this.panel.classList.remove("is-open");
     this.panel.hidden = true;
     this.openButton.setAttribute("aria-expanded", "false");
     // A focused button would swallow the game keys (see Input), so hand focus back to the page.
@@ -250,10 +289,14 @@ export class Passport {
     // Language can change at any time; the label is cheap but not worth recomputing every frame.
     this.frames += 1;
     if (!force && this.frames % 30 !== 0) return;
-    const text = fill(this.host.locale.t("passportOpen"), { n: String(this.count()), total: String(this.places.length) });
+    const n = this.count();
+    const total = this.places.length;
+    const text = fill(this.host.locale.t("passportOpen"), { n: String(n), total: String(total) });
     if (text === this.labelText) return;
     this.labelText = text;
-    this.openButton.textContent = text;
+    this.openButton.setAttribute("aria-label", text);
+    this.openButton.title = text;
+    decorateIconButton(this.openButton, "book", `${n}/${total}`);
   }
 
   private askReset(): void {
@@ -292,15 +335,10 @@ export class Passport {
       for (const place of places) {
         const hero = isHero(place, this.heroes);
         const item = make("li", { className: `${visited ? "passport-done" : ""} ${hero ? "passport-hero" : ""}`.trim() });
-        // Round line stamp: initials when visited; dashed empty circle when not (ART-119.5).
-        const initials = place.name
-          .split(/\s+/)
-          .map((part) => part[0] ?? "")
-          .join("")
-          .slice(0, 3)
-          .toUpperCase();
-        const stamp = make("div", { className: "passport-stamp", textContent: visited ? initials : "" });
+        const motif = stampMotif(place.name, place.kind, hero);
+        const stamp = make("div", { className: "passport-stamp" });
         stamp.setAttribute("aria-hidden", "true");
+        stamp.innerHTML = stampSvg(motif, visited);
         const name = make("span", { textContent: place.name, className: "passport-name" });
         if (hero) name.append(make("span", { className: "passport-tag", textContent: locale.t("passportLandmark") }));
         item.append(stamp, name);

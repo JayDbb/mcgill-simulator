@@ -67,7 +67,10 @@ p2-polish/
 │   ├── [I] FEAT-215.6 Keep improving the next generic building or area {owner:justin-cursor}
 │   ├── [Q] FEAT-215.7 Hot-dog cart at the Y-intersection, not on the lawn {owner:justin-cursor}
 │   ├── [Q] FEAT-215.8 Remove the stand from the Lower Field lawn {owner:justin-cursor}
-│   └── [Q] FEAT-215.9 Spawn players at the Roddick Gates entrance {owner:justin-cursor}
+│   ├── [Q] FEAT-215.9 Spawn players at the Roddick Gates entrance {owner:justin-cursor}
+│   ├── [Q] FEAT-215.10 Redpath Library reads as the real library {owner:justin-cursor}
+│   ├── [Q] FEAT-215.11 Rue McTavish as the pedestrian campus street {owner:justin-cursor}
+│   └── [Q] FEAT-215.12 Loading shot shows the real Roddick Gates {owner:justin-cursor}
 ├── [I] FEAT-220 Foundations: one context action and a quick menu instead of more keys, feature registry for main.ts -> ../../details/p2-polish/feature-registry.md {owner:brik}
 ├── [Q] FEAT-221 Play tennis on the four courts beside Forbes Field -> ../../details/p2-polish/tennis.md
 ├── [Q] FEAT-222 Skiing in winter: downhill and cross-country -> ../../details/p2-polish/skiing.md
@@ -83,6 +86,8 @@ p2-polish/
 │   ├── [x] ART-119.5 Passport as a cream page of stamps {owner:justin-cursor}
 │   └── [x] ART-119.6 Illustrated full map, plain round minimap {owner:justin-cursor}
 ├── [x] UX-203 Left arrow does not strafe -> ../../details/p2-polish/left-arrow.md {owner:justin-cursor}
+├── [Q] UX-204 Campus life stays at medium, including cars -> ../../details/p2-polish/campus-life-medium.md {owner:justin-cursor}
+├── [x] UX-205 Passport count sits on the book icon -> ../../details/p2-polish/passport-badge.md {owner:justin-cursor}
 ├── [ ] PERF-502 Draw only what the player can see: finer culling, occlusion, levels of detail -> ../../details/p2-polish/visibility-culling.md {owner:brik}
 ├── [ ] PERF-503 Triangle budget for landmarks and the whole scene, with a test that fails past it -> ../../details/p2-polish/triangle-budget.md {owner:brik}
 ├── [x] PERF-504 Clean GPU measurement window: stop every agent and take the Intel and NVIDIA numbers -> ../../details/p2-polish/clean-measurement.md

@@ -34,20 +34,21 @@ export type Action =
   | "menu"
   | "fly"
   | "tennis"
-  | "ski";
+  | "ski"
+  | "toggleHud";
 
 export const ACTIONS: readonly Action[] = [
   "forward", "back", "left", "right", "sprint", "jump", "toggleDebug", "toggleMap", "interact", "callBike", "bell", "dash",
   "cycleView", "swapShoulder", "firstPerson",
   "webSwing", "chargeJump", "releaseLedge", "glider", "roll",
   "sled", "snowball", "findPlace", "clearWaypoint", "campusPassport", "shareHere", "whereIs",
-  "photo", "emoteWave", "emoteCheer", "emoteSit", "snowAngel", "menu", "fly", "tennis", "ski",
+  "photo", "emoteWave", "emoteCheer", "emoteSit", "snowAngel", "menu", "fly", "tennis", "ski", "toggleHud",
 ] as const;
 
 /** Actions added after players may already have saved keys. */
 const LATER_ACTIONS: readonly Action[] = [
   "sled", "snowball", "findPlace", "clearWaypoint", "campusPassport", "shareHere", "whereIs",
-  "photo", "emoteWave", "emoteCheer", "emoteSit", "snowAngel", "menu", "fly", "tennis", "ski",
+  "photo", "emoteWave", "emoteCheer", "emoteSit", "snowAngel", "menu", "fly", "tennis", "ski", "toggleHud",
 ];
 
 /** Defaults from SPEC.md section 6.1. */
@@ -93,6 +94,8 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   tennis: ["Digit7"],
   /** Skis on and off at a ski spot (FEAT-222). Free: Tab, 8 and 9. */
   ski: ["Digit6"],
+  /** Hide the play HUD for screenshots / cinematic walking (credits stay). */
+  toggleHud: ["Backslash"],
 };
 
 /**

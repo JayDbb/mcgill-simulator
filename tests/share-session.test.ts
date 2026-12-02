@@ -17,8 +17,14 @@ function makeHud(): { hud: GameHud; selects: Record<string, FakeSelect> } {
   const selects: Record<string, FakeSelect> = {
     "#hud-time": new FakeSelect(), "#hud-weather": new FakeSelect(), "#hud-season": new FakeSelect(),
     "#hud-prompts": new FakeSelect(), "#hud-dash": new FakeSelect(),
+    "#hud-clock": new FakeSelect(), "#hud-season-label": new FakeSelect(), "#hud-temp": new FakeSelect(),
   };
   const root = { querySelector: (selector: string) => selects[selector] ?? null } as unknown as HTMLElement;
+  const doc = {
+    documentElement: { dataset: {} as Record<string, string> },
+    querySelector: (selector: string) => selects[selector] ?? null,
+  };
+  Object.defineProperty(globalThis, "document", { configurable: true, value: doc });
   return { hud: new GameHud(root), selects };
 }
 
