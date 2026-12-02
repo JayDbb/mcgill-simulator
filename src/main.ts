@@ -17,6 +17,11 @@ import { tennisFeatures } from "./activities/tennis/feature.ts";
 import { createTennisHud } from "./activities/tennis/hud.ts";
 import { Tennis, type TennisSnapshot } from "./activities/tennis/tennis.ts";
 import { createTennisView } from "./activities/tennis/view.ts";
+import { snowmanFeatures, tourFeatures } from "./winterfun/feature.ts";
+import { Snowmen } from "./winterfun/snowman.ts";
+import { createSnowmanView } from "./winterfun/snowmanView.ts";
+import { Tour } from "./winterfun/tour.ts";
+import { keyLabel } from "./features/menuModel.ts";
 import { Emotes } from "./emotes/emotes.ts";
 import { imprintStoreOf } from "./emotes/imprints.ts";
 import { addEmoteButtons } from "./emotes/touch.ts";
@@ -204,6 +209,8 @@ export interface SimSnapshot {
   activity: { sled: SledState | null; snow: SnowballState };
   /** The tennis game, or null when none is on (FEAT-221). */
   tennis: TennisSnapshot | null;
+  /** Snowmen kept here, how much of them is showing (1 in winter, 0 melted), and the ball being rolled (FEAT-225). */
+  winterFun: { snowmen: number; melt: number; rolling: number | null; tourVisited: number; tourOpen: boolean };
   /** The emote being played (wave, cheer, sit, angel), and whether photo mode is on. */
   emote: string | null;
   photo: boolean;
@@ -1089,6 +1096,28 @@ async function start(): Promise<void> {
   registry.register(sledFeature(activities));
   registry.register(snowballFeature(activities));
   for (const feature of tennisFeatures(tennis)) registry.register(feature);
+  // Snowman and campus tour (FEAT-225, src/winterfun/).
+  const snowmen = new Snowmen({
+    player: () => current.position,
+    groundAt: (x, z, y) => collision.surfaceHeight(x, z, y),
+    keys: () => ({ interact: keyLabel(input.getBindings().interact[0]) ?? "E", menu: keyLabel(input.getBindings().menu[0]) ?? "Z" }),
+    reducedMotion: () => display.reducedMotion,
+  });
+  const snowmanView = createSnowmanView();
+  scene.add(snowmanView.root);
+  const tour = new Tour({
+    world,
+    locale,
+    setWaypoint: (place) => (place ? wayfinding.set(place) : wayfinding.clear()),
+    waypointId: () => wayfinding.waypoint()?.id,
+    beforeOpen: () => {
+      if (fullMap.isOpen()) fullMap.hide();
+      if (settings.isOpen()) settings.hide();
+      if (wayfinding.isOpen()) wayfinding.close();
+    },
+  });
+  for (const feature of snowmanFeatures(snowmen)) registry.register(feature);
+  for (const feature of tourFeatures(tour, () => keyLabel(input.getBindings().interact[0]) ?? "E", () => snowmen.rolling() !== null || snowmen.nearPlayer() !== null)) registry.register(feature);
   registry.register(whereIsFeature(whereIs));
   registry.register(wayfindingFeature(wayfinding, () => {
     camera.getWorldDirection(wayfindDirection);
@@ -1383,6 +1412,7 @@ async function start(): Promise<void> {
     refreshOnlineStatus();
     wayfinding.clear();
     wayfinding.close();
+    tour.close();
     whereIs.stop();
     title.returnToMenu();
   });
@@ -1443,6 +1473,13 @@ async function start(): Promise<void> {
           snow: activities.snowState(),
         },
         tennis: tennis.snapshot(),
+        winterFun: {
+          snowmen: snowmen.snowmen().length,
+          melt: snowmen.meltFactor(),
+          rolling: snowmen.rolling(),
+          tourVisited: tour.progressNow().visited.length,
+          tourOpen: tour.isOpen(),
+        },
         emote: emotes.kind(),
         photo: photo.isOpen(),
         imprints: imprintStoreOf(scene).items.length,
@@ -1654,6 +1691,7 @@ async function start(): Promise<void> {
       reducedMotion: display.reducedMotion,
       time: now / 1000,
     });
+    snowmanView.sync({ snowmen: snowmen.snowmen(), melt: snowmen.meltFactor(), rolling: snowmen.rollSpot() });
     tennisView.sync(tennis.viewFrame(
       tennis.active ? character.hand("R") : null,
       tennis.drawnFacing(activities.drawnFacing(current.facing)),

@@ -1,5 +1,6 @@
 import { activityEnglish, activityFrench } from "../activities/strings.ts";
 import { tennisEnglish, tennisFrench } from "../activities/tennis/strings.ts";
+import { winterEnglish, winterFrench } from "../winterfun/strings.ts";
 import { emoteEnglish, emoteFrench } from "../emotes/strings.ts";
 import { photoEnglish, photoFrench } from "../photo/strings.ts";
 import { featEnglish, featFrench } from "../features/strings.ts";
@@ -16,6 +17,7 @@ const english = {
   ...socialEnglish,
   ...activityEnglish,
   ...tennisEnglish,
+  ...winterEnglish,
   ...wayfindEnglish,
   ...passportEnglish,
   ...shareEnglish,
@@ -254,6 +256,7 @@ const french: Record<Message, string> = {
   ...socialFrench,
   ...activityFrench,
   ...tennisFrench,
+  ...winterFrench,
   ...wayfindFrench,
   ...passportFrench,
   ...shareFrench,

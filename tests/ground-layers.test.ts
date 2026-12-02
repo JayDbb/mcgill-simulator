@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { pointInRings } from "../src/core/geometry2d.ts";
 import { FOOTPRINTS, Trail, writePrints } from "../src/render/layers/footprints.ts";
-import { buildDetails, buildSnowbanks, buildSurfaces, edgeContext, LIFT } from "../src/render/layers/ground/build.ts";
+import { buildDetails, buildSnowbanks, buildSurfaces, edgeContext, landmarkOutlines, LIFT } from "../src/render/layers/ground/build.ts";
 import { area, drape, ribbonPolygons, splitByTerrain } from "../src/render/layers/ground/drape.ts";
 import { BuildingIndex } from "../src/render/layers/ground/lookup.ts";
 import { MeshBuilder } from "../src/render/layers/ground/mesh.ts";
@@ -91,6 +91,8 @@ describe("draping on terrain", () => {
       if (!inGrid(world.terrain, x, z)) continue;
       // A passage under a building is clipped from the surface on purpose.
       if (world.buildings.some((b) => pointInRings(x, z, b.rings))) continue;
+      // So is ground under a hand-built landmark's deck or terrace, which stands where the way was mapped.
+      if (landmarkOutlines(world).some((b) => pointInRings(x, z, b.rings))) continue;
       ray.set(new THREE.Vector3(x + 0.013, 1000, z + 0.017), down);
       expect(ray.intersectObject(covered).length, ways[i]!.id).toBeGreaterThan(0);
       probes++;

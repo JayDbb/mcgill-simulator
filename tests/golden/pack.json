@@ -1535,6 +1535,7 @@
   "way/165265063",
   "way/19912993",
   "way/19912994",
+  "way/19913855",
   "way/20168777",
   "way/20168778",
   "way/20168780",
@@ -1564,11 +1565,16 @@
   "way/30176564",
   "way/30176594",
   "way/340041669",
+  "way/340257818",
   "way/340257925",
   "way/340258402",
   "way/340259593",
+  "way/340259952",
   "way/340262486",
+  "way/340263720",
+  "way/343725332",
   "way/46867135",
+  "way/46867137",
   "way/80263147",
   "way/80263149"
  ],
@@ -1680,12 +1686,12 @@
   },
   "the-falcon": {
    "prisms": 2,
-   "floors": 1,
+   "floors": 0,
    "points": 8
   },
   "three-graces": {
    "prisms": 1,
-   "floors": 1,
+   "floors": 0,
    "points": 22
   },
   "duff-medical": {
@@ -1745,7 +1751,7 @@
   },
   "james-mcgill": {
    "prisms": 2,
-   "floors": 1,
+   "floors": 0,
    "points": 8
   },
   "sports-complex": {
@@ -1832,6 +1838,36 @@
    "prisms": 1,
    "floors": 0,
    "points": 14
+  },
+  "duggan-house": {
+   "prisms": 2,
+   "floors": 0,
+   "points": 35
+  },
+  "rabinovitch-house": {
+   "prisms": 1,
+   "floors": 0,
+   "points": 12
+  },
+  "education": {
+   "prisms": 1,
+   "floors": 0,
+   "points": 36
+  },
+  "stewart-biology": {
+   "prisms": 1,
+   "floors": 0,
+   "points": 25
+  },
+  "alice-graham-house": {
+   "prisms": 1,
+   "floors": 0,
+   "points": 5
+  },
+  "lady-meredith-house": {
+   "prisms": 1,
+   "floors": 0,
+   "points": 6
   },
   "stairs-1218387348": {
    "prisms": 18,
@@ -2156,6 +2192,42 @@
    "minZ": 142.92999267578125,
    "maxX": -553.1099853515625,
    "maxZ": 176.97999572753906
+  },
+  "duggan-house": {
+   "minX": -447.32000732421875,
+   "minZ": -144.78414916992188,
+   "maxX": -423.260009765625,
+   "maxZ": -116.83999633789062
+  },
+  "rabinovitch-house": {
+   "minX": -574.3900146484375,
+   "minZ": 261.9800109863281,
+   "maxX": -557.6900024414062,
+   "maxZ": 281.92999267578125
+  },
+  "education": {
+   "minX": -418.42999267578125,
+   "minZ": -110.98999786376953,
+   "maxX": -346.79998779296875,
+   "maxZ": -27.709999084472656
+  },
+  "stewart-biology": {
+   "minX": -504.8800048828125,
+   "minZ": 62.84000015258789,
+   "maxX": -436.7300109863281,
+   "maxZ": 173.08999633789062
+  },
+  "alice-graham-house": {
+   "minX": -526.9099731445312,
+   "minZ": 232.97999572753906,
+   "maxX": -501.760009765625,
+   "maxZ": 258.8900146484375
+  },
+  "lady-meredith-house": {
+   "minX": -507.4200134277344,
+   "minZ": -60.779998779296875,
+   "maxX": -481.6300048828125,
+   "maxZ": -31.530000686645508
   },
   "stairs-1218387348": {
    "minX": -169.683349609375,

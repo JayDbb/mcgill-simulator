@@ -28,7 +28,7 @@ export const jamesMcGill: Landmark = {
     kit.datum = kit.ground([CX, CZ]);
     // Rough-hewn multi-tier pedestal — Commons cue (no plaque text).
     kit.prism(rect(CX - 1.4, CX + 1.4, CZ - 1.4, CZ + 1.4), 0, 0.45, PEDESTAL, TRIM, PEDESTAL);
-    kit.floor(rect(CX - 1.4, CX + 1.4, CZ - 1.4, CZ + 1.4), 0.45);
+    kit.solid(rect(CX - 1.4, CX + 1.4, CZ - 1.4, CZ + 1.4), 0, 0.45);
     kit.prism(rect(CX - 1.05, CX + 1.05, CZ - 1.05, CZ + 1.05), 0.4, 1.55, PEDESTAL, TRIM, PEDESTAL);
     kit.solid(rect(CX - 1.05, CX + 1.05, CZ - 1.05, CZ + 1.05), 0.4, 1.55);
     kit.prism(rect(CX - 0.85, CX + 0.85, CZ - 0.85, CZ + 0.85), 1.5, 2.05, TRIM, TRIM, TRIM);
