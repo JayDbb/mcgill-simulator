@@ -15,6 +15,12 @@ export default defineConfig({
     testTimeout: 60_000,
     hookTimeout: 60_000,
   },
+  // The dev server must not watch the agent worktrees (.claude/worktrees: dozens of full copies of this repository, each
+  // with its own docs/screenshots and artifacts): they exhaust the system's inotify watches (ENOSPC), and nothing in
+  // them belongs to the app being served.
+  server: {
+    watch: { ignored: ["**/.claude/**", "**/artifacts/**", "**/dist/**", "**/node_modules/**", "**/.git/**"] },
+  },
   worker: { format: "es" },
   build: {
     // Three.js alone is close to the 500 kB default warning.
