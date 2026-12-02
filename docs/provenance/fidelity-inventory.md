@@ -53,9 +53,10 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | M. H. Wong Building | `src/render/landmarks/wong.ts` | L-corner plaza canopy; re-review |
 | McConnell Engineering | `src/render/landmarks/mcconnell.ts` | Vertical pale strips / dark window bays |
 | Duff Medical Building | `src/render/landmarks/duff.ts` | Copper roof, crow-steps, turret; re-review |
-| Lorne M. Trottier Building | `src/render/landmarks/trottier.ts` | Stone panels, canopy, vertical glass |
+| Lorne M. Trottier Building | `src/render/landmarks/trottier.ts` | Stone panels, canopy, vertical glass; Commons refs recorded |
+| Otto Maass Chemistry | `src/render/landmarks/ottoMaass.ts` | Ribbon windows + Sherbrooke canopy; awaiting recognition reviewer |
 
-Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Next largest near paths: Stewart Biology, Ferrier, Faculty of Education.
+Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Next with Commons refs: Macdonald-Harrington, Birks. No Commons yet for Stewart Biology / Ferrier.
 
 ## Rules (from fidelity.md)
 
