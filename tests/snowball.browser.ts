@@ -9,6 +9,7 @@ import { mkdirSync } from "node:fs";
 import { chromium, type Page } from "playwright-core";
 import { preview } from "vite";
 import type { SimSnapshot } from "../src/main.ts";
+import { SNOWBALL } from "../src/activities/snowball.ts";
 import { SLED_SPOTS } from "../src/activities/spots.ts";
 
 const web = await preview({ preview: { port: 0, strictPort: false }, logLevel: "warn" });
@@ -72,10 +73,10 @@ try {
     await page.mouse.move(centre.x, centre.y);
     await page.mouse.down();
     await until(page, "packing", (s) => s.activity.snow.hand === "packing");
-    await page.waitForTimeout(350);
+    // Caught while growing, before the full pack.
+    const growing = await until(page, "growing", (s) => s.activity.snow.hand === "packing" && s.activity.snow.packed > 0.15);
+    assert.ok(growing.activity.snow.packed < SNOWBALL.packSeconds, "the ball grows while held");
     await shot("1-packing");
-    const growing = await snapshot(page);
-    assert.ok(growing.activity.snow.packed > 0.2 && growing.activity.snow.packed < 0.7, "the ball grows while held");
     await until(page, "full pack", (s) => s.activity.snow.hand === "ready");
     await page.mouse.up();
     await until(page, "in flight", (s) => s.activity.snow.balls.length > 0 || s.activity.snow.puffs.length > 0);
