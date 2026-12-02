@@ -4,7 +4,7 @@
  */
 export const winterEnglish = {
   // Snowman
-  wfSnowman: "Snowman",
+  wfSnowman: "Build a snowman",
   wfDress: "Dress the snowman",
   wfKnock: "Knock down the snowman",
   touchSnowman: "Snowman",
@@ -69,7 +69,7 @@ export const winterEnglish = {
 };
 
 export const winterFrench: typeof winterEnglish = {
-  wfSnowman: "Bonhomme de neige",
+  wfSnowman: "Bâtir un bonhomme de neige",
   wfDress: "Habiller le bonhomme de neige",
   wfKnock: "Renverser le bonhomme de neige",
   touchSnowman: "Bonhomme",

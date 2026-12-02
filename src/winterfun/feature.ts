@@ -17,7 +17,6 @@ export function snowmanFeatures(snowmen: Snowmen): Feature[] {
       id: "snowman",
       title: title("wfSnowman"),
       where: { season: ["winter"], onFoot: true },
-      contextPriority: 3,
       prompt: () => snowmen.prompt(),
       touch: { label: { en: winterEnglish.touchSnowman, fr: winterFrench.touchSnowman } },
       isActive: () => snowmen.rolling() !== null,
@@ -26,6 +25,19 @@ export function snowmanFeatures(snowmen: Snowmen): Feature[] {
       stop: () => snowmen.press(),
       press: () => snowmen.press(),
       update: (dt, ctx) => snowmen.update(dt, ctx),
+    },
+    {
+      // The context key (E) goes to the snowman only while a ball is rolling or an unfinished snowman is right here; bike, snowball, sled, ski and tennis outrank it.
+      id: "snowman-context",
+      title: title("wfSnowman"),
+      where: { season: ["winter"], onFoot: true },
+      unlisted: true,
+      contextPriority: 1,
+      available: () => snowmen.rolling() !== null || snowmen.nearUnfinished(),
+      isActive: () => snowmen.rolling() !== null,
+      start: () => snowmen.press(),
+      stop: () => snowmen.press(),
+      press: () => snowmen.press(),
     },
     {
       id: "snowman-dress",

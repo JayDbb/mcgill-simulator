@@ -100,6 +100,12 @@ export class Snowmen {
     return this.near(p.x, p.z);
   }
 
+  /** An unfinished snowman within reach: the key would stack a ball on it. */
+  nearUnfinished(): boolean {
+    const near = this.nearPlayer();
+    return near !== null && near.balls.length < MAX_BALLS;
+  }
+
   /** Per frame: growth while walking, melt, and the note timeout. */
   update(dt: number, ctx: FeatureContext): void {
     this.now = ctx.now;

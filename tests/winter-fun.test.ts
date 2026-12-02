@@ -168,10 +168,25 @@ describe("snowman controller and features", () => {
     return { snowmen, registry, storage, pos, frame, season: (s: FeatureContext["season"]) => { ctx = { ...ctx, season: s }; } };
   }
 
+  it("idle, the snowman claims no key and no bar slot; rolling or beside an unfinished one it claims E", () => {
+    const { snowmen, registry, frame } = setup();
+    frame();
+    expect(registry.contextTarget()).toBeNull();
+    expect(registry.get("snowman")!.bar).toBeUndefined();
+    expect(registry.get("snowman")!.contextPriority).toBeUndefined();
+    expect(registry.get("snowman-context")!.unlisted).toBe(true);
+    registry.get("snowman")!.start();
+    expect(registry.contextTarget()?.feature.id).toBe("snowman-context");
+    snowmen.reset();
+    expect(registry.contextTarget()).toBeNull();
+  });
+
   it("rolls by walking, stacks three balls, dresses and saves", () => {
     const { snowmen, registry, storage, frame } = setup();
     frame();
-    expect(registry.contextAction()).toBe(true);
+    // Idle, the key is not the snowman's: it starts from the menu entry.
+    expect(registry.contextAction()).toBe(false);
+    registry.get("snowman")!.start();
     expect(snowmen.rolling()).toBeCloseTo(ROLL.start);
     for (let i = 0; i < 10; i++) frame(0, -1);
     expect(snowmen.rolling()!).toBeGreaterThan(0.7 - 1e-9);
@@ -183,7 +198,7 @@ describe("snowman controller and features", () => {
     expect(snowmen.snowmen()[0]!.balls).toHaveLength(1);
     expect(snowmen.snowmen()[0]!.z).toBeLessThan(-10);
     for (let n = 2; n <= 3; n++) {
-      // Walk back beside it, roll again, set down.
+      // Walk back beside it: next to an unfinished snowman the key rolls again.
       expect(registry.contextAction()).toBe(true);
       for (let i = 0; i < 4; i++) frame(0, 0.2);
       expect(registry.contextAction()).toBe(true);
