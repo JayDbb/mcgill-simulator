@@ -14,13 +14,14 @@ import { ccw, ngon, rect, sideWall, type Kit, type P2, type Paint } from "./kit.
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, pointedArch, spire } from "./stonework.ts";
+import { cornerTurret, dentils } from "./ornament.ts";
 import { PALETTE } from "../tokens.ts";
 
 export const MORRICE_HEIGHT = { eave: 9, ridge: 16.2, tower: 19.5, spire: 31 } as const;
 /** The tower's square, flush with the south-east face of the wing. */
 export const MORRICE_TOWER = { s0: -156.2, s1: -148.1, d0: 66.6, d1: 74.7 } as const;
 
-const WALL: Paint = stone("limestone", "#e2c49c");
+const WALL: Paint = stone("limestone", "#e6b992");
 const TRIM: Paint = stone("smooth", "#c9bda6");
 const PALE: Paint = stone("smooth", "#e6e0cc");
 const SLATE: Paint = { surface: "slate", color: "#d9c6c4" };
@@ -74,6 +75,16 @@ function dormer(kit: Kit, d: number, face: number, facing: 1 | -1): void {
   pointedArch(kit, sideWall(face, facing), d, eave + 0.5, eave + 1.7, 0.85, TRIM, { lit: 0.55, frame: FRAME });
 }
 
+/** Positive where the outline turns left at vertex `i`, which is a convex corner of a positively wound ring. */
+function cross(ring: readonly P2[], i: number): number {
+  const a = ring[(i + ring.length - 1) % ring.length]!;
+  const b = ring[i]!;
+  const c = ring[(i + 1) % ring.length]!;
+  const [ux, uz] = [b[0] - a[0], b[1] - a[1]];
+  const [vx, vz] = [c[0] - b[0], c[1] - b[1]];
+  return (ux * vz - uz * vx) / (Math.hypot(ux, uz) * Math.hypot(vx, vz) || 1);
+}
+
 export const morrice: Landmark = {
   name: "morrice",
   replaces: ["way/20168954"],
@@ -87,6 +98,7 @@ export const morrice: Landmark = {
     kit.solid(outline, "ground", eave);
     eachWall(outline, (wall) => {
       kit.slab(wall, 0, wall.length, eave - 0.3, eave + 0.2, 0.32, TRIM);
+      if (wall.length > 3) dentils(kit, wall, 0.3, wall.length - 0.3, eave - 0.7, PALE, 0.5, 0.35, 0.3);
       if (wall.length < 2.8) return;
       const count = Math.max(1, Math.floor(wall.length / 3));
       for (let i = 0; i < count; i++) {
@@ -113,5 +125,14 @@ export const morrice: Landmark = {
     spire(kit, apse, eave + 0.2, 17.4, SLATE);
     kit.prism(ngon(-143.2, 60.7, 0.45, 8), 16.4, 18.6, GREEN);
     tower(kit);
+    // Corbelled corner turrets with slate cones on the two convex outline corners nearest the street.
+    const corners = outline
+      .map((p, i) => ({ p, i, turn: cross(outline, i) }))
+      .filter((c) => c.turn > 0.3)
+      .sort((a, b) => b.p[1] - a.p[1])
+      .slice(0, 2);
+    for (const { p } of corners) {
+      cornerTurret(kit, p, 1.35, eave - 3.4, eave + 2.6, WALL, SLATE, TRIM, ridge + 3.4, 12);
+    }
   },
 };

@@ -12,6 +12,7 @@
 import { bays, edgeWall, frontWall, MIN_BARRIER, ngon, rect, sideWall, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
 import { stone } from "./weather.ts";
 import { KIND } from "../facades/geometry.ts";
+import { dentils, outlineQuoins } from "./ornament.ts";
 import { SHOW_MCGILL_FLAG } from "../mcgillFlag.ts";
 import type { Landmark } from "./landmark.ts";
 
@@ -132,6 +133,7 @@ function pavilion(kit: Kit, from: number, to: number, front: number): void {
   stoop(kit, mid, front);
   for (const offset of [-7.3, -2.5, 2.5, 7.3]) kit.slab(wall, mid + offset - 0.4, mid + offset + 0.4, 7.8, top - 1, 0.22, TRIM);
   kit.slab(wall, from - 0.2, to + 0.2, top - 0.75, top, 0.45, TRIM);
+  dentils(kit, wall, from, to, top - 1.1, TRIM, 0.55, 0.32, 0.4);
   kit.pediment(wall, from - 0.2, to + 0.2, top, 2.4, 0.15, WALL, TRIM, 0.35);
   kit.pediment(wall, from - 0.4, to + 0.4, top + 0.36, 2.5, -0.1, COPPER, COPPER, 0.28);
   kit.slab(wall, from - 0.35, to + 0.35, top, top + 0.22, 0.6, GREEN_TRIM);
@@ -163,6 +165,7 @@ function centre(kit: Kit): void {
   kit.slab(wall, 23.55, 49.55, ARTS_HEIGHT.belt - 0.2, ARTS_HEIGHT.belt + 0.2, 0.22, TRIM);
   kit.slab(wall, MID - 6.1, MID + 6.1, 14.95, 15.45, 0.3, TRIM);
   kit.slab(wall, 23.4, 49.7, top - 0.4, top + 0.08, 0.55, TRIM);
+  dentils(kit, wall, 23.6, 49.5, top - 0.85, TRIM, 0.6, 0.4, 0.5);
   kit.pediment(wall, MID - 6.2, MID + 6.2, top + 0.08, 2.15, 0.3, WALL, TRIM, 0.34);
   // Copper edges the cornice and the raking sides of the pediment.
   kit.slab(wall, 23.3, 49.8, top + 0.08, top + 0.42, 0.62, GREEN_TRIM);
@@ -287,7 +290,11 @@ export const arts: Landmark = {
       kit.slab(edge, 0, edge.length, belt - 0.2, belt + 0.18, 0.2, TRIM);
       kit.slab(edge, 0, edge.length, eave - 0.85, eave - 0.45, 0.36, TRIM);
       kit.slab(edge, 0, edge.length, eave - 0.05, eave + 0.14, 0.16, TRIM, -0.35);
+      // A second string course over the upper windows, and a row of teeth under the cornice.
+      kit.slab(edge, 0, edge.length, 11.55, 11.8, 0.14, TRIM);
+      if (edge.length > 3) dentils(kit, edge, 0.2, edge.length - 0.2, eave - 1.25, TRIM, 0.6, 0.35, 0.3);
     });
+    outlineQuoins(kit, plan, 1.8, eave - 1.3, TRIM, 6);
 
     wing(kit, 1.8, 23.5, WEST_WING_FRONT, 23.7, -1);
     wing(kit, 49.6, 70.8, EAST_WING_FRONT, 49.4, 1);

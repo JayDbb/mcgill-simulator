@@ -32,11 +32,11 @@ export const toneOf = (roll: (label: string) => number): Tone => ({
 /** Multiplies a colour by a face's tone and by grime (0 to 1 darkening). */
 export function weathered(rgb: readonly [number, number, number], tone: Tone, weather: number, dark: number):
   [number, number, number] {
-  const k = (1 + tone.bright * 0.13 * weather) * (1 - dark);
-  const shift = tone.warm * 0.045 * weather;
+  const k = (1 + tone.bright * 0.22 * weather) * (1 - dark);
+  const shift = tone.warm * 0.08 * weather;
   return [rgb[0] * k * (1 + shift), rgb[1] * k, rgb[2] * k * (1 - shift)];
 }
 
 /** Splash grime: strongest at the ground, gone by about two metres. */
 export const grime = (aboveGround: number, weather: number): number =>
-  weather * 0.3 * Math.exp(-Math.max(0, aboveGround) / 1.5);
+  weather * 0.38 * Math.exp(-Math.max(0, aboveGround) / 1.5);

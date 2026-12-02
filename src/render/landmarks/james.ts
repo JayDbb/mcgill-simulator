@@ -14,6 +14,7 @@ import { ccw, edgeWall, onWall, type Kit, type P2, type Paint, type Wall } from 
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening } from "./stonework.ts";
+import { carvedPanel, dentils, outlineQuoins } from "./ornament.ts";
 
 export const JAMES_HEIGHT = { belt: 6.4, parapet: 22.6 } as const;
 /** The two ends of the front, in an order that makes the wall face outward. */
@@ -43,9 +44,9 @@ function front(kit: Kit): void {
   const column = (i: number): number => 0.4 + (i + 0.5) * step;
   for (let i = 0; i < 8; i++) {
     const u = column(i);
-    ROWS.forEach(([y0, y1], row) => {
+    ROWS.forEach(([y0, y1]) => {
       const central = i === 3 || i === 4;
-      if (central && row <= 3) return;
+      if (central) return;
       if (opening(kit, wall, u, y0, y1, 1.65, { lit: 0.4, frame: FRAME })) {
         kit.slab(wall, u - 1, u + 1, y0 - 0.2, y0, 0.22, TRIM);
       }
@@ -70,7 +71,8 @@ function front(kit: Kit): void {
   kit.slab(face, mid - 2.85, mid + 2.85, 6.2, 6.6, 0.35, TRIM);
   kit.slab(face, mid - 2.95, mid + 2.95, 14.7, 15.3, 0.35, TRIM);
   kit.halfDisc(face, mid, 15.3, 1.3, 0.02, TRIM, 10);
-  kit.disc(face, mid, 15.75, 0.5, 0.08, SHADE);
+  // A neutral carved panel (rosette and scrolls, no arms or lettering) above the bay.
+  carvedPanel(kit, wall, mid, 17, 20.9, 6, TRIM);
   // The door between two low stone piers, under a pair of scrolls reduced to discs.
   kit.slab(wall, mid - 5.2, mid + 5.2, 4.7, 5.4, 0.9, TRIM);
   opening(kit, wall, mid, 0.4, 3.9, 2.4, { lit: 0.95, opening: "portal" });
@@ -98,11 +100,14 @@ export const james: Landmark = {
     eachWall(outline, (wall) => {
       kit.slab(wall, 0, wall.length, belt - 0.2, belt + 0.2, 0.28, TRIM);
       kit.slab(wall, 0, wall.length, parapet - 1.3, parapet - 0.85, 0.5, TRIM);
+      if (wall.length > 3) dentils(kit, wall, 0.3, wall.length - 0.3, parapet - 1.7, TRIM, 0.6, 0.4, 0.35);
+      kit.slab(wall, 0, wall.length, 14.7, 14.95, 0.18, TRIM);
       kit.slab(wall, 0, wall.length, parapet - 0.25, parapet + 0.1, 0.25, TRIM);
       // The front is drawn as one wall of its own.
       const onFront = wall.out[1] > 0.8 && wall.origin[1] < -286;
       if (wall.length >= 3.5 && !onFront) plain(kit, wall, wall.length);
     });
+    outlineQuoins(kit, outline, 1, parapet - 2, TRIM, 8);
     front(kit);
   },
 };

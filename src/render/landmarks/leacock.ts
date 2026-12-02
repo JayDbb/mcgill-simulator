@@ -27,7 +27,9 @@ const NORTH: readonly P2[] = [
 ];
 
 const PRECAST: Paint = stone("concrete", "#fbefd2");
-const FIN: Paint = { surface: "smooth", color: "#eadcb4", kind: KIND.bare };
+const FIN: Paint = { ...stone("smooth", "#eadcb4", 0.6), kind: KIND.bare };
+/** The low wing roof: pale green copper, standing-seam sheet. */
+const WING_ROOF: Paint = { surface: "copper", color: "#9cc9b0", kind: KIND.bare };
 const GLASS_WALL: Paint = { surface: "concrete", color: "#5d5a54" };
 const DECK: Paint = { surface: "flat" };
 /** Weathered pale copper; the standing seams are drawn as ribs. */
@@ -60,7 +62,7 @@ function grid(kit: Kit, wall: Wall, length: number, skip: (u: number) => boolean
   const step = columns.length > 1 ? columns[1]! - first : BAY;
   for (let i = 0; i <= columns.length; i++) {
     const u = first + (i - 0.5) * step;
-    if (!skip(u)) kit.slab(wall, u - 0.13, u + 0.13, lobby, eave - 1.5, 0.62, FIN);
+    if (!skip(u)) kit.slab(wall, u - 0.15, u + 0.15, lobby, eave + 0.7, 0.8, FIN);
     if (i % 3 === 0 && below(u, lobby - 0.5)) kit.slab(wall, u - 0.24, u + 0.24, ground(u) - 0.3, lobby, 0.3, FIN);
   }
   for (let k = 0; k <= storeys; k++) kit.slab(wall, 0, length, lobby + k * storey - 0.2, lobby + k * storey + 0.3, 0.32, FIN);
@@ -156,7 +158,7 @@ export const leacock: Landmark = {
     mansard(kit);
 
     const north = ccw(NORTH);
-    kit.mass(north, low, PRECAST, DECK);
+    kit.mass(north, low, PRECAST, WING_ROOF);
     north.forEach((a, i) => {
       const wall = edgeWall(a, north[(i + 1) % north.length]!);
       // The edge shared with the tower has no windows.
@@ -168,7 +170,9 @@ export const leacock: Landmark = {
           }
         }
       }
-      kit.slab(wall, 0, wall.length, low - 0.6, low + 0.15, 0.25, FIN);
+      // A deep copper fascia: the edge of the green roof.
+      kit.slab(wall, 0, wall.length, low - 0.9, low + 1.2, 0.5, WING_ROOF);
+      kit.slab(wall, 0, wall.length, low - 1.05, low - 0.9, 0.55, FIN);
     });
   },
 };

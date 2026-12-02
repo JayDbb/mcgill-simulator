@@ -182,7 +182,7 @@ export class Kit {
     const span = top - Math.min(...corners.map((c) => c.p[1]));
     return corners.map((c) => ({
       ...c,
-      color: weathered(base, tone, w, grime(c.ground, w) + (tone.streak && span > 0.3 ? (w * 0.14 * (top - c.p[1])) / span : 0)),
+      color: weathered(base, tone, w, grime(c.ground, w) + (tone.streak && span > 0.3 ? (w * 0.24 * (top - c.p[1])) / span : 0)),
     }));
   }
 
@@ -221,7 +221,7 @@ export class Kit {
       const b = ring[(i + 1) % ring.length]!;
       const wall = edgeWall(a, b);
       // Short pieces let a base course follow the slope.
-      const pieces = Math.max(1, Math.ceil(wall.length / WALL_STEP));
+      const pieces = Math.max(1, Math.ceil(wall.length / (paint.weather ? 3 : WALL_STEP)));
       const at = (k: number, y: number): Corner => {
         const [s, d] = onWall(wall, (wall.length * k) / pieces);
         return this.corner([s, y, d], run + (wall.length * k) / pieces, y);
@@ -291,7 +291,7 @@ export class Kit {
   slab(wall: Wall, u0: number, u1: number, y0: number, y1: number, depth: number, paint: Paint, back = 0): void {
     const poly = [onWall(wall, u0, back), onWall(wall, u1, back), onWall(wall, u1, depth), onWall(wall, u0, depth)];
     this.prism(ccw(poly), y0, y1, paint, paint, paint);
-    if (paint.weather && depth - back >= 0.2) this.ledge(wall, u0, u1, y1, depth, back);
+    if (paint.weather && paint.kind !== KIND.bare && depth - back >= 0.2) this.ledge(wall, u0, u1, y1, depth, back);
   }
 
   /** A strip of snow lying on top of a cornice, string course or sill. */

@@ -11,6 +11,7 @@
  */
 import { KIND } from "../facades/geometry.ts";
 import { frontWall, rect, type Kit, type Paint, type Wall } from "./kit.ts";
+import { cornerTurret, dentils } from "./ornament.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, groundAt, opening, roundArch } from "./stonework.ts";
@@ -25,7 +26,8 @@ const TAN: Paint = stone("rusticated", "#f4dcab");
 const TRIM: Paint = stone("smooth", "#cbc4b2");
 const BAND: Paint = { surface: "smooth", color: "#c7ad7c" };
 const SHADE: Paint = { surface: "smooth", color: "#565149", kind: KIND.bare };
-const SLATE: Paint = { surface: "slate", color: "#cfd2dc" };
+/** Green copper, left bare so it stays verdigris under the snow. */
+const SLATE: Paint = { surface: "copper", color: "#86c2a6", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
 const FRAME = "#5f9884";
 
@@ -35,9 +37,10 @@ function facade(kit: Kit, wall: Wall, length: number): void {
   for (let i = 0; i < count; i++) {
     const u = (i + 0.5) * width;
     if (wall.origin[1] > FRONT - 0.5 && wall.out[1] > 0.9 && Math.abs(wall.origin[0] + wall.along[0] * u - DOOR) < 4.6) continue;
-    for (const [y0, y1] of [[0.3, 1.5], [2.7, 5.6], [8.1, 10.9], [11.7, 13.7], [15, 17.1]] as const) {
+    for (const [y0, y1] of [[0.3, 1.5], [2.7, 5.6], [8.1, 10.9], [11.7, 13.7]] as const) {
       opening(kit, wall, u, y0, y1, 1.55, { lit: 0.4, frame: FRAME });
     }
+    roundArch(kit, wall, u, 15, 16.5, 1.55, TRIM, { lit: 0.4, frame: FRAME });
     // Keystones over the lower windows and brackets under the high cornice.
     if (groundAt(kit, wall, u) < 5) kit.slab(wall, u - 0.2, u + 0.2, 5.65, 6.5, 0.22, TRIM);
     kit.slab(wall, u - width / 2 - 0.16, u - width / 2 + 0.16, 13.7, 14.55, 0.5, TRIM);
@@ -60,14 +63,30 @@ function entrance(kit: Kit): void {
     }
     kit.pediment(wall, DOOR + side * 2.5 - 0.9, DOOR + side * 2.5 + 0.9, 6.7, 0.9, 0.3, TRIM, TRIM, 0.2);
   }
-  // The balcony: a slab on four brackets, with balusters and a rail.
+  // The balcony: a round, columned bay on four brackets over the door, under a flat copper cap.
   kit.slab(wall, DOOR - 4, DOOR + 4, 8, 8.35, 1.5, TRIM);
   for (const du of [-3.4, -1.2, 1.2, 3.4]) kit.slab(wall, DOOR + du - 0.22, DOOR + du + 0.22, 7.25, 8, 1.1, SHADE);
-  for (let u = DOOR - 3.75; u <= DOOR + 3.76; u += 0.5) kit.slab(wall, u - 0.1, u + 0.1, 8.35, 9.25, 1.4, TRIM, 1.2);
-  kit.slab(wall, DOOR - 4, DOOR + 4, 9.25, 9.5, 1.5, TRIM, 1.15);
+  // Slim columns stand on the slab in a half circle, carrying a curved entablature.
+  const arc = (i: number): [number, number] => {
+    const a = (i / 6) * Math.PI;
+    return [DOOR + Math.cos(a) * 3.5, FRONT + 0.2 + Math.sin(a) * 1.15];
+  };
+  for (let i = 0; i <= 6; i++) {
+    const [cs, cd] = arc(i);
+    kit.column(cs, cd, 0.2, 8.35, 11.6, "#d6d0c0", 10, 0, 0.8);
+  }
+  for (let i = 0; i < 6; i++) {
+    const [s0, d0] = arc(i);
+    const [s1, d1] = arc(i + 1);
+    kit.quad([[s0, 11.6, d0 + 0.2], [s1, 11.6, d1 + 0.2], [s1, 12.3, d1 + 0.2], [s0, 12.3, d0 + 0.2]], [0, 0, 1], TRIM);
+    kit.quad([[s0, 12.3, d0 + 0.2], [s1, 12.3, d1 + 0.2], [s1, 12.3, d1 - 0.5], [s0, 12.3, d0 - 0.5]], [0, 1, 0], TRIM);
+  }
+  for (let u = DOOR - 3.75; u <= DOOR + 3.76; u += 0.5) kit.slab(wall, u - 0.1, u + 0.1, 8.35, 8.95, 1.4, TRIM, 1.2);
+  kit.slab(wall, DOOR - 4, DOOR + 4, 8.95, 9.2, 1.5, TRIM, 1.15);
   for (const du of [-2.7, 0, 2.7]) opening(kit, wall, DOOR + du, 8.4, 11.4, 1.7, { lit: 0.7, frame: FRAME });
   for (const du of [-2.7, 0, 2.7]) {
-    for (const [y0, y1] of [[11.9, 13.6], [15, 17.1]] as const) opening(kit, wall, DOOR + du, y0, y1, 1.55, { lit: 0.4, frame: FRAME });
+    opening(kit, wall, DOOR + du, 11.9, 13.6, 1.55, { lit: 0.4, frame: FRAME });
+    roundArch(kit, wall, DOOR + du, 15, 16.5, 1.55, TRIM, { lit: 0.4, frame: FRAME });
   }
 }
 
@@ -99,6 +118,7 @@ export const macdonald: Landmark = {
     kit.solid(outline, "ground", eave);
     eachWall(outline, (wall) => {
       kit.slab(wall, 0, wall.length, eave - 0.4, eave + 0.25, 0.4, TRIM);
+      if (wall.length > 3) dentils(kit, wall, 0.3, wall.length - 0.3, eave - 0.85, TRIM, 0.55, 0.4, 0.35);
       if (wall.length >= 3.5) facade(kit, wall, wall.length);
     });
     entrance(kit);
@@ -109,6 +129,10 @@ export const macdonald: Landmark = {
     kit.hipRoof(-155.4, -143.4, -147.6, -111, eave + 0.2, ridge - eave - 1.5, SLATE);
     pavilion(kit, -196.8, -186.2, -110.8, -91.9);
     pavilion(kit, -153.8, -143.3, -110.8, -91.5);
+    // Round corner turrets at the front corners of both pavilions, corbelled out above the belt course.
+    for (const [ts, td] of [[-196.8, -91.9], [-143.3, -91.5]] as const) {
+      cornerTurret(kit, [ts, td], 1.5, 9, eave + 1.8, WALL, SLATE, TRIM, ridge + 4.2, 12);
+    }
     // Dormers along the front slope and the tall chimney.
     for (const s of [-180.5, -175, -165, -159.5]) {
       kit.box(s - 1, s + 1, -92, -88.6, eave + 0.2, eave + 2.4, WALL, null);

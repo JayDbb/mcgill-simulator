@@ -15,7 +15,7 @@ import { eachWall, groundAt, opening } from "./stonework.ts";
 
 export const BURNSIDE_HEIGHT = { lobby: 6, storey: 3.5, storeys: 11, roof: 48.4 } as const;
 
-const PANEL: Paint = stone("concrete", "#b3aea4");
+const PANEL: Paint = stone("concrete", "#a09b92");
 const FIN: Paint = stone("smooth", "#dcd5c4");
 const LOUVRE: Paint = { surface: "smooth", color: "#3a302b", kind: KIND.bare };
 const SLAT: Paint = { surface: "smooth", color: "#6a584c", kind: KIND.bare };

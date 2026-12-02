@@ -15,6 +15,7 @@ import { ngon, rect, sideWall, type Kit, type Paint, type Wall } from "./kit.ts"
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening, roundArch, spire } from "./stonework.ts";
+import { dentils, outlineQuoins } from "./ornament.ts";
 
 export const SCHULICH_HEIGHT = { eave: 17.6, ridge: 23.6 } as const;
 
@@ -110,7 +111,9 @@ export const schulich: Landmark = {
     eachWall(upper, (wall) => {
       kit.slab(wall, 0, wall.length, eave - 0.45, eave + 0.4, 0.4, COPPER);
       if (wall.length >= 4) facade(kit, wall, wall.length);
+      if (wall.length >= 4) dentils(kit, wall, 0.3, wall.length - 0.3, eave - 0.85, TRIM, 0.5, 0.3, 0.3);
     });
+    outlineQuoins(kit, upper, 5, eave - 1, TRIM, 5);
     porch(kit);
     // The round corner pier with its small cap.
     const pier = ngon(-59.9, -107.8, 1.5, 16);

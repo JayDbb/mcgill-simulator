@@ -9,6 +9,7 @@
  */
 import { KIND } from "../facades/geometry.ts";
 import { ARTS_AXIS } from "./arts.ts";
+import { dentils, outlineQuoins } from "./ornament.ts";
 import { bays, edgeWall, frontWall, MIN_BARRIER, ngon, rect, type Kit, type P2, type Paint } from "./kit.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
@@ -69,6 +70,10 @@ function pavilion(kit: Kit): void {
     kit.disc(wall, MID + i * 1.44, 17.4, 0.27, 0.27, TRIM, 6);
   }
   kit.slab(wall, left - 0.45, right + 0.45, 18.5, top + 0.1, 0.7, TRIM);
+  dentils(kit, wall, left - 0.3, right + 0.3, 18.05, TRIM, 0.5, 0.4, 0.9);
+  // Raking dentils up the pediment, as flat teeth under the slope.
+  kit.panel(wall, MID - 0.8, MID + 0.8, top + 0.9, top + 1.7, 0.4, SHADOW);
+  kit.disc(wall, MID, top + 1.1, 0.5, 0.45, TRIM, 8);
   kit.pediment(wall, left - 0.45, right + 0.45, top + 0.1, apex - top - 0.1, 0.35, WALL, TRIM, 0.4);
   kit.gableRoof(left - 0.6, right + 0.6, -178.3, PAVILION_FRONT + 0.5, top + 0.4, apex - top, METAL, WALL);
   // Plain blocks where the carved ornaments stand.
@@ -119,6 +124,7 @@ export const museum: Landmark = {
       const edge = edgeWall(a, plan[(i + 1) % plan.length]!);
       kit.slab(edge, 0, edge.length, belt - 0.1, belt + 0.25, 0.18, TRIM);
       kit.slab(edge, 0, edge.length, wing - 0.7, wing + 0.1, 0.4, TRIM);
+      kit.slab(edge, 0, edge.length, 12.6, 12.85, 0.14, TRIM);
       // Narrow windows on the sides and the rounded back.
       const facesFront = edge.out[1] > 0.9 && a[1] > -159;
       if (facesFront || edge.length < 1.9) return;
@@ -139,6 +145,7 @@ export const museum: Landmark = {
     kit.hipRoof(-40.3, -16.5, -166.3, WING_FRONT, wing + 0.15, 1.5, METAL);
     kit.box(-39, -37.4, -171, -169.4, wing, 21.5, WALL);
     kit.box(-39.2, -37.2, -171.2, -169.2, 21.5, 21.9, TRIM);
+    outlineQuoins(kit, plan, 2.2, wing - 1, TRIM, 4);
     pavilion(kit);
   },
 };

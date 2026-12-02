@@ -9,7 +9,7 @@ import { loadRealWorld } from "./helpers.ts";
  * must stay inside a triangle budget. The budget is the measured size before the detail pass plus room
  * for the added carving; it is a ceiling on one merged mesh, not a target.
  */
-const TRIANGLE_BUDGET = { total: 165_000, perLandmark: { libraries: 34_000, macdonald: 12_000, arts: 11_000 } } as const;
+const TRIANGLE_BUDGET = { total: 150_000, perLandmark: { libraries: 30_000, macdonald: 12_500, arts: 12_000 } } as const;
 
 let world: WorldData;
 let first: BuiltLandmarks;

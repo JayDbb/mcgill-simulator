@@ -24,6 +24,7 @@ const RECESS: Paint = { surface: "concrete", color: "#3f444c" };
 const SNOW: Paint = { surface: "smooth", color: PALETTE.snowLight, kind: KIND.bare };
 const LIMESTONE: Paint = stone("greystone", "#eee4cf");
 const COPPER: Paint = { surface: "copper", kind: KIND.bare };
+const UNDER: Paint = { surface: "smooth", color: "#232a33", kind: KIND.bare };
 const CANOPY: Paint = { surface: "smooth", color: "#2c2824", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
 const FRAME = "#5f636a";
@@ -34,6 +35,8 @@ const groundAt = (kit: Kit, wall: Wall, u: number): number =>
 /** A concrete ledge or sunshade with snow lying on it. */
 function ledge(kit: Kit, wall: Wall, u0: number, u1: number, y: number, thick: number, depth: number, back = 0): void {
   kit.slab(wall, u0, u1, y, y + thick, depth, BAND, back);
+  // The deep shadow the terrace throws on the wall under it.
+  if (depth - back > 0.5) kit.panel(wall, u0 + 0.05, u1 - 0.05, y - 0.75, y, back + 0.03, UNDER);
   kit.slab(wall, u0, u1, y + thick, y + thick + 0.17, depth + 0.02, SNOW, back);
 }
 
@@ -128,7 +131,19 @@ function lowWing(kit: Kit, wall: Wall, length: number): void {
     }
   }
   kit.slab(wall, 0, length, 4, 4.3, 0.3, CANOPY);
-  kit.slab(wall, 0, length, top - 0.35, top + 0.35, 0.32, COPPER);
+  // Concrete terraces between the storeys with snow on them, each over a band of shadow.
+  for (const y of [4.45, 8.35]) {
+    ledge(kit, wall, 0, length, y, 0.3, 1.1);
+  }
+  kit.panel(wall, 0, length, top - 1.9, top - 0.35, 0.34, UNDER);
+  kit.slab(wall, 0, length, top - 0.35, top + 0.35, 0.8, COPPER);
+  // Solid piers between the window groups give the wing its heavy, ribbed look.
+  const groups = bays(0.4, length - 0.4, 5.2);
+  for (const centre of groups) {
+    for (const u of centre === groups[0] ? [centre - 2.6, centre + 2.6] : [centre + 2.6]) {
+      if (u > 0.3 && u < length - 0.3) kit.slab(wall, u - 0.2, u + 0.2, groundAt(kit, wall, u) - 0.2, top - 0.35, 0.45, PIER);
+    }
+  }
 }
 
 export const libraries: Landmark = {
@@ -153,6 +168,9 @@ export const libraries: Landmark = {
     for (const [s0, s1, d0, d1, rise] of [[-48, -34, 50, 66, 3.6], [-34, -22, 53, 63, 2], [-22, -15, 51, 60, 4.4]] as const) {
       kit.box(s0, s1, d0, d1, tower, tower + rise, CONCRETE, DECK);
       kit.box(s0 - 0.3, s1 + 0.3, d0 - 0.3, d1 + 0.3, tower + rise, tower + rise + 0.35, BAND, SNOW);
+      // A smaller tier set back on top, so that the roof reads as terraces.
+      kit.box(s0 + 2.5, s1 - 2.5, d0 + 2.5, d1 - 2.5, tower + rise + 0.35, tower + rise + 2.2, CONCRETE, DECK);
+      kit.box(s0 + 2.2, s1 - 2.2, d0 + 2.2, d1 - 2.2, tower + rise + 2.2, tower + rise + 2.5, BAND, SNOW);
     }
 
     const redpath: P2[] = kit.outline(find("way/20168923"));
