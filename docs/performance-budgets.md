@@ -105,13 +105,13 @@ Headless Chrome (`--use-angle=gl`, winter, world fully built), counting `rendere
 | Source (calls) | libraries 8493fbe | libraries 18a2167 | gates 8493fbe | gates 18a2167 |
 |---|---|---|---|---|
 | Total `info.render.calls` | 160 | 165 | 149 | 155 |
-| Ground-detail cells (road-asphalt, walk-concrete/asphalt/pavers, curbs, paint-white, stairs, one per kind per cell in view) | 72 | 75 | 71 | 74 |
+| Ground-detail cells (road-asphalt, walk-concrete/asphalt/pavers, curbs, paint-white, stairs, one per kind per cell in view) | 69 | 72 | 64 | 68 |
 | Buildings + roof-snow + terrain cells | 36 | 36 | 32 | 32 |
 | Snowbanks | 13 | 13 | 11 | 12 |
 | Instanced trees (maple/elm/oak/spruce) and other props | about 25 | about 25 | about 25 | about 25 |
 | `sports-snow` (one mesh, winter) | 0 | 1 | 0 | 1 |
 | `winter-activities/activity-ski-signs` (instanced) | 0 | 1 | 0 | 0 |
 
-Growth since the base is 5 calls (libraries) and 6 (gates): two or three more ground-detail cells in view (the pack grew, so walk-asphalt and walk-pavers cut into one more cell each), the `sports-snow` layer (1, winter only) and the ski-signs instanced mesh (1, activities code). Trees, buildings, the landmarks and the Arts/rink layer added no calls (landmarks merge into the buildings cells). The stable bulk, about 100 of 165, is one textured mesh per surface kind per 384 m cell in view; the base already measured 160 and 149 here, over the limits that were set on 659442f. Nothing was merged: the surface kinds use separate seasonal textures, so folding them into one mesh per cell needs a texture atlas, which changes the look pass and is out of scope for a quick fix. No limit was raised.
+Growth since the base is 5 calls (libraries) and 6 (gates): three (libraries) or four (gates) more ground-detail cells in view (walk-asphalt, walk-pavers and paint-white cut into more cells), one more snowbank mesh at the gates, the `sports-snow` layer (1, winter only) and, at the libraries, the ski-signs instanced mesh (1, activities code). Trees, buildings, the landmarks and the Arts/rink layer added no calls (landmarks merge into the buildings cells). The stable bulk, about 100 of 165, is one textured mesh per surface kind per 384 m cell in view; the base already measured 160 and 149 here, over the limits that were set on 659442f. Nothing was merged: the surface kinds use separate seasonal textures, so folding them into one mesh per cell needs a texture atlas, which changes the look pass and is out of scope for a quick fix. No limit was raised.
 
 Recommendation: either accept 170 as the cap with the next measured peak (the Medium target in SPEC is 450, so this is far from the budget), or, as a separate task, merge the seven ground-detail kinds into one atlas-textured mesh per cell (about 60 calls saved per view).
