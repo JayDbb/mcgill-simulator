@@ -53,6 +53,12 @@ import { pulpPaper } from "./pulpPaper.ts";
 import { purvis } from "./purvis.ts";
 import { rabinovitch } from "./rabinovitch.ts";
 import { royalVictoriaCollege } from "./royalVictoriaCollege.ts";
+import { genome } from "./genome.ts";
+import { coursMontRoyal } from "./coursMontRoyal.ts";
+import { newResidenceHall } from "./newResidenceHall.ts";
+import { pavillonS } from "./pavillonS.ts";
+import { administrativePavilion } from "./administrativePavilion.ts";
+import { neurologicalInstitute } from "./neurologicalInstitute.ts";
 import { rutherfordPhysics } from "./rutherfordPhysics.ts";
 import { schulich } from "./schulich.ts";
 import { strathcona } from "./strathcona.ts";
@@ -143,6 +149,12 @@ export const LANDMARKS: readonly Landmark[] = [
   placeMercantile,
   reidWilson,
   forget,
+  genome,
+  coursMontRoyal,
+  newResidenceHall,
+  pavillonS,
+  administrativePavilion,
+  neurologicalInstitute,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
