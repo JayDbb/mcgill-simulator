@@ -35,8 +35,9 @@ Campus Overpass extract has no `tourism=artwork` / `historic=memorial` ways (que
 | Place | Mesh | Notes |
 |---|---|---|
 | Strathcona Music Building | `src/render/landmarks/strathconaMusic.ts` | Portico, gable, bays; awaiting recognition reviewer |
+| M. H. Wong Building | `src/render/landmarks/wong.ts` | Horizontal bands, canopy, cantilever; awaiting recognition reviewer |
 
-Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Next largest near paths: Stewart Biology, Ferrier, Wong, McConnell Engineering, Faculty of Education.
+Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Next largest near paths: Stewart Biology, Ferrier, McConnell Engineering, Faculty of Education.
 
 ## Rules (from fidelity.md)
 

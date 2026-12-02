@@ -76,5 +76,7 @@ export const REVIEW_POSES: Record<string, Pose> = {
   /** Percival Molson Stadium: from the east stands toward the mountain-side bleachers. */
   v: { eye: { x: -350, z: -700, height: 22 }, target: { x: -430, z: -710, height: 6 } },
   /** Strathcona Music Building: Sherbrooke front and portico. */
-  w: { eye: { x: 175, z: -300, height: 6 }, target: { x: 155, z: -250, height: 12 } },
+  w: { eye: { x: 160, z: -310, height: 8 }, target: { x: 160, z: -255, height: 10 } },
+  /** M. H. Wong Building: plaza corner. */
+  x: { eye: { x: -230, z: -280, height: 4 }, target: { x: -255, z: -320, height: 10 } },
 };
