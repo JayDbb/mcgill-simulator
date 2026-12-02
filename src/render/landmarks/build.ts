@@ -31,6 +31,8 @@ interface Memo {
   solids: BuiltLandmarks["solids"];
   replaced: BuiltLandmarks["replaced"];
   ranges: LandmarkRange[];
+  /** Forecourts the landmarks pave, as flat world rings. */
+  paved: number[][];
   /** Makes a geometry in the facade kit's layout each time it is asked. */
   out: { geometry(): THREE.BufferGeometry };
 }
@@ -118,16 +120,56 @@ export function unpackSolids(packed: PackedSolids): Solid[] {
   return solids;
 }
 
-/** The whole default landmark build as data, in one go: for a worker, which has no frame to keep. */
-export function buildLandmarkTransfer(world: WorldData): LandmarkTransfer {
-  const memo = finish(construct(world, LANDMARKS));
+/**
+ * Where the landmarks are cut in two for two workers: the early ones of the list are the large ones, so a fifth
+ * of them is about half of the work (measured: the first 19 of 85 take half the time).
+ */
+export function landmarkSplit(): number {
+  return Math.round(LANDMARKS.length * 0.22);
+}
+
+/**
+ * The default landmark build as data, in one go: for a worker, which has no frame to keep. With `part` only
+ * those landmarks of the list (`from` up to `to`) are built; `mergeTransfers` joins two parts that make the
+ * whole, in the order of the list, as one worker would have made it.
+ */
+export function buildLandmarkTransfer(world: WorldData, part?: { from: number; to: number }): LandmarkTransfer {
+  const memo = finish(construct(world, part ? LANDMARKS.slice(part.from, part.to) : LANDMARKS));
   const out = memo.out as Buffers;
   const arrays: Record<string, Float32Array> = {};
   for (const [name, key] of ATTRIBUTES) arrays[name] = Float32Array.from(out[key]);
-  const paved = pavedBy.get(world) ?? [];
+  const paved = memo.paved;
   return {
     solids: packSolids(memo.solids), replaced: [...memo.replaced], ranges: memo.ranges,
     pavedLengths: Uint32Array.from(paved, (ring) => ring.length), paved: Float64Array.from(paved.flat()), arrays,
+  };
+}
+
+const concat = <T extends Float32Array | Float64Array | Uint32Array | Uint8Array>(first: T, second: T): T => {
+  const joined = new (first.constructor as new (length: number) => T)(first.length + second.length);
+  joined.set(first);
+  joined.set(second, first.length);
+  return joined;
+};
+
+/** Two parts of the landmark list, the earlier first, as the one build of both: in turns, for `sliced`. */
+export function* mergeTransfers(a: LandmarkTransfer, b: LandmarkTransfer): Steps<LandmarkTransfer> {
+  const vertices = a.arrays.position!.length / 3;
+  const solids = a.solids.base.length;
+  const arrays: Record<string, Float32Array> = {};
+  for (const [name] of ATTRIBUTES) {
+    arrays[name] = concat(a.arrays[name]!, b.arrays[name]!);
+    yield;
+  }
+  return {
+    solids: {
+      base: concat(a.solids.base, b.solids.base), top: concat(a.solids.top, b.solids.top),
+      flags: concat(a.solids.flags, b.solids.flags), ringCount: concat(a.solids.ringCount, b.solids.ringCount),
+      ringLength: concat(a.solids.ringLength, b.solids.ringLength), points: concat(a.solids.points, b.solids.points),
+    },
+    replaced: [...a.replaced, ...b.replaced],
+    ranges: [...a.ranges, ...b.ranges.map((range) => ({ ...range, start: range.start + vertices, solidStart: range.solidStart + solids }))],
+    pavedLengths: concat(a.pavedLengths, b.pavedLengths), paved: concat(a.paved, b.paved), arrays,
   };
 }
 
@@ -144,13 +186,14 @@ function geometryOf(arrays: Record<string, Float32Array>): THREE.BufferGeometry 
  */
 export function adoptLandmarks(world: WorldData, transfer: LandmarkTransfer): void {
   let at = 0;
-  pavedBy.set(world, Array.from(transfer.pavedLengths, (length) => {
+  const paved = Array.from(transfer.pavedLengths, (length) => {
     const ring = Array.from(transfer.paved.subarray(at, at + length));
     at += length;
     return ring;
-  }));
+  });
+  pavedBy.set(world, paved);
   remembered.set(world, {
-    solids: unpackSolids(transfer.solids), replaced: new Set(transfer.replaced), ranges: transfer.ranges,
+    solids: unpackSolids(transfer.solids), replaced: new Set(transfer.replaced), ranges: transfer.ranges, paved,
     out: { geometry: () => geometryOf(transfer.arrays) },
   });
 }
@@ -228,5 +271,5 @@ function* construct(world: WorldData, landmarks: readonly Landmark[]): Steps<Mem
     yield;
   }
   if (landmarks === LANDMARKS) pavedBy.set(world, kit.pavedRings);
-  return { solids: kit.solids, replaced, ranges, out: kit.out };
+  return { solids: kit.solids, replaced, ranges, out: kit.out, paved: kit.pavedRings };
 }

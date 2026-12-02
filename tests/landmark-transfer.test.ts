@@ -1,8 +1,8 @@
 /** PERF-506: the landmarks built in the decode worker are the landmarks the main thread would have built. */
 import { describe, expect, it } from "vitest";
 import {
-  adoptLandmarks, buildLandmarks, buildLandmarkTransfer, forgetLandmarks, landmarkPaved, landmarkSolids, landmarkSteps,
-  rememberLandmarks,
+  adoptLandmarks, buildLandmarks, buildLandmarkTransfer, forgetLandmarks, landmarkPaved, landmarkSolids, landmarkSplit,
+  landmarkSteps, mergeTransfers, rememberLandmarks,
 } from "../src/render/landmarks/build.ts";
 import { finish } from "../src/core/slice.ts";
 import { loadRealWorld } from "./helpers.ts";
@@ -55,4 +55,33 @@ describe("landmarks from a worker", () => {
     expect(performance.now() - started).toBeLessThan(200);
     forgetLandmarks(world);
   }, 60_000);
+
+  it("is the same when two workers each build a part of the list and the parts are joined", async () => {
+    const whole = buildLandmarkTransfer(await loadRealWorld());
+    const split = landmarkSplit();
+    expect(split).toBeGreaterThan(5);
+    const a = buildLandmarkTransfer(await loadRealWorld(), { from: 0, to: split });
+    const b = buildLandmarkTransfer(await loadRealWorld(), { from: split, to: Infinity });
+    const joined = finish(mergeTransfers(a, b));
+    expect(joined.ranges).toEqual(whole.ranges);
+    expect([...joined.replaced].sort()).toEqual([...whole.replaced].sort());
+    expect(joined.pavedLengths).toEqual(whole.pavedLengths);
+    expect(joined.paved).toEqual(whole.paved);
+    for (const key of Object.keys(whole.solids) as (keyof typeof whole.solids)[]) {
+      expect(joined.solids[key].length, key).toBe(whole.solids[key].length);
+      expect(joined.solids[key].every((value, i) => value === whole.solids[key][i]), key).toBe(true);
+    }
+    for (const name of Object.keys(whole.arrays)) {
+      const [x, y] = [joined.arrays[name]!, whole.arrays[name]!];
+      expect(x.length, name).toBe(y.length);
+      let differ = -1;
+      for (let i = 0; i < x.length; i++) {
+        if (x[i] !== y[i]) {
+          differ = i;
+          break;
+        }
+      }
+      expect(differ, `${name} differs`).toBe(-1);
+    }
+  }, 120_000);
 });
