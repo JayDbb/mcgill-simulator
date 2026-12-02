@@ -25,9 +25,9 @@ export const CURRIE_HEIGHT = { wing: 13.6, tower: 17.8, hall: 20.6, athletics: 1
 
 const BRICK: Paint = brick("#9a5d4b");
 const CONCRETE: Paint = stone("concrete", "#aaa69d", 0.8);
-const OVAL: Paint = stone("concrete", "#c3c1ba", 0.8);
+const OVAL: Paint = brick("#a8715b");
 const ROOF: Paint = { surface: "smooth", color: "#b4b8c0" };
-const WHITE_ROOF: Paint = { surface: "smooth", color: "#e6e8ec" };
+const WHITE_ROOF: Paint = { surface: "smooth", color: "#8e939c" };
 const STONE: Paint = { surface: "smooth", color: "#b5afa0" };
 const DARK: Paint = { surface: "smooth", color: "#35302c", kind: KIND.bare };
 const LETTER: Paint = { surface: "smooth", color: "#cfc8b8", kind: KIND.bare };
