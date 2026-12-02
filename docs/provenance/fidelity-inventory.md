@@ -85,6 +85,7 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Maison James-Reid-Wilson | `src/render/landmarks/reidWilson.ts` | [Q] recognition APPROVE (FEAT-215; pink mansard + dormers) |
 | Maison Louis-Joseph-Forget | `src/render/landmarks/forget.ts` | [Q] recognition APPROVE (FEAT-215; slate mansard + three dormers) |
 | Beatty Hall | `src/render/landmarks/beatty.ts` | [Q] recognition APPROVE (FEAT-215; columned porch + arched piano nobile) |
+| Meredith Stables / annex | `src/render/landmarks/meredithStables.ts` | [Q] recognition APPROVE (FEAT-215; mansard dormers + gable arch) |
 
 Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Seagram/Martlet (1430 Peel) is outside pack bounds; Harrisson Commons GPS overlaps Angus; Ludmer missing from pack. Avoid swarm residence cluster.
 

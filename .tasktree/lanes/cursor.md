@@ -528,3 +528,7 @@ none after this commit
 - 2026-12-02T09:50Z FEAT-215.6: Claiming Beatty Hall (way/343727135) — Commons CC BY-SA 4.0 Maison Holt façade. Harrisson GPS overlaps Angus; Ludmer/Seagram still out of reach.
 
 - 2026-12-02T10:05Z FEAT-215.6: Beatty Hall recognition APPROVE → [Q] (columned porch + arched piano nobile + attic colonnade). Next: Hugessen / First Peoples / Neuro if Commons.
+
+- 2026-12-02T10:10Z FEAT-215.6: Claiming Meredith Stables / annex (way/340257871) — Commons CC BY-SA 3.0. Neuro/Genome already on main from Brik.
+
+- 2026-12-02T10:20Z FEAT-215.6: Meredith Stables recognition APPROVE → [Q] (south courtyard mansard dormers + fat gable arch). Next: FACE / Montreal High School (Commons) or other Commons-backed generic.
