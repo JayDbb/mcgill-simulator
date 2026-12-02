@@ -176,3 +176,28 @@ Low now means: no sun shadows (no shadow pass), at most 270 internal lines (High
 | Render buffers + textures | 7.9 + 36.6 MiB | 2.0 + 28.1 MiB |
 
 GPU time, three interleaved rounds: NVIDIA RTX 5060 median 0.59-0.73 ms High, 0.44-0.59 ms Low (about 20% less; load 8-15). On Intel the other program's use made High 19-54 ms and Low 13-47 ms median; the least contended pairs (under 12% other use) were 19.0 / 26.6 ms (High spawn, median / p95) against 15.2 / 23.4 ms (Low spawn), about 20% less. **Not verified:** Low restoring an integrated-GPU frame rate cleanly, at 1080p, or in motion. Re-run `QUALITIES=high,low VIEWS=spawn,libraries,lawn node tools/perf-report.ts views` on an idle machine.
+
+## ART-114.3: 1080p views at the look gate (2026-12-01)
+
+Run by `GPU=<card> SIZES=1920x1080 LOOKS=on QUALITIES=high,medium,low node tools/perf-report.ts views` (headless Chrome 151, `--use-angle=gl`, 60 Hz pacing, 240 frames at each of the 12 views, one round, standing still). Build `00c6edb`. Budgets unchanged. Output was `artifacts/perf/{intel,nvidia}-art114.json` (not committed).
+
+Conditions: `uptime` load average 2.6-3.8 during all runs (below the limit of 6, so no re-run was needed for load). The Intel GPU was **not idle**: the tool recorded other programs using 13-57% of it (up to 84% in the NVIDIA runs, where Intel was only the desktop's card). The Intel numbers therefore include contention and are indicative, not clean. Power profile not changed.
+
+Times in ms, median / p95 / p99, pooled over the 12 views.
+
+| GPU | Quality | Frame interval | GPU time | Max draws | Slowest view (GPU p95) |
+|---|---|---|---|---:|---|
+| NVIDIA RTX 5060 | High | 16.7 / 16.7 / 16.8 | 0.75 / 1.50 / 4.10 | 139 | gates 2.14 |
+| NVIDIA RTX 5060 | Medium | 16.7 / 16.8 / 16.8 | 0.91 / 1.47 / 1.78 | 134 | spawn 1.68 |
+| NVIDIA RTX 5060 | Low | 16.7 / 16.8 / 16.8 | 0.86 / 1.36 / 1.55 | 124 | libraries 1.49 |
+| Intel integrated (ARL) | High | 33.4 / 66.7 / 83.3 | 30.17 / 44.42 / 69.12 | 139 | arts 69.12 |
+| Intel integrated (ARL) | Medium | 50.1 / 133.4 / 166.6 | 42.51 / 115.94 / 140.62 | 134 | libraries-night 147.45 |
+| Intel integrated (ARL) | Low | 50.0 / 116.7 / 150.0 | 41.51 / 101.57 / 122.44 | 124 | spawn 131.92 |
+| Intel, High re-run | High | 50.0 / 83.3 / 83.4 | 38.98 / 63.82 / 68.17 | 139 | spawn 70.92 |
+
+Reading, honestly:
+
+- **NVIDIA:** 60 fps held (the headless pacing is 60 Hz, so 16.7 ms is the ceiling here, not a measurement of headroom). GPU time stays near 1-2 ms.
+- **Intel: this is a failure against 60 fps at 1080p, and it is slower than the earlier baseline above** (High p95 frame 18.3 ms, GPU p95 13.9 ms, measured headed). The re-run reproduced it (frame p95 83 ms). Medium and Low were not faster than High; that ordering is odd and probably reflects the contention noted above, so it is not evidence about the presets. Whether the slowdown is the build (newer content since the baseline, 139 draws and 1.35 million triangles at spawn) or the other GPU load, or the change from headed to headless, was **not separated**. No fix was attempted and no budget was changed.
+- Draw calls (at most 139) are under the Medium target of 450. Triangles at most 1.35 million.
+- Not measured here: long tasks, the route, the pixel look off. Frame times on a real 60 Hz display are not covered (headless).

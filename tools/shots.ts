@@ -9,6 +9,7 @@ import { POSES } from "../src/render/poses.ts";
 
 const out = process.argv[2] ?? "artifacts/poses";
 const extra = process.argv[3] ? `&${process.argv[3]}` : "";
+const [width, height] = (process.env.SHOTS_SIZE ?? "1280x720").split("x").map(Number) as [number, number];
 const port = Number(process.env.SHOTS_PORT ?? 4330);
 const server = await preview({ preview: { port, strictPort: false }, logLevel: "warn" });
 const browser = await chromium.launch({ channel: "chrome", args: ["--ignore-gpu-blocklist", "--use-angle=gl"] });
@@ -16,7 +17,7 @@ const problems: string[] = [];
 try {
   mkdirSync(out, { recursive: true });
   for (const name of Object.keys(POSES)) {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    const page = await browser.newPage({ viewport: { width, height } });
     page.on("pageerror", (error) => problems.push(`${name}: ${error.message}`));
     page.on("console", (m) => {
       if (m.type() === "error") problems.push(`${name}: ${m.text()}`);
@@ -25,6 +26,14 @@ try {
     await page.locator("body[data-pose-ready]").waitFor({ timeout: 90_000 });
     await page.waitForTimeout(1500);
     await page.addStyleTag({ content: "#hud, #credits, #fps, #title { display: none !important; }" });
+    if (name === "vista") {
+      const gpu = await page.evaluate(() => {
+        const gl = document.createElement("canvas").getContext("webgl2")!;
+        const info = gl.getExtension("WEBGL_debug_renderer_info");
+        return info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "unknown";
+      });
+      console.log(`renderer: ${gpu}`);
+    }
     await page.screenshot({ path: `${out}/${name}.png` });
     await page.close();
     console.log(`saved ${out}/${name}.png`);
