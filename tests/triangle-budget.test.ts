@@ -14,13 +14,13 @@ import { loadRealWorld } from "./helpers.ts";
  * a measurement and a reason in the docs, never to make a failing run pass (AGENT.md: no faking).
  */
 /** All landmarks together. */
-const LANDMARK_SET_CEILING = 262_000;
+const LANDMARK_SET_CEILING = 236_000;
 /**
  * The whole scene at each fixed pose: the buildings mesh counted now (cells drawn, exact) plus the rest
  * of the scene as drawn in headless Chrome by `SCENE=1 npm run landmarks:tris` (tests/golden/scene-triangles.json).
  */
 const SCENE_CEILING: Record<string, number> = {
-  vista: 1_735_000, gates: 1_880_000, path: 1_460_000, mountain: 1_660_000, downtown: 1_225_000,
+  vista: 1_695_000, gates: 1_835_000, path: 1_420_000, mountain: 1_615_000, downtown: 1_190_000,
 };
 
 let measure: Measure;

@@ -26,10 +26,10 @@ import type { WorldData } from "../src/world/types.ts";
 export type Tier = "hero" | "medium" | "minor";
 
 /** Triangles one landmark may have, by prominence. Today's largest of each tier sits just under it. */
-export const TIER_CEILING: Record<Tier, number> = { hero: 13_500, medium: 7_000, minor: 3_000 };
+export const TIER_CEILING: Record<Tier, number> = { hero: 11_500, medium: 5_500, minor: 2_700 };
 
 /** Two heroes are far heavier than the rest and are held to their own ceilings (docs/performance-budgets.md). */
-export const OWN_CEILING: Record<string, number> = { libraries: 30_000, strathcona: 18_500 };
+export const OWN_CEILING: Record<string, number> = { libraries: 23_500, strathcona: 15_000 };
 
 /**
  * Tiers are assigned by name, by prominence (how much of a pose the building fills and how long a
@@ -44,7 +44,7 @@ export const MEDIUM = new Set([
   "leacock", "macdonald-harrington", "redpath-museum", "wong", "roddick-gates", "schulich", "davis-house",
   "morrice", "douglas-hall", "elizabeth-wirth", "mccall-macbain-house", "mccord", "mctavish", "adams", "brown",
   "sports-complex", "pulp-paper", "birks", "tennis-courts", "purvis", "molson-stadium", "mcconnell-engineering",
-  "university-centre",
+  "university-centre", "royal-victoria-college",
 ]);
 
 export const ceilingOf = (name: string): number => OWN_CEILING[name] ?? TIER_CEILING[tierOf(name)];

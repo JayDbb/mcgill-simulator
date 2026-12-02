@@ -22,13 +22,13 @@ A landmark not listed is **minor**.
 
 | Tier | Ceiling per landmark | Who | Largest today |
 | --- | --- | --- | --- |
-| hero | 13,500 | the ten destination buildings that fill the poses: arts, macdonald-engineering, burnside, duff-medical, mcintyre, otto-maass, james-administration, strathcona-music (and the two below) | see report |
-| hero, own ceiling | libraries 30,000, strathcona 18,500 | far heavier than the rest, four wings each | see report |
-| medium | 7,000 | named full facades (leacock, redpath-museum, wong, gates, schulich, ...) | see report |
-| minor | 3,000 | houses, halls, statues, fields, anything new | see report |
+| hero | 11,500 | the ten destination buildings that fill the poses: arts, macdonald-engineering, burnside, duff-medical, mcintyre, otto-maass, james-administration, strathcona-music (and the two below) | see report |
+| hero, own ceiling | libraries 23,500, strathcona 15,000 | far heavier than the rest, four wings each | see report |
+| medium | 5,500 | named full facades (leacock, redpath-museum, wong, gates, schulich, ...) | see report |
+| minor | 2,700 | houses, halls, statues, fields, anything new | see report |
 
-Whole set: **262,000** triangles (all landmarks). Whole scene at the fixed poses (vista, gates, path, mountain,
-downtown): see `SCENE_CEILING` in the test; they sit just above the measured values.
+Whole set: **236,000** triangles (all landmarks; 234,752 measured). Whole scene at the fixed poses: vista 1,695,000, gates 1,835,000,
+path 1,420,000, mountain 1,615,000, downtown 1,190,000 (`SCENE_CEILING` in the test; measured 1.69 / 1.83 / 1.42 / 1.61 / 1.19 M).
 
 Ceilings were set just above the measured values (after the lossless reductions below), to stop growth, not to
 set a target. A landmark seen close may have more detail than one that is a backdrop, hence tiers; a tier
@@ -54,4 +54,16 @@ ceiling is a cap, not an allowance to fill.
 
 | Date | Change | Landmarks total | Largest hero / medium / minor |
 | --- | --- | --- | --- |
-| 2026-12-02 | before PERF-503 | 261,240 | 29,144 / 6,632 / 2,751 |
+| 2026-12-02 | before PERF-503 (main at 270,901 with Royal Victoria College) | 270,901 | 29,144 / 6,632 / 3,957 |
+| 2026-12-02 | kit: no buried undersides, no snow-covered tops, no faces flush against a wall (`kit.ts`, `flush.ts`) | 232,707 (234,752 with the next landmark) | 23,166 / 5,310 / 2,555 |
+
+## What the lossless reductions are
+
+- `Kit.cap` skips an underside that lies on or under the terrain (0.02 m) at its corners, edge middles and middle.
+- `Kit.slab` skips the top of a slab when its snow ledge, 3 cm above and the same size, covers it.
+- `Kit.slab` records the face against its wall; `flush.ts` drops it only if a triangle of the same landmark facing the
+  other way lies within 1 cm and covers its middle and three points near its corners. A cornice above an eave or a
+  canopy standing off a wall is kept. Weathering draws are unchanged, so every remaining vertex colour is identical.
+- Checked: every remaining triangle exists, with the same position and colour, in the build before (none added);
+  18 review views differ by a mean of 0.03-0.26 of 255, the same as two runs of one build (0.14-0.19).
+  The one view that differs (pose `w`) stands inside the Otto Maass footprint and used to show the backs of its slabs.

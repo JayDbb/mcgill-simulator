@@ -1,27 +1,27 @@
 {
   "vista": {
-    "triangles": 1729765,
+    "triangles": 1688749,
     "draws": 140,
-    "buildings": 333568
+    "buildings": 309723
   },
   "gates": {
-    "triangles": 1873033,
+    "triangles": 1827801,
     "draws": 157,
-    "buildings": 371350
+    "buildings": 343289
   },
   "path": {
-    "triangles": 1457294,
+    "triangles": 1416414,
     "draws": 116,
-    "buildings": 298293
+    "buildings": 274448
   },
   "mountain": {
-    "triangles": 1654966,
+    "triangles": 1610384,
     "draws": 135,
-    "buildings": 333770
+    "buildings": 306359
   },
   "downtown": {
-    "triangles": 1222969,
+    "triangles": 1187085,
     "draws": 99,
-    "buildings": 215172
+    "buildings": 196307
   }
 }
