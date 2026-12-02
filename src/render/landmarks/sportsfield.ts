@@ -60,7 +60,7 @@ export const outlineRect = (s0: number, s1: number, d0: number, d1: number): P2[
 
 /** A thin upright post, drawn as a box in the frame. */
 export const post = (kit: Kit, s: number, d: number, half: number, y0: number, y1: number, paint: Paint): void =>
-  kit.box(s - half, s + half, d - half, d + half, y0, y1, paint);
+  kit.prism(outlineRect(s - half, s + half, d - half, d + half), y0, y1, paint, paint, null);
 
 /**
  * A football goal frame on the goal line `s`, facing along `face` (+1 or -1 along s): two posts,
@@ -71,14 +71,13 @@ export function goal(kit: Kit, s: number, d: number, face: 1 | -1, y: number, wi
   const half = width / 2;
   const t = 0.07;
   const back = s - face * 1.6;
-  for (const side of [-1, 1]) {
-    post(kit, s, d + side * half, t, y, y + height, POST);
-    post(kit, back, d + side * half, t * 0.7, y, y + height * 0.55, NET);
-    kit.box(Math.min(s, back), Math.max(s, back), d + side * half - 0.02, d + side * half + 0.02, y + height * 0.55,
-      y + height * 0.55 + 0.04, NET);
-  }
-  kit.box(s - t, s + t, d - half, d + half, y + height - t * 2, y + height, POST);
-  kit.box(Math.min(s, back), Math.max(s, back), d - half, d + half, y + height * 0.55 - 0.02, y + height * 0.55 + 0.02, NET);
+  for (const side of [-1, 1]) post(kit, s, d + side * half, t, y, y + height, POST);
+  kit.prism(outlineRect(s - t, s + t, d - half, d + half), y + height - t * 2, y + height, POST, POST, null);
+  // The net: a sloping roof panel from the crossbar to the ground behind, seen from above and below.
+  const roof: [[number, number, number], [number, number, number], [number, number, number], [number, number, number]] =
+    [[s, y + height, d - half], [s, y + height, d + half], [back, y + 0.1, d + half], [back, y + 0.1, d - half]];
+  kit.quad(roof, [-face, 1, 0], NET);
+  kit.quad(roof, [face, -1, 0], NET);
 }
 
 /** A tall floodlight pole with a lit head; a solid prism so that nobody walks through it. */
@@ -89,8 +88,8 @@ export function lightPole(kit: Kit, s: number, d: number, y: number, height: num
   kit.solid([[s - w, d - w], [s + w, d - w], [s + w, d + w], [s - w, d + w]], "ground", y + height);
   const len = Math.hypot(toward[0], toward[1]) || 1;
   const ts = toward[0] / len, td = toward[1] / len;
-  for (const k of [-0.9, 0, 0.9]) {
-    const cs = s + ts * 0.7 - td * k, cd = d + td * 0.7 + ts * k;
-    kit.box(cs - 0.38, cs + 0.38, cd - 0.38, cd + 0.38, y + height - 0.3, y + height + 0.35, LAMP_HEAD);
-  }
+  // One broad lamp head, offset toward the field.
+  const cs = s + ts * 0.8, cd = d + td * 0.8;
+  const [hs, hd] = [Math.abs(td) * 1.1 + Math.abs(ts) * 0.4, Math.abs(ts) * 1.1 + Math.abs(td) * 0.4];
+  kit.box(cs - hs, cs + hs, cd - hd, cd + hd, y + height - 0.3, y + height + 0.4, LAMP_HEAD);
 }

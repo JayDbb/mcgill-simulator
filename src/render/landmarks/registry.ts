@@ -13,10 +13,8 @@ import { strathcona } from "./strathcona.ts";
 import type { Landmark } from "./landmark.ts";
 import { museum } from "./museum.ts";
 import { stairWalls } from "./stairs.ts";
-import { forbesField } from "./forbes.ts";
-import { tennisCourts } from "./tennis.ts";
+import { athletics } from "./athletics.ts";
 import { mctavish } from "./mctavish.ts";
-import { rutherfordPitch } from "./rutherford.ts";
 
 export const LANDMARKS: readonly Landmark[] = [
   arts,
@@ -32,9 +30,7 @@ export const LANDMARKS: readonly Landmark[] = [
   strathcona,
   mcintyre,
   mctavish,
-  tennisCourts,
-  forbesField,
-  rutherfordPitch,
+  athletics,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];

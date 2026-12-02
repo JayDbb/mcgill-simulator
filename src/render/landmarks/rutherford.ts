@@ -10,7 +10,6 @@
  */
 import { pointInRings } from "../../core/geometry2d.ts";
 import { ccw, type Kit, type P2, type Paint } from "./kit.ts";
-import type { Landmark } from "./landmark.ts";
 import { arc, goal, LINE, LINE_YELLOW, lightPole, polyline, stripe, TURF, TURF_LIGHT } from "./sportsfield.ts";
 
 export const RUTHERFORD_PITCH_ID = "way/30176623";
@@ -110,31 +109,28 @@ export function levelOver(kit: Kit, frame: PitchFrame, inset = 0): number {
   return high + inset;
 }
 
-export const rutherfordPitch: Landmark = {
-  name: "rutherford-pitch",
-  replaces: [],
-  build(kit) {
-    const area = kit.world.areas.find((a) => a.id === RUTHERFORD_PITCH_ID);
-    if (!area) return;
-    const frame = pitchFrame(kit, "rutherford-pitch", area.rings[0]!);
-    const level = levelOver(kit, frame);
-    kit.datum = level;
-    const turf = 0.08;
-    kit.cap(frame.outline, turf, TURF);
-    const length = Math.min(105, frame.s[1] - frame.s[0] - 9);
-    const width = Math.min(68, frame.d[1] - frame.d[0] - 8);
-    const centre: P2 = [(frame.s[0] + frame.s[1]) / 2, (frame.d[0] + frame.d[1]) / 2];
-    mowingBands(kit, length, width, turf + 0.012, TURF_LIGHT, centre);
-    gridironLines(kit, length, width, turf + 0.025, centre);
-    soccerMarkings(kit, length, width, turf + 0.04, centre);
-    for (const end of [-1, 1] as const) {
-      goal(kit, centre[0] + end * (length / 2), centre[1], (-end) as 1 | -1, turf + 0.04);
+/** The turf, its markings, goals and floodlights; walkable. Built inside the McTavish landmark's range (mctavish.ts). */
+export function buildRutherfordPitch(kit: Kit): void {
+  const area = kit.world.areas.find((a) => a.id === RUTHERFORD_PITCH_ID);
+  if (!area) return;
+  const frame = pitchFrame(kit, "rutherford-pitch", area.rings[0]!);
+  kit.datum = levelOver(kit, frame);
+  const turf = 0.08;
+  kit.cap(frame.outline, turf, TURF);
+  kit.floor(frame.outline, turf);
+  const length = Math.min(105, frame.s[1] - frame.s[0] - 9);
+  const width = Math.min(68, frame.d[1] - frame.d[0] - 8);
+  const centre: P2 = [(frame.s[0] + frame.s[1]) / 2, (frame.d[0] + frame.d[1]) / 2];
+  mowingBands(kit, length, width, turf + 0.012, TURF_LIGHT, centre);
+  gridironLines(kit, length, width, turf + 0.025, centre);
+  soccerMarkings(kit, length, width, turf + 0.04, centre);
+  for (const end of [-1, 1] as const) {
+    goal(kit, centre[0] + end * (length / 2), centre[1], (-end) as 1 | -1, turf + 0.04);
+  }
+  // Floodlight poles outside the long sides, aimed across the field.
+  for (const side of [-1, 1]) {
+    for (const along of [-0.28, 0.28]) {
+      lightPole(kit, centre[0] + along * length, centre[1] + side * (width / 2 + 3.2), turf, 13, [0, -side]);
     }
-    // Floodlight poles outside the long sides, aimed across the field.
-    for (const side of [-1, 1]) {
-      for (const along of [-0.28, 0.28]) {
-        lightPole(kit, centre[0] + along * length, centre[1] + side * (width / 2 + 3.2), turf, 13, [0, -side]);
-      }
-    }
-  },
-};
+  }
+}

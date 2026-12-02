@@ -14,6 +14,7 @@
 import { KIND } from "../facades/geometry.ts";
 import { ccw, ngon, onWall, rect, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
+import { buildRutherfordPitch } from "./rutherford.ts";
 import { eachWall, opening, roundArch, spire } from "./stonework.ts";
 import { stone } from "./weather.ts";
 
@@ -62,14 +63,14 @@ function mansard(kit: Kit, b: Block, y: number, rise: number, inset: number, ove
 
 /** A row of windows along a wall, between `from` and `to`, skipping those inside a tower. */
 function windowRows(kit: Kit, wall: Wall & { length: number }, rows: readonly (readonly [number, number])[], spacing: number,
-  skip: readonly Block[]): void {
+  skip: readonly Block[], surround: string | null = "#d9d3c0"): void {
   const count = Math.max(1, Math.floor((wall.length - 2.4) / spacing));
   const start = (wall.length - (count - 1) * spacing) / 2;
   for (let i = 0; i < count; i++) {
     const u = start + i * spacing;
     const at = onWall(wall, u, 0.1);
     if (skip.some((b) => inside(b, at, 0.9))) continue;
-    for (const [y0, y1] of rows) opening(kit, wall, u, y0, y1, 1.15, { lit: 0.3, surround: "#d9d3c0", frame: "#4a4f5c" });
+    for (const [y0, y1] of rows) opening(kit, wall, u, y0, y1, 1.15, { lit: 0.3, surround, frame: "#4a4f5c" });
   }
 }
 
@@ -126,6 +127,9 @@ export const mctavish: Landmark = {
   name: "mctavish",
   replaces: [MCTAVISH_ID],
   build(kit) {
+    // The pitch on the reservoir top is part of this range: it is a surface, not a building, and the
+    // station is built last so that the range's datum is the station's.
+    buildRutherfordPitch(kit);
     kit.frame("mctavish", MCTAVISH_AXIS, MCTAVISH_DATUM);
     const { eave, deck, tower: towerTop, towerTip, pavilionTip, coneTip } = MCTAVISH_HEIGHT;
     const towers = [TOWER_NORTH, TOWER_SOUTH, PAVILION];
@@ -142,7 +146,8 @@ export const mctavish: Landmark = {
         const alongS = Math.abs(a[0] - c[0]) > Math.abs(a[1] - c[1]);
         if (!alongS) windowRows(kit, wall, WEST_ROWS.slice(0, 2), 3.4, towers);
         else if (wall.out[1] < 0) windowRows(kit, wall, WEST_ROWS, 3.4, towers);
-        else windowRows(kit, wall, EAST_ROWS, 3.4, towers);
+        // The street side is seen from far below and in passing: plain openings, no stone surrounds.
+        else windowRows(kit, wall, EAST_ROWS, 3.8, towers, null);
       });
     }
     // The link between the blocks, one storey lower than the eaves.

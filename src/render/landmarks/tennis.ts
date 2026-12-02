@@ -20,9 +20,8 @@ import { KIND } from "../facades/geometry.ts";
 import { sampleTerrain } from "../../world/terrain.ts";
 import type { WorldData } from "../../world/types.ts";
 import type { Kit, P2, Paint } from "./kit.ts";
-import type { Landmark } from "./landmark.ts";
 import { longestEdgeAxis } from "./rutherford.ts";
-import { LINE, onTerrain, outlineRect, post, stripe } from "./sportsfield.ts";
+import { LINE, outlineRect, post, stripe } from "./sportsfield.ts";
 
 export const TENNIS_BLOCK_ID = "way/30176609";
 /** ITF court: 23.77 m between baselines, 10.97 m between doubles sidelines (singles 8.23 m). */
@@ -134,7 +133,6 @@ function courtLines(kit: Kit, court: TennisCourt, y: number): void {
 function net(kit: Kit, court: TennisCourt, y: number): void {
   const mid = (court.s[0] + court.s[1]) / 2;
   const [d0, d1] = [court.d[0] - 0.9, court.d[1] + 0.9];
-  if (!onTerrain(kit, [mid, d0]) || !onTerrain(kit, [mid, d1])) return;
   for (const side of [-1, 1]) {
     const at = (d: number, h: number): [number, number, number] => [mid + side * 0.015, y + h, d];
     kit.quad([at(d0, 0.05), at(d1, 0.05), at(d1, 0.92), at(d0, 0.92)], [side, 0, 0], NET);
@@ -143,21 +141,36 @@ function net(kit: Kit, court: TennisCourt, y: number): void {
   for (const d of [d0, d1]) post(kit, mid, d, 0.05, y, y + 1.07, TAPE);
 }
 
-/** A chain-link fence on the block's four sides: posts, four rails, and thin blocking prisms. */
+/** A double-sided vertical panel from `p` to `q`, between two heights. */
+function panel(kit: Kit, p: P2, q: P2, y0: number, y1: number, paint: Paint): void {
+  const normal: [number, number, number] = [q[1] - p[1], 0, -(q[0] - p[0])];
+  const corners: [[number, number, number], [number, number, number], [number, number, number], [number, number, number]] =
+    [[p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], y1, q[1]], [p[0], y1, p[1]]];
+  kit.quad(corners, normal, paint);
+  kit.quad(corners, [-normal[0], 0, -normal[2]], paint);
+}
+
+/**
+ * A fence on the block's four sides: posts, a dark windscreen to 1.6 m, a top rail, and thin
+ * blocking prisms as tall as the posts.
+ */
 function fence(kit: Kit, s0: number, s1: number, d0: number, d1: number, y: number): void {
   const corners: P2[] = [[s0, d0], [s1, d0], [s1, d1], [s0, d1]];
   corners.forEach((a, i) => {
     const b = corners[(i + 1) % 4]!;
-    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3);
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6);
     const at = (k: number): P2 => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n];
-    for (let k = 0; k <= n; k++) if (onTerrain(kit, at(k))) post(kit, at(k)[0], at(k)[1], 0.06, y, y + FENCE_HEIGHT + 0.1, FENCE);
+    // Where the collision's ground (beyond the terrain's edge: its edge row) climbs the bank to Molson Hall within
+    // a fence height of the posts, a run would be shorter than a fence over it: that stretch is left out.
+    const low = (p: P2): boolean => kit.ground(p) < y + FENCE_HEIGHT - 1.5;
+    for (let k = 0; k <= n; k++) {
+      const [s, d] = at(k);
+      if (low([s, d])) kit.prism(outlineRect(s - 0.07, s + 0.07, d - 0.07, d + 0.07), y, y + FENCE_HEIGHT + 0.1, FENCE, null);
+    }
     for (let k = 0; k < n; k++) {
       const [p, q] = [at(k), at(k + 1)];
-      if (!onTerrain(kit, p) || !onTerrain(kit, q)) continue;
-      for (const h of [0.35, 1.3, 2.35, FENCE_HEIGHT]) {
-        kit.quad([[p[0], y + h, p[1]], [q[0], y + h, q[1]], [q[0], y + h + 0.06, q[1]], [p[0], y + h + 0.06, p[1]]],
-          [0, 1, 0], FENCE);
-      }
+      if (!low(p) || !low(q)) continue;
+      panel(kit, p, q, y + 0.1, y + 1.6, FENCE);
       const thin = 0.07;
       const horizontal = Math.abs(p[1] - q[1]) < 1e-6;
       kit.solid(horizontal
@@ -167,24 +180,22 @@ function fence(kit: Kit, s0: number, s1: number, d0: number, d1: number, y: numb
   });
 }
 
-export const tennisCourts: Landmark = {
-  name: "tennis-courts",
-  replaces: [],
-  build(kit) {
-    const layout = tennisLayout(kit.world);
-    if (!layout) return;
-    const level = blockLevel(kit.world, layout);
-    kit.frame("tennis-courts", layout.axis, level);
-    const { block, courts } = layout;
-    const terrace = outlineRect(block.s[0], block.s[1], block.d[0], block.d[1]);
-    const top = TERRACE_RISE;
-    kit.prism(terrace, -TERRACE_DEPTH, top, SKIRT, APRON);
-    kit.floor(terrace, top);
-    for (const court of courts) {
-      kit.cap(outlineRect(court.s[0] - 0.5, court.s[1] + 0.5, court.d[0] - 0.5, court.d[1] + 0.5), top + 0.02, COURT);
-      courtLines(kit, court, top + 0.04);
-      net(kit, court, top + 0.02);
-    }
-    fence(kit, block.s[0] + FENCE_INSET, block.s[1] - FENCE_INSET, block.d[0] + FENCE_INSET, block.d[1] - FENCE_INSET, top);
-  },
-};
+/** Terrace, courts, nets and fence; built inside the athletics landmark's range (athletics.ts), last. */
+export function buildTennisCourts(kit: Kit): void {
+  const layout = tennisLayout(kit.world);
+  if (!layout) return;
+  const level = blockLevel(kit.world, layout);
+  kit.frame("tennis-courts", layout.axis, level);
+  const { block, courts } = layout;
+  const terrace = outlineRect(block.s[0], block.s[1], block.d[0], block.d[1]);
+  const top = TERRACE_RISE;
+  kit.prism(terrace, -TERRACE_DEPTH, top, SKIRT, APRON);
+  kit.floor(terrace, top);
+  for (const court of courts) {
+    kit.cap(outlineRect(court.s[0] - 0.5, court.s[1] + 0.5, court.d[0] - 0.5, court.d[1] + 0.5), top + 0.02, COURT);
+    courtLines(kit, court, top + 0.04);
+    net(kit, court, top + 0.02);
+  }
+  fence(kit, block.s[0] + FENCE_INSET, block.s[1] - FENCE_INSET, block.d[0] + FENCE_INSET, block.d[1] - FENCE_INSET, top);
+}
+
