@@ -555,6 +555,16 @@
       "date": "2012-11-23",
       "retrievedAt": "2026-12-02",
       "note": "Commons GPS 45.501542,-73.582111 matches OSM way/340259952 (unnamed university building)"
+    },
+    {
+      "landmark": "lady-meredith-house",
+      "title": "File:Lady Meredith House, Montreal 02.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Lady_Meredith_House,_Montreal_02.jpg",
+      "author": "Thomas1313",
+      "license": "CC BY-SA 3.0",
+      "date": "2012-11-23",
+      "retrievedAt": "2026-12-02",
+      "note": "Commons GPS 45.504220,-73.581799 matches OSM way/340257818 (unnamed); Ardvarna / H. Vincent Meredith Residence"
     }
   ]
 }

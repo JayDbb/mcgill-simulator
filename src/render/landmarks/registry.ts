@@ -22,6 +22,7 @@ import { hall } from "./hall.ts";
 import { hosmer } from "./hosmer.ts";
 import { james } from "./james.ts";
 import { jamesMcGill } from "./jamesMcGill.ts";
+import { ladyMeredith } from "./ladyMeredith.ts";
 import { leacock } from "./leacock.ts";
 import { libraries } from "./libraries.ts";
 import { lowerField } from "./lowerField.ts";
@@ -113,6 +114,7 @@ export const LANDMARKS: readonly Landmark[] = [
   duggan,
   rabinovitch,
   aliceGraham,
+  ladyMeredith,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
