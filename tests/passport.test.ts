@@ -157,8 +157,8 @@ describe("campus places", () => {
   it("counts exactly the final campus places", async () => {
     const real = await loadRealWorld();
     const kept = campusPlaces(real, heroIds());
-    // 71: the McTavish pumping station (way/21340755) and Douglas Hall (way/30176594) are hand-built landmarks, so they count as hero places.
-    expect(kept.length).toBe(71);
+    // 72: the McTavish pumping station (way/21340755), Douglas Hall (way/30176594) and one of McCord Stewart Museum, Faculty Club and University Centre are hand-built landmarks, so they count as hero places.
+    expect(kept.length).toBe(72);
     expect(kept.filter((p) => p.kind === "area").map((p) => p.name).sort()).toEqual(["Lower Field", "Parc Gretta-Chambers", "Parc Rutherford", "Parc Yvonne-Maisonneuve", "Percival Molson Stadium", "Quad", "Terrain Forbes"]);
   });
   it("ignores progress stored for dropped places without error", async () => {
