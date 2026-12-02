@@ -32,9 +32,108 @@ const SLATE: Paint = { surface: "slate", color: "#bcc3d6" };
 const UNDER: Paint = { surface: "smooth", color: "#566170", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
 const FRAME = "#5f636a";
+/** FEAT-215.14: pale limestone cladding on the Service Point / McTavish corner. */
+const LIMESTONE: Paint = { surface: "smooth", color: "#d5d0c4", kind: KIND.bare };
+const LIMESTONE_BAND: Paint = { surface: "smooth", color: "#e4dfd4", kind: KIND.bare };
+const CANOPY: Paint = { surface: "flat", color: "#4a4e56" };
 
 const groundAt = (kit: Kit, wall: Wall, u: number): number =>
   kit.ground([wall.origin[0] + wall.along[0] * u, wall.origin[1] + wall.along[1] * u]);
+
+/**
+ * Continuous McTavish pavilion face (Commons campus_12). The OSM outline steps; a single
+ * wall keeps limestone, piers, glazing and canopy unbroken. out faces west toward McTavish.
+ */
+const SERVICE_POINT = edgeWall([-64.2, 52.6], [-45.2, 24.8]);
+
+/** Footprint edges under the pavilion — clad only; glazing lives on SERVICE_POINT. */
+function isServicePointFace(wall: Wall & { length: number }): boolean {
+  const midZ = wall.origin[1]! + (wall.along[1]! * wall.length) / 2;
+  const midX = wall.origin[0]! + (wall.along[0]! * wall.length) / 2;
+  const facesMctavish = wall.out[0]! < -0.5 && wall.length >= 2.4 && midZ >= 16 && midZ <= 55 && midX < -40;
+  const facesSherbrooke = wall.out[1]! < -0.5 && wall.length >= 2.4 && midX >= -50 && midX <= -32 && midZ < 25;
+  return facesMctavish || facesSherbrooke;
+}
+
+/** Pale limestone infill on stepped outline edges so the tower mass does not show through. */
+function servicePointClad(kit: Kit, wall: Wall & { length: number }): void {
+  const top = 11.0;
+  const foot = Math.min(groundAt(kit, wall, 0), groundAt(kit, wall, wall.length)) - 0.25;
+  kit.panel(wall, 0, wall.length, foot, top, 0.06, LIMESTONE);
+}
+
+/**
+ * FEAT-215.14: two-storey pale limestone pavilion — stone piers, large ground lights, upper ribbon
+ * of tall narrow windows, flat dark canopy over the doors. Tower floors above stay concrete.
+ * Matches Commons campus_12 (omit banners and lettering).
+ */
+function servicePoint(kit: Kit, wall: Wall & { length: number }): void {
+  const top = 11.0;
+  const mid = 5.4;
+  const foot = Math.min(groundAt(kit, wall, 0), groundAt(kit, wall, wall.length)) - 0.25;
+  const count = Math.max(6, Math.round(wall.length / 3.15));
+  const width = wall.length / count;
+  const pierHalf = 0.38;
+  const pierDepth = 0.45;
+  const doorBay = Math.floor(count * 0.68);
+
+  // Backdrop behind glazing (kit.window sits at out≈0.14 — keep this panel shallower).
+  kit.panel(wall, 0, wall.length, foot, top, 0.04, LIMESTONE);
+  kit.slab(wall, 0, wall.length, foot, foot + 0.85, 0.28, LIMESTONE_BAND);
+  kit.slab(wall, 0, wall.length, mid - 0.12, mid + 0.35, 0.28, LIMESTONE_BAND);
+  kit.slab(wall, 0, wall.length, top - 0.35, top, 0.3, LIMESTONE_BAND);
+
+  for (let i = 0; i < count; i++) {
+    const u = (i + 0.5) * width;
+    const glassW = width - 2 * pierHalf - 0.2;
+    const door = i === doorBay || i === doorBay - 1;
+    if (door) {
+      kit.window(wall, u, 0.2, mid - 0.25, glassW, {
+        lit: 0.35, surround: null, frame: FRAME, opening: "portal",
+      });
+    } else {
+      kit.window(wall, u, 0.55, mid - 0.35, glassW, {
+        lit: 0.28, surround: null, frame: FRAME, opening: "pane",
+      });
+    }
+    kit.window(wall, u, mid + 0.45, top - 0.45, glassW * 0.92, {
+      lit: 0.22, surround: null, frame: FRAME, opening: "pane",
+    });
+  }
+  for (let i = 0; i <= count; i++) {
+    const u = Math.min(wall.length - 0.1, Math.max(0.1, i * width));
+    const strip = ccw([
+      onWall(wall, u - pierHalf, -0.04),
+      onWall(wall, u + pierHalf, -0.04),
+      onWall(wall, u + pierHalf, pierDepth),
+      onWall(wall, u - pierHalf, pierDepth),
+    ]);
+    kit.prism(strip, foot + 0.8, top - 0.3, LIMESTONE_BAND);
+  }
+
+  const doorU = (doorBay + 0.5) * width;
+  const canopy0 = Math.max(0.3, doorU - 3.2);
+  const canopy1 = Math.min(wall.length - 0.3, doorU + 3.2);
+  kit.slab(wall, canopy0, canopy1, mid - 0.35, mid - 0.05, 1.5, CANOPY);
+  const canopy2 = Math.max(0.3, wall.length * 0.28 - 2.4);
+  const canopy3 = Math.min(wall.length - 0.3, wall.length * 0.28 + 2.4);
+  kit.slab(wall, canopy2, canopy3, mid - 0.35, mid - 0.05, 1.35, CANOPY);
+  for (const side of [-1, 1] as const) {
+    const u = doorU + side * 2.7;
+    if (u > 0.4 && u < wall.length - 0.4) {
+      kit.slab(wall, u - 0.16, u + 0.16, foot + 0.1, mid - 0.35, 1.3, LIMESTONE);
+    }
+  }
+
+  kit.slab(wall, 0, wall.length, top, LIBRARY_HEIGHT.tower, 0.06, CONCRETE);
+  for (let k = 0; k < 4; k++) {
+    const y = top + 1.1 + k * LIBRARY_HEIGHT.storey;
+    if (y + 2.1 > LIBRARY_HEIGHT.tower - 1) break;
+    for (const u of bays(0.8, wall.length - 0.8, 3.2)) {
+      kit.window(wall, u, y, y + 2.1, 1.45, { lit: 0.22, surround: null, frame: FRAME });
+    }
+  }
+}
 
 /** A concrete ledge or sunshade with snow lying on it. */
 function ledge(kit: Kit, wall: Wall, u0: number, u1: number, y: number, thick: number, depth: number, back = 0): void {
@@ -220,9 +319,12 @@ export const libraries: Landmark = {
     kit.mass(mclennan, tower, RECESS, DECK);
     mclennan.forEach((a, i) => {
       const wall = edgeWall(a, mclennan[(i + 1) % mclennan.length]!);
-      if (wall.length >= 3) brutalist(kit, wall, wall.length, i);
+      if (isServicePointFace(wall)) servicePointClad(kit, wall);
+      else if (wall.length >= 3) brutalist(kit, wall, wall.length, i);
       else kit.panel(wall, 0, wall.length, kit.ground(a) - 0.4, tower, 0.12, PIER);
     });
+    // One unbroken McTavish pavilion (campus_12): piers, glazing, canopy.
+    servicePoint(kit, SERVICE_POINT);
     // Plant rooms of different heights break the roofline.
     for (const [s0, s1, d0, d1, rise] of [[-48, -34, 50, 66, 3.6], [-34, -22, 53, 63, 2], [-22, -15, 51, 60, 4.4]] as const) {
       kit.box(s0, s1, d0, d1, tower, tower + rise, CONCRETE, DECK);

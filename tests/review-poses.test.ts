@@ -43,6 +43,7 @@ const SUBJECT: Record<string, string | null> = {
   bk: "way/340072817", // La Citadelle
   bl: null, // Rue McTavish looking downtown (street; no single building footprint)
   bm: "way/20168923", // Redpath Library brick wing
+  bn: "way/19912993", // McLennan Service Point corner
   aj: "way/112976640", // Adams
   al: "way/20169169", // Bronfman
   am: "way/340262486", // Purvis Hall
