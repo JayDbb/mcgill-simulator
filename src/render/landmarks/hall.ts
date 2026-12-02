@@ -74,20 +74,39 @@ function side(kit: Kit, wall: Wall & { length: number }, bump: boolean): void {
   kit.slab(wall, 0, L, 8.6, 8.85, 0.22, TRIM);
   kit.slab(wall, 0, L, eave - 0.9, eave + 0.1, 0.55, TRIM);
   const count = Math.max(1, Math.round(L / (bump ? 4 : 3.2)));
+  // The tower stands against this wall from t 82.3 to 90: windows behind it are never seen.
+  const t0 = wall.origin[0] * A[0] + wall.origin[1] * A[1];
+  const slope = wall.along[0] * A[0] + wall.along[1] * A[1];
   for (let i = 0; i < count; i++) {
     const u = ((i + 0.5) * L) / count;
+    const t = t0 + u * slope;
+    if (Math.abs(slope) > 0.9 && across(wall.origin) < -128 && t > 81 && t < 91) continue;
     // Tall round-headed windows on the ground floor, paired upper lights and small attic lights.
     roundWindow(kit, wall, u, 0.8, 3.9, bump ? 1.7 : 1.45, TRIM, false, 8);
     for (const du of [-0.55, 0.55]) kit.window(wall, u + du, 5.8, 8.3, 0.8, { lit: 0.5, surround: null, frame: FRAME });
-    kit.window(wall, u, 9.9, 11.5, 0.9, { lit: 0.35, surround: null, frame: FRAME });
+    if (L < 15) kit.window(wall, u, 9.9, 11.5, 0.9, { lit: 0.35, surround: null, frame: FRAME });
   }
 }
 
 /** A gable front: two round-headed lights either side of a doorway or window below, four tall arched windows above. */
-function gableFace(kit: Kit, wall: Wall & { length: number }, rise: number, entrance: boolean): void {
+function gableFace(kit: Kit, wall: Wall & { length: number }, rise: number, entrance: boolean, span?: [number, number]): void {
   const { eave } = HALL_HEIGHT;
-  const L = wall.length;
-  const mid = L / 2;
+  const [u0, u1] = span ?? [0, wall.length];
+  const L = u1 - u0;
+  const mid = (u0 + u1) / 2;
+  if (span) {
+    // The street front: five tall arched lights, the middle one tallest, and four round-headed lights below.
+    kit.slab(wall, u0, u1, 4.3, 4.6, 0.28, TRIM);
+    kit.slab(wall, u0, u1, eave - 0.9, eave + 0.1, 0.55, TRIM);
+    for (const du of [-5.9, -2.6, 2.6, 5.9]) roundWindow(kit, wall, mid + du, 0.8, 3.9, 1.45, TRIM, false, 6);
+    const k = L / 16.4;
+    for (const [du, spring] of [[-6.4, 12.4], [-3.2, 14.8], [0, 17.2], [3.2, 14.8], [6.4, 12.4]] as const) {
+      roundWindow(kit, wall, mid + du * k, 5.2, spring + (rise - 7.4) * 0.2, 2, TRIM, true, 8);
+    }
+    kit.slab(wall, mid - 7 * k, mid + 7 * k, 4.9, 5.1, 0.3, TRIM);
+    kit.pediment(wall, u0 - 0.2, u1 + 0.2, eave + 0.1, rise, 0.05, WALL, TRIM, 0.45);
+    return;
+  }
   kit.slab(wall, 0, L, 4.3, 4.6, 0.28, TRIM);
   kit.slab(wall, 0, L, eave - 0.9, eave + 0.1, 0.55, TRIM);
   for (const du of entrance ? [-6.4, -3.6, 3.6, 6.4] : [-7.6, -3.8, 3.8, 7.6]) {
@@ -125,19 +144,33 @@ export const hall: Landmark = {
     eachWall(outline, (wall) => {
       const mid: P2 = [wall.origin[0] + wall.along[0] * wall.length / 2, wall.origin[1] + wall.along[1] * wall.length / 2];
       if (across(mid) > -109.5 || wall.length < 3) return;
-      // The north-east end and the long north-west face are gable fronts with tall arched windows.
+      // The north-east end is a gable front with the entrance. The south-west end faces Rue McTavish (OSM
+      // way/263901278) and is the street front of the owner's photograph: a gable of tall arched lights with
+      // the tower and the rounded bay at its left (north-west) corner and a turret at its right.
       const ne = wall.length > 15 && wall.out[1] < -0.7;
-      const nw = wall.length > 19 && across(mid) < -128;
-      if (ne || nw) {
-        gableFace(kit, wall, ne ? HALL_HEIGHT.ridge - 0.6 - eave : ridge - eave, ne);
+      const sw = wall.length > 8 && wall.out[1] > 0.7;
+      if (ne) {
+        gableFace(kit, wall, HALL_HEIGHT.ridge - 0.6 - eave, true);
         return;
       }
+      if (sw) {
+        // The gable spans the roof's full width (n -124.2 to -107.8), so that its apex is under the ridge.
+        const u = (n: number): number => {
+          const [x, z] = pt(wall.origin[0] * A[0] + wall.origin[1] * A[1], n);
+          return (x - wall.origin[0]) * wall.along[0] + (z - wall.origin[1]) * wall.along[1];
+        };
+        const [a, b] = [u(-124.2), u(-107.8)];
+        gableFace(kit, wall, HALL_HEIGHT.ridge - 0.6 - eave, false, [Math.min(a, b), Math.max(a, b)]);
+        return;
+      }
+      // The long north-west face (the projecting wing) carries the tower and a plainer run of windows.
       side(kit, wall, wall.length < 5);
     });
 
-    // The big gabled block (ridge across the hall) and the lower hipped east block.
-    gableOver(kit, 69, 90, -130.3, -107.8, eave, ridge - eave);
-    gableAlong(kit, 52.4, 69, -124.2, -107.8, eave, ridge - 0.6 - eave);
+    // One gable roof along the whole hall (its south-west end is the street gable); the north-west wing
+    // beside the tower has a low shed roof.
+    gableAlong(kit, 52.4, 90, -124.2, -107.8, eave, ridge - 0.6 - eave);
+    shed(kit, 69, 90, -130.3, -124.2, eave, 2);
 
     // The rounded corner bay: a cone over the bump of short edges at the west end.
     const bay: P2[] = [[-158.2, 3], [-157.9, 6.6], [-154.8, 8.9], [-151.3, 7.3], [-151.4, 3.4]];
@@ -150,29 +183,26 @@ export const hall: Landmark = {
     kit.prism(drum, "ground", eave + 2.5, WALL, TRIM, null);
     kit.solid(drum, "ground", eave + 2.5);
     for (const [y0, y1] of [[1, 4.2], [6, 9.2]] as const) {
-      for (let k = 0; k < 12; k += 3) {
+      for (let k = 0; k < 12; k += y0 > 2 ? 6 : 3) {
         const a = edgeWall(drum[k]!, drum[(k + 1) % 12]!);
         roundWindow(kit, a, a.length / 2, y0, y1, 1, TRIM, false, 5);
       }
     }
     spire(kit, ngon(tx, tz, 2.75, 12), eave + 2.5, eave + 9.5, SLATE);
-    cornerTurret(kit, pt(53, -108.4), 0.9, eave - 2, eave + 1.6, WALL, SLATE, TRIM, eave + 7, 8);
+    cornerTurret(kit, pt(87.8, -109.4), 1.5, eave - 2, eave + 1.6, WALL, SLATE, TRIM, eave + 8, 8);
 
     tower(kit);
   },
 };
 
-/** The main roof: a gable with its ridge across the long axis, gable ends facing north-west and south-east. */
-function gableOver(kit: Kit, t0: number, t1: number, n0: number, n1: number, y: number, rise: number): void {
-  const tm = (t0 + t1) / 2;
+/** A lean-to roof falling to the outer wall `n0`, rising `rise` to `n1` where it meets the main roof. */
+function shed(kit: Kit, t0: number, t1: number, n0: number, n1: number, y: number, rise: number): void {
   const c = (t: number, n: number, h = 0): At => {
     const [x, z] = pt(t, n);
     return [x, y + h, z];
   };
-  kit.quad([c(t0, n0), c(t0, n1), c(tm, n1, rise), c(tm, n0, rise)], [-A[0], 1, -A[1]], SLATE);
-  kit.quad([c(t1, n1), c(t1, n0), c(tm, n0, rise), c(tm, n1, rise)], [A[0], 1, A[1]], SLATE);
-  // Fill the south-east gable end, which meets the library.
-  kit.triangle([c(t0, n1), c(t1, n1), c(tm, n1, rise)], [N[0], 0, N[1]], WALL);
+  kit.quad([c(t0, n0), c(t0, n1, rise), c(t1, n1, rise), c(t1, n0)], [-N[0] * 0.5, 1, -N[1] * 0.5], SLATE);
+  kit.triangle([c(t0, n0), c(t0, n1), c(t0, n1, rise)], [-A[0], 0, -A[1]], WALL);
 }
 
 /** A gable roof whose ridge runs along the hall; the north-east end is a gable front. */

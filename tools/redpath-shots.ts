@@ -26,6 +26,11 @@ const SHOTS: Record<string, Pose> = {
   "hall-34": { eye: p(-112, -12, 6), target: p(-148, 0, 14) },
   "hall-sw": { eye: p(-170, 30, 5), target: p(-150, 2, 16) },
   "hall-aerial": { eye: p(-80, -30, 40), target: p(-140, 0, 6) },
+  // McTavish Street (OSM way/263901278) runs along the hall's south-west end: the owner's photo looks from it.
+  "hall-street": { eye: p(-170, 24, 1.8), target: p(-150, 4, 14) },
+  "hall-street-far": { eye: p(-176, 30, 2), target: p(-150, 4, 13) },
+  "hall-street-s": { eye: p(-141, 38, 2), target: p(-152, 4, 13) },
+  "hall-street-s2": { eye: p(-152, 42, 2.2), target: p(-152, 4, 14) },
   "hall-west": { eye: p(-140, -40, 5), target: p(-145, -5, 10) },
   "morrice-front": { eye: p(-138, -18, 5), target: p(-165, -30, 11) },
   "morrice-34": { eye: p(-130, -50, 6), target: p(-163, -28, 12) },
@@ -48,6 +53,8 @@ const browser = await chromium.launch({ channel: "chrome", args: ["--ignore-gpu-
 try {
   mkdirSync(out, { recursive: true });
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const [time, weather, season] = (process.env.LOOK ?? "day,clear,summer").split(",");
+  await page.addInitScript((prefs) => localStorage.setItem("mcgill.hud.v1", JSON.stringify(prefs)), { time, weather, season });
   page.on("pageerror", (error) => console.error(error.message));
   await page.goto(`${url}?pose=vista${extra}`);
   await page.locator("body[data-pose-ready]").waitFor({ timeout: 180_000 });
