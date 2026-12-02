@@ -56,6 +56,7 @@ ceiling is a cap, not an allowance to fill.
 | --- | --- | --- | --- |
 | 2026-12-02 | before PERF-503 (main at 270,901 with Royal Victoria College) | 270,901 | 29,144 / 6,632 / 3,957 |
 | 2026-12-02 | kit: no buried undersides, no snow-covered tops, no faces flush against a wall (`kit.ts`, `flush.ts`) | 232,707 (234,752 with the next landmark) | 23,166 / 5,310 / 2,555 |
+| 2026-12-02 | quoins as one front quad (a 10 cm relief is under 3 art pixels, its sides, top and underside were never seen); window sills, hoods and arch sills as a front face plus a top, no sides or underside (`Kit.sill`). Ceilings unchanged: they were not raised, and the 28,493 of headroom is for the incoming downtown towers and campus-coverage-5 | 207,507 (from 237,337; 29,830 saved) | 23,064 / 5,310 / 2,555 |
 
 ## What the lossless reductions are
 
