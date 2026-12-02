@@ -38,6 +38,7 @@ import { ottoMaass } from "./ottoMaass.ts";
 import { pulpPaper } from "./pulpPaper.ts";
 import { purvis } from "./purvis.ts";
 import { rabinovitch } from "./rabinovitch.ts";
+import { royalVictoriaCollege } from "./royalVictoriaCollege.ts";
 import { schulich } from "./schulich.ts";
 import { strathcona } from "./strathcona.ts";
 import { strathconaMusic } from "./strathconaMusic.ts";
@@ -111,6 +112,7 @@ export const LANDMARKS: readonly Landmark[] = [
   davis,
   duggan,
   rabinovitch,
+  royalVictoriaCollege,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
