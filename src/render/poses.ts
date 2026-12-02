@@ -111,4 +111,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   am: { eye: { x: -430, z: -105, height: 6 }, target: { x: -453, z: -90, height: 8 } },
   /** Wilson Hall: elevated head-on — twin gables clear of street trees. */
   an: { eye: { x: -86, z: -322, height: 14 }, target: { x: -100.4, z: -298.3, height: 13 } },
+  /** Chancellor Day Hall: stair front — sandstone, arched entry, red turrets. */
+  ao: { eye: { x: -375, z: 70, height: 8 }, target: { x: -401, z: 90, height: 12 } },
 };
