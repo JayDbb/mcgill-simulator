@@ -34,6 +34,12 @@ export function rideVoice(ride: RideSound | null): { gain: number; frequency: nu
 }
 
 export interface AmbientAudio {
+  /**
+   * Makes the audio context now, silent, if sound is on. Call from the first user gesture on the
+   * page (the first context of a browser starts the audio service, 60-100 ms), so that the Play
+   * click has less to do. Does nothing while muted. unlock() still works without it.
+   */
+  prepare(): void;
   unlock(): void;
   setSettings(settings: AudioSettings): void;
   settings(): AudioSettings;
@@ -69,11 +75,12 @@ export function createAmbientAudio(target: typeof globalThis = globalThis): Ambi
   const audible = (): boolean => unlocked && !settings.muted && settings.volume > 0;
 
   const ensure = (): void => {
-    if (ctx || typeof (target as { AudioContext?: unknown }).AudioContext === "undefined") return;
+    // A muted game makes no context; turning the sound on is a gesture that makes it.
+    if (ctx || settings.muted || settings.volume <= 0 || typeof (target as { AudioContext?: unknown }).AudioContext === "undefined") return;
     const AC = (target as unknown as { AudioContext: typeof AudioContext }).AudioContext;
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = settings.muted ? 0 : settings.volume;
+    master.gain.value = unlocked ? settings.volume : 0;
     master.connect(ctx.destination);
 
     const wind = ctx.createBufferSource();
@@ -105,7 +112,7 @@ export function createAmbientAudio(target: typeof globalThis = globalThis): Ambi
 
   const applyGain = (): void => {
     if (!master || !ctx) return;
-    master.gain.setTargetAtTime(settings.muted ? 0 : settings.volume, ctx.currentTime, 0.05);
+    master.gain.setTargetAtTime(unlocked && !settings.muted ? settings.volume : 0, ctx.currentTime, 0.05);
   };
 
   return {
@@ -113,7 +120,14 @@ export function createAmbientAudio(target: typeof globalThis = globalThis): Ambi
     settings: () => ({ ...settings }),
     setSettings(next) {
       settings = saveAudioSettings(next);
+      if (unlocked && !ctx) {
+        ensure();
+        void (ctx as AudioContext | null)?.resume();
+      }
       applyGain();
+    },
+    prepare() {
+      ensure();
     },
     unlock() {
       if (unlocked) return;
