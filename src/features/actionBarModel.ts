@@ -18,7 +18,7 @@ export function keyCap(code: string | undefined, language: Language): string | n
 }
 import type { BarIcon, Bilingual, Feature, FeatureContext, FeatureRegistry, Language } from "./registry.ts";
 
-export type BarIconId = BarIcon | "move" | "sprint" | "jump" | "interact" | "menu" | "help";
+export type BarIconId = BarIcon | "move" | "sprint" | "jump" | "interact" | "menu" | "help" | "camera" | "view" | "shoulder";
 export type SlotState = "ready" | "active" | "unavailable";
 
 export interface BarSlot {
@@ -40,6 +40,22 @@ const CORE_TEXT = {
   jump: { en: "Jump", fr: "Sauter" },
   interact: { en: "Use", fr: "Agir" },
   menu: { en: "Menu", fr: "Menu" },
+} satisfies Record<string, Bilingual>;
+
+/** The camera slots, highest priority first: the narrowest bars keep only the first ones (see cameraSlotCount). */
+export const CAMERA_PRIORITY = ["firstPerson", "cycleView", "swapShoulder"] as const satisfies readonly Action[];
+export type CameraAction = (typeof CAMERA_PRIORITY)[number];
+
+/** How many camera slots (from CAMERA_PRIORITY) the bar shows at a window width; 0 would hide them all. */
+export function cameraSlotCount(width: number): number {
+  return width >= 1500 ? 3 : 2;
+}
+
+const CAMERA_TEXT = {
+  firstPerson: { en: "First person", fr: "Vue subjective" },
+  thirdPerson: { en: "Third person", fr: "Vue externe" },
+  cycleView: { en: "Camera view", fr: "Vue caméra" },
+  swapShoulder: { en: "Shoulder", fr: "Épaule" },
 } satisfies Record<string, Bilingual>;
 
 const REASONS = {
@@ -70,6 +86,10 @@ export function unavailableReason(registry: FeatureRegistry, feature: Feature, c
 export interface BarOptions {
   /** Most context slots shown at once (about 5 on a wide screen, fewer on a narrow one). */
   maxContext?: number;
+  /** How many camera slots to add (cameraSlotCount); default none. */
+  cameraSlots?: number;
+  /** Whether the camera is in first person now (highlights that slot, switches its label). */
+  firstPerson?: boolean;
   /** Overrides the context the registry reads (the bar stays up under a panel). */
   ctx?: FeatureContext;
 }
@@ -123,7 +143,22 @@ export function barSlots(registry: FeatureRegistry, bindings: Bindings, options:
   });
   // Menu stays the last core slot; context slots sit between Interact and Menu so the keys read E, ..., Z.
   const menu = core.pop()!;
-  return [...core, ...context, menu];
+  const camera: BarSlot[] = CAMERA_PRIORITY.slice(0, options.cameraSlots ?? 0).map((action) => {
+    const first = Boolean(options.firstPerson);
+    const label =
+      action === "firstPerson" ? text(language, first ? CAMERA_TEXT.thirdPerson : CAMERA_TEXT.firstPerson)
+      : action === "cycleView" ? text(language, CAMERA_TEXT.cycleView)
+      : text(language, CAMERA_TEXT.swapShoulder);
+    return {
+      id: action,
+      kind: "core" as const,
+      icon: action === "firstPerson" ? "camera" : action === "cycleView" ? "view" : "shoulder",
+      key: key(action),
+      label,
+      state: action === "firstPerson" && first ? "active" : "ready",
+    };
+  });
+  return [...core, ...context, ...camera, menu];
 }
 
 /** A short string that changes when what the bar would draw changes (to skip redraws). */

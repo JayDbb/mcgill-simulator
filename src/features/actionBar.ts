@@ -8,7 +8,7 @@
 import type { Input } from "../player/input.ts";
 import type { Locale } from "../ui/locale.ts";
 import "./actionBar.css";
-import { barSlots, slotsSignature, type BarSlot } from "./actionBarModel.ts";
+import { barSlots, cameraSlotCount, CAMERA_PRIORITY, slotsSignature, type BarSlot } from "./actionBarModel.ts";
 import { pixelIcon } from "./barIcons.ts";
 import type { FeatureRegistry } from "./registry.ts";
 
@@ -20,6 +20,8 @@ export interface ActionBarHost {
   hud: HTMLElement;
   /** Opens the quick menu. */
   openMenu(): void;
+  /** True while the camera is in first person (the V slot is lit and reads "Third person"). */
+  firstPerson(): boolean;
   /** Opens Settings on the Controls tab (the full key list). */
   openControls(): void;
 }
@@ -85,6 +87,16 @@ export function mountActionBar(host: ActionBarHost): ActionBar {
           release(event, button);
         });
         return;
+      case "firstPerson":
+      case "cycleView":
+      case "swapShoulder":
+        // The same press the key makes, so the game's own guards (playing, no panel) apply.
+        button.title = slot.label;
+        button.addEventListener("click", (event) => {
+          input.triggerPress(slot.id as (typeof CAMERA_PRIORITY)[number]);
+          release(event, button);
+        });
+        return;
       case "menu":
         button.id = "features-open";
         button.setAttribute("aria-haspopup", "dialog");
@@ -143,7 +155,7 @@ export function mountActionBar(host: ActionBarHost): ActionBar {
 
   let signature = "";
   const refresh = (): void => {
-    const slots = barSlots(registry, input.getBindings(), { maxContext: maxContextSlots(innerWidth) });
+    const slots = barSlots(registry, input.getBindings(), { maxContext: maxContextSlots(innerWidth), cameraSlots: cameraSlotCount(innerWidth), firstPerson: host.firstPerson() });
     const next = slotsSignature(slots);
     if (next === signature) return;
     signature = next;

@@ -12,10 +12,10 @@ On foot you walk at 4 m/s (`PLAYER.walkSpeed`) and sprint at 7 m/s (`PLAYER.spri
 | Sprint | Left Shift |
 | Jump | Space |
 | Look | Click the view (pointer lock), then move the mouse; Esc releases it. Without pointer lock, drag with the left button |
-| Zoom the camera | Mouse wheel |
+| Cycle camera preset ("Camera view" in the action bar and the quick menu; clickable) | F |
 | Cycle camera preset | F |
-| Swap shoulder | Q |
-| First person | V |
+| Swap shoulder (action bar slot on wide screens, 1500 px and up; lowest priority) | Q |
+| First person (action bar slot "First person", reads "Third person" and lights up while on; also in the quick menu) | V |
 | Context action: ride a bike nearby or get off; sit on or leave the sled at a spot, start or leave tennis on a court, roll snow and set the ball down for a snowman (winter), read about the campus tour stop you stand at (the HUD prompt says which) | E |
 | Quick menu: every feature available here, with its key | Z |
 | Call your bike | B |

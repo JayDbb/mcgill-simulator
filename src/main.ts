@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { Activities } from "./activities/activities.ts";
 import { makeSnowFeature, skiFeature, sledFeature, snowballFeature } from "./activities/features.ts";
-import { FeatureRegistry } from "./features/registry.ts";
+import { FeatureRegistry, type Bilingual } from "./features/registry.ts";
 import { mountFeatureMenu } from "./features/menu.ts";
 import { mountActionBar } from "./features/actionBar.ts";
 import { bikeFeature } from "./player/bikeFeature.ts";
@@ -1325,6 +1325,23 @@ async function start(): Promise<void> {
   registry.register(sledFeature(activities));
   registry.register(skiFeature(activities));
   registry.register(snowballFeature(activities, () => tennis.active));
+  // Camera entries of the quick menu: the same press as the V and F keys (their guards apply there).
+  const cameraEntry = (id: string, action: "firstPerson" | "cycleView", title: Bilingual, note: Bilingual, on: () => boolean): void => {
+    const run = (): void => input.triggerPress(action);
+    registry.register({ id, title, note, action, isActive: on, start: run, stop: run, press: run });
+  };
+  cameraEntry(
+    "camera-first", "firstPerson",
+    { en: "First person", fr: "Vue subjective" },
+    { en: "See through the player's eyes; press again to step back out.", fr: "Voir par les yeux du joueur; appuyez de nouveau pour reculer." },
+    () => orbit.firstPerson,
+  );
+  cameraEntry(
+    "camera-view", "cycleView",
+    { en: "Camera view", fr: "Vue caméra" },
+    { en: "Cycle the camera distance and angle behind the player.", fr: "Change la distance et l'angle de la caméra derrière le joueur." },
+    () => false,
+  );
   // No snow to take: say why, and set winter and snow weather in one click through the HUD's own selects.
   registry.register(makeSnowFeature(activities, () => {
     for (const [id, value] of [["hud-season", "winter"], ["hud-weather", "snow"]] as const) {
@@ -1385,6 +1402,7 @@ async function start(): Promise<void> {
   // The bottom action bar: what every key does, each slot also a button; "?" opens the full list (Settings, Controls).
   mountActionBar({
     registry, input, locale, hud,
+    firstPerson: () => orbit.firstPerson,
     openMenu: () => (featureMenu.isOpen() ? featureMenu.close() : featureMenu.open()),
     openControls: () => {
       if (!title.isPlaying() || transitionT !== null) return;
