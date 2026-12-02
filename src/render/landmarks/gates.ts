@@ -32,12 +32,12 @@ export const BASIN = { radius: 2.3, height: 0.5 } as const;
 
 const BASIN_STONE: Paint = { surface: "smooth", color: "#23252d", kind: KIND.bare };
 const ICE: Paint = { surface: "smooth", color: "#c3d0e8", kind: KIND.bare };
-const STONE: Paint = { surface: "greystone", color: "#cbc1ad", kind: KIND.lit, lit: 0.07 };
-const TRIM: Paint = { surface: "smooth", color: "#9f9583" };
-const WEATHERED: Paint = { surface: "smooth", color: "#6e6558" };
+const STONE: Paint = { surface: "greystone", color: "#f0e8d4", kind: KIND.lit, lit: 0.07 };
+const TRIM: Paint = { surface: "smooth", color: "#b8ae98" };
+const WEATHERED: Paint = { surface: "smooth", color: "#8a8170" };
 const IRON: Paint = { surface: "smooth", color: "#15171d", kind: KIND.bare };
-const DIAL: Paint = { surface: "smooth", color: "#ffe6b0", kind: KIND.lit, lit: 1.3 };
-const COLUMN = "#aaa08d";
+const DIAL: Paint = { surface: "smooth", color: "#efe3c4", kind: KIND.lit, lit: 0.45 };
+const COLUMN = "#c3b9a3";
 
 interface Station {
   p: P2;
