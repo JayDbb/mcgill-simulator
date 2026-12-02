@@ -1,6 +1,10 @@
 import * as THREE from "three";
 import { Activities } from "./activities/activities.ts";
-import { addActivityButtons } from "./activities/touch.ts";
+import { sledFeature, snowballFeature } from "./activities/features.ts";
+import { FeatureRegistry } from "./features/registry.ts";
+import { mountFeatureMenu } from "./features/menu.ts";
+import { bikeFeature } from "./player/bikeFeature.ts";
+import { whereIsFeature } from "./ui/whereis/feature.ts";
 import type { SledState } from "./activities/sled.ts";
 import type { Body, SnowballState } from "./activities/snowball.ts";
 import { createActivityView } from "./activities/view.ts";
@@ -44,7 +48,7 @@ import {
   saveCharacterSettings,
   type CharacterSettings,
 } from "./ui/characterSettings.ts";
-import { nearestRackBike, rackPosts, takeRackBike } from "./player/bikeRacks.ts";
+import { nearestRackBike, rackPosts } from "./player/bikeRacks.ts";
 import { createBike, bikeMotion, stepBike, type BikeState } from "./player/bike.ts";
 import { grassTreadUniform } from "./player/tread.ts";
 import { createPlayer, PLAYER, stepPlayer, teleportPlayer, type PlayerState } from "./player/controller.ts";
@@ -67,7 +71,7 @@ import {
   toPlayerAbilities,
   type FunSettings,
 } from "./ui/funSettings.ts";
-import { callBike, dismountBike, mountBike, parkBike, withRideAvailability } from "./player/ride.ts";
+import { callBike, parkBike, withRideAvailability } from "./player/ride.ts";
 import { blendBike, createBikeMesh, syncBikeMesh } from "./life/bikeMesh.ts";
 import { createBikeRackView } from "./life/bikeRackView.ts";
 import { createDashView } from "./life/dashView.ts";
@@ -395,6 +399,23 @@ async function start(): Promise<void> {
   scene.add(peerAvatars.root);
   let poseUploadAccum = 0;
   const chat = mountChatPanel(locale, (scope, text) => mp.sendChat(scope, text));
+  // The feature registry (src/features/): features register once; main.ts updates it once per frame.
+  const frameFeet = { x: 0, z: 0 };
+  const registry = new FeatureRegistry({
+    language: () => locale.lang(),
+    context: () => {
+      const inGame = title.isPlaying();
+      return {
+        inGame,
+        playing: inGame && transitionT === null && !panelOpen(),
+        onFoot: !current.mounted && !activities.riding,
+        season: environmentOf(scene).season,
+        x: frameFeet.x,
+        z: frameFeet.z,
+        now: performance.now(),
+      };
+    },
+  });
   const wayfindDirection = new THREE.Vector3();
   const wayfinding = new Wayfinding({
     hud,
@@ -428,7 +449,7 @@ async function start(): Promise<void> {
     setWaypoint: (place) => wayfinding.set(place),
   });
   // passport: end
-  const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen() || passport.isOpen() || share.isOpen() || photo.isOpen();
+  const panelOpen = (): boolean => fullMap.isOpen() || settings.isOpen() || social.isOpen() || chat.isOpen() || wayfinding.isOpen() || passport.isOpen() || share.isOpen() || photo.isOpen() || registry.blocking();
   // Where on campus is this? (src/ui/whereis/): a clue picture from the game's own camera, then a guess.
   const whereIs = new WhereIs({
     hud,
@@ -962,7 +983,6 @@ async function start(): Promise<void> {
   });
   const activityView = createActivityView(collision);
   scene.add(activityView.root);
-  const activityButtons = addActivityButtons(touchControls.root, locale, activities);
   // Emotes (src/emotes/) and photo mode (src/photo/).
   const playing = (): boolean => title.isPlaying() && transitionT === null && !panelOpen();
   const emotes = new Emotes({
@@ -996,6 +1016,28 @@ async function start(): Promise<void> {
   });
   const emoteButtons = addEmoteButtons(touchControls.root, locale, emotes, photo, playing,
     () => environmentOf(scene).season === "winter");
+  // Features register here, one line each (docs/features.md, "Adding a feature").
+  registry.register(bikeFeature({
+    collision,
+    orbit,
+    player: () => current,
+    bike: () => bike,
+    offeredRack: offeredRackBike,
+    mounted: (player, ridden, slot) => {
+      if (slot) takenSlot = slot;
+      previousBike = ridden;
+      current = previous = player;
+      bike = ridden;
+    },
+    dismounted: (player, parked) => {
+      current = previous = player;
+      bike = parked;
+    },
+  }));
+  registry.register(sledFeature(activities));
+  registry.register(snowballFeature(activities));
+  registry.register(whereIsFeature(whereIs));
+  mountFeatureMenu({ registry, input, locale, hud, touchRoot: touchControls.root });
   window.addEventListener("keydown", (event) => {
     if (event.code !== "Escape" || event.defaultPrevented || !title.isPlaying()) return;
     if (fullMap.isOpen() || settings.isOpen()) return;
@@ -1010,29 +1052,8 @@ async function start(): Promise<void> {
       else jumpQueued = true;
     }
   });
-  input.onPress("interact", () => {
-    if (!title.isPlaying() || transitionT !== null || panelOpen() || activities.riding) return;
-    if (current.mounted) {
-      const result = dismountBike(current, bike, collision);
-      if (result) {
-        current = result.player;
-        previous = result.player;
-        bike = result.bike;
-      }
-      return;
-    }
-    const offered = offeredRackBike();
-    const wanted = offered ? takeRackBike(collision, offered.slot) : bike;
-    const result = mountBike(current, wanted, collision);
-    if (result) {
-      if (offered) takenSlot = offered.slot.id;
-      previousBike = result.bike;
-      current = result.player;
-      previous = result.player;
-      bike = result.bike;
-      orbit.yaw = bike.yaw;
-    }
-  });
+  // The context action: rides or leaves a bike, sits on or leaves a sled; more features join through the registry.
+  input.onPress("interact", () => registry.contextAction());
   input.onPress("callBike", () => {
     if (!title.isPlaying() || transitionT !== null || panelOpen() || current.mounted || activities.riding) return;
     bike = callBike(current, bike, collision);
@@ -1462,11 +1483,8 @@ async function start(): Promise<void> {
     dashView.sync(dash, (x, z) => collision.terrainHeight(x, z));
     ambientView.sync(ambient);
     steamView.sync(steam);
-    const activityPrompt = emotes.prompt() ?? activities.prompt();
-    if (activityPrompt !== null) gameHud.setPrompt(activityPrompt);
-    else if (current.mounted) gameHud.setPrompt(locale.t("dismountPrompt"));
-    else if (offeredRackBike()) gameHud.setPrompt(locale.t("rackPrompt"));
-    else if (current.rideAvailable) gameHud.setPrompt(locale.t("ridePrompt"));
+    const featurePrompt = emotes.prompt() ?? registry.prompt();
+    if (featurePrompt !== null) gameHud.setPrompt(featurePrompt);
     else if (dash.phase === "idle") gameHud.setPrompt(locale.t("dashStartPrompt"));
     else gameHud.setPrompt("");
     bikeHud.update(current.ride?.speed ?? null, document.body.classList.contains("touch-hud"));
@@ -1550,7 +1568,6 @@ async function start(): Promise<void> {
       reducedMotion: display.reducedMotion,
       time: now / 1000,
     });
-    activityButtons.sync();
     emoteButtons.sync();
     look.setTreadSamples(grassTreadUniform(current, current.mounted ? bike : null));
     look.update(drawnSeconds, feet);
@@ -1562,7 +1579,9 @@ async function start(): Promise<void> {
     camera.getWorldDirection(wayfindDirection);
     wayfinding.update(feet.x, feet.z, Math.atan2(wayfindDirection.x, -wayfindDirection.z), now);
     if (title.isPlaying()) passport.update(feet.x, feet.z, now); // passport: frame
-    whereIs.update(feet.x, feet.z, now);
+    frameFeet.x = feet.x;
+    frameFeet.z = feet.z;
+    registry.update(drawnSeconds);
     areaBanner.update(feet.x, feet.z, now);
     overlay.frame(drawnSeconds, {
       drawCalls: renderer.info.render.calls,

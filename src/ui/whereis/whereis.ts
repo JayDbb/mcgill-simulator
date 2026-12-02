@@ -184,6 +184,16 @@ export class WhereIs {
     return !this.backdrop.hidden;
   }
 
+  /** The intro, a round or the results are on screen: the game is not idle. */
+  isActive(): boolean {
+    return this.mode !== "idle";
+  }
+
+  /** Opens the intro (the same as the key, from the idle state). */
+  open(): void {
+    if (this.mode === "idle" && (this.host.canAct?.() ?? true)) this.openIntro();
+  }
+
   /** A game is in progress. */
   playing(): boolean {
     return this.mode === "round" || this.mode === "reveal";

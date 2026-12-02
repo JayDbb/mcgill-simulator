@@ -58,13 +58,21 @@ What is built and reachable in the running game, where it lives, and how to try 
 | Share this place: a link with position, facing, time, weather and season, no name or token | `src/ui/share/` | U; `node tests/share.browser.ts` |
 | Campus directory page | `src/ui/campusDirectory.ts` | `?view=directory` |
 
+## Features registry and quick menu
+
+| Feature | Where | Try it |
+|---|---|---|
+| Feature registry: a feature declares its id, titles, where it works, start, stop, update and prompt once; main.ts updates it once per frame | `src/features/registry.ts` | See "Adding a feature" below |
+| Context action: E rides or leaves a bike, sits on or leaves a sled at a spot; the HUD prompt names what E would do | `src/features/registry.ts`, `src/player/bikeFeature.ts`, `src/activities/features.ts` | Stand beside the bike, or at a sled spot in winter |
+| Quick menu: every feature available here with its key, for keyboard, mouse and touch; Escape closes | `src/features/menu.ts`, `menuModel.ts` | Z, the Menu button, or the Menu touch button; `node tests/features-menu.browser.ts` |
+
 ## Shell and settings
 
 | Feature | Where | Try it |
 |---|---|---|
 | Title screen with loading progress; Settings (Controls with remapping, Character, Fun Mode, Display, Online); English and French; credits; reduced motion, high contrast, quality presets, frame cap, FPS display | `src/ui/title.ts`, `settings.ts`, `locale.ts`, `displaySettings.ts`, `credits.ts` | Play, then Esc |
 | Character tab: name, coat, body, top, hair and colour, trousers and headwear on the one skinned avatar, a live 3D preview (second small renderer, drawn only while the tab shows), reset, and a compact look code that old codes still read | `src/render/character/look.ts`, `src/ui/characterSettings.ts`, `characterPreview.ts` | Esc, Character |
-| Touch controls | `src/ui/touchControls.ts`, `src/activities/touch.ts`, `src/emotes/touch.ts` | Emulate a phone in browser devtools |
+| Touch controls | `src/ui/touchControls.ts`, `src/emotes/touch.ts`, touch buttons a feature declares (`src/features/menu.ts`) | Emulate a phone in browser devtools |
 | Developer overlay | `src/ui/overlay.ts`, `src/core/perf.ts` | Backquote |
 
 ## Optional online features (off by default, local only)
@@ -74,3 +82,18 @@ Account, chat, notes, tag, Campus Dash rankings and a player count exist as a se
 ## Checks
 
 `npm run check` (lint, types, unit tests, pack check, build) and `npm run smoke` (browser walk, draw-call limits). The per-feature browser checks are `tests/*.browser.ts`, run as `node tests/<name>.browser.ts` after a build. Measurement tools: `npm run perf`, `npm run perf:pan`, `npm run session`, `npm run shots`.
+
+## Adding a feature
+
+A feature is one object registered with the registry in `src/features/registry.ts`. The registry gives it the quick menu entry, the context action, the touch button and the HUD prompt without a new hook block in `src/main.ts`. Recipe:
+
+1. Write your feature's code in its own folder (for example `src/activities/tennis.ts`). Keep it free of main.ts state; take what it needs through a small host interface.
+2. Next to it, write `feature.ts` with `export function tennisFeature(...): Feature`. Give it an `id` (lower case), `title: { en, fr }`, `isActive()`, `start()` and `stop()`.
+3. Say where it works with `where: { season, onFoot, near }` and `available(ctx)` for anything else. The menu lists it only there (and while it runs).
+4. Optional: `prompt(ctx)` (the HUD line, `{ en, fr }`), `update(dt, ctx)` (called once per frame with the feet position and the clock), `touch: { label: { en, fr } }` (a touch button, shown when available), `blocksMovement: true` for a panel or dialog, `press()` when your key is not a plain start and stop.
+5. Optional: `contextPriority: n` to take part in the context action (E); the highest available wins, and a running one is stopped first. Bike is 20 and sled 10.
+6. For a direct key, add an action in `src/player/input.ts` (`Action`, `ACTIONS`, `LATER_ACTIONS`, `DEFAULT_BINDINGS`), a row in `src/ui/bindingRows.ts` and its label in your strings; set `action` on the feature so the menu shows the player's own key. Keys left unbound by default are fine: the menu and E need none. Taken: all 26 letters (N and T are the online keys; Z is the menu), 1 to 4, Backquote, Esc. Free: Tab, 5 to 9. Prefer the menu and E over a new key.
+7. Register it in main.ts with one line: `registry.register(tennisFeature(...));`.
+8. Do not touch `panelOpen`: `blocksMovement` already feeds it.
+9. Add a unit test with a fake context (see `tests/features-registry.test.ts`).
+10. Add the feature to `tests/features-menu.browser.ts` or its own `*.browser.ts`, and a row in the tables above.

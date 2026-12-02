@@ -1,6 +1,7 @@
 import { activityEnglish, activityFrench } from "../activities/strings.ts";
 import { emoteEnglish, emoteFrench } from "../emotes/strings.ts";
 import { photoEnglish, photoFrench } from "../photo/strings.ts";
+import { featEnglish, featFrench } from "../features/strings.ts";
 import { socialEnglish, socialFrench } from "./social/strings.ts";
 import { wayfindEnglish, wayfindFrench } from "./wayfinding/strings.ts";
 import { passportEnglish, passportFrench } from "./passport/strings.ts";
@@ -18,6 +19,7 @@ const english = {
   ...whereEnglish,
   ...emoteEnglish,
   ...photoEnglish,
+  ...featEnglish,
   title: "McGill Simulator (prototype)",
   productTitle: "McGill Simulator",
   play: "Play",
@@ -233,6 +235,7 @@ const french: Record<Message, string> = {
   ...whereFrench,
   ...emoteFrench,
   ...photoFrench,
+  ...featFrench,
   title: "Simulateur McGill (prototype)",
   productTitle: "Simulateur McGill",
   play: "Jouer",
@@ -489,6 +492,11 @@ export class Locale {
 
   timer(value: number): string {
     return timerFormats[this.language].format(value);
+  }
+
+  /** The language in use, for text that carries both (the feature registry). */
+  lang(): "en" | "fr" {
+    return this.language;
   }
 
   /** Resolve a message key for prompts and live copy. */

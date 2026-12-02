@@ -14,7 +14,8 @@ The keys below are the defaults in `DEFAULT_BINDINGS` (`src/player/input.ts`). T
 | Cycle camera preset | F |
 | Swap shoulder | Q |
 | First person | V |
-| Ride a bike nearby, or get off | E |
+| Context action: ride a bike nearby or get off; sit on or leave the sled at a spot (the HUD prompt says which) | E |
+| Quick menu: every feature available here, with its key | Z |
 | Call your bike | B |
 | Bell (on a bike) | G |
 | Campus Dash: start, retry; hold to abandon | H |
@@ -57,7 +58,7 @@ With Fun Mode on, the Campus Dash becomes the "Fun Campus Dash".
 
 ## Touch
 
-On a coarse-pointer device a touch layer appears (`src/ui/touchControls.ts`, `src/activities/touch.ts`, `src/emotes/touch.ts`): a stick on the left to move; buttons for Jump, Bike (ride or call), and, only when they would work, Bell on a bike, Swing and Glide (Fun Mode), Sled and Snow (winter), Emote (a list of the four emotes) and Photo. One finger dragging on the view looks around and two fingers pinching zoom. Map, search, passport, share and the game open from their on-screen buttons.
+On a coarse-pointer device a touch layer appears (`src/ui/touchControls.ts`, `src/emotes/touch.ts`, `src/features/menu.ts`): a stick on the left to move; buttons for Jump, Bike (ride or call), and, only when they would work, Bell on a bike, Swing and Glide (Fun Mode), Sled and Snow (winter), Emote (a list of the four emotes), Photo and Menu (the quick menu). One finger dragging on the view looks around and two fingers pinching zoom. Map, search, passport, share and the game open from their on-screen buttons.
 
 ## Where it is tested
 
