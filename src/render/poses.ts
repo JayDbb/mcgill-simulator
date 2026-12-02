@@ -119,6 +119,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   aq: { eye: { x: -345, z: -72, height: 5 }, target: { x: -332.3, z: -60.6, height: 4.5 } },
   /** Faculty Club / Baumgarten: elevated McTavish — portico, mansard dormers and brick corner. */
   ar: { eye: { x: -165, z: 100, height: 12 }, target: { x: -140, z: 68, height: 8 } },
-  /** Pulp & Paper: University Street head-on — dark greystone with arched ground openings. */
-  as: { eye: { x: 80.27, z: -203.64, height: 7 }, target: { x: 66.83, z: -183.72, height: 6 } },
+  /** Pulp & Paper: University front — fat arched ground openings must read. */
+  as: { eye: { x: 88, z: -205, height: 5 }, target: { x: 68, z: -182, height: 3.5 } },
 };

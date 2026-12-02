@@ -1,6 +1,6 @@
 /**
  * Pulp & Paper Research Centre (3420 University Street), modelled by hand: a dark greystone
- * corner block with arched ground openings, a regular rectangular upper window grid, and a
+ * corner block with tall arched ground openings, a regular rectangular upper window grid, and a
  * flat roof. Lettering and AC units are left out.
  *
  * Plan: the OSM outline of way/20168780. Openly licensed photograph
@@ -8,25 +8,39 @@
  * heights are guesses.
  */
 import { KIND } from "../facades/geometry.ts";
-import { edgeWall, type Paint, type Wall } from "./kit.ts";
+import { edgeWall, type Kit, type Paint, type Wall } from "./kit.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening, roundArch } from "./stonework.ts";
 
-export const PULP_PAPER_HEIGHT = { lobby: 4.6, storey: 3.7, storeys: 2, roof: 13.2 } as const;
+export const PULP_PAPER_HEIGHT = { lobby: 5.2, storey: 3.6, storeys: 2, roof: 13.6 } as const;
 
 /** Long University Street span (Commons façade). */
 const FRONT = edgeWall([48.38, -196.24], [85.28, -171.20]);
 
 const WALL: Paint = stone("greystone", "#7a828c");
-const TRIM: Paint = stone("smooth", "#9aa2ac");
+const TRIM: Paint = stone("smooth", "#a8b0ba");
 const DECK: Paint = { surface: "flat", color: "#6a7078" };
 const FRAME = "#2a2e34";
+const ARCH_GLASS: Paint = { surface: "smooth", color: "#232a3c", kind: KIND.bare };
 
 type LongWall = Wall & { length: number };
 
 function isStreet(wall: LongWall): boolean {
   return wall.length > 34;
+}
+
+/** Fat stone round-head so the arch reads under the pixel look (Commons ground cue). */
+function fatArch(kit: Kit, wall: Wall, u: number, y0: number, spring: number, width: number, lit: number): void {
+  const half = width / 2;
+  kit.panel(wall, u - half - 0.45, u + half + 0.45, y0 - 0.2, spring + half + 0.55, 0.12, TRIM);
+  roundArch(kit, wall, u, y0, spring, width, TRIM, {
+    lit, frame: FRAME, opening: lit > 0.7 ? "portal" : undefined,
+  });
+  // Extra discs: thicker ring + taller head than stock roundArch alone.
+  kit.halfDisc(wall, u, spring, half + 0.55, 0.18, TRIM);
+  kit.halfDisc(wall, u, spring, half + 0.22, 0.22, ARCH_GLASS);
+  kit.slab(wall, u - half - 0.35, u + half + 0.35, spring - 0.12, spring + 0.12, 0.32, TRIM);
 }
 
 export const pulpPaper: Landmark = {
@@ -47,35 +61,29 @@ export const pulpPaper: Landmark = {
     eachWall(outline, (wall) => {
       if (wall.length < 3) return;
       const street = isStreet(wall);
-      const bays = street ? Math.max(6, Math.floor(wall.length / 4.2)) : Math.max(2, Math.floor(wall.length / 5));
+      // Fewer, wider bays so each arch head fills more of the façade.
+      const bays = street ? Math.max(5, Math.floor(wall.length / 5.8)) : Math.max(2, Math.floor(wall.length / 5.5));
       const bayW = wall.length / bays;
       for (let i = 0; i < bays; i++) {
         const u = (i + 0.5) * bayW;
         const door = street && i === Math.floor(bays / 2);
-        if (door) {
-          roundArch(kit, wall, u, 0.25, lobby - 0.25, Math.min(2.4, bayW - 0.7), TRIM, {
-            lit: 0.85, opening: "portal", frame: FRAME,
-          });
-        } else {
-          // Commons: arched ground openings along the street faces.
-          roundArch(kit, wall, u, 0.55, lobby - 0.4, Math.min(1.7, bayW - 0.85), TRIM, {
-            lit: 0.4, frame: FRAME,
-          });
-        }
+        const width = Math.min(door ? 2.8 : 2.2, bayW - 0.55);
+        // Spring mid-lobby so the round head is a large share of the opening.
+        fatArch(kit, wall, u, door ? 0.2 : 0.45, door ? lobby - 0.55 : lobby - 0.7, width, door ? 0.9 : 0.45);
         for (let k = 0; k < storeys; k++) {
-          const y0 = lobby + k * storey + 0.4;
-          const y1 = lobby + (k + 1) * storey - 0.45;
-          opening(kit, wall, u, y0, y1, Math.min(1.55, bayW - 0.9), {
+          const y0 = lobby + k * storey + 0.45;
+          const y1 = lobby + (k + 1) * storey - 0.5;
+          opening(kit, wall, u, y0, y1, Math.min(1.45, bayW - 1.1), {
             lit: 0.35, frame: FRAME, surround: "#8a929c", hood: "flat",
           });
         }
       }
-      kit.slab(wall, 0, wall.length, lobby - 0.15, lobby + 0.15, 0.22, TRIM);
+      // Belt sits clearly above the arch crowns.
+      kit.slab(wall, 0, wall.length, lobby + 0.05, lobby + 0.35, 0.28, TRIM);
       kit.slab(wall, 0, wall.length, roof - 0.45, roof + 0.2, 0.35, TRIM);
     });
-    // Slight cornice break so the flat roof reads against the dark wall.
     const mid = FRONT.length / 2;
     kit.slab(FRONT, 0.4, FRONT.length - 0.4, roof - 0.7, roof - 0.45, 0.4, TRIM);
-    kit.slab(FRONT, mid - 1.8, mid + 1.8, 0.05, 0.35, 2.4, TRIM);
+    kit.slab(FRONT, mid - 2.0, mid + 2.0, 0.05, 0.4, 2.6, TRIM);
   },
 };
