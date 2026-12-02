@@ -1,4 +1,4 @@
-import { drawSledPin } from "../activities/mapPin.ts";
+import { drawWinterPin, pinLabelKey, type WinterPin } from "../activities/mapPin.ts";
 import type { WorldData } from "../world/types.ts";
 import { FocusTrap } from "./focusTrap.ts";
 import type { Locale } from "./locale.ts";
@@ -32,7 +32,7 @@ export class FullMap {
   private player = { x: 0, z: 0, facing: 0 };
   private marker: { x: number; z: number } | null = null;
   private waypoint: WaypointPin | null = null;
-  private pins: readonly { x: number; z: number }[] = [];
+  private pins: readonly WinterPin[] = [];
   private onClose: (() => void) | null = null;
   private onTeleport: ((x: number, z: number) => boolean) | null = null;
   private readonly trap: FocusTrap;
@@ -173,7 +173,7 @@ export class FullMap {
   }
 
   /** Winter activity spots, labelled; set before the map opens. */
-  setPins(pins: readonly { x: number; z: number }[]): void {
+  setPins(pins: readonly WinterPin[]): void {
     this.pins = pins;
   }
 
@@ -299,13 +299,13 @@ export class FullMap {
     for (const pin of this.pins) {
       const x = (pin.x - left) / mpp;
       const y = (pin.z - top) / mpp;
-      drawSledPin(ctx, x, y, 11);
+      drawWinterPin(ctx, pin, x, y, 11);
       ctx.font = "600 13px sans-serif";
       ctx.textAlign = "center";
       ctx.lineWidth = 3;
       ctx.strokeStyle = PALETTE.deepShadow;
       ctx.fillStyle = PALETTE.snowLight;
-      const label = this.locale.t("sledPin");
+      const label = this.locale.t(pinLabelKey(pin));
       ctx.strokeText(label, x, y + 25);
       ctx.fillText(label, x, y + 25);
     }

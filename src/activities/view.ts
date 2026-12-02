@@ -4,17 +4,24 @@
  */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { createSkiGear, type SkiGearFrame } from "../render/character/skiGear.ts";
 import { PALETTE } from "../render/tokens.ts";
 import type { Vec3, WorldCollision } from "../world/types.ts";
 import type { SledState } from "./sled.ts";
 import { SNOWBALL, type SnowballState } from "./snowball.ts";
+import type { SkiState } from "./ski.ts";
+import { SKI_SPOTS, skiSignPosition } from "./skiSpots.ts";
 import { SLED_SPOTS, signPosition } from "./spots.ts";
 
 /** Signs farther than this are left out, so distant views cost nothing. */
 const SIGN_RANGE = 120;
 const BITS = 9;
 const SPRAY = 10;
-const MAX_FLAKES = 1 + SNOWBALL.maxInFlight + SNOWBALL.maxPuffs * BITS + SPRAY;
+/** Snow thrown up by skis; the flakes are the same instanced mesh as the sled's and the snowballs'. */
+const SKI_SPRAY = 18;
+/** Ski signs are drawn only this close, so a walk past the sled signs never adds a draw call. */
+const SKI_SIGN_RANGE = 60;
+const MAX_FLAKES = 1 + SNOWBALL.maxInFlight + SNOWBALL.maxPuffs * BITS + SPRAY + SKI_SPRAY;
 
 function block(color: string, w: number, h: number, d: number, x: number, y: number, z: number, tilt = 0): THREE.BufferGeometry {
   const geometry = new THREE.BoxGeometry(w, h, d);
@@ -50,6 +57,12 @@ export interface ActivityFrame {
   sled: SledState | null;
   snow: SnowballState;
   reducedMotion: boolean;
+  /** The skier, if skiing: the spray comes from its speed and edges. */
+  ski?: SkiState | null;
+  /** 0..1, how much snow the skis throw up this moment. */
+  skiSpray?: number;
+  /** The skis and poles of the avatar, null when not on skis. */
+  skiGear?: SkiGearFrame | null;
   /** Seconds, for the spray. */
   time: number;
 }
@@ -88,6 +101,27 @@ export function createActivityView(collision: WorldCollision): ActivityView {
   signs.visible = false;
   root.add(signs);
 
+  // The ski spot sign: a post with an ice-blue board showing two skis, and a spare pair planted beside it.
+  const skiSign = mergeGeometries([
+    block(PALETTE.brick, 0.14, 1.9, 0.14, 0, 0.95, 0),
+    block(PALETTE.snowLight, 0.95, 0.65, 0.08, 0, 1.85, 0),
+    block(PALETTE.accent, 0.08, 0.6, 0.12, -0.14, 1.85, 0, 0.0),
+    block(PALETTE.accent, 0.08, 0.6, 0.12, 0.14, 1.85, 0, 0.0),
+    block(PALETTE.deepShadow, 0.66, 0.06, 0.12, 0, 1.69, 0),
+    block(PALETTE.snowLight, 1.02, 0.1, 0.16, 0, 2.23, 0),
+    block(PALETTE.accent, 0.09, 1.7, 0.03, -0.95, 0.85, 0.06, 0.12),
+    block(PALETTE.accent, 0.09, 1.7, 0.03, -0.75, 0.85, 0.06, 0.12),
+  ]);
+  const skiSigns = new THREE.InstancedMesh(skiSign, solid, SKI_SPOTS.length);
+  skiSigns.name = "activity-ski-signs";
+  skiSigns.frustumCulled = false;
+  skiSigns.count = 0;
+  skiSigns.visible = false;
+  root.add(skiSigns);
+
+  const gear = createSkiGear();
+  root.add(gear.mesh);
+
   const flakes = new THREE.InstancedMesh(
     new THREE.IcosahedronGeometry(SNOWBALL.radius, 0),
     new THREE.MeshLambertMaterial({ color: PALETTE.snowLight, emissive: PALETTE.snowShade, emissiveIntensity: 0.35, flatShading: true }),
@@ -113,9 +147,26 @@ export function createActivityView(collision: WorldCollision): ActivityView {
 
   return {
     root,
-    sync({ winter, player, held, facing, sled: riding, snow, reducedMotion, time }) {
+    sync({ winter, player, held, facing, sled: riding, snow, reducedMotion, time, ski = null, skiSpray = 0, skiGear = null }) {
       root.visible = winter;
       if (!winter) return;
+
+      let skiShown = 0;
+      for (const spot of SKI_SPOTS) {
+        const at = skiSignPosition(spot);
+        if (Math.hypot(at.x - player.x, at.z - player.z) > SKI_SIGN_RANGE) continue;
+        dummy.position.set(at.x, collision.terrainHeight(at.x, at.z), at.z);
+        dummy.rotation.set(0, -spot.yaw, 0);
+        dummy.scale.setScalar(1);
+        dummy.updateMatrix();
+        skiSigns.setMatrixAt(skiShown++, dummy.matrix);
+      }
+      skiSigns.count = skiShown;
+      skiSigns.visible = skiShown > 0;
+      skiSigns.instanceMatrix.needsUpdate = true;
+
+      gear.mesh.visible = skiGear !== null;
+      if (skiGear) gear.update(skiGear);
 
       sled.visible = riding !== null;
 
@@ -150,6 +201,21 @@ export function createActivityView(collision: WorldCollision): ActivityView {
               (1 - t) * Math.min(1, riding.speed / 6) * 0.8,
             );
           }
+        }
+      }
+      if (ski && skiSpray > 0 && !reducedMotion) {
+        // Snow kicked up behind the edges: more to the outside of a carve, a plume when braking.
+        const lean = ski.edge;
+        for (let i = 0; i < SKI_SPRAY; i++) {
+          const t = (time * 2.6 + i / SKI_SPRAY) % 1;
+          const side = (i % 2 ? 1 : -1) * 0.25 + lean * 0.5 * t + (i % 2 ? 1 : -1) * t * 0.5 * skiSpray;
+          const back = 0.4 + t * 1.6;
+          flake(
+            player.x - Math.sin(facing) * back + Math.cos(facing) * side,
+            player.y + 0.08 + Math.sin(t * Math.PI) * (0.18 + 0.4 * skiSpray),
+            player.z + Math.cos(facing) * back + Math.sin(facing) * side,
+            (1 - t) * (0.35 + skiSpray) * 0.9,
+          );
         }
       }
       if (held && snow.hand !== "empty") {

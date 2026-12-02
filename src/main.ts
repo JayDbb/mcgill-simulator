@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Activities } from "./activities/activities.ts";
-import { sledFeature, snowballFeature } from "./activities/features.ts";
+import { skiFeature, sledFeature, snowballFeature } from "./activities/features.ts";
 import { FeatureRegistry } from "./features/registry.ts";
 import { mountFeatureMenu } from "./features/menu.ts";
 import { bikeFeature } from "./player/bikeFeature.ts";
@@ -11,6 +11,7 @@ import { passportFeature } from "./ui/passport/feature.ts";
 import { shareFeature } from "./ui/share/feature.ts";
 import { photoFeature } from "./photo/feature.ts";
 import type { SledState } from "./activities/sled.ts";
+import type { SkiState } from "./activities/ski.ts";
 import type { Body, SnowballState } from "./activities/snowball.ts";
 import { createActivityView } from "./activities/view.ts";
 import { tennisFeatures } from "./activities/tennis/feature.ts";
@@ -206,7 +207,7 @@ export interface SimSnapshot {
   weather: string;
   season: string;
   avatar: AvatarSnapshot;
-  activity: { sled: SledState | null; snow: SnowballState };
+  activity: { sled: SledState | null; snow: SnowballState; ski: SkiState | null };
   /** The tennis game, or null when none is on (FEAT-221). */
   tennis: TennisSnapshot | null;
   /** Snowmen kept here, how much of them is showing (1 in winter, 0 melted), and the ball being rolled (FEAT-225). */
@@ -1015,6 +1016,7 @@ async function start(): Promise<void> {
     winter: () => environmentOf(scene).season === "winter",
     reducedMotion: () => display.reducedMotion,
     sledBlocked: () => dash.phase === "running",
+    snowCover: () => environmentOf(scene).snowCover,
     bodies: () => {
       const out: Body[] = [];
       for (const walker of ambient.walkers) {
@@ -1094,6 +1096,7 @@ async function start(): Promise<void> {
     },
   }));
   registry.register(sledFeature(activities));
+  registry.register(skiFeature(activities));
   registry.register(snowballFeature(activities));
   for (const feature of tennisFeatures(tennis)) registry.register(feature);
   // Snowman and campus tour (FEAT-225, src/winterfun/).
@@ -1336,7 +1339,7 @@ async function start(): Promise<void> {
         ambientAudio.footstep(footSurface(current.mode, current.anim, environmentOf(scene).snowCover));
       }
     }
-    character.step(current, FIXED_DT, riding, activities.snowAction() ?? tennis.action(), emotes.action(), flight.avatar());
+    character.step(current, FIXED_DT, riding, activities.snowAction() ?? tennis.action(), emotes.action(), flight.avatar(), activities.skiAction());
     // FEAT-301.1/.2: upload quantized poses at ~12 Hz while joined.
     poseUploadAccum += FIXED_DT;
     if (mp.status === "joined" && !flight.active() && poseUploadAccum >= 1 / 12) {
@@ -1471,6 +1474,7 @@ async function start(): Promise<void> {
         activity: {
           sled: activities.sledState(),
           snow: activities.snowState(),
+          ski: activities.skiState(),
         },
         tennis: tennis.snapshot(),
         winterFun: {
@@ -1688,6 +1692,9 @@ async function start(): Promise<void> {
       facing: current.facing,
       sled: activities.sledState(),
       snow: activities.snowState(),
+      ski: activities.skiState(),
+      skiSpray: activities.skiSpray(),
+      skiGear: character.skiGear(),
       reducedMotion: display.reducedMotion,
       time: now / 1000,
     });
@@ -1700,7 +1707,7 @@ async function start(): Promise<void> {
     ));
     tennisHud.sync();
     emoteButtons.sync();
-    look.setTreadSamples(grassTreadUniform(current, current.mounted ? bike : null));
+    look.setTreadSamples(activities.treadSamples() ?? grassTreadUniform(current, current.mounted ? bike : null));
     look.update(drawnSeconds, feet);
     renderFrame();
     photo.afterRender();

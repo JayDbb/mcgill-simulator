@@ -10,6 +10,8 @@ import { emoteFree, emoteSeat, withEmote, type EmoteAction } from "./emotePose.t
 import { flightSeat, withFlight, type FlightAction } from "./flightPose.ts";
 import { createAnimator, mixPose, stepAnimator, type PoseClip, type RideMotion, type SnowAction } from "./pose.ts";
 import { createContactShadow } from "./shadow.ts";
+import type { SkiGearFrame } from "./skiGear.ts";
+import { skiSeat, withSki, type SkiAction } from "./skiPose.ts";
 
 /** Read-only state for browser tests. */
 export interface AvatarSnapshot {
@@ -43,11 +45,13 @@ export interface Character {
   /** Add this to the scene; the caller owns its visibility. */
   object: THREE.Group;
   /** Call after every fixed simulation step, so one-step states are not missed. */
-  step(state: PlayerState, dt: number, ride?: RideMotion, snow?: SnowAction, emote?: EmoteAction, flight?: FlightAction): void;
+  step(state: PlayerState, dt: number, ride?: RideMotion, snow?: SnowAction, emote?: EmoteAction, flight?: FlightAction, ski?: SkiAction): void;
   /** Shows this state's pose at once, without a cross-fade: for a figure built mid-game. */
   reset(state: PlayerState, ride?: RideMotion): void;
   /** Where a mitt is in the world as last drawn, for what it holds. */
   hand(side: "L" | "R"): Vec3;
+  /** Where the skis and poles go this frame, or null when not on skis (src/render/character/skiGear.ts). */
+  skiGear(): SkiGearFrame | null;
   /** Call every rendered frame. `alpha` is the fraction of the way to the latest step. */
   update(feet: Vec3, facing: number, alpha: number, bike?: Seat): void;
   snapshot(): AvatarSnapshot;
@@ -77,10 +81,18 @@ export function createCharacter(
   let emoting: EmoteAction | undefined;
   const drawn = (x: number, z: number, fromY: number): number =>
     Math.max(collision.surfaceHeight(x, z, fromY), collision.terrainHeight(x, z) + lift(x, z));
+  /** The ski action of the last step, and where the figure was last drawn, for the skis and poles. */
+  let skiing: SkiAction | undefined;
+  let drawnAt = { feet: { x: 0, y: 0, z: 0 }, facing: 0, pitch: 0, roll: 0 };
   figure.apply(current.pose);
+  const hand = (side: "L" | "R"): Vec3 => {
+    object.updateMatrixWorld(true);
+    const mitt = figure.mesh.getObjectByName(`elbow${side}`)!.localToWorld(new THREE.Vector3(side === "L" ? -0.01 : 0.01, -0.265, -0.005));
+    return { x: mitt.x, y: mitt.y, z: mitt.z };
+  };
   return {
     object,
-    step(state, dt, ride, snow, emote, flight) {
+    step(state, dt, ride, snow, emote, flight, ski) {
       previous = current;
       current = stepAnimator(current, state, dt, ride, snow);
       // An emote shows over a clip that leaves the limbs free (emotePose.ts).
@@ -93,17 +105,24 @@ export function createCharacter(
         lying = flightSeat(flight);
         current = { ...current, pose: withFlight(current.pose, flight) };
       }
+      // Skis and poles the same way: over a clip that leaves the limbs free, never over a bike, sled or flight.
+      skiing = emoteFree(current.clip) && ski && !shown && !flight ? ski : undefined;
+      if (skiing) {
+        current = { ...current, pose: withSki(current.pose, skiing) };
+        lying = skiSeat(skiing);
+      }
     },
     reset(state, ride) {
       // One long step finishes the cross-fade.
       current = { ...stepAnimator(createAnimator(), state, 1, ride), time: 0, airTime: 0 };
       previous = current;
       lying = undefined;
+      skiing = undefined;
     },
-    hand(side) {
-      object.updateMatrixWorld(true);
-      const mitt = figure.mesh.getObjectByName(`elbow${side}`)!.localToWorld(new THREE.Vector3(side === "L" ? -0.01 : 0.01, -0.265, -0.005));
-      return { x: mitt.x, y: mitt.y, z: mitt.z };
+    hand,
+    skiGear() {
+      if (!skiing) return null;
+      return { ...drawnAt, hands: { L: hand("L"), R: hand("R") }, action: skiing, pose: mixPose(previous.pose, current.pose, 1) };
     },
     update(feet, facing, alpha, ride) {
       const bike = ride ?? lying;
@@ -119,6 +138,7 @@ export function createCharacter(
       // The figure alone tilts with the bike; the contact shadow stays on the ground.
       figure.mesh.rotation.set(bike?.pitch ?? 0, bike?.twist ?? 0, bike?.roll ?? 0);
       figure.mesh.position.set(0, bike?.seat ?? 0, bike?.back ?? 0).applyEuler(figure.mesh.rotation);
+      drawnAt = { feet: { ...feet }, facing, pitch: bike?.pitch ?? 0, roll: bike?.roll ?? 0 };
       shadow.update(feet, -facing);
     },
     snapshot() {

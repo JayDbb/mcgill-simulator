@@ -15,9 +15,27 @@ export function sledFeature(activities: Activities): Feature {
     // One text for both activities: sled hints while riding, snowball hints while packing.
     prompt: () => activities.prompt(),
     touch: { label: { en: "Sled", fr: "Luge" } },
-    isActive: () => activities.riding,
+    isActive: () => activities.sledState() !== null,
     start: () => activities.pressSled(),
     stop: () => activities.pressSled(),
+  };
+}
+
+/** Put the skis on at a ski spot (downhill or cross-country), take them off again. E does the same; the key is 6 by default. */
+export function skiFeature(activities: Activities): Feature {
+  return {
+    id: "ski",
+    title: { en: "Skis", fr: "Skis" },
+    action: "ski",
+    where: { season: ["winter"] },
+    // The spot, the season, the Campus Dash and the sled are all checked by the activity itself.
+    available: () => activities.skiOffered(),
+    contextPriority: 10,
+    prompt: () => activities.prompt(),
+    touch: { label: { en: "Skis", fr: "Skis" } },
+    isActive: () => activities.skiState() !== null,
+    start: () => activities.pressSki(),
+    stop: () => activities.pressSki(),
   };
 }
 

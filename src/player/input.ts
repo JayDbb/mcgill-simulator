@@ -33,20 +33,21 @@ export type Action =
   | "snowAngel"
   | "menu"
   | "fly"
-  | "tennis";
+  | "tennis"
+  | "ski";
 
 export const ACTIONS: readonly Action[] = [
   "forward", "back", "left", "right", "sprint", "jump", "toggleDebug", "toggleMap", "interact", "callBike", "bell", "dash",
   "cycleView", "swapShoulder", "firstPerson",
   "webSwing", "chargeJump", "releaseLedge", "glider", "roll",
   "sled", "snowball", "findPlace", "clearWaypoint", "campusPassport", "shareHere", "whereIs",
-  "photo", "emoteWave", "emoteCheer", "emoteSit", "snowAngel", "menu", "fly", "tennis",
+  "photo", "emoteWave", "emoteCheer", "emoteSit", "snowAngel", "menu", "fly", "tennis", "ski",
 ] as const;
 
 /** Actions added after players may already have saved keys. */
 const LATER_ACTIONS: readonly Action[] = [
   "sled", "snowball", "findPlace", "clearWaypoint", "campusPassport", "shareHere", "whereIs",
-  "photo", "emoteWave", "emoteCheer", "emoteSit", "snowAngel", "menu", "fly", "tennis",
+  "photo", "emoteWave", "emoteCheer", "emoteSit", "snowAngel", "menu", "fly", "tennis", "ski",
 ];
 
 /** Defaults from SPEC.md section 6.1. */
@@ -87,6 +88,8 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   fly: ["Digit5"],
   /** The racket: hold to wind up, let go to swing. Starting tennis is the context action (E) or the menu (Z). */
   tennis: ["Enter"],
+  /** Skis on and off at a ski spot (FEAT-222). Free: Tab and 7 to 9. */
+  ski: ["Digit6"],
 };
 
 /**
@@ -149,6 +152,8 @@ function saveBindings(bindings: BindingMap): void {
 export class Input {
   private readonly down = new Set<string>();
   private readonly pressHandlers = new Map<Action, () => void>();
+  /** Extra listeners that never replace an action's own press handler (skiing's pole taps). */
+  private readonly tapListeners = new Map<Action, Array<() => void>>();
   private readonly virtualDown = new Set<Action>();
   private readonly virtualAxis = new Map<Action, number>();
   private bindings: BindingMap;
@@ -169,7 +174,7 @@ export class Input {
       for (const action of ACTIONS) {
         if (!this.bindings[action].includes(event.code)) continue;
         event.preventDefault();
-        if (!event.repeat) this.pressHandlers.get(action)?.();
+        if (!event.repeat) this.firePress(action);
       }
     });
     target.addEventListener("keyup", (event) => {
@@ -185,6 +190,18 @@ export class Input {
     this.pressHandlers.set(action, handler);
   }
 
+  /** Also listens for the action's key press, beside whatever `onPress` set; it never replaces it. */
+  onTap(action: Action, handler: () => void): void {
+    const list = this.tapListeners.get(action) ?? [];
+    list.push(handler);
+    this.tapListeners.set(action, list);
+  }
+
+  private firePress(action: Action): void {
+    this.pressHandlers.get(action)?.();
+    for (const listener of this.tapListeners.get(action) ?? []) listener();
+  }
+
   clearHeld(): void {
     this.down.clear();
     this.virtualDown.clear();
@@ -193,7 +210,7 @@ export class Input {
 
   /** Fire a bound press handler (touch HUD). */
   triggerPress(action: Action): void {
-    this.pressHandlers.get(action)?.();
+    this.firePress(action);
   }
 
   /** Hold an action from the touch HUD (0/1). */

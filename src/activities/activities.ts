@@ -9,9 +9,13 @@ import type { Input } from "../player/input.ts";
 import type { Seat } from "../render/character/character.ts";
 import { SLED_FIT } from "../render/character/bikeFit.ts";
 import type { RideMotion, SnowAction } from "../render/character/pose.ts";
+import type { SkiAction } from "../render/character/skiPose.ts";
 import type { Vec3, WorldCollision } from "../world/types.ts";
 import { createSled, SLED, stepSled, type SledBump, type SledState } from "./sled.ts";
 import { createSnowballs, type Body, SNOWBALL, startPacking, startThrow, stepSnowballs, stepThrow, type SnowballState } from "./snowball.ts";
+import type { SkiState } from "./ski.ts";
+import { SkiRide } from "./skiRide.ts";
+import { nearestSkiSpot, SKI_SPOTS } from "./skiSpots.ts";
 import { nearestSpot, SLED_SPOTS } from "./spots.ts";
 import type { activityEnglish } from "./strings.ts";
 
@@ -20,7 +24,12 @@ export type ActivityMessage = keyof typeof activityEnglish;
 /** How fast the camera swings round behind a moving sled, per second. */
 const CAMERA_FOLLOW = 2.5;
 /** One object, so the maps can tell when the pins change. */
-const NO_PINS: readonly { x: number; z: number }[] = [];
+export interface MapPin { x: number; z: number; kind: "sled" | "ski" }
+const NO_PINS: readonly MapPin[] = [];
+const WINTER_PINS: readonly MapPin[] = [
+  ...SLED_SPOTS.map((spot): MapPin => ({ x: spot.x, z: spot.z, kind: "sled" })),
+  ...SKI_SPOTS.map((spot): MapPin => ({ x: spot.x, z: spot.z, kind: "ski" })),
+];
 
 export interface ActivityHost {
   input: Input;
@@ -37,6 +46,8 @@ export interface ActivityHost {
   reducedMotion(): boolean;
   /** True while something else, such as a Campus Dash run, rules out the sled. */
   sledBlocked(): boolean;
+  /** How much snow lies, 0 bare to 1 full cover; skis run slower without it. Omitted: full. */
+  snowCover?(): number;
   /** People a snowball splats on, such as remote players that are shown and ambient walkers. */
   bodies?(): readonly Body[];
 }
@@ -54,7 +65,7 @@ const smooth = (t: number): number => {
 };
 
 /** A free spot to stand beside the sled. The sled is wider than the walker, so its own spot always fits. */
-export function standingSpot(sled: SledState, collision: WorldCollision): Vec3 {
+export function standingSpot(sled: { position: Vec3; yaw: number }, collision: WorldCollision): Vec3 {
   const { x, y, z } = sled.position;
   for (const side of [0.9, -0.9]) {
     const to = { x: x + Math.cos(sled.yaw) * side, y, z: z + Math.sin(sled.yaw) * side };
@@ -72,15 +83,25 @@ export class Activities {
   private stopping = false;
   private bumped: SledBump | null = null;
   private readonly host: ActivityHost;
+  private readonly skiing: SkiRide;
 
   constructor(host: ActivityHost) {
     this.host = host;
+    this.skiing = new SkiRide({
+      input: host.input, collision: host.collision, bounds: host.bounds, orbit: host.orbit,
+      reducedMotion: () => host.reducedMotion(), snowCover: () => host.snowCover?.() ?? 1,
+    });
     host.input.onPress("sled", () => this.pressSled());
     host.input.onPress("snowball", () => this.pressSnowball());
+    host.input.onPress("ski", () => this.pressSki());
+    // Pole taps ride beside main.ts's own jump handler, never replacing it.
+    host.input.onTap("jump", () => this.skiing.tap("jump"));
+    host.input.onTap("forward", () => this.skiing.tap("forward"));
   }
 
+  /** On a sled or on skis. */
   get riding(): boolean {
-    return this.sled !== null;
+    return this.sled !== null || this.skiing.active;
   }
 
   sledState(): SledState | null {
@@ -95,13 +116,63 @@ export class Activities {
   sledOffered(): boolean {
     if (!this.host.winter()) return false;
     if (this.sled) return true;
+    if (this.skiing.active) return false;
     const player = this.host.player();
     return !this.host.sledBlocked() && !player.mounted && player.mode === "ground" &&
       nearestSpot(player.position.x, player.position.z) !== null;
   }
 
   snowOffered(): boolean {
-    return this.host.winter() && !this.sled && !this.host.player().mounted;
+    return this.host.winter() && !this.riding && !this.host.player().mounted;
+  }
+
+  skiState(): SkiState | null {
+    return this.skiing.state();
+  }
+
+  /** Whether the ski action (E, the menu) would do something here: put the skis on, or take them off. */
+  skiOffered(): boolean {
+    if (!this.host.winter()) return false;
+    if (this.skiing.active) return true;
+    const player = this.host.player();
+    return !this.sled && !this.host.sledBlocked() && !player.mounted && player.mode === "ground" &&
+      nearestSkiSpot(player.position.x, player.position.z) !== null;
+  }
+
+  /** Puts the skis on at the spot, or takes them off (braking to a stop first when fast). */
+  pressSki(): void {
+    if (!this.host.canAct() || !this.skiOffered()) return;
+    const player = this.host.player();
+    if (this.skiing.active) {
+      if (this.skiing.requestStop()) this.standUp();
+      return;
+    }
+    const spot = nearestSkiSpot(player.position.x, player.position.z)!;
+    const ski = this.skiing.begin(spot);
+    this.snow = { ...this.snow, hand: "empty", packed: 0 };
+    this.host.setPlayer({ ...this.skiOn(player, ski), position: { ...ski.position } });
+  }
+
+  /** The walker as drawn on skis: standing, facing along the skis, held where the skis are. */
+  private skiOn(player: PlayerState, ski: SkiState): PlayerState {
+    return {
+      ...this.seated(player, ski), anim: "idle", position: { ...ski.position },
+    };
+  }
+
+  /** What the avatar's body does on skis, for the pose; undefined when not skiing. */
+  skiAction(): SkiAction | undefined {
+    return this.skiing.action();
+  }
+
+  /** Ski tracks in the snow, packed as the bike's two wheels are; null off skis. */
+  treadSamples(): Float32Array | null {
+    return this.skiing.treads();
+  }
+
+  /** 0..1 how much snow the skis throw up this moment. */
+  skiSpray(): number {
+    return this.skiing.sprayAmount();
   }
 
   pressSled(): void {
@@ -132,7 +203,7 @@ export class Activities {
     }
   }
 
-  private seated(player: PlayerState, sled: SledState): PlayerState {
+  private seated(player: PlayerState, sled: { position: Vec3; yaw: number }): PlayerState {
     return {
       ...player,
       position: { ...sled.position },
@@ -147,11 +218,17 @@ export class Activities {
     };
   }
 
-  private standing(player: PlayerState, sled: SledState): PlayerState {
+  private standing(player: PlayerState, sled: { position: Vec3; yaw: number }): PlayerState {
     return { ...this.seated(player, sled), position: standingSpot(sled, this.host.collision), anim: "idle" };
   }
 
   private standUp(): void {
+    const ski = this.skiing.end();
+    if (ski) {
+      this.host.setPlayer({ ...this.seated(this.host.player(), ski), anim: "idle",
+        position: standingSpot(ski, this.host.collision) });
+      return;
+    }
     if (!this.sled) return;
     this.host.setPlayer(this.standing(this.host.player(), this.sled));
     this.sled = null;
@@ -160,6 +237,15 @@ export class Activities {
 
   /** One fixed step of the ride. Null when not sledding, and the walker is stepped as usual. */
   stepRide(player: PlayerState, dt: number): PlayerState | null {
+    if (this.skiing.active) {
+      const ski = this.skiing.step(dt)!;
+      if (this.skiing.stoppedForGood()) {
+        this.skiing.end();
+        return { ...this.seated(player, ski), anim: "idle",
+          position: standingSpot(ski, this.host.collision) };
+      }
+      return this.skiOn(player, ski);
+    }
     if (!this.sled) return null;
     const { input, orbit } = this.host;
     const drive = input.axis("forward", "back");
@@ -241,6 +327,7 @@ export class Activities {
 
   /** Drops everything, as after a teleport or a return to the title. */
   reset(): void {
+    this.skiing.reset();
     this.sled = null;
     this.snow = createSnowballs();
     this.stopping = false;
@@ -257,6 +344,7 @@ export class Activities {
       brake: keyName(bindings.back[0]),
       left: keyName(bindings.left[0]),
       right: keyName(bindings.right[0]),
+      stop: keyName(bindings.interact[0]),
     };
     const say = (message: ActivityMessage, values = keys): string =>
       this.host.t(message).replace(/\{(\w+)\}/g, (_, name: string) => values[name] ?? "");
@@ -273,14 +361,34 @@ export class Activities {
       const why = this.bumped ? `${say(reasons[this.bumped])} · ` : "";
       return `${why}${run} · ${say("sledAgain")}`;
     }
+    const ski = this.skiing.state();
+    if (ski) {
+      const cross = ski.mode === "crossCountry";
+      if (this.skiing.isStopping()) return say("sledStopping");
+      if (ski.fallen > 0) return say("skiFell");
+      if (cross) {
+        if (ski.held && ski.distance < 1) return say("skiReadyCross");
+        if (ski.stamina < 0.3) return say("skiTired");
+        return say(ski.speed > 0.5 ? "skiGlideCross" : "skiReadyCross");
+      }
+      if (ski.speed > 0.5) return say("skiDownhill");
+      if (ski.distance < 1 && !this.skiing.lastBump()) return say("skiReadyDown");
+      const run = say("skiRun", {
+        distance: String(Math.round(ski.distance)),
+        speed: String(Math.round(ski.topSpeed * 3.6)),
+        falls: String(ski.falls),
+      });
+      return `${run} · ${say("skiAgain")}`;
+    }
     if (this.snow.hand === "packing") return say("snowPacking");
     if (this.snow.hand === "ready") return say("snowReady", { key: keyName(bindings.snowball[0]) });
     if (this.sledOffered()) return `${say("sledSit")}\n${say("sledNotice")}`;
+    if (this.skiOffered()) return `${say("skiPut")}\n${say("skiNotice")}`;
     return null;
   }
 
   /** Where the map marks sled spots: nowhere outside winter. */
-  pins(): readonly { x: number; z: number }[] {
-    return this.host.winter() ? SLED_SPOTS : NO_PINS;
+  pins(): readonly MapPin[] {
+    return this.host.winter() ? WINTER_PINS : NO_PINS;
   }
 }

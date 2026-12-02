@@ -22,6 +22,7 @@ export const KEY_BINDING_ROWS: readonly BindingRow[] = [
   { action: "firstPerson", label: "bindFirstPerson" },
   { action: "sled", label: "bindSled" },
   { action: "snowball", label: "bindSnowball" },
+  { action: "ski", label: "bindSki" },
   { action: "campusPassport", label: "bindCampusPassport" },
   { action: "findPlace", label: "bindFindPlace" },
   { action: "clearWaypoint", label: "bindClearWaypoint" },

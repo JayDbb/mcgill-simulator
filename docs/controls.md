@@ -31,10 +31,13 @@ The keys below are the defaults in `DEFAULT_BINDINGS` (`src/player/input.ts`). T
 | Sled: sit down, stand up (winter, at a sled spot) | L |
 | Snowball: pack, then throw (winter) | J |
 | Tennis swing: hold to wind up (power), release to hit; aim with the camera (on a court, any season) | Enter |
+| Skis: put on, take off (winter, at a ski spot; E and the quick menu do the same) | 6 |
 | Debug overlay | Backquote (`) |
 | Settings | Esc |
 
 In photo mode: arrows or W A S D orbit, Q and E change height, + and - change distance, Enter saves, Escape leaves (Y also leaves). The mouse drags to orbit and the wheel moves closer.
+
+On skis, downhill: W (held) pushes off and tucks for speed, A and D steer (hard turns cost speed), S is the snowplough brake, Space taps a pole, E or 6 takes the skis off (braking to a stop first if fast). A fast crash is a fall; you get up facing away and carry on. On skis, cross-country: tap W or Space in a steady beat for alternate pole pushes (holding W pushes for you), A and D steer, S brakes. The camera follows the skis unless reduced motion is on.
 
 On a bike: W pedals, S brakes (hold to back up), A and D steer, Shift sprints, Space hops, G rings the bell. On a sled: forward or Space pushes off, A and D steer, S brakes, L stands up.
 
@@ -72,7 +75,7 @@ Campus tour (any season): Z, Campus tour opens the stops and your progress; Star
 
 ## Touch
 
-On a coarse-pointer device a touch layer appears (`src/ui/touchControls.ts`, `src/emotes/touch.ts`, `src/features/menu.ts`): a stick on the left to move; buttons for Jump, Bike (ride or call), and, only when they would work, Bell on a bike, Swing and Glide (Fun Mode), Sled and Snow (winter), Snowman (winter) and Dress (beside a snowman), Tour, Emote (a list of the four emotes), Photo and Menu (the quick menu). One finger dragging on the view looks around and two fingers pinching zoom. Map, search, passport, share and the game open from their on-screen buttons.
+On a coarse-pointer device a touch layer appears (`src/ui/touchControls.ts`, `src/emotes/touch.ts`, `src/features/menu.ts`): a stick on the left to move; buttons for Jump, Bike (ride or call), and, only when they would work, Bell on a bike, Swing and Glide (Fun Mode), Sled, Skis and Snow (winter; hold the stick forward to push the poles), Snowman (winter) and Dress (beside a snowman), Tour, Emote (a list of the four emotes), Photo and Menu (the quick menu). One finger dragging on the view looks around and two fingers pinching zoom. Map, search, passport, share and the game open from their on-screen buttons.
 
 ## Where it is tested
 
