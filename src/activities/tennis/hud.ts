@@ -11,7 +11,8 @@ export interface TennisHud {
   sync(): void;
 }
 
-export function createTennisHud(root: HTMLElement, touchRoot: HTMLElement, locale: Locale, tennis: Tennis): TennisHud {
+/** `stack` is the band for transient lines (the score joins it); `dock` holds the touch buttons, `touchRoot` is the layer that hides them. */
+export function createTennisHud(stack: HTMLElement, touchRoot: HTMLElement, dock: HTMLElement, locale: Locale, tennis: Tennis): TennisHud {
   const board = document.createElement("div");
   board.id = "tennis-hud";
   board.hidden = true;
@@ -24,14 +25,16 @@ export function createTennisHud(root: HTMLElement, touchRoot: HTMLElement, local
   const call = document.createElement("div");
   call.className = "tennis-call";
   board.append(score, games, call);
-  root.append(board);
+  stack.prepend(board);
 
   const swing = document.createElement("button");
   swing.type = "button";
   swing.className = "touch-btn touch-tennis-swing";
   swing.hidden = true;
   locale.setText(swing, "touchSwing");
-  touchRoot.append(swing);
+  // The dock places it (bottom right, never collapsed while a game is on), so it cannot sit on another control.
+  swing.dataset.dockPrimary = "1";
+  dock.append(swing);
   // Hold to wind up, let go to swing: the same as the key, through the virtual key.
   const input = tennis.inputOf();
   swing.addEventListener("pointerdown", (event) => {

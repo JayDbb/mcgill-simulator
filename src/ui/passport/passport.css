@@ -61,20 +61,15 @@
 #passport-panel li button { white-space: nowrap; font-size: 0.8rem; }
 .passport-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: space-between; }
 #passport-confirm { display: grid; gap: 0.4rem; padding: 0.4rem; border: 1px solid var(--ui-notice); border-radius: var(--panel-radius); }
+/* Placed by the transient band (#toast-stack, src/ui/style.css). */
 #passport-toast {
-  position: fixed;
-  z-index: 7;
-  top: calc(var(--edge-top) + 3rem);
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: min(30rem, calc(100vw - 2rem));
   font-weight: 600;
   text-align: center;
   border-left: 3px solid var(--ui-notice);
   pointer-events: none;
   animation: passport-in 0.25s ease-out;
 }
-@keyframes passport-in { from { opacity: 0; transform: translate(-50%, -0.5rem); } }
+@keyframes passport-in { from { opacity: 0; transform: translateY(-0.5rem); } }
 html.reduced-motion #passport-toast { animation: none; }
 @media (prefers-reduced-motion: reduce) { #passport-toast { animation: none; } }
 @media (max-height: 500px) {

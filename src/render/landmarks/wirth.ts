@@ -26,6 +26,16 @@ const DECK: Paint = { surface: "flat", color: "#8a8680" };
 const CANOPY: Paint = { surface: "smooth", color: "#e4e0d8", kind: KIND.bare };
 const SHADE: Paint = { surface: "smooth", color: "#2a2c30", kind: KIND.bare };
 
+const insidePoly = (p: readonly [number, number], poly: readonly (readonly [number, number])[]): boolean => {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i]!;
+    const [xj, zj] = poly[j]!;
+    if (zi > p[1] !== zj > p[1] && p[0] < ((xj - xi) * (p[1] - zi)) / (zj - zi) + xi) hit = !hit;
+  }
+  return hit;
+};
+
 export const wirth: Landmark = {
   name: "elizabeth-wirth",
   replaces: ["way/80263149"],
@@ -52,23 +62,21 @@ export const wirth: Landmark = {
       for (let k = 0; k < storeys; k++) {
         const y0 = lobby + k * storey + 0.4;
         const y1 = lobby + (k + 1) * storey - 0.35;
-        // Wide horizontal ribbon windows — modern panel tower, not punched greystone.
-        const count = Math.max(1, Math.floor(wall.length / 5.5));
+        // A mullion rhythm: ~1.7 m panes separated by 0.35 m concrete mullions. The first pass
+        // stretched one 4 m pane across each bay, which also stretched the muntin texture.
+        const count = Math.max(1, Math.round(wall.length / 3.0));
         for (let i = 0; i < count; i++) {
           const u = ((i + 0.5) * wall.length) / count;
-          opening(kit, wall, u, y0, y1, Math.min(4.0, wall.length / count - 0.35), {
+          opening(kit, wall, u, y0, y1, Math.min(2.4, wall.length / count - 0.45), {
             lit: 0.5, frame: FRAME, surround: null,
           });
         }
         // Deep pale slab belts every storey — the Commons tiered overhang cue.
-        kit.slab(wall, 0, wall.length, y1 - 0.05, y1 + 0.4, 0.7, CANOPY);
+        if (wall.length >= 6) kit.slab(wall, 0, wall.length, y1 - 0.05, y1 + 0.4, 0.7, CANOPY);
       }
       kit.slab(wall, 0, wall.length, roof - 0.55, roof + 0.25, 0.4, DARK);
     });
-    const [minX, maxX, minZ, maxZ] = outline.reduce(
-      ([a, b, c, d], [x, z]) => [Math.min(a, x), Math.max(b, x), Math.min(c, z), Math.max(d, z)] as const,
-      [Infinity, -Infinity, Infinity, -Infinity] as const,
-    );
+    const maxX = Math.max(...outline.map(([x]) => x));
     // Broad blue glass curtain on the north-east flank — fills silhouette against Strathcona stone.
     // Only along the flank that reaches the east edge: a slab the length of the whole bounding box
     // stood 50 m out in the open and walled off a path.
@@ -79,17 +87,20 @@ export const wirth: Landmark = {
       [maxX + 3, Math.max(...flank) - 1],
       [maxX - 1, Math.max(...flank) - 1],
     ]);
-    kit.prism(glass, "ground", roof + 0.2, GLASS_WALL, DECK, SHADE);
-    kit.solid(glass, "ground", roof + 0.2);
+    kit.prism(glass, "ground", roof - 4, GLASS_WALL, DECK, SHADE);
+    kit.solid(glass, "ground", roof - 4);
     eachWall(ccw(glass), (wall) => {
       if (wall.length < 2) return;
       for (let k = 0; k < storeys + 1; k++) {
         const y0 = lobby * (k === 0 ? 0.1 : 1) + Math.max(0, k - 1) * storey + 0.5;
         const y1 = y0 + storey - 0.8;
-        if (y1 > roof - 1) break;
-        opening(kit, wall, wall.length / 2, y0, y1, wall.length - 0.6, {
-          lit: 0.55, frame: "#6a7888", surround: null,
-        });
+        if (y1 > roof - 5) break;
+        const count = Math.max(1, Math.round(wall.length / 3.0));
+        for (let i = 0; i < count; i++) {
+          opening(kit, wall, ((i + 0.5) * wall.length) / count, y0, y1, Math.min(2.4, wall.length / count - 0.4), {
+            lit: 0.55, frame: "#6a7888", surround: null,
+          });
+        }
       }
     });
     // Deep flat entrance canopy on the east-south corner.
@@ -98,7 +109,13 @@ export const wirth: Landmark = {
     for (const side of [-1, 1, 0] as const) {
       kit.slab(FRONT, mid + side * 4.5 - 0.2, mid + side * 4.5 + 0.2, 0.1, lobby - 0.05, 5.0, DARK);
     }
-    // Low roof crown so the tower reads taller than neighbouring stone halls.
-    kit.box(minX + 8, maxX - 4, minZ + 4, maxZ - 10, roof, roof + 2.4, DARK, DECK);
+    // Low roof plant on the tower. The first pass spanned the bounding box minus a margin, which
+    // overhung the outline like a huge lean-to; keep it a small box at the centroid, and only if
+    // all four corners are inside the walls.
+    const half = 3.5;
+    const corners = [[-half, -half], [half, -half], [half, half], [-half, half]] as const;
+    if (corners.every(([dx, dz]) => insidePoly([centre[0] + dx, centre[1] + dz], outline))) {
+      kit.box(centre[0] - half, centre[0] + half, centre[1] - half, centre[1] + half, roof, roof + 2.2, DARK, DECK);
+    }
   },
 };

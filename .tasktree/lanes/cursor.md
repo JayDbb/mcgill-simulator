@@ -520,3 +520,7 @@ none after this commit
 - 2026-12-02T09:20Z FEAT-215.6: Claiming Maison James-Reid-Wilson (way/340253780) — Commons photos; Ludmer missing from pack; Gravel GPS = Thomson already [Q].
 
 - 2026-12-02T09:30Z FEAT-215.6: Maison James-Reid-Wilson recognition APPROVE → [Q] (pink mansard + dormers). Next: Louis-Joseph-Forget if Commons.
+
+- 2026-12-02T09:35Z FEAT-215.6: Claiming Maison Louis-Joseph-Forget (way/340253897) — Commons photos.
+
+- 2026-12-02T09:45Z FEAT-215.6: Maison Louis-Joseph-Forget recognition APPROVE → [Q] (slate mansard + three dormers + bay). Next: Neuro / First Peoples / Peterson if Commons + in pack.

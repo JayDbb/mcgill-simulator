@@ -18,9 +18,10 @@ export const BRONFMAN_HEIGHT = { lobby: 5.0, storey: 3.8, storeys: 5, roof: 26 }
 /** Long north-west garden / path flank from the Commons shot. */
 const FRONT = edgeWall([-73.03, 164.29], [-101.05, 144.52]);
 
-const PANEL: Paint = stone("concrete", "#d6d2ca");
-const RECESS: Paint = { surface: "smooth", color: "#1e2024", kind: KIND.bare };
-const FRAME = "#8a9298";
+const PANEL: Paint = stone("concrete", "#d3c9b4");
+/** Spandrel between the glazed bands: mid grey-blue, not the near-black the first pass used. */
+const RECESS: Paint = { surface: "smooth", color: "#6f7c84", kind: KIND.bare };
+const FRAME = "#5c6a74";
 const DECK: Paint = { surface: "flat", color: "#8a8680" };
 const BAND: Paint = stone("smooth", "#b8b4ac");
 
@@ -49,13 +50,16 @@ export const bronfman: Landmark = {
     eachWall(outline, (wall) => {
       if (wall.length < 3) return;
       if (!isGardenFace(wall)) {
-        // Sparse side openings only — keep the vertical read on the garden face.
-        const n = Math.max(1, Math.floor(wall.length / 10));
+        // Side flanks: a ground glazing strip and a glazed window per storey, so no blank slab.
+        const n = Math.max(1, Math.floor(wall.length / 5));
         for (let i = 0; i < n; i++) {
           const u = ((i + 0.5) * wall.length) / n;
-          opening(kit, wall, u, lobby + 0.5, roof - 1.5, Math.min(2.2, wall.length / n - 1), {
-            lit: 0.25, frame: FRAME, surround: null,
-          });
+          const w = Math.min(2.6, wall.length / n - 1.2);
+          if (i === Math.floor(n / 2)) opening(kit, wall, u, 0.35, lobby - 0.5, w, { lit: 0.4, frame: FRAME, opening: "portal", surround: null });
+          for (let k = 0; k < storeys; k++) {
+            const y0 = lobby + k * storey + 0.7;
+            opening(kit, wall, u, y0, y0 + 2.4, w, { lit: 0.3, frame: FRAME, surround: null });
+          }
         }
         kit.slab(wall, 0, wall.length, roof - 0.45, roof + 0.15, 0.25, BAND);
         return;
@@ -72,14 +76,16 @@ export const bronfman: Landmark = {
         // Full-height dark recess between piers.
         kit.panel(wall, u0, u1, 0.2, roof - 0.4, 0.03, RECESS);
         // Lobby portal.
-        opening(kit, wall, u, 0.35, lobby - 0.3, Math.min(2.2, width - 1.4), {
+        const entrance = i === 3;
+        opening(kit, wall, u, 0.35, entrance ? lobby + storey - 0.4 : lobby - 0.3, entrance ? width - 2 * pierHalf - 0.2 : Math.min(2.2, width - 1.4), {
           lit: 0.55, frame: FRAME, opening: "portal", surround: null,
         });
         // Isolated windows stacked in the recess — gaps between storeys keep a vertical read.
         for (let k = 0; k < storeys; k++) {
           const y0 = lobby + k * storey + 0.7;
-          const y1 = y0 + 2.0;
-          opening(kit, wall, u, y0, y1, Math.min(1.8, width - 1.5), {
+          const y1 = y0 + 2.5;
+          // Fills the recess between two piers: a continuous glazed band broken by the stone piers.
+          opening(kit, wall, u, y0, y1, width - 2 * pierHalf - 0.3, {
             lit: 0.3, frame: FRAME, surround: null,
           });
         }
@@ -99,6 +105,10 @@ export const bronfman: Landmark = {
       kit.slab(wall, 0, wall.length, roof - 0.55, roof + 0.2, 0.4, BAND);
     });
     const mid = FRONT.length / 2;
-    kit.slab(FRONT, mid - 5, mid + 5, lobby - 0.05, lobby + 0.35, 3.2, BAND);
+    // Entrance: a flat canopy over the middle bay (double-height glazed doors) on two stone posts.
+    kit.slab(FRONT, mid - 4.2, mid + 4.2, lobby + storey + 0.1, lobby + storey + 0.5, 3.0, BAND);
+    for (const side of [-1, 1] as const) {
+      kit.slab(FRONT, mid + side * 3.7 - 0.25, mid + side * 3.7 + 0.25, 0.1, lobby + storey + 0.1, 2.7, PANEL);
+    }
   },
 };

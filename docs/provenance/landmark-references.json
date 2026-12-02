@@ -615,6 +615,16 @@
       "date": "2011-07-23",
       "retrievedAt": "2026-12-02",
       "note": "1201 Sherbrooke Ouest; OSM way/340253780; no signs modelled"
+    },
+    {
+      "landmark": "forget-house",
+      "title": "File:Maison Louis-Joseph-Forget 02.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Maison_Louis-Joseph-Forget_02.jpg",
+      "author": "Jeangagnon",
+      "license": "CC BY-SA 3.0",
+      "date": "2011-07-23",
+      "retrievedAt": "2026-12-02",
+      "note": "1195 Sherbrooke Ouest; OSM way/340253897; no signs modelled"
     }
   ]
 }
