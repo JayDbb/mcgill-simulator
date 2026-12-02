@@ -223,6 +223,7 @@ try {
     // Tennis: a real game on a court, with the score board and the Swing button, then with toasts and every button.
     await page.evaluate(() => { for (const el of document.querySelectorAll<HTMLElement>("#hud-bike")) el.hidden = true; });
     await blur();
+    const home = await page.evaluate(() => { const p = window.__sim!.snapshot().position; return { x: p.x, z: p.z }; });
     const placed = await page.evaluate(([px, pz, heading]) => window.__sim!.place(px!, pz!, heading!), [COURT_X, COURT_Z, COURT_YAW]);
     assert.ok(placed, "tennis court: teleport refused");
     await page.waitForTimeout(900);
@@ -236,6 +237,9 @@ try {
     report("tennis + every foot button", await hudBoxes(page, "foot"), await reachProblems(page, [".touch-tennis-swing"]));
     await page.locator(".touch-tennis").tap();
     await page.waitForFunction(() => document.querySelector<HTMLElement>("#tennis-hud")?.hidden === true, null, { timeout: 10_000 });
+    // Back where we started, so no court prompt is left over for the other states.
+    await page.evaluate(([px, pz]) => window.__sim!.place(px!, pz!, 0), [home.x, home.z]);
+    await page.waitForTimeout(700);
     for (const mode of modes) report(mode, await hudBoxes(page, mode));
     // Many contextual buttons at once (tennis, skiing, sled, bike ...): ten extra ones.
     await addContextButtons(page, 10);
@@ -255,8 +259,12 @@ try {
     for (const mode of modes) {
       report(`${mode} + credits closed`, await hudBoxes(page, mode));
       await page.locator("#credits-toggle").tap();
-      report(`${mode} + credits open`, await hudBoxes(page, mode));
+      await page.waitForTimeout(300);
+      // Open, the footer is a popover that grows over the corner on purpose: only the bike hint must stay clear of it.
+      const open = (await hudBoxes(page, mode)).filter((b) => b.id === "#hud-bike" || b.id === "#credits");
+      report(`${mode} + credits open`, open);
       await page.locator("#credits-toggle").tap();
+      await page.waitForTimeout(300);
     }
     // Free flight: the game's own state, with its touch buttons.
     await blur();

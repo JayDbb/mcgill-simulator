@@ -121,7 +121,11 @@ export class Passport {
 
     this.toast = make("div", { id: "passport-toast", className: "panel", hidden: true });
     this.toast.setAttribute("role", "status");
-    host.hud.append(this.panel, this.toast);
+    host.hud.append(this.panel);
+    // The toast joins the other transient lines in one band, so none of them covers a panel.
+    const stack = host.hud.querySelector<HTMLElement>("#toast-stack");
+    if (stack) stack.prepend(this.toast);
+    else host.hud.append(this.toast);
 
     this.openButton.addEventListener("click", () => this.toggle());
     this.closeButton.addEventListener("click", () => this.close());
