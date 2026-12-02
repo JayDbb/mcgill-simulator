@@ -41,6 +41,8 @@ const SUBJECT: Record<string, string | null> = {
   bi: "relation/19015291", // 1140 Pine
   bj: "way/30176550", // Trottier Space Institute (the pose is labelled Trottier Space / Maison Adams)
   bk: "way/340072817", // La Citadelle
+  bl: null, // Rue McTavish looking downtown (street; no single building footprint)
+  bm: "way/20168923", // Redpath Library brick wing
   aj: "way/112976640", // Adams
   al: "way/20169169", // Bronfman
   am: "way/340262486", // Purvis Hall

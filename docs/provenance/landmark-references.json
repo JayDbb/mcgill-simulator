@@ -105,7 +105,27 @@
       "title": "File:McGill University downtown campus 12.JPG",
       "page": "https://commons.wikimedia.org/wiki/File:McGill_University_downtown_campus_12.JPG",
       "author": "Jeangagnon",
-      "license": "CC BY-SA 3.0"
+      "license": "CC BY-SA 3.0",
+      "date": "2013-05-18",
+      "note": "FEAT-215.10: McLennan entrance with Redpath Library brick wing at right. Used for massing only; not pasted as a texture."
+    },
+    {
+      "landmark": "libraries",
+      "title": "File:Université McGill, Redpath Library, 3459, rue McTavish, Montréal face arrière, vue générale 11-d.na.civile-91-578.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Universit%C3%A9_McGill,_Redpath_Library,_3459,_rue_McTavish,_Montr%C3%A9al_face_arri%C3%A8re,_vue_g%C3%A9n%C3%A9rale_11-d.na.civile-91-578.jpg",
+      "author": "Groupe de recherche en art du Québec",
+      "license": "CC BY-SA 4.0",
+      "date": "1989",
+      "note": "FEAT-215.10: Redpath Library wing rear/general view. Identify as library wing (way/20168923), not Redpath Hall tower."
+    },
+    {
+      "landmark": "mctavish-street",
+      "title": "File:McGill University downtown campus 17.JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:McGill_University_downtown_campus_17.JPG",
+      "author": "Jeangagnon",
+      "license": "CC BY-SA 3.0",
+      "date": "2013",
+      "note": "FEAT-215.11: campus street context with stone paving and gothic massing along McTavish. Compare with owner photograph; do not copy logos on distant towers."
     },
     {
       "landmark": "burnside",

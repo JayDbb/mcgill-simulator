@@ -24,9 +24,10 @@ const PIER: Paint = stone("concrete", "#dde7f0");
 const RECESS: Paint = { surface: "concrete", color: "#80899a" };
 const SNOW: Paint = { surface: "smooth", color: PALETTE.snowLight, kind: KIND.bare };
 const COPPER: Paint = { surface: "copper", kind: KIND.bare };
-const BRICK: Paint = brick("#b88470");
-const PLINTH: Paint = { surface: "rusticated", color: "#aaa79d" };
-const TRIM: Paint = { surface: "smooth", color: "#c3b9a4" };
+/** FEAT-215.10: warmer campus brick read from Commons views of the Redpath Library wing (not Hall). */
+const BRICK: Paint = brick("#a56b55");
+const PLINTH: Paint = { surface: "rusticated", color: "#9a958a" };
+const TRIM: Paint = { surface: "smooth", color: "#c9c0ab" };
 const SLATE: Paint = { surface: "slate", color: "#bcc3d6" };
 const UNDER: Paint = { surface: "smooth", color: "#566170", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
@@ -139,21 +140,31 @@ function lowWing(kit: Kit, wall: Wall, length: number): void {
   const top = LIBRARY_HEIGHT.low;
   const foot = Math.min(groundAt(kit, wall, 0), groundAt(kit, wall, length)) - 0.4;
   const centres = bays(0.5, length - 0.5, 3.6);
+  // Long McTavish-facing walls get a slightly proud arched entrance bay (Commons campus_12 / rear views).
+  const doorAt = length >= 18 ? length * 0.42 : -1;
   for (const centre of centres) {
+    if (doorAt > 0 && Math.abs(centre - doorAt) < 1.6) continue;
     for (const y of [0.9, 4.8]) {
       if (groundAt(kit, wall, centre) > y - 0.2) continue;
-      kit.window(wall, centre, y, y + 2.6, 1.3, { lit: 0.5, surround: null, frame: FRAME });
+      kit.window(wall, centre, y, y + 2.6, 1.3, { lit: 0.5, surround: "#d2c8b4", frame: FRAME });
       kit.slab(wall, centre - 0.85, centre + 0.85, y + 2.65, y + 2.85, 0.2, TRIM);
     }
     if (groundAt(kit, wall, centre) < 8.6) {
-      kit.window(wall, centre, 8.8, 10.6, 1.3, { lit: 0.5, surround: null, frame: FRAME });
+      kit.window(wall, centre, 8.8, 10.6, 1.3, { lit: 0.5, surround: "#d2c8b4", frame: FRAME });
       kit.halfDisc(wall, centre, 10.6, 0.7, 0.12, TRIM, 6);
       kit.halfDisc(wall, centre, 10.6, 0.55, 0.16, UNDER, 6);
     }
   }
+  if (doorAt > 0 && groundAt(kit, wall, doorAt) < 1.2) {
+    kit.slab(wall, doorAt - 2.1, doorAt + 2.1, foot, 5.4, 0.55, PLINTH);
+    kit.panel(wall, doorAt - 1.55, doorAt + 1.55, 0.35, 4.6, 0.22, UNDER);
+    kit.halfDisc(wall, doorAt, 4.6, 1.55, 0.22, TRIM, 8);
+    kit.halfDisc(wall, doorAt, 4.6, 1.25, 0.28, UNDER, 8);
+    kit.slab(wall, doorAt - 2.1, doorAt + 2.1, 5.3, 5.55, 0.6, TRIM);
+  }
   // Stone plinth, then two string courses.
-  kit.slab(wall, 0, length, foot, 1.1, 0.3, PLINTH);
-  kit.slab(wall, 0, length, 1.1, 1.3, 0.38, TRIM);
+  kit.slab(wall, 0, length, foot, 1.25, 0.38, PLINTH);
+  kit.slab(wall, 0, length, 1.25, 1.5, 0.42, TRIM);
   for (const y of [4.3, 8.2]) kit.slab(wall, 0, length, y, y + 0.3, 0.3, TRIM);
   // A corbel table under the eaves, then the roof edge.
   dentils(kit, wall, 0.3, length - 0.3, top - 1.6, TRIM, 1.4, 0.45, 0.42);

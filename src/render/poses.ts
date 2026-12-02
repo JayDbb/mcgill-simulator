@@ -157,4 +157,11 @@ export const REVIEW_POSES: Record<string, Pose> = {
   bj: { eye: { x: -185.4, z: -336.0, height: 5.5 }, target: { x: -188.5, z: -347.6, height: 6.5 } },
   /** La Citadelle: street tower — white pier grid and glazed podium. */
   bk: { eye: { x: 336.1, z: -385.5, height: 18 }, target: { x: 318.7, z: -390.2, height: 40 } },
+  /**
+   * FEAT-215.11: mid Rue McTavish looking south toward Sherbrooke and downtown beyond.
+   * Stone paving underfoot, Morrice / Redpath massing along the street; no logos on distant towers.
+   */
+  bl: { eye: at(45.50485, -73.57765, 1.75), target: at(45.50255, -73.57540, 18) },
+  /** FEAT-215.10: Redpath Library brick wing from McTavish — arched bays and slate dormers. */
+  bm: { eye: { x: -128, z: 34, height: 1.9 }, target: { x: -95, z: 28, height: 7 } },
 };

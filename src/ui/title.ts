@@ -18,7 +18,8 @@ export interface TitleShot {
 /** McGill hero shots over the live gray-box world (SPEC §4.1). */
 const ARTS = toLocal({ lat: 45.505233, lon: -73.577635 });
 const REDPATH = toLocal({ lat: 45.50415, lon: -73.57745 });
-const RODDICK = toLocal({ lat: 45.50337, lon: -73.57468 });
+/** FEAT-215.12: same composition as POSES.gates — eye on Sherbrooke, looking up the avenue at the colonnades. */
+const GATES = POSES.gates!;
 
 /** Look-at and eye points are authored in open air (verified against the real pack). */
 export const TITLE_SHOTS: readonly TitleShot[] = [
@@ -43,23 +44,28 @@ export const TITLE_SHOTS: readonly TitleShot[] = [
   },
   {
     caption: "captionRoddick",
-    target: { x: RODDICK.x + 50, y: 10, z: RODDICK.z + 60 },
-    eye: { x: RODDICK.x + 40, y: 20, z: RODDICK.z + 80 },
+    // Approximate y until titleShotsForWorld places them on terrain.
+    eye: { x: GATES.eye.x, y: GATES.eye.height + 8, z: GATES.eye.z },
+    target: { x: GATES.target.x, y: GATES.target.height + 8, z: GATES.target.z },
     dwellSeconds: 6,
   },
 ];
 
 /** Open on the same terrain-relative composition used for the signature vista review. */
 export function titleShotsForWorld(collision: WorldCollision): readonly TitleShot[] {
-  const { eye, target } = POSES.vista!;
-  const place = ({ x, z, height }: typeof eye) => ({
+  const place = ({ x, z, height }: { x: number; z: number; height: number }) => ({
     x,
     y: collision.terrainHeight(x, z) + height,
     z,
   });
+  const vista = POSES.vista!;
+  const gates = POSES.gates!;
   return [
-    { ...TITLE_SHOTS[0]!, eye: place(eye), target: place(target) },
-    ...TITLE_SHOTS.slice(1),
+    { ...TITLE_SHOTS[0]!, eye: place(vista.eye), target: place(vista.target) },
+    TITLE_SHOTS[1]!,
+    TITLE_SHOTS[2]!,
+    // FEAT-215.12: caption Roddick Gates only while the camera shows the colonnades.
+    { ...TITLE_SHOTS[3]!, eye: place(gates.eye), target: place(gates.target) },
   ];
 }
 

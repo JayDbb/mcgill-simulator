@@ -54,6 +54,17 @@ function surfaceOf(tags: Tags, road: boolean): Surface {
   return "concrete";
 }
 
+/**
+ * FEAT-215.11: Rue McTavish on campus is granite pavers (Promenade Fleuve-Montagne), but several
+ * OSM segments still say asphalt. Force those corridor ways to pavers so the street reads as stone.
+ * Widths are our guess for the rebuilt promenade, not a surveyed measure.
+ */
+const MCTAVISH_PAVERS = new Set([
+  "way/19912779",
+  "way/34227404",
+  "way/34227405",
+]);
+
 export function ribbonOf(way: Way, tags: Tags = osmTags(way.id)): Ribbon {
   const highway = tags.highway ?? "";
   const crossing = way.kind === "path" && tags.footway === "crossing";
@@ -68,10 +79,12 @@ export function ribbonOf(way: Way, tags: Tags = osmTags(way.id)): Ribbon {
     width = lanes >= 1 && CURBED.has(highway) ? Math.max(fallback, lanes * 3.2) : fallback;
   } else if (way.kind === "steps") width = 2.4;
   else width = crossing ? 3 : Number(PATH_WIDTHS[highway] ?? 2.2);
+  if (MCTAVISH_PAVERS.has(way.id)) width = Math.max(width, 7);
+  const surface = MCTAVISH_PAVERS.has(way.id) ? "pavers" : surfaceOf(tags, way.kind === "road");
   return {
     id: way.id,
     role,
-    surface: surfaceOf(tags, way.kind === "road"),
+    surface,
     halfWidth: width / 2,
     points: way.points,
     curbed: way.kind === "road" && CURBED.has(highway),
