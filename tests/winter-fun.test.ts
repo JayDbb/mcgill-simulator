@@ -89,7 +89,7 @@ describe("snowman rules", () => {
   it("keeps only a few snowmen, dropping the oldest", () => {
     let list: Snowman[] = [];
     for (let id = 1; id <= MAX_SNOWMEN + 2; id++) list = withSnowman(list, built([0.5], id));
-    expect(list.map((s) => s.id)).toEqual([3, 4, 5, 6, 7]);
+    expect(list.map((s) => s.id)).toEqual(Array.from({ length: MAX_SNOWMEN }, (_, i) => i + 3));
     list = withSnowman(list, { ...built([0.5, 0.4], 5) });
     expect(list).toHaveLength(MAX_SNOWMEN);
     expect(list.find((s) => s.id === 5)!.balls).toHaveLength(2);
@@ -250,10 +250,37 @@ describe("snowman controller and features", () => {
   });
 });
 
+describe("FEAT-225 follow-up: twelve snowmen, twelve stops", () => {
+  it("keeps twelve and still reads a save from when the cap was five", () => {
+    expect(MAX_SNOWMEN).toBe(12);
+    const old = serializeSnowmen([1, 2, 3, 4, 5].map((id) => built([0.5, 0.4], id)));
+    expect(parseSnowmen(old)).toHaveLength(5);
+    const many = Array.from({ length: 20 }, (_, i) => built([0.5], i + 1));
+    expect(parseSnowmen(serializeSnowmen(many)).map((x) => x.id)).toEqual(many.slice(8).map((x) => x.id));
+  });
+
+  it("has a title and text in both languages for every stop, never empty", () => {
+    for (const stop of TOUR_STOPS) {
+      for (const table of [winterEnglish, winterFrench]) {
+        expect(table[stop.title].trim().length, stop.id).toBeGreaterThan(2);
+        expect(table[stop.text].trim().length, stop.id).toBeGreaterThan(40);
+      }
+      expect(winterFrench[stop.text], stop.id).not.toBe(winterEnglish[stop.text]);
+    }
+  });
+
+  it("walks between stops of under a kilometre each", async () => {
+    const world = await loadRealWorld();
+    const places = tourPlaces(world);
+    expect(places).toHaveLength(TOUR_STOPS.length);
+    places.slice(1).forEach((p, i) => expect(Math.hypot(p.x - places[i]!.x, p.z - places[i]!.z), p.stop.id).toBeLessThan(1000));
+  }, 60_000);
+});
+
 describe("campus tour rules", () => {
   it("has about eight stops with ids and strings in both languages", () => {
-    expect(TOUR_STOPS).toHaveLength(8);
-    expect(new Set(TOUR_STOPS.map((s) => s.id)).size).toBe(8);
+    expect(TOUR_STOPS).toHaveLength(12);
+    expect(new Set(TOUR_STOPS.map((s) => s.id)).size).toBe(12);
     for (const stop of TOUR_STOPS) {
       for (const key of [stop.title, stop.text]) {
         expect(winterEnglish[key].length).toBeGreaterThan(3);

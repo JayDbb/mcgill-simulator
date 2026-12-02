@@ -57,6 +57,14 @@ export const winterEnglish = {
   tourS7B: "Four courts side by side near Forbes Field, high on the upper campus. Step onto one and press the action key to play a match against the computer, or open the quick menu for a practice rally.",
   tourS8T: "Percival Molson Stadium",
   tourS8B: "A football stadium cut into the hillside, with stands on both sides and the mountain rising behind. This is the last stop. Open the map (M) to see how far you have come since the gates.",
+  tourS9T: "Redpath Library",
+  tourS9B: "Redpath Library Building is a library, according to OpenStreetMap. In our data it stands close to Redpath Hall, so the two are a short walk apart. Buildings in this game are solid, so you look at them from outside.",
+  tourS10T: "McLennan Library",
+  tourS10B: "McLennan Library Building is a second library stop, only a short walk from the last one. It is a hand-built landmark in this game. Notice how its walls differ from the building you just left.",
+  tourS11T: "Burnside Hall",
+  tourS11B: "Burnside Hall is named in OpenStreetMap and is another hand-built landmark. Compare its shape with the buildings you passed earlier on the tour. Walking between such different buildings is part of the fun.",
+  tourS12T: "Leacock Building",
+  tourS12B: "The Leacock Building is a hand-built landmark here, named in OpenStreetMap. The walk from the last stop is one of the longer ones, so a bike or free flight can make it quicker. The tour does not mind how you travel.",
 };
 
 export const winterFrench: typeof winterEnglish = {
@@ -112,6 +120,14 @@ export const winterFrench: typeof winterEnglish = {
   tourS7B: "Quatre courts côte à côte près du terrain Forbes, en haut du campus. Montez sur l’un d’eux et appuyez sur la touche d’action pour jouer un match contre l’ordinateur, ou ouvrez le menu rapide pour un échange d’entraînement.",
   tourS8T: "Stade Percival-Molson",
   tourS8B: "Un stade de football creusé dans la colline, avec des gradins des deux côtés et la montagne derrière. C’est la dernière étape. Ouvrez la carte (M) pour voir le chemin parcouru depuis les portes.",
+  tourS9T: "Bibliothèque Redpath",
+  tourS9B: "Le bâtiment de la bibliothèque Redpath est une bibliothèque, selon OpenStreetMap. Dans nos données, il est tout près du Redpath Hall, à quelques pas. Les bâtiments de ce jeu sont pleins : on les regarde de l’extérieur.",
+  tourS10T: "Bibliothèque McLennan",
+  tourS10B: "Le bâtiment de la bibliothèque McLennan est un deuxième arrêt de bibliothèque, à deux pas du précédent. C’est un repère modelé à la main dans ce jeu. Remarquez en quoi ses murs diffèrent du bâtiment que vous venez de quitter.",
+  tourS11T: "Édifice Burnside",
+  tourS11B: "L’édifice Burnside est nommé dans OpenStreetMap et c’est un autre repère modelé à la main. Comparez sa forme à celle des bâtiments croisés plus tôt dans la visite. Marcher entre des bâtiments si différents fait partie du plaisir.",
+  tourS12T: "Pavillon Leacock",
+  tourS12B: "Le pavillon Leacock est un repère modelé à la main ici, nommé dans OpenStreetMap. La marche depuis l’arrêt précédent est l’une des plus longues : le vélo ou le vol libre peuvent l’abréger. La visite ne se soucie pas de votre façon de voyager.",
 };
 
 export type WinterMessage = keyof typeof winterEnglish;

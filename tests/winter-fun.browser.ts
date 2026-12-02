@@ -252,14 +252,14 @@ async function tourDesktop(page: Page): Promise<void> {
   await goNear(page, "gates");
   await page.locator("#tour:not([hidden])").waitFor();
   assert.equal(await page.locator("#tour-title").innerText(), "Roddick Gates");
-  assert.match(await page.locator("#tour-progress").innerText(), /Stop 1 of 8/);
+  assert.match(await page.locator("#tour-progress").innerText(), /Stop 1 of 12/);
   assert.ok((await page.locator("#tour-text").innerText()).length > 80);
   await shot(page, "desktop-8-stop-card");
   assert.deepEqual(await stored(page, "mcgill.campustour.v1"), { v: 1, visited: ["gates"], started: true });
   // Next stop: Lower Field borders the gates, so standing here the tour arrives at it at once and its card opens.
   await page.locator("#tour-primary").click();
   await page.waitForFunction(() => document.querySelector("#tour-title")?.textContent === "Lower Field" && !(document.querySelector("#tour") as HTMLElement).hidden);
-  assert.match(await page.locator("#tour-progress").innerText(), /Stop 2 of 8/);
+  assert.match(await page.locator("#tour-progress").innerText(), /Stop 2 of 12/);
   // Its Next button points the wayfinding marker at the far-off Redpath Museum.
   await page.locator("#tour-primary").click();
   await page.locator("#tour[hidden]").waitFor({ state: "attached" });
@@ -276,7 +276,7 @@ async function tourDesktop(page: Page): Promise<void> {
   await page.keyboard.press("KeyE");
   await page.locator("#tour:not([hidden])").waitFor();
   assert.equal(await page.locator("#tour-title").innerText(), "Roddick Gates");
-  assert.match(await page.locator("#tour-progress").innerText(), /Étape 1 sur 8/);
+  assert.match(await page.locator("#tour-progress").innerText(), /Étape 1 sur 12/);
   assert.match(await page.locator("#tour-text").innerText(), /piliers de pierre/);
   await shot(page, "desktop-9-card-fr");
   await page.keyboard.press("Escape");
@@ -291,24 +291,24 @@ async function tourAllStops(page: Page): Promise<void> {
     const stop = TOUR_STOPS[i]!;
     await goNear(page, stop.id);
     await page.locator("#tour:not([hidden])").waitFor();
-    assert.match(await page.locator("#tour-progress").innerText(), new RegExp(`Stop ${i + 1} of 8`), stop.id);
+    assert.match(await page.locator("#tour-progress").innerText(), new RegExp(`Stop ${i + 1} of ${TOUR_STOPS.length}`), stop.id);
     await page.locator("#tour-primary").click();
     await page.locator("#tour[hidden]").waitFor({ state: "attached" });
     // The marker now points at the next stop that is not right here.
     if (stop.id === "pumping-station") {
       await page.locator("#wayfind-guide:not([hidden])").waitFor();
-      assert.match(await page.locator("#wayfind-text").innerText(), /McIntyre/);
+      assert.match(await page.locator("#wayfind-text").innerText(), /Leacock/);
     }
   }
-  assert.equal((await snapshot(page)).winterFun.tourVisited, 8);
+  assert.equal((await snapshot(page)).winterFun.tourVisited, TOUR_STOPS.length);
   await page.keyboard.press("KeyZ");
   await page.locator(MENU_ENTRY("campus-tour")).click();
-  assert.match(await page.locator("#tour-progress").innerText(), /All 8 stops visited/);
+  assert.match(await page.locator("#tour-progress").innerText(), /All 12 stops visited/);
   await shot(page, "desktop-10-tour-done");
   await page.locator("#tour-secondary").click();
   assert.deepEqual(await stored(page, "mcgill.campustour.v1"), { v: 1, visited: [], started: false });
   await page.keyboard.press("Escape");
-  step("desktop: all eight stops in order, then start over");
+  step("desktop: all twelve stops in order, then start over");
 }
 
 async function touchRun(): Promise<void> {

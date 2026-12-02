@@ -6,8 +6,8 @@ export const ACCESSORIES = ["carrot", "scarf", "buttons", "hat"] as const;
 export type Accessory = (typeof ACCESSORIES)[number];
 
 export const MAX_BALLS = 3;
-/** A few, kept in this browser; the oldest goes when another is built. */
-export const MAX_SNOWMEN = 5;
+/** Up to twelve, kept in this browser; the oldest goes when another is built. Older saves (five or fewer) still load. */
+export const MAX_SNOWMEN = 12;
 /** Radius limits of a rolled ball, and how fast it grows per metre walked. */
 export const ROLL = { start: 0.2, max: 0.7, perMetre: 0.06, minFirst: 0.36, minLater: 0.2, shrink: 0.8 } as const;
 /** A ball set down this close to an unfinished snowman joins it. */
