@@ -13,7 +13,7 @@ import type { Landmark } from "./landmark.ts";
 import { entrance, floors, longestSide, parapet, PLANT, rotBox, startResidence } from "./residenceBlocks.ts";
 import { brick } from "./weather.ts";
 
-const WALL: Paint = brick("#9a6552", 0.8, 0.9);
+const WALL: Paint = brick("#cc8769", 0.7, 0.8);
 const ROOF: Paint = { surface: "smooth", color: "#a3a7ae" };
 /** Where the entrance faces: the middle of Forbes Field, in world metres (approximate). */
 const STADIUM: [number, number] = [-570, -745];

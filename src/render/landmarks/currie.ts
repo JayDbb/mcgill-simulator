@@ -25,6 +25,7 @@ export const CURRIE_HEIGHT = { wing: 13.6, tower: 17.8, hall: 20.6, athletics: 1
 
 const BRICK: Paint = brick("#9a5d4b");
 const CONCRETE: Paint = stone("concrete", "#aaa69d", 0.8);
+const ATHLETICS: Paint = brick("#b8785c");
 const OVAL: Paint = brick("#a8715b");
 const ROOF: Paint = { surface: "smooth", color: "#b4b8c0" };
 const WHITE_ROOF: Paint = { surface: "smooth", color: "#8e939c" };
@@ -173,7 +174,7 @@ export const currie: Landmark = {
 
     kit.mass(wing, CURRIE_HEIGHT.wing, BRICK, ROOF);
     kit.mass(hall, CURRIE_HEIGHT.hall, BRICK, ROOF);
-    kit.mass(athletics, CURRIE_HEIGHT.athletics, CONCRETE, ROOF);
+    kit.mass(athletics, CURRIE_HEIGHT.athletics, ATHLETICS, ROOF);
     kit.mass(oval, CURRIE_HEIGHT.oval, OVAL, ROOF);
 
     // Currie: pairs of tall windows in three storeys, a stone belt under the top row, coping above.
@@ -194,7 +195,14 @@ export const currie: Landmark = {
     coping(kit, hall, cuts, CURRIE_HEIGHT.hall, STONE);
     kit.box(cs + 74, cs + 84, cd + 20, cd + 32, CURRIE_HEIGHT.hall, CURRIE_HEIGHT.hall + 2.8, CONCRETE, ROOF);
 
-    windowRows(kit, athletics, cuts, [[3.4, 6]], 6.2, 2.4, null, 0.2);
+    // Two storeys of window bays and a stone belt break up the long concrete-era wall.
+    windowRows(kit, athletics, cuts, [[2.6, 5], [7, 9.4]], 4.4, 1.9, null, 0.2);
+    eachWall(athletics, (wall, i) => {
+      const a = athletics[i]!;
+      const b = athletics[(i + 1) % athletics.length]!;
+      if (cuts.some(({ axis, value }) => Math.abs(a[axis] - value) < 1e-6 && Math.abs(b[axis] - value) < 1e-6)) return;
+      kit.slab(wall, 0, wall.length, 5.6, 5.9, 0.12, STONE);
+    });
     coping(kit, athletics, cuts, CURRIE_HEIGHT.athletics, STONE);
     windowRows(kit, oval, cuts, [[5.2, 8.2]], 7.5, 1.4, null, 0.2);
     coping(kit, oval, cuts, CURRIE_HEIGHT.oval, STONE);
