@@ -59,21 +59,22 @@ export const faceSchool: Landmark = {
         // Leave the central colonnade bay blank on the long south face.
         if (south && Math.abs(u - wall.length * 0.5) < 8) continue;
         opening(kit, wall, u, 0.45, lobby - 0.4, Math.min(1.7, bayW - 0.7), {
-          lit: 0.4, frame: FRAME, surround: "#e8e2d6", hood: "flat",
+          lit: 0.4, frame: FRAME, surround: south ? "#e8e2d6" : null, ...(south ? { hood: "flat" as const } : {}),
         });
         for (let k = 0; k < storeys; k++) {
           const y0 = lobby + k * storey + 0.35;
           const y1 = lobby + (k + 1) * storey - 0.4;
+          // PERF-503: the stone surround is only drawn on the long street front; elsewhere a bare pane.
           opening(kit, wall, u, y0, y1, Math.min(1.55, bayW - 0.75), {
-            lit: 0.3, frame: FRAME, surround: "#e8e2d6",
+            lit: 0.3, frame: FRAME, surround: south ? "#e8e2d6" : null,
           });
         }
       }
-      // Horizontal stone banding (Commons cue).
+      // Horizontal stone banding (Commons cue): one flat strip each (a 20 cm relief is under 2 art pixels).
       for (const y of [lobby, lobby + storey, lobby + storey * 2, lobby + storey * 3] as const) {
-        kit.slab(wall, 0, wall.length, y - 0.08, y + 0.16, 0.22, BAND);
+        kit.panel(wall, 0, wall.length, y - 0.08, y + 0.16, 0.12, BAND);
       }
-      kit.slab(wall, 0, wall.length, eave - 0.35, eave + 0.25, 0.45, COPPER);
+      kit.sill(wall, 0, wall.length, eave - 0.35, eave + 0.25, 0.45, COPPER);
     });
 
     const L = FRONT.length;
@@ -94,7 +95,7 @@ export const faceSchool: Landmark = {
     // Four tall columns across the piano nobile (Commons Ionic colonnade cue).
     for (const du of [-6.4, -2.15, 2.15, 6.4] as const) {
       const [s, d] = onWall(FRONT, mid + du, depth - 0.2);
-      kit.column(s, d, 0.55, lobby + 0.15, lobby + storey * 2 + 0.8, COLUMN, 14, 0.1, 0.9);
+      kit.column(s, d, 0.55, lobby + 0.15, lobby + storey * 2 + 0.8, COLUMN, 8, 0.1, 0.9);
     }
     // Iron balcony rails between columns.
     for (const y of [lobby + storey - 0.1, lobby + storey * 2 - 0.1] as const) {
@@ -118,8 +119,8 @@ export const faceSchool: Landmark = {
       roundArch(kit, face, u, 0.4, spring, 2.8, TRIM, {
         lit: 0.6, frame: FRAME, surround: "#e8e2d6", opening: "portal",
       });
-      kit.halfDisc(face, u, spring, 1.65, 0.28, TRIM, 12);
-      kit.halfDisc(face, u, spring, 1.25, 0.35, { surface: "smooth", color: "#101218", kind: KIND.bare }, 12);
+      kit.halfDisc(face, u, spring, 1.65, 0.28, TRIM, 8);
+      kit.halfDisc(face, u, spring, 1.25, 0.35, { surface: "smooth", color: "#101218", kind: KIND.bare }, 8);
     }
 
     // Wing tips: slight forward piers so the U reads.
