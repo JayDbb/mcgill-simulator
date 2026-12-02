@@ -165,6 +165,8 @@ async function noClickFirst(): Promise<void> {
   step("desktop: Z opens the quick menu right after Enter Campus, with no other input");
   await page.keyboard.press("Escape");
   await until(page, "menu closed", async () => !(await visible(page, "#features-menu")));
+  await page.waitForTimeout(500);
+  assert.equal(await visible(page, "#settings"), false, "Escape closed the menu without opening Settings");
   await page.locator("#settings-open").click();
   await page.locator("#settings-resume").click();
   await until(page, "settings closed", async () => !(await visible(page, "#settings")));

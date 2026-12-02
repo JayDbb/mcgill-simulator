@@ -1048,8 +1048,18 @@ async function start(): Promise<void> {
     giveToGame();
   });
   // Escape leaves pointer lock before the page sees the key, so the first Escape would do nothing: read the unlock as that Escape.
+  let lockedSince = 0;
+  let gaveUpAt = -1e9;
+  const exitLock = document.exitPointerLock.bind(document);
+  // Every place that opens a panel leaves the lock through this: the unlock that follows is ours, not the player's Escape.
+  document.exitPointerLock = (): void => { gaveUpAt = performance.now(); exitLock(); };
   document.addEventListener("pointerlockchange", () => {
-    if (document.pointerLockElement || !title.isPlaying() || transitionT !== null || panelOpen() || !document.hasFocus()) return;
+    if (document.pointerLockElement) {
+      lockedSince = performance.now();
+      return;
+    }
+    // A lock the game itself gave up a moment after taking it (a panel opening) is not an Escape.
+    if (performance.now() - lockedSince < 1200 || performance.now() - gaveUpAt < 1000 || !title.isPlaying() || transitionT !== null || panelOpen() || !document.hasFocus()) return;
     settings.show();
   });
   // Keys must work right after a HUD select or a closed panel: a select that keeps focus eats the game's keys.
