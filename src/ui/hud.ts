@@ -11,7 +11,14 @@ export interface HudPreferences {
 }
 
 // "snow" is the winter look the game has always opened with: light snowfall at dusk.
-const DEFAULTS: HudPreferences = { time: "dusk", weather: "snow", season: "winter" };
+export const DEFAULT_HUD_PREFERENCES: Readonly<HudPreferences> = { time: "dusk", weather: "snow", season: "winter" };
+const DEFAULTS = DEFAULT_HUD_PREFERENCES;
+
+/**
+ * Version of the saved object. Raise it on purpose to send every returning player back to the defaults above for
+ * time, weather and season, once (see docs/features.md). Other settings live under their own keys and are not touched.
+ */
+export const HUD_PREFS_VERSION = 2;
 
 const TIME_CLOCK: Record<TimePreset, string> = {
   day: "14:00",
@@ -41,7 +48,17 @@ export function loadHudPreferences(): HudPreferences {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULTS };
-    const parsed = JSON.parse(raw) as Partial<HudPreferences>;
+    const parsed = JSON.parse(raw) as Partial<HudPreferences> & { v?: unknown };
+    if (parsed.v !== HUD_PREFS_VERSION) {
+      // An older or unversioned value: start from the defaults once, and stamp the new version.
+      const fresh = { ...DEFAULTS };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: HUD_PREFS_VERSION, ...fresh }));
+      } catch {
+        // Blocked storage: the defaults still apply to this visit.
+      }
+      return fresh;
+    }
     return {
       time: isTime(parsed.time) ? parsed.time : DEFAULTS.time,
       weather: isWeather(parsed.weather) ? parsed.weather : DEFAULTS.weather,
@@ -59,7 +76,7 @@ export function saveHudPreferences(prefs: HudPreferences): HudPreferences {
     season: isSeason(prefs.season) ? prefs.season : DEFAULTS.season,
   };
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: HUD_PREFS_VERSION, ...next }));
   } catch {
     // Session still keeps the selection.
   }
@@ -103,6 +120,7 @@ export class GameHud {
     this.weatherSelect.value = this.prefs.weather;
     this.seasonSelect.value = this.prefs.season;
     this.seasonSelect.addEventListener("change", () => this.persist("season"));
+    this.bindEnvironmentButtons();
     this.timeSelect.addEventListener("change", () => this.persist("time"));
     this.weatherSelect.addEventListener("change", () => this.persist("weather"));
     this.setPrompt("");
@@ -142,6 +160,30 @@ export class GameHud {
     this.onChange?.(this.preferences());
   }
 
+  /** One hand-made change of several settings at once (Back to winter, Make it snow): saved and applied live. */
+  choose(choice: Partial<HudPreferences>): void {
+    const selects = { time: this.timeSelect, weather: this.weatherSelect, season: this.seasonSelect };
+    const next = { ...this.saved };
+    for (const key of ["time", "weather", "season"] as const) {
+      const value = choice[key];
+      if (value === undefined) continue;
+      const valid = key === "time" ? isTime(value) : key === "weather" ? isWeather(value) : isSeason(value);
+      if (!valid) continue;
+      selects[key].value = value;
+      (next as Record<string, string>)[key] = value;
+    }
+    this.saved = saveHudPreferences(next);
+    this.syncFromSelects();
+  }
+
+  /** Back to what is saved, e.g. after a shared link showed another environment for one visit. */
+  restoreSaved(): void {
+    this.timeSelect.value = this.saved.time;
+    this.weatherSelect.value = this.saved.weather;
+    this.seasonSelect.value = this.saved.season;
+    this.syncFromSelects();
+  }
+
   /** Notify when the player changes time, weather or season. */
   onPreferencesChange(handler: (prefs: HudPreferences) => void): void {
     this.onChange = handler;
@@ -163,6 +205,10 @@ export class GameHud {
   private persist(changed: keyof HudPreferences): void {
     const value = { time: this.timeSelect, weather: this.weatherSelect, season: this.seasonSelect }[changed].value;
     this.saved = saveHudPreferences({ ...this.saved, [changed]: value });
+    this.syncFromSelects();
+  }
+
+  private syncFromSelects(): void {
     this.prefs = {
       time: this.timeSelect.value as TimePreset,
       weather: this.weatherSelect.value as WeatherPreset,
@@ -172,10 +218,34 @@ export class GameHud {
     this.onChange?.(this.preferences());
   }
 
+  /** The big Settings buttons drive the selects (which hold the state), so keyboard and click both end in persist. */
+  private bindEnvironmentButtons(): void {
+    if (typeof document === "undefined" || !document.querySelectorAll) return;
+    const selects = { time: this.timeSelect, weather: this.weatherSelect, season: this.seasonSelect };
+    for (const button of document.querySelectorAll<HTMLButtonElement>("[data-env-key]")) {
+      button.addEventListener("click", () => {
+        const key = button.dataset.envKey as keyof HudPreferences;
+        const select = selects[key];
+        if (!select || select.value === button.dataset.envValue) return;
+        select.value = button.dataset.envValue ?? select.value;
+        select.dispatchEvent(new Event("change"));
+      });
+    }
+    document.getElementById("env-back-to-winter")?.addEventListener("click", () => this.choose({ ...DEFAULTS }));
+    document.getElementById("env-make-snow")?.addEventListener("click", () => this.choose({ season: "winter", weather: "snow" }));
+  }
+
   private paintReadout(): void {
     if (this.clock) this.clock.textContent = TIME_CLOCK[this.prefs.time];
     if (this.temp) this.temp.textContent = TEMP_C[this.prefs.season][this.prefs.weather];
     if (this.seasonLabel) this.seasonLabel.textContent = this.seasonName(this.prefs.season);
     document.documentElement.dataset.season = this.prefs.season;
+    if (typeof document === "undefined" || !document.querySelectorAll) return;
+    for (const button of document.querySelectorAll<HTMLButtonElement>("[data-env-key]")) {
+      const key = button.dataset.envKey as keyof HudPreferences;
+      button.setAttribute("aria-pressed", String(this.prefs[key] === button.dataset.envValue));
+    }
+    const hint = document.getElementById("env-hint");
+    if (hint) hint.hidden = this.prefs.season === "winter";
   }
 }

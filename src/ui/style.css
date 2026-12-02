@@ -908,22 +908,68 @@ body:has(#chat-panel:not([hidden])) #chat-feed {
   border: 1px solid var(--panel-border);
   border-radius: var(--panel-radius);
 }
-.env-settings label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  color: var(--mc-limestone);
-  font: 500 0.85rem/1.3 var(--hud-font);
+.env-group {
+  display: grid;
+  gap: 0.3rem;
 }
-.env-settings select {
+.env-group-label {
+  color: var(--mc-limestone);
+  font: 600 0.8rem/1.3 var(--hud-font);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.env-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.env-choice {
+  flex: 1 1 5.5rem;
+  min-height: 2.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.05rem;
   color: var(--ui-text);
-  font: inherit;
+  font: 600 0.95rem/1.2 var(--hud-font);
   background: var(--mc-ink);
   border: 1px solid var(--panel-border);
   border-radius: var(--panel-radius);
-  padding: 0.35rem 0.45rem;
-  min-height: 2.25rem;
+  padding: 0.35rem 0.5rem;
+  cursor: pointer;
+}
+.env-choice[aria-pressed="true"] {
+  border-color: var(--ui-text);
+  box-shadow: inset 0 0 0 2px var(--ui-text);
+}
+.env-choice:focus-visible,
+.env-settings .btn-secondary:focus-visible {
+  outline: 3px solid var(--ui-text);
+  outline-offset: 2px;
+}
+.env-default {
+  font: 500 0.7rem/1.1 var(--hud-font);
+  opacity: 0.75;
+}
+.env-hint {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--mc-limestone);
+  font: 500 0.85rem/1.35 var(--hud-font);
+}
+.env-hint[hidden] {
+  display: none;
+}
+.env-settings .btn-secondary {
+  min-height: 2.75rem;
+}
+.env-state {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
 }
 /* PERF-506: a quiet note while the far part of the campus is still being built; the game is playable meanwhile. */
 #world-loading {

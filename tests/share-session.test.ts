@@ -61,4 +61,23 @@ describe("shared link environment", () => {
     expect(hud.preferences()).toEqual({ time: "night", weather: "rain", season: "winter" });
     expect(loadHudPreferences()).toEqual({ time: "day", weather: "rain", season: "summer" });
   });
+
+  it("returns to the saved preference when back at the main menu", () => {
+    saveHudPreferences({ time: "day", weather: "clear", season: "summer" });
+    const { hud, selects } = makeHud();
+    hud.applyForSession({ time: "night", weather: "snow", season: "winter" });
+    hud.restoreSaved();
+    expect(hud.preferences()).toEqual({ time: "day", weather: "clear", season: "summer" });
+    expect(selects["#hud-season"]!.value).toBe("summer");
+    expect(loadHudPreferences()).toEqual({ time: "day", weather: "clear", season: "summer" });
+  });
+
+  it("Back to winter and Make it snow save in one go", () => {
+    saveHudPreferences({ time: "night", weather: "rain", season: "autumn" });
+    const { hud } = makeHud();
+    hud.choose({ season: "winter", weather: "snow" });
+    expect(loadHudPreferences()).toEqual({ time: "night", weather: "snow", season: "winter" });
+    hud.choose({ time: "dusk", weather: "snow", season: "winter" });
+    expect(hud.preferences()).toEqual({ time: "dusk", weather: "snow", season: "winter" });
+  });
 });

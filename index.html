@@ -294,28 +294,41 @@
         <section id="settings-environment" role="tabpanel" hidden>
           <div class="env-settings" role="group" aria-label="Environment">
             <p class="settings-note" data-text="envSettingsNote">Time, weather and season</p>
-            <label for="hud-time"><span data-text="hudTime">Time</span>
-              <select id="hud-time">
-                <option value="day" data-text="timeDay">Day</option>
-                <option value="dusk" data-text="timeDusk">Dusk</option>
-                <option value="night" data-text="timeNight">Night</option>
-              </select>
-            </label>
-            <label for="hud-weather"><span data-text="hudWeather">Weather</span>
-              <select id="hud-weather">
-                <option value="clear" data-text="weatherClear">Clear</option>
-                <option value="overcast" data-text="weatherOvercast">Overcast</option>
-                <option value="rain" data-text="weatherRain">Rain</option>
-                <option value="snow" data-text="weatherSnow" selected>Snow</option>
-              </select>
-            </label>
-            <label for="hud-season"><span data-text="hudSeason">Season</span>
-              <select id="hud-season">
-                <option value="winter" data-text="seasonWinter">Winter</option>
-                <option value="autumn" data-text="seasonAutumn">Autumn</option>
-                <option value="summer" data-text="seasonSummer">Summer</option>
-              </select>
-            </label>
+            <button type="button" id="env-back-to-winter" class="btn-secondary" data-text="envBackToWinter">Back to winter</button>
+            <div class="env-group" role="group" aria-labelledby="env-season-label">
+              <span id="env-season-label" class="env-group-label" data-text="hudSeason">Season</span>
+              <div class="env-choices">
+                <button type="button" class="env-choice" data-env-key="season" data-env-value="winter" aria-pressed="false"><span data-text="seasonWinter">Winter</span> <span class="env-default" data-text="envDefault">default</span></button>
+                <button type="button" class="env-choice" data-env-key="season" data-env-value="autumn" aria-pressed="false"><span data-text="seasonAutumn">Autumn</span></button>
+                <button type="button" class="env-choice" data-env-key="season" data-env-value="summer" aria-pressed="false"><span data-text="seasonSummer">Summer</span></button>
+              </div>
+            </div>
+            <div class="env-group" role="group" aria-labelledby="env-weather-label">
+              <span id="env-weather-label" class="env-group-label" data-text="hudWeather">Weather</span>
+              <div class="env-choices">
+                <button type="button" class="env-choice" data-env-key="weather" data-env-value="snow" aria-pressed="false"><span data-text="weatherSnow">Snow</span> <span class="env-default" data-text="envDefault">default</span></button>
+                <button type="button" class="env-choice" data-env-key="weather" data-env-value="clear" aria-pressed="false"><span data-text="weatherClear">Clear</span></button>
+                <button type="button" class="env-choice" data-env-key="weather" data-env-value="overcast" aria-pressed="false"><span data-text="weatherOvercast">Overcast</span></button>
+                <button type="button" class="env-choice" data-env-key="weather" data-env-value="rain" aria-pressed="false"><span data-text="weatherRain">Rain</span></button>
+              </div>
+            </div>
+            <div class="env-group" role="group" aria-labelledby="env-time-label">
+              <span id="env-time-label" class="env-group-label" data-text="hudTime">Time</span>
+              <div class="env-choices">
+                <button type="button" class="env-choice" data-env-key="time" data-env-value="day" aria-pressed="false"><span data-text="timeDay">Day</span></button>
+                <button type="button" class="env-choice" data-env-key="time" data-env-value="dusk" aria-pressed="false"><span data-text="timeDusk">Dusk</span> <span class="env-default" data-text="envDefault">default</span></button>
+                <button type="button" class="env-choice" data-env-key="time" data-env-value="night" aria-pressed="false"><span data-text="timeNight">Night</span></button>
+              </div>
+            </div>
+            <div id="env-hint" class="env-hint" hidden>
+              <span data-text="envHint">Snowballs, sledding and skiing need winter or snow weather</span>
+              <button type="button" id="env-make-snow" class="btn-secondary" data-text="envMakeSnow">Make it snow</button>
+            </div>
+            <div class="env-state" aria-hidden="true">
+              <select id="hud-time" tabindex="-1"><option value="day"></option><option value="dusk"></option><option value="night"></option></select>
+              <select id="hud-weather" tabindex="-1"><option value="clear"></option><option value="overcast"></option><option value="rain"></option><option value="snow" selected></option></select>
+              <select id="hud-season" tabindex="-1"><option value="winter"></option><option value="autumn"></option><option value="summer"></option></select>
+            </div>
           </div>
         </section>
         <footer class="settings-footer">

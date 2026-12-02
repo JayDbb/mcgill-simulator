@@ -1547,6 +1547,8 @@ async function start(): Promise<void> {
 
   let avatarHidden = false;
   element("settings-main-menu").addEventListener("click", () => {
+    // A shared link's environment was for that visit only: the menu shows what is saved.
+    gameHud.restoreSaved();
     settings.hide();
     photo.close();
     hud.hidden = true;
