@@ -23,7 +23,24 @@ export const SNOWBALL = {
   windupSeconds: 0.2,
   /** The arm carries on after the release for this long. */
   followSeconds: 0.3,
+  /** A key let go sooner than this was a tap: the ball stays packing until the next tap (the old protocol). */
+  tapSeconds: 0.25,
+  /** A ball is never thrown from less pack time than this: a click gives a small ball at once. */
+  minPackSeconds: 0.2,
 } as const;
+
+/**
+ * 0..1 strength of a ball packed for this long: a click (the minimum pack time) throws a small ball,
+ * a full pack (packSeconds) a full one.
+ */
+export function packPower(packedSeconds: number): number {
+  return Math.max(0, Math.min(1, Math.max(packedSeconds, SNOWBALL.minPackSeconds) / SNOWBALL.packSeconds));
+}
+
+/** Size of the ball as drawn, for its power: 0.55 for the smallest to 1. */
+export function ballScale(power: number): number {
+  return 0.55 + 0.45 * power;
+}
 
 /** A person a ball can splat on: a vertical cylinder standing on `y`. */
 export interface Body {
@@ -38,6 +55,8 @@ export interface Ball {
   position: Vec3;
   velocity: Vec3;
   age: number;
+  /** 0..1, how well it was packed: it flies slower and draws smaller when small. */
+  power: number;
 }
 
 export interface Puff {
@@ -51,12 +70,15 @@ export interface Swing {
   age: number;
   yaw: number;
   pitch: number;
+  power: number;
 }
 
 export interface SnowballState {
   hand: "empty" | "packing" | "ready" | "throwing";
   /** Seconds spent packing, which go on counting while the finished ball is held. */
   packed: number;
+  /** True while the player holds the action (mouse, key or button) that packs; letting go throws. */
+  held: boolean;
   /** Set from the key until the arm has followed through, even after the ball has left. */
   swing: Swing | null;
   balls: readonly Ball[];
@@ -64,17 +86,26 @@ export interface SnowballState {
 }
 
 export function createSnowballs(): SnowballState {
-  return { hand: "empty", packed: 0, swing: null, balls: [], puffs: [] };
+  return { hand: "empty", packed: 0, held: false, swing: null, balls: [], puffs: [] };
 }
 
-export function startPacking(state: SnowballState): SnowballState {
-  return state.hand === "empty" ? { ...state, hand: "packing", packed: 0, swing: null } : state;
+export function startPacking(state: SnowballState, held = false): SnowballState {
+  return state.hand === "empty" ? { ...state, hand: "packing", packed: 0, held, swing: null } : state;
 }
 
 /** Starts the throw of the held ball: the arm winds up, and the ball leaves with `stepThrow`. */
-export function startThrow(state: SnowballState, cameraYaw: number, cameraPitch: number): SnowballState {
+export function startThrow(state: SnowballState, cameraYaw: number, cameraPitch: number, power = 1): SnowballState {
   if (state.hand !== "ready" || state.balls.length >= SNOWBALL.maxInFlight) return state;
-  return { ...state, hand: "throwing", swing: { age: 0, yaw: cameraYaw, pitch: cameraPitch } };
+  return { ...state, hand: "throwing", held: false, swing: { age: 0, yaw: cameraYaw, pitch: cameraPitch, power } };
+}
+
+/**
+ * The action was let go: throws what is in the hand, packed or not, as strong as it was packed (a click
+ * throws a small ball). Does nothing with an empty hand or a full air (too many balls in flight).
+ */
+export function releaseThrow(state: SnowballState, cameraYaw: number, cameraPitch: number): SnowballState {
+  if (state.hand !== "packing" && state.hand !== "ready") return { ...state, held: false };
+  return startThrow({ ...state, hand: "ready" }, cameraYaw, cameraPitch, packPower(state.packed));
 }
 
 /** Moves the throw on; the ball leaves the hand on the step that ends the windup. */
@@ -83,7 +114,7 @@ export function stepThrow(state: SnowballState, feet: Vec3, collision: WorldColl
   if (!swing) return state;
   const moved: SnowballState = { ...state, swing: { ...swing, age: swing.age + dt } };
   const out = moved.swing!.age >= SNOWBALL.windupSeconds && moved.hand === "throwing"
-    ? throwSnowball({ ...moved, hand: "ready" }, feet, swing.yaw, swing.pitch, collision)
+    ? throwSnowball({ ...moved, hand: "ready" }, feet, swing.yaw, swing.pitch, collision, swing.power)
     : moved;
   return out.swing!.age >= SNOWBALL.windupSeconds + SNOWBALL.followSeconds ? { ...out, swing: null } : out;
 }
@@ -139,6 +170,7 @@ export function throwSnowball(
   cameraYaw: number,
   cameraPitch: number,
   collision: WorldCollision,
+  power = 1,
 ): SnowballState {
   if (state.hand !== "ready" || state.balls.length >= SNOWBALL.maxInFlight) return state;
   const elevation = throwElevation(cameraPitch);
@@ -153,9 +185,11 @@ export function throwSnowball(
   // Against a wall, the hand may be on its far side: the ball must not start there.
   const blocked = firstHit(chest, position, collision);
   if (blocked) return addPuff(emptied, blocked);
-  const flat = Math.cos(elevation) * SNOWBALL.speed;
-  const velocity = { x: forward.x * flat, y: Math.sin(elevation) * SNOWBALL.speed, z: forward.z * flat };
-  return { ...emptied, balls: [...state.balls, { position, velocity, age: 0 }] };
+  // A small ball is slower: half speed at the least, full speed when well packed.
+  const speed = SNOWBALL.speed * (0.5 + 0.5 * power);
+  const flat = Math.cos(elevation) * speed;
+  const velocity = { x: forward.x * flat, y: Math.sin(elevation) * speed, z: forward.z * flat };
+  return { ...emptied, balls: [...state.balls, { position, velocity, age: 0, power }] };
 }
 
 export function stepSnowballs(
@@ -171,7 +205,7 @@ export function stepSnowballs(
     if (hand === "packing" && packed >= SNOWBALL.packSeconds) hand = "ready";
   }
   let next: SnowballState = {
-    hand, packed, swing: state.swing, balls: [],
+    hand, packed, held: state.held, swing: state.swing, balls: [],
     puffs: state.puffs.map((p) => ({ ...p, age: p.age + dt })).filter((p) => p.age < SNOWBALL.puffSeconds),
   };
   const balls: Ball[] = [];
@@ -192,7 +226,7 @@ export function stepSnowballs(
     else if (
       age < SNOWBALL.maxFlight &&
       position.x >= bounds.minX && position.x <= bounds.maxX && position.z >= bounds.minZ && position.z <= bounds.maxZ
-    ) balls.push({ position, velocity, age });
+    ) balls.push({ position, velocity, age, power: ball.power });
   }
   return { ...next, balls };
 }

@@ -42,3 +42,4 @@
 /* Desktop: beside the settings button, bottom left. */
 #features-open { z-index: 5; }
 body.touch-hud #features-open { display: none; }
+.features-note { display: block; font-weight: 400; font-size: 0.8em; opacity: 0.8; }

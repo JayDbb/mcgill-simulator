@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Activities } from "./activities/activities.ts";
-import { skiFeature, sledFeature, snowballFeature } from "./activities/features.ts";
+import { makeSnowFeature, skiFeature, sledFeature, snowballFeature } from "./activities/features.ts";
 import { FeatureRegistry } from "./features/registry.ts";
 import { mountFeatureMenu } from "./features/menu.ts";
 import { bikeFeature } from "./player/bikeFeature.ts";
@@ -1169,6 +1169,14 @@ async function start(): Promise<void> {
     reducedMotion: () => display.reducedMotion,
     sledBlocked: () => dash.phase === "running",
     snowCover: () => environmentOf(scene).snowCover,
+    snowing: () => environmentOf(scene).weather === "snow",
+    groundSnow: () => environmentOf(scene).snowCover,
+    // Soft and short; ambientAudio.play stays silent while muted.
+    sound: (kind) => {
+      ambientAudio.play(kind === "pack"
+        ? { kind: "noise", frequency: 1800, seconds: 0.35, gain: 0.05 }
+        : { kind: "noise", frequency: 700, seconds: 0.2, gain: 0.06 });
+    },
     bodies: () => {
       const out: Body[] = [];
       for (const walker of ambient.walkers) {
@@ -1254,6 +1262,14 @@ async function start(): Promise<void> {
   registry.register(sledFeature(activities));
   registry.register(skiFeature(activities));
   registry.register(snowballFeature(activities));
+  // No snow to take: say why, and set winter and snow weather in one click through the HUD's own selects.
+  registry.register(makeSnowFeature(activities, () => {
+    for (const [id, value] of [["hud-season", "winter"], ["hud-weather", "snow"]] as const) {
+      const select = element<HTMLSelectElement>(id);
+      select.value = value;
+      select.dispatchEvent(new Event("change"));
+    }
+  }));
   for (const feature of tennisFeatures(tennis)) registry.register(feature);
   // Snowman and campus tour (FEAT-225, src/winterfun/).
   const snowmen = new Snowmen({

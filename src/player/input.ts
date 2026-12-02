@@ -166,6 +166,7 @@ export class Input {
   private readonly pressHandlers = new Map<Action, () => void>();
   /** Extra listeners that never replace an action's own press handler (skiing's pole taps). */
   private readonly tapListeners = new Map<Action, Array<() => void>>();
+  private readonly releaseListeners = new Map<Action, Array<() => void>>();
   private readonly virtualDown = new Set<Action>();
   private readonly virtualAxis = new Map<Action, number>();
   private bindings: BindingMap;
@@ -192,7 +193,12 @@ export class Input {
       }
     });
     target.addEventListener("keyup", (event) => {
-      this.down.delete(event.code);
+      const wasDown = this.down.delete(event.code);
+      if (wasDown) {
+        for (const action of ACTIONS) {
+          if (this.bindings[action].includes(event.code)) for (const listener of this.releaseListeners.get(action) ?? []) listener();
+        }
+      }
       // macOS sends no keyup for keys released while Command is held.
       if (event.key === "Meta") this.down.clear();
     });
@@ -209,6 +215,13 @@ export class Input {
     const list = this.tapListeners.get(action) ?? [];
     list.push(handler);
     this.tapListeners.set(action, list);
+  }
+
+  /** Called when a key of the action is let go (not for the touch buttons, which set `setVirtualDown`). */
+  onRelease(action: Action, handler: () => void): void {
+    const list = this.releaseListeners.get(action) ?? [];
+    list.push(handler);
+    this.releaseListeners.set(action, list);
   }
 
   private firePress(action: Action): void {

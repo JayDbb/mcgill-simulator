@@ -149,7 +149,9 @@ try {
   await shot(page, "french");
   await page.selectOption("#language", "en");
 
+  // Summer with snow weather still has snow to take, so clear the weather too: nothing winter works then.
   await page.selectOption("#hud-season", "summer");
+  await page.selectOption("#hud-weather", "clear");
   await page.locator("#view").focus();
   await goTo(page, 0);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -160,9 +162,12 @@ try {
   assert.equal(summer.activity.sled, null);
   assert.equal(summer.activity.snow.hand, "empty");
   assert.doesNotMatch(await prompt(page).catch(() => ""), /sled/i);
+  // It says why, instead of staying silent.
+  assert.match(await prompt(page), /No snow here: snowballs need winter or snow weather/);
   await shot(page, "summer");
   step("map, French and summer");
   await page.selectOption("#hud-season", "winter");
+  await page.selectOption("#hud-weather", "snow");
   await page.close();
 
   const phone = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });

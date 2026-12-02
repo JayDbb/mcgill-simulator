@@ -5,6 +5,8 @@ import type { Feature, FeatureRegistry } from "./registry.ts";
 export interface MenuEntry {
   id: string;
   title: string;
+  /** A second line under the title, when the feature has one. */
+  note?: string;
   /** The direct key as the player has bound it, for example "L"; null when it has none. */
   key: string | null;
   active: boolean;
@@ -40,6 +42,7 @@ export function menuEntries(registry: FeatureRegistry, bindings: Readonly<Record
   const entry = (feature: Feature, waiting: boolean): MenuEntry => ({
     id: feature.id,
     title: registry.text(feature.title),
+    ...(feature.note ? { note: registry.text(feature.note) } : {}),
     key: feature.action ? keyLabel(bindings[feature.action][0]) : null,
     active: feature.isActive(),
     ...(waiting ? { waiting: true } : {}),

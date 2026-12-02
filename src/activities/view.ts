@@ -8,7 +8,7 @@ import { createSkiGear, type SkiGearFrame } from "../render/character/skiGear.ts
 import { PALETTE } from "../render/tokens.ts";
 import type { Vec3, WorldCollision } from "../world/types.ts";
 import type { SledState } from "./sled.ts";
-import { SNOWBALL, type SnowballState } from "./snowball.ts";
+import { ballScale, SNOWBALL, type SnowballState } from "./snowball.ts";
 import type { SkiState } from "./ski.ts";
 import { SKI_SPOTS, skiSignPosition } from "./skiSpots.ts";
 import { SLED_SPOTS, signPosition } from "./spots.ts";
@@ -223,7 +223,7 @@ export function createActivityView(collision: WorldCollision): ActivityView {
         const grown = snow.hand === "packing" ? Math.min(1, snow.packed / SNOWBALL.packSeconds) : 1;
         flake(held.x, held.y + 0.04, held.z, 0.4 + grown * 0.8);
       }
-      for (const ball of snow.balls) flake(ball.position.x, ball.position.y, ball.position.z, 1.2);
+      for (const ball of snow.balls) flake(ball.position.x, ball.position.y, ball.position.z, 1.2 * ballScale(ball.power));
       for (const puff of snow.puffs) {
         const t = puff.age / SNOWBALL.puffSeconds;
         const { x, y, z } = puff.position;

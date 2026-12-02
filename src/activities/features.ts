@@ -1,6 +1,7 @@
 /** The winter activities as registered features (FEAT-220); their keys (L, J) and touch buttons are unchanged. */
 import type { Feature } from "../features/registry.ts";
 import type { Activities } from "./activities.ts";
+import { activityEnglish, activityFrench } from "./strings.ts";
 
 /** Sit on the sled at a spot, stand up again. The context action key (E) does the same. */
 export function sledFeature(activities: Activities): Feature {
@@ -39,13 +40,14 @@ export function skiFeature(activities: Activities): Feature {
   };
 }
 
-/** Pack a snowball, then throw it. */
+/** Pack a snowball, then throw it: a tap of the key packs and the next tap throws; the mouse holds to pack and lets go to throw. */
 export function snowballFeature(activities: Activities): Feature {
   return {
     id: "snowball",
     title: { en: "Snowball", fr: "Boule de neige" },
     action: "snowball",
-    where: { season: ["winter"], onFoot: true },
+    // Snow to take: winter, snow weather or snow-covered ground (the activity checks it).
+    where: { onFoot: true },
     available: () => activities.snowOffered(),
     prompt: () => activities.prompt(),
     touch: { label: { en: "Snow", fr: "Neige" }, className: "touch-snow" },
@@ -53,5 +55,23 @@ export function snowballFeature(activities: Activities): Feature {
     // The key packs, then throws; it has no separate stop.
     start: () => activities.pressSnowball(),
     stop: () => activities.pressSnowball(),
+  };
+}
+
+/**
+ * Offered on foot where there is no snow to take: says why snowballs do not work and sets snow weather and
+ * winter in one click. The reason also shows in the HUD prompt for a few seconds after a try.
+ */
+export function makeSnowFeature(activities: Activities, makeItSnow: () => void): Feature {
+  return {
+    id: "make-snow",
+    title: { en: activityEnglish.snowMake, fr: activityFrench.snowMake },
+    note: { en: activityEnglish.snowNone, fr: activityFrench.snowNone },
+    where: { onFoot: true },
+    available: () => activities.snowMissing(),
+    prompt: () => activities.snowHintLeft() > 0 ? { en: activityEnglish.snowNone, fr: activityFrench.snowNone } : null,
+    isActive: () => false,
+    start: makeItSnow,
+    stop: () => {},
   };
 }

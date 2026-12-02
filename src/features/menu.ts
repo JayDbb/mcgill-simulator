@@ -73,6 +73,7 @@ export function mountFeatureMenu(host: FeatureMenuHost): FeatureMenu {
         }
         const name = make("span", { className: "features-name", textContent: entry.title });
         button.append(name);
+        if (entry.note) name.append(make("small", { className: "features-note", textContent: entry.note }));
         if (entry.active) button.append(make("span", { className: "features-state", textContent: locale.t("menuRunning") }));
         if (entry.waiting) button.append(make("span", { className: "features-state", textContent: locale.t("menuLoading") }));
         button.append(make("kbd", { className: "features-key", textContent: entry.key ?? locale.t("menuNoKey") }));

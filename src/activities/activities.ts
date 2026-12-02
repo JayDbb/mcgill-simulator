@@ -12,7 +12,8 @@ import type { RideMotion, SnowAction } from "../render/character/pose.ts";
 import type { SkiAction } from "../render/character/skiPose.ts";
 import type { Vec3, WorldCollision } from "../world/types.ts";
 import { createSled, SLED, stepSled, type SledBump, type SledState } from "./sled.ts";
-import { createSnowballs, type Body, SNOWBALL, startPacking, startThrow, stepSnowballs, stepThrow, type SnowballState } from "./snowball.ts";
+import { createSnowballs, type Body, releaseThrow, SNOWBALL, startPacking, startThrow, stepSnowballs, stepThrow, type SnowballState } from "./snowball.ts";
+import { snowToTake } from "./snowSupply.ts";
 import type { SkiState } from "./ski.ts";
 import { SkiRide } from "./skiRide.ts";
 import { nearestSkiSpot, SKI_SPOTS } from "./skiSpots.ts";
@@ -50,7 +51,19 @@ export interface ActivityHost {
   snowCover?(): number;
   /** People a snowball splats on, such as remote players that are shown and ambient walkers. */
   bodies?(): readonly Body[];
+  /** The weather is snow, whatever the season. Omitted: it is not. */
+  snowing?(): boolean;
+  /** How much snow covers the ground where the player stands, 0 bare to 1 full. Omitted: none. */
+  groundSnow?(): number;
+  /** A soft sound for the snow in hand; the host plays it, and its mute setting is respected there. */
+  sound?(kind: "pack" | "throw"): void;
 }
+
+/** Where the hold on the snowball action comes from. */
+export type SnowHold = "key" | "primary";
+
+/** Seconds the "no snow here" reason stays in the prompt after the player tried a snowball. */
+export const NO_SNOW_HINT_SECONDS = 5;
 
 /** "KeyL" reads as "L"; other codes are shortened. */
 export function keyName(code: string | undefined): string {
@@ -81,6 +94,11 @@ export class Activities {
   private snow: SnowballState = createSnowballs();
   /** Asked to get off while still fast: brake first. */
   private stopping = false;
+  /** Seconds left of the "no snow here" reason in the prompt. */
+  private noSnowHint = 0;
+  private holdSource: SnowHold | null = null;
+  /** The snowball key was down at the last look: its release is found in stepSnow. */
+  private keyWasDown = false;
   private bumped: SledBump | null = null;
   private readonly host: ActivityHost;
   private readonly skiing: SkiRide;
@@ -91,8 +109,15 @@ export class Activities {
       input: host.input, collision: host.collision, bounds: host.bounds, orbit: host.orbit,
       reducedMotion: () => host.reducedMotion(), snowCover: () => host.snowCover?.() ?? 1,
     });
+    host.input.onRelease("snowball", () => {
+      if (!host.input.isDown("snowball")) this.releaseHold("key");
+      this.keyWasDown = host.input.isDown("snowball");
+    });
     host.input.onPress("sled", () => this.pressSled());
-    host.input.onPress("snowball", () => this.pressSnowball());
+    host.input.onPress("snowball", () => {
+      this.keyWasDown = true;
+      this.pressSnowball("key");
+    });
     host.input.onPress("ski", () => this.pressSki());
     // Pole taps ride beside main.ts's own jump handler, never replacing it.
     host.input.onTap("jump", () => this.skiing.tap("jump"));
@@ -122,8 +147,24 @@ export class Activities {
       nearestSpot(player.position.x, player.position.z) !== null;
   }
 
+  /** There is snow to take: winter, snow weather or snow-covered ground. */
+  snowAvailable(): boolean {
+    return snowToTake({ winter: this.host.winter(), snowing: this.host.snowing?.() ?? false, ground: this.host.groundSnow?.() ?? 0 });
+  }
+
+  /** Whether a snowball action would do something here. */
   snowOffered(): boolean {
-    return this.host.winter() && !this.riding && !this.host.player().mounted;
+    return this.snowAvailable() && !this.riding && !this.host.player().mounted;
+  }
+
+  /** On foot with nothing to make a snowball of: the reason is shown and "Make it snow" offered. */
+  snowMissing(): boolean {
+    return !this.snowAvailable() && !this.riding && !this.host.player().mounted;
+  }
+
+  /** Seconds the reason is still shown in the prompt (after a try). */
+  snowHintLeft(): number {
+    return this.noSnowHint;
   }
 
   skiState(): SkiState | null {
@@ -149,7 +190,7 @@ export class Activities {
     }
     const spot = nearestSkiSpot(player.position.x, player.position.z)!;
     const ski = this.skiing.begin(spot);
-    this.snow = { ...this.snow, hand: "empty", packed: 0 };
+    this.snow = { ...this.snow, hand: "empty", packed: 0, held: false };
     this.host.setPlayer({ ...this.skiOn(player, ski), position: { ...ski.position } });
   }
 
@@ -185,22 +226,62 @@ export class Activities {
     const player = this.host.player();
     const spot = nearestSpot(player.position.x, player.position.z)!;
     this.sled = createSled(this.host.collision, spot.x, spot.z, spot.yaw);
-    this.snow = { ...this.snow, hand: "empty", packed: 0 };
+    this.snow = { ...this.snow, hand: "empty", packed: 0, held: false };
     this.stopping = false;
     this.bumped = null;
     this.host.orbit.yaw = spot.yaw;
     this.host.setPlayer(this.seated(player, this.sled));
   }
 
-  pressSnowball(): void {
-    if (!this.host.canAct() || !this.snowOffered()) return;
+  /**
+   * The snowball action went down. With the key (or the menu) a tap packs and the next tap throws, as it always did;
+   * holding it packs and letting go throws. The mouse's primary action is always a hold.
+   */
+  pressSnowball(source: SnowHold | null = null): void {
+    if (!this.host.canAct()) return;
+    if (!this.snowOffered()) {
+      if (this.snowMissing()) this.noSnowHint = NO_SNOW_HINT_SECONDS;
+      return;
+    }
     const player = this.host.player();
-    if (this.snow.hand === "ready") {
+    if (this.snow.hand === "ready" && source !== "primary") {
       // The arm winds up first; the ball leaves the hand when stepSnow gets to the end of it.
       this.snow = startThrow(this.snow, this.host.orbit.yaw, this.host.orbit.pitch);
+      this.holdSource = null;
+    } else if (this.snow.hand === "ready" || this.snow.hand === "packing") {
+      // Pressed again while packing or holding the ball: let go to throw it.
+      if (source) {
+        this.snow = { ...this.snow, held: true };
+        this.holdSource = source;
+      }
     } else if (player.mode === "ground") {
-      this.snow = startPacking(this.snow);
+      this.snow = startPacking(this.snow, source !== null);
+      this.holdSource = source;
+      if (this.snow.hand === "packing") this.host.sound?.("pack");
     }
+  }
+
+  /** The held action went down (the mouse's primary action, or a touch button held). */
+  primaryDown(): void {
+    this.pressSnowball("primary");
+  }
+
+  /** The held action let go: throws what is packed, a small ball for a click. */
+  primaryUp(): void {
+    this.releaseHold("primary");
+  }
+
+  private releaseHold(source: SnowHold): void {
+    if (!this.snow.held || this.holdSource !== source) return;
+    this.holdSource = null;
+    // A key let go at once was a tap: the ball goes on packing and the next tap throws it.
+    if (source === "key" && this.snow.hand === "packing" && this.snow.packed < SNOWBALL.tapSeconds) {
+      this.snow = { ...this.snow, held: false };
+      return;
+    }
+    const before = this.snow;
+    this.snow = releaseThrow(this.snow, this.host.orbit.yaw, this.host.orbit.pitch);
+    if (this.snow.hand === "throwing" && before.hand !== "throwing") this.host.sound?.("throw");
   }
 
   private seated(player: PlayerState, sled: { position: Vec3; yaw: number }): PlayerState {
@@ -271,14 +352,21 @@ export class Activities {
 
   /** One fixed step of the snow in hand and in the air. Out of winter, everything is put away. */
   stepSnow(player: PlayerState, dt: number): void {
-    if (!this.host.winter()) {
-      this.standUp();
+    this.noSnowHint = Math.max(0, this.noSnowHint - dt);
+    if (!this.host.winter()) this.standUp();
+    // The key's release: a held key packs for the throw, a tap leaves the ball packing.
+    const keyDown = this.host.input.isDown("snowball");
+    if (this.keyWasDown && !keyDown) this.releaseHold("key");
+    this.keyWasDown = keyDown;
+    // A panel opening, or the snow running out, drops what is in the hand.
+    if (!this.snowAvailable() || (this.snow.held && !this.host.canAct())) {
+      this.holdSource = null;
       this.snow = createSnowballs();
       return;
     }
     // Riding the bike, climbing or gliding takes both hands.
     if (this.snow.hand !== "empty" && (player.mounted || (this.snow.hand === "packing" && player.mode !== "ground"))) {
-      this.snow = { ...this.snow, hand: "empty", packed: 0, swing: null };
+      this.snow = { ...this.snow, hand: "empty", packed: 0, held: false, swing: null };
     }
     // Balls already flying move first, so a ball let go this step starts in the hand.
     this.snow = stepSnowballs(this.snow, this.host.collision, this.host.bounds, dt, this.host.bodies?.() ?? []);
@@ -336,7 +424,7 @@ export class Activities {
 
   /** The HUD prompt, or null to leave the game's own prompt in place. */
   prompt(): string | null {
-    if (!this.host.winter()) return null;
+    if (!this.host.winter() && !this.snowAvailable()) return null;
     const bindings = this.host.input.getBindings();
     const keys: Record<string, string> = {
       key: keyName(bindings.sled[0]),
@@ -380,8 +468,8 @@ export class Activities {
       });
       return `${run} · ${say("skiAgain")}`;
     }
-    if (this.snow.hand === "packing") return say("snowPacking");
-    if (this.snow.hand === "ready") return say("snowReady", { key: keyName(bindings.snowball[0]) });
+    if (this.snow.hand === "packing") return say(this.snow.held ? "snowHolding" : "snowPacking");
+    if (this.snow.hand === "ready") return say(this.snow.held ? "snowHolding" : "snowReady", { key: keyName(bindings.snowball[0]) });
     if (this.sledOffered()) return `${say("sledSit")}\n${say("sledNotice")}`;
     if (this.skiOffered()) return `${say("skiPut")}\n${say("skiNotice")}`;
     return null;

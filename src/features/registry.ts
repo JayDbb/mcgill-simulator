@@ -48,6 +48,8 @@ export interface Feature {
   /** Unique, lower case, for example "sled". */
   id: string;
   title: Bilingual;
+  /** A second line under the title in the quick menu, such as why the entry is offered. */
+  note?: Bilingual;
   /** The direct key action (the key stays remappable in Settings, Controls); the menu shows its key. */
   action?: Action;
   where?: FeatureWhere;
