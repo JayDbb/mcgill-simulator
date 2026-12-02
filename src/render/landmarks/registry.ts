@@ -6,9 +6,10 @@ import { bishopMountain } from "./bishopMountain.ts";
 import { bronfman } from "./bronfman.ts";
 import { brown } from "./brown.ts";
 import { artsGarden } from "./artsGarden.ts";
-import { burnside } from "./burnside.ts";
 import { chancellorDay } from "./chancellorDay.ts";
+import { burnside } from "./burnside.ts";
 import { duff } from "./duff.ts";
+import { facultyClub } from "./facultyClub.ts";
 import { falcon } from "./falcon.ts";
 import { currie } from "./currie.ts";
 import { douglas } from "./douglas.ts";
@@ -22,6 +23,7 @@ import { leacock } from "./leacock.ts";
 import { libraries } from "./libraries.ts";
 import { lowerField } from "./lowerField.ts";
 import { mccall } from "./mccall.ts";
+import { mccord } from "./mccord.ts";
 import { macdonald } from "./macdonald.ts";
 import { mcconnell } from "./mcconnell.ts";
 import { mcintyre } from "./mcintyre.ts";
@@ -37,6 +39,7 @@ import { strathconaMusic } from "./strathconaMusic.ts";
 import { thomson } from "./thomson.ts";
 import { threeGraces } from "./threeGraces.ts";
 import { trottier } from "./trottier.ts";
+import { universityCentre } from "./universityCentre.ts";
 import { victoria } from "./victoria.ts";
 import { wilson } from "./wilson.ts";
 import { wirth } from "./wirth.ts";
@@ -86,6 +89,7 @@ export const LANDMARKS: readonly Landmark[] = [
   jamesMcGill,
   currie,
   douglas,
+  mccord,
   bronfman,
   purvis,
   wilson,
@@ -95,6 +99,8 @@ export const LANDMARKS: readonly Landmark[] = [
   molsonHall,
   mcconnellHall,
   bishopMountain,
+  facultyClub,
+  universityCentre,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
