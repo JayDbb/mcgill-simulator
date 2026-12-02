@@ -9,7 +9,9 @@ import { loadRealWorld } from "./helpers.ts";
  * must stay inside a triangle budget. The budget is the measured size before the detail pass plus room
  * for the added carving; it is a ceiling on one merged mesh, not a target.
  */
-const TRIANGLE_BUDGET = { total: 230_000, perLandmark: { libraries: 30_000, macdonald: 12_500, arts: 12_000 } } as const;
+// Raised from 230_000 to 245_000 (measured 231_852) when the tennis courts, Forbes Field and the McTavish
+// pumping station landed; landmarks are about 18% of a spawn view's 1.27 M triangles, so the rise is small.
+const TRIANGLE_BUDGET = { total: 245_000, perLandmark: { libraries: 30_000, macdonald: 12_500, arts: 12_000 } } as const;
 
 let world: WorldData;
 let first: BuiltLandmarks;
