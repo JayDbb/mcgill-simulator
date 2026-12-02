@@ -1568,6 +1568,8 @@
   "way/340258402",
   "way/340259593",
   "way/340262486",
+  "way/340263720",
+  "way/343725332",
   "way/46867135",
   "way/80263147",
   "way/80263149"
@@ -1680,12 +1682,12 @@
   },
   "the-falcon": {
    "prisms": 2,
-   "floors": 1,
+   "floors": 0,
    "points": 8
   },
   "three-graces": {
    "prisms": 1,
-   "floors": 1,
+   "floors": 0,
    "points": 22
   },
   "duff-medical": {
@@ -1745,7 +1747,7 @@
   },
   "james-mcgill": {
    "prisms": 2,
-   "floors": 1,
+   "floors": 0,
    "points": 8
   },
   "sports-complex": {
@@ -1832,6 +1834,16 @@
    "prisms": 1,
    "floors": 0,
    "points": 14
+  },
+  "duggan-house": {
+   "prisms": 2,
+   "floors": 0,
+   "points": 35
+  },
+  "rabinovitch-house": {
+   "prisms": 1,
+   "floors": 0,
+   "points": 12
   },
   "stairs-1218387348": {
    "prisms": 18,
@@ -2156,6 +2168,18 @@
    "minZ": 142.92999267578125,
    "maxX": -553.1099853515625,
    "maxZ": 176.97999572753906
+  },
+  "duggan-house": {
+   "minX": -447.32000732421875,
+   "minZ": -144.78414916992188,
+   "maxX": -423.260009765625,
+   "maxZ": -116.83999633789062
+  },
+  "rabinovitch-house": {
+   "minX": -574.3900146484375,
+   "minZ": 261.9800109863281,
+   "maxX": -557.6900024414062,
+   "maxZ": 281.92999267578125
   },
   "stairs-1218387348": {
    "minX": -169.683349609375,
