@@ -59,7 +59,7 @@ try {
       el.dispatchEvent(new Event("change"));
     }, [id, value]);
   }
-  await page.addStyleTag({ content: "#hud, #credits, #fps, #title { display: none !important; }" });
+  await page.addStyleTag({ content: "#hud, #credits, #fps, #title, #boot { display: none !important; }" });
   for (const [name, pose] of Object.entries(VIEWS)) {
     if (filter && !name.includes(filter)) continue;
     await page.evaluate((p) => window.__sim!.lookFrom(p), pose);

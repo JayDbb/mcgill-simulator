@@ -358,7 +358,7 @@ surface = mix(surface, trodden * 1.06, tread * 0.62);
 surface = surface * (1.0 + heaped * 0.05);
 // The Lower Field rink (rink.ts), worked out from the position, not read from the mask: the mask is
 // antialiased, and its edge values (the swept paths) used to land in the rink's codes and show as
-// stray red dashes. Only under full snow cover. Ice, a red kickboard line, a pale rail on top.
+// stray red dashes. Only under full snow cover. Ice, a white kickboard line, a pale grey rail on top.
 vec2 rinkAt = vGround - rink.xy;
 vec2 rinkLocal = vec2(rinkAt.x * rink.z + rinkAt.y * rink.w, -rinkAt.x * rink.w + rinkAt.y * rink.z);
 vec2 rinkQ = abs(rinkLocal) - rinkHalf;
@@ -370,11 +370,11 @@ float ice = (1.0 - smoothstep(-0.55 - rinkW, -0.55 + rinkW, rinkD)) * rinkOn;
 float kick = smoothstep(-0.55 - rinkW, -0.55 + rinkW, rinkD) * (1.0 - smoothstep(-0.15 - rinkW, -0.15 + rinkW, rinkD)) * rinkOn;
 float rail = smoothstep(-0.15 - rinkW, -0.15 + rinkW, rinkD) * (1.0 - smoothstep(0.5 - rinkW, 0.5 + rinkW, rinkD)) * rinkOn;
 surface = mix(surface, vec3(0.66, 0.8, 0.94) * (1.0 + ripple * 0.04), ice * 0.92);
-surface = mix(surface, vec3(0.72, 0.18, 0.16), kick);
-surface = mix(surface, vec3(0.84, 0.88, 0.95), rail);
-// The cleared loop round the boards: a trodden, greyer ring with crisp edges.
-float loopD = abs(rinkD - 3.6) - 1.5;
-surface = mix(surface, trodden * 1.02, (1.0 - smoothstep(-rinkW, rinkW, loopD)) * rinkOn * 0.9);
+surface = mix(surface, vec3(0.97, 0.98, 1.0), kick);
+surface = mix(surface, vec3(0.62, 0.67, 0.76), rail);
+// The swept loop round the boards: a wide, darker packed ring with crisp edges.
+float loopD = abs(rinkD - 4.4) - 2.0;
+surface = mix(surface, trodden * 0.9, (1.0 - smoothstep(-rinkW, rinkW, loopD)) * rinkOn * 0.95);
 if (snowCover < 1.0) {
   vec3 grass = texture2D(grassMap, vGround / 4.0).rgb;
   vec3 turf = grass * mix(vec3(1.0), vec3(0.88, 1.06, 0.9), step(0.5, lawn.g));
