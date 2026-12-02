@@ -34,6 +34,7 @@ import { museum } from "./museum.ts";
 import { stairWalls } from "./stairs.ts";
 import { athletics } from "./athletics.ts";
 import { mctavish } from "./mctavish.ts";
+import { tennisCourts } from "./tennisCourts.ts";
 
 export const LANDMARKS: readonly Landmark[] = [
   arts,
@@ -63,6 +64,7 @@ export const LANDMARKS: readonly Landmark[] = [
   ottoMaass,
   harrington,
   birks,
+  tennisCourts,
   brown,
   wirth,
   mctavish,
