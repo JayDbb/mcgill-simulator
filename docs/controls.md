@@ -14,7 +14,7 @@ The keys below are the defaults in `DEFAULT_BINDINGS` (`src/player/input.ts`). T
 | Cycle camera preset | F |
 | Swap shoulder | Q |
 | First person | V |
-| Context action: ride a bike nearby or get off; sit on or leave the sled at a spot, start or leave tennis on a court (the HUD prompt says which) | E |
+| Context action: ride a bike nearby or get off; sit on or leave the sled at a spot, start or leave tennis on a court, roll snow and set the ball down for a snowman (winter), read about the campus tour stop you stand at (the HUD prompt says which) | E |
 | Quick menu: every feature available here, with its key | Z |
 | Call your bike | B |
 | Bell (on a bike) | G |
@@ -64,9 +64,15 @@ With Fun Mode on, the Campus Dash becomes the "Fun Campus Dash".
 
 `/` opens chat to people nearby, Enter opens campus chat, N leaves a note, T starts or answers a tag invite (hold to quit). See [architecture](architecture.md#server-local-only). They are not bound through the Settings table.
 
+### Snowman and campus tour (FEAT-225)
+
+Snowman (winter, on foot, away from the tour stops): E starts rolling a snowball, walk to make it bigger, E sets it down; a second and third ball stack on the nearest unfinished snowman (within 6 m), each smaller than the one below. Beside a snowman, the quick menu (Z) offers "Dress the snowman" (carrot, scarf, buttons, hat in turn; once all are on, the next press takes them off) and "Knock down the snowman". Up to five snowmen are kept in this browser; they melt away outside winter. On touch: Snowman (roll, then set down) and Dress buttons.
+
+Campus tour (any season): Z, Campus tour opens the stops and your progress; Start puts the wayfinding marker on the next stop and a short card opens when you get close. The card's button sets the marker on the one after; Escape or Close dismisses it. E at a stop reads its card again. On touch: the Tour button.
+
 ## Touch
 
-On a coarse-pointer device a touch layer appears (`src/ui/touchControls.ts`, `src/emotes/touch.ts`, `src/features/menu.ts`): a stick on the left to move; buttons for Jump, Bike (ride or call), and, only when they would work, Bell on a bike, Swing and Glide (Fun Mode), Sled and Snow (winter), Emote (a list of the four emotes), Photo and Menu (the quick menu). One finger dragging on the view looks around and two fingers pinching zoom. Map, search, passport, share and the game open from their on-screen buttons.
+On a coarse-pointer device a touch layer appears (`src/ui/touchControls.ts`, `src/emotes/touch.ts`, `src/features/menu.ts`): a stick on the left to move; buttons for Jump, Bike (ride or call), and, only when they would work, Bell on a bike, Swing and Glide (Fun Mode), Sled and Snow (winter), Snowman (winter) and Dress (beside a snowman), Tour, Emote (a list of the four emotes), Photo and Menu (the quick menu). One finger dragging on the view looks around and two fingers pinching zoom. Map, search, passport, share and the game open from their on-screen buttons.
 
 ## Where it is tested
 
