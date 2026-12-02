@@ -28,7 +28,7 @@ export const falcon: Landmark = {
     kit.datum = kit.ground([CX, CZ]);
     // Tall dark pedestal — Commons cue.
     kit.prism(rect(CX - 1.35, CX + 1.35, CZ - 1.35, CZ + 1.35), 0, 0.4, PEDESTAL, TRIM, PEDESTAL);
-    kit.floor(rect(CX - 1.35, CX + 1.35, CZ - 1.35, CZ + 1.35), 0.4);
+    kit.solid(rect(CX - 1.35, CX + 1.35, CZ - 1.35, CZ + 1.35), 0, 0.4);
     kit.prism(rect(CX - 0.85, CX + 0.85, CZ - 0.6, CZ + 0.6), 0.4, 1.9, PEDESTAL, TRIM, PEDESTAL);
     kit.solid(rect(CX - 0.85, CX + 0.85, CZ - 0.6, CZ + 0.6), 0.4, 1.9);
     // Globe.

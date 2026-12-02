@@ -129,4 +129,8 @@ export const REVIEW_POSES: Record<string, Pose> = {
   av: { eye: { x: -410, z: -160, height: 14 }, target: { x: -431.5, z: -141.5, height: 12 } },
   /** Rabinovitch House: oblique from FRONT.out — deep bowed bay and stone fins. */
   aw: { eye: { x: -579.92, z: 253.15, height: 7 }, target: { x: -572.63, z: 267.53, height: 7 } },
+  /** Alice Graham House: courtyard face — bay, copper/red roof and chimneys. */
+  ax: { eye: { x: -540.5, z: 225.0, height: 11 }, target: { x: -518.6, z: 242.9, height: 9 } },
+  /** Lady Meredith House: courtyard face — red brick, slate roof, bay and chimneys. */
+  ay: { eye: { x: -519.6, z: -63.2, height: 12 }, target: { x: -498.1, z: -48.5, height: 10 } },
 };

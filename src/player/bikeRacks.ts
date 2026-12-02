@@ -21,7 +21,7 @@ export const RACK_STATIONS: readonly RackStation[] = [
   { id: "library", x: -105, z: 58.4, heading: 0.597 },
   { id: "arts", x: -159.5, z: -148.7, heading: -1.335 },
   { id: "leacock", x: -191.8, z: -85.4, heading: 0.641 },
-  { id: "burnside", x: 58.5, z: -95.2, heading: 0.636 },
+  { id: "burnside", x: 62.5, z: -93.5, heading: 0.636 },
   { id: "engineering", x: -77.8, z: -247.3, heading: 0.536 },
 ];
 

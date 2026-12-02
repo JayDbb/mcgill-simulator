@@ -7,7 +7,7 @@ Running log of the landmark reconstruction swarm in Brik's lane: what is on `mai
 | Landmark | Files | Notes |
 |---|---|---|
 | McCall MacBain House (Sherbrooke and McGill College corner, `way/340041669`) | `mccall.ts` | Four-storey stone block under ivy, corner doorway, granite planter, plain navy sign (no logo), rings sculpture, glass link, neighbour with copper mansard. Ivy is baked colour, so it does not follow the seasons. |
-| Tennis courts (2x2), Forbes Field, Rutherford pitch, McTavish pumping station | `tennis.ts`, `forbes.ts`, `rutherford.ts`, `mctavish.ts`, `athletics.ts`, `sportsfield.ts` | `tennisLayout(world)` gives the court rectangles for FEAT-221. Station replaces `way/21340755`. |
+| Forbes Field, Rutherford pitch, McTavish pumping station | `forbes.ts`, `rutherford.ts`, `mctavish.ts`, `athletics.ts`, `sportsfield.ts` | Station replaces `way/21340755`. The swarm's tennis court model was dropped when the other seat's `tennisCourts.ts` (shared numbers with the game) landed, to avoid drawing the courts twice. |
 | Redpath Hall (new), Redpath Museum and Morrice Hall detail | `hall.ts`, `museum.ts`, `morrice.ts`, `redpath.ts` | Museum: banners (no lettering), Corinthian capitals, palmette and scrolls, ivy on cheek walls. Hall: slate pyramid tower, rounded bay, arched gable. |
 | Arts garden, Roddick Gates stone, Arts dome colour, Lower Field goalpost | `artsGarden.ts`, `arts.ts`, `gates.ts` | The garden bed is a plain teardrop: crests and shields are forbidden (SEC-001). |
 | Macdonald Engineering and Strathcona Anatomy detail | `macdonald.ts`, `strathcona.ts`, `thrift.ts` | Pale patchwork stone; beige tall bays with green copper edge. |

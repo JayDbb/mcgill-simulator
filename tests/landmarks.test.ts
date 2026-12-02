@@ -225,6 +225,8 @@ describe("landmark collision matches what is drawn", () => {
         collision.terrainHeight(ring[i * 2]!, ring[i * 2 + 1]!));
       // Pieces that start overhead are out of reach.
       if (solid.base > Math.max(...ground) + 0.5) continue;
+      // A kerb no higher than a step (a statue's plinth, a pool rim) is stepped onto, as a tread is; the wall above it blocks.
+      if (solid.top - Math.max(...ground) <= PLAYER.stepHeight) continue;
       expect(solid.top - Math.max(...ground)).toBeGreaterThan(PLAYER.climbHeight);
     }
   });

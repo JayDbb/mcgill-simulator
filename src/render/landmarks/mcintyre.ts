@@ -25,7 +25,7 @@ const CENTRE: P2 = [-549, 74.7];
 const RADIUS = 21;
 const SIDES = 28;
 
-const PODIUM: Paint = stone("concrete", "#9b9d9a", 0.5);
+const PODIUM: Paint = stone("concrete", "#c3c2bc", 0.35);
 const FIN: Paint = stone("concrete", "#a6a7a3", 0.5);
 const BLOCK: Paint = stone("concrete", "#a2a3a1", 0.5);
 const WHITE: Paint = { surface: "smooth", color: "#e6e5df" };

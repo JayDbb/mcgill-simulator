@@ -24,7 +24,7 @@ const LINE: Paint = { surface: "flat", color: "#e8e4d8", kind: KIND.bare };
 const POST: Paint = { surface: "smooth", color: "#3a3d40", kind: KIND.bare };
 const NET: Paint = { surface: "smooth", color: "#1f2428", kind: KIND.bare };
 const TAPE: Paint = { surface: "smooth", color: "#e6e2d6", kind: KIND.bare };
-const FENCE: Paint = { surface: "smooth", color: "#2b3d33", kind: KIND.bare };
+const FENCE: Paint = { surface: "smooth", color: "#8fa597", kind: KIND.bare };
 
 /** Thickness of a fence line, in metres, and the spacing of its posts. */
 const FENCE_THICK = 0.12;
@@ -182,7 +182,7 @@ function fenceLine(kit: Kit, a: P2, b: P2, gaps: readonly Gap[]): void {
     }
     for (const y of [0.15, FENCE_HEIGHT / 2, FENCE_HEIGHT - 0.05]) strip(t0, t1, y, y + 0.06, FENCE, 0.04);
     // Mesh: a thin darker band reads as chain link from afar.
-    strip(t0, t1, 0.2, FENCE_HEIGHT - 0.1, { surface: "flat", color: "#3d5446", kind: KIND.bare }, 0.015);
+    strip(t0, t1, 0.2, FENCE_HEIGHT - 0.1, { surface: "smooth", color: "#7cbc92", kind: KIND.bare }, 0.015);
     // Collision: a thin prism that stops the player but not the camera.
     const p = at(t0), q = at(t1);
     const nx = -uz * h, nz = ux * h;

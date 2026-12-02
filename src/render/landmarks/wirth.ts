@@ -76,8 +76,8 @@ export const wirth: Landmark = {
     const glass = ccw([
       [maxX - 1, Math.min(...flank) - 1],
       [maxX + 3, Math.min(...flank) - 1],
-      [maxX + 3, Math.max(...flank) + 1],
-      [maxX - 1, Math.max(...flank) + 1],
+      [maxX + 3, Math.max(...flank) - 1],
+      [maxX - 1, Math.max(...flank) - 1],
     ]);
     kit.prism(glass, 0.2, roof + 0.2, GLASS_WALL, DECK, SHADE);
     kit.solid(glass, 0.2, roof + 0.2);

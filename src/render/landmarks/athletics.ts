@@ -1,12 +1,11 @@
 /**
- * The upper athletics fields as one landmark range: Forbes Field and the tennis courts. They are
- * level surfaces with a fence, not buildings, and nothing in the pack stands for them, so they
- * replace no footprint. The tennis courts are built last because the range's datum is the last
- * frame's.
+ * Forbes Field as one landmark range. It is a level surface with a fence, not a building, and
+ * nothing in the pack stands for it, so it replaces no footprint. The tennis courts beside it are
+ * the separate `tennisCourts` landmark, which shares its numbers with the tennis game; the swarm's
+ * earlier court model (`tennis.ts`) was dropped so the courts are not drawn twice.
  */
 import { buildForbesField } from "./forbes.ts";
 import type { Landmark } from "./landmark.ts";
-import { buildTennisCourts } from "./tennis.ts";
 
 export const athletics: Landmark = {
   name: "athletics-fields",
@@ -14,6 +13,5 @@ export const athletics: Landmark = {
   needs: ["way/28994378"],
   build(kit) {
     buildForbesField(kit);
-    buildTennisCourts(kit);
   },
 };

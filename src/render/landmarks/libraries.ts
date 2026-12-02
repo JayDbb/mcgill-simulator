@@ -21,14 +21,14 @@ export const LIBRARY_HEIGHT = { lobby: 7, storey: 3.7, storeys: 6, tower: 30.3, 
 const CONCRETE: Paint = stone("concrete", "#76828f");
 const BAND: Paint = stone("concrete", "#ccd7e2");
 const PIER: Paint = stone("concrete", "#dde7f0");
-const RECESS: Paint = { surface: "concrete", color: "#3f444c" };
+const RECESS: Paint = { surface: "concrete", color: "#80899a" };
 const SNOW: Paint = { surface: "smooth", color: PALETTE.snowLight, kind: KIND.bare };
 const COPPER: Paint = { surface: "copper", kind: KIND.bare };
 const BRICK: Paint = brick("#b88470");
 const PLINTH: Paint = { surface: "rusticated", color: "#aaa79d" };
 const TRIM: Paint = { surface: "smooth", color: "#c3b9a4" };
 const SLATE: Paint = { surface: "slate", color: "#bcc3d6" };
-const UNDER: Paint = { surface: "smooth", color: "#232a33", kind: KIND.bare };
+const UNDER: Paint = { surface: "smooth", color: "#566170", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
 const FRAME = "#5f636a";
 
