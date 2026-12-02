@@ -8,6 +8,7 @@ import { forget } from "./forget.ts";
 import { meredithStables } from "./meredithStables.ts";
 import { faceSchool } from "./faceSchool.ts";
 import { pine1140 } from "./pine1140.ts";
+import { trottierSpace } from "./trottierSpace.ts";
 import { reidWilson } from "./reidWilson.ts";
 import { sherbrooke680 } from "./sherbrooke680.ts";
 import { placeMercantile } from "./placeMercantile.ts";
@@ -157,6 +158,7 @@ export const LANDMARKS: readonly Landmark[] = [
   meredithStables,
   faceSchool,
   pine1140,
+  trottierSpace,
   genome,
   coursMontRoyal,
   newResidenceHall,
