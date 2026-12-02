@@ -133,4 +133,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   ax: { eye: { x: -540.5, z: 225.0, height: 11 }, target: { x: -518.6, z: 242.9, height: 9 } },
   /** Lady Meredith House: courtyard face — red brick, slate roof, bay and chimneys. */
   ay: { eye: { x: -519.6, z: -63.2, height: 12 }, target: { x: -498.1, z: -48.5, height: 10 } },
+  /** J.K.L. Ross House: open courtyard face — buff limestone, arched portal and balcony. */
+  az: { eye: { x: -364.0, z: 12.6, height: 11 }, target: { x: -351.6, z: -5.5, height: 8 } },
 };

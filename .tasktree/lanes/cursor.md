@@ -506,3 +506,5 @@ none after this commit
 - 2026-12-02T11:45Z FEAT-215.6: Alice Graham recognition APPROVE → [Q]. Next: Lady Meredith (Ardvarna) Commons.
 - 2026-12-02T12:00Z FEAT-215.6: Lady Meredith House hand-built (Commons CC BY-SA 3.0; OSM way/340257818); pose `ay`. REJECT (z-fight/gables) → clean openings + eave-seated gables.
 - 2026-12-02T12:05Z FEAT-215.6: Lady Meredith recognition APPROVE → [Q]. Next: J.K.L. Ross / Seagram / Ludmer Commons.
+- 2026-12-02T12:45Z FEAT-215.6: J.K.L. Ross House hand-built (Commons CC BY-SA 3.0; OSM way/121707723); pose `az`. REJECT×n (Peel occluded / blank pavilion) → courtyard face + open portal openings.
+- 2026-12-02T12:50Z FEAT-215.6: J.K.L. Ross recognition APPROVE → [Q]. Next: Irving Ludmer / Harrisson Commons.

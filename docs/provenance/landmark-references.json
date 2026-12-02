@@ -565,6 +565,16 @@
       "date": "2012-11-23",
       "retrievedAt": "2026-12-02",
       "note": "Commons GPS 45.504220,-73.581799 matches OSM way/340257818 (unnamed); Ardvarna / H. Vincent Meredith Residence"
+    },
+    {
+      "landmark": "jkl-ross-house",
+      "title": "File:John Kenneth Leveson Ross House, Montreal.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:John_Kenneth_Leveson_Ross_House,_Montreal.jpg",
+      "author": "Thomas1313",
+      "license": "CC BY-SA 3.0",
+      "date": "2013-02-10",
+      "retrievedAt": "2026-12-02",
+      "note": "3647 Peel; OSM way/121707723 named Social Studies of Medicine"
     }
   ]
 }
