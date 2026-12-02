@@ -1735,9 +1735,9 @@
    "points": 78
   },
   "athletics-fields": {
-   "prisms": 6,
-   "floors": 2,
-   "points": 24
+   "prisms": 1,
+   "floors": 1,
+   "points": 4
   },
   "mccall-macbain-house": {
    "prisms": 8,
@@ -2068,8 +2068,8 @@
    "maxZ": -141.96905517578125
   },
   "athletics-fields": {
-   "minX": -639.0999755859375,
-   "minZ": -895.2353515625,
+   "minX": -606.8599853515625,
+   "minZ": -865.6599731445312,
    "maxX": -496.7900085449219,
    "maxZ": -755.3499755859375
   },
