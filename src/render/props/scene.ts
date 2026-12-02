@@ -34,6 +34,13 @@ export function propInstances(file: PropsFile, collision: WorldCollision): PropS
   const trees: { set: CulledInstances; shape: (season: Season) => THREE.BufferGeometry; worn: Map<Season, THREE.BufferGeometry> }[] = [];
   const glass = new THREE.MeshBasicMaterial({ color: PALETTE.warmLight, vertexColors: true });
   const at = ([x, z, heading]: PropRow, scale = 1): Placed => placed(x, collision.terrainHeight(x, z), z, heading, scale);
+  /** Trees get a width and height jitter fixed by position, so a row of one kind is not one repeated shape. */
+  const treeAt = (row: PropRow): Placed => {
+    const [x, z, heading, , size] = row;
+    const h = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
+    const g = Math.abs(Math.sin(x * 39.346 + z * 11.135) * 24634.6345) % 1;
+    return placed(x, collision.terrainHeight(x, z), z, heading, size * (0.93 + g * 0.14), size * (0.88 + h * 0.37));
+  };
   const onSlope = ([x, z, heading]: PropRow, halfX: number, halfZ: number): Placed =>
     seated((px, pz) => collision.terrainHeight(px, pz), x, z, heading, halfX, halfZ);
   const sets: CulledInstances[] = [];
@@ -53,10 +60,10 @@ export function propInstances(file: PropsFile, collision: WorldCollision): PropS
       trees.push({ set: sets.at(-1)!, shape, worn: new Map([["winter", winter]]) });
     };
     for (let shape = 0; shape < TREE_SHAPES; shape++) {
-      const mine = rows.filter((row) => shapeOf(row) === shape).map((row) => at(row, row[4]));
+      const mine = rows.filter((row) => shapeOf(row) === shape).map(treeAt);
       addTree(`${kind}-${shape}`, 101 * (k + 1) + shape, "near", mine, CULL.treeNear);
     }
-    addTree(`${kind}-far`, 101 * (k + 1), "far", rows.map((row) => at(row, row[4])), CULL.treeFar, CULL.treeNear);
+    addTree(`${kind}-far`, 101 * (k + 1), "far", rows.map(treeAt), CULL.treeFar, CULL.treeNear);
   });
 
   const lamps = file.props.lamp.map((row) => at(row));
