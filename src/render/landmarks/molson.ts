@@ -176,6 +176,7 @@ function stand(kit: Kit, cs: number, cd: number, spec: Stand): { top: number; ba
     from = d + 0.8;
   }
   cuts.push([from, d1, false]);
+  const flights = mappedAisles(kit, cs, cd, spec);
   for (let i = 0; i < rows; i++) {
     const [s0, s1] = [at(i * tread), at((i + 1) * tread)];
     const below = i === 0 ? Math.max(0, y[0]! - 0.4) : y[i - 1]!;
@@ -187,8 +188,17 @@ function stand(kit: Kit, cs: number, cd: number, spec: Stand): { top: number; ba
     // A tread that stands more than a step above the ground along its length is a block, not a floor: a floor has
     // no walls, and the player would walk in under it and stand inside it.
     const tread_ = rect(Math.min(s0, s1), Math.max(s0, s1), cd + d0, cd + d1);
-    if (y[i]! - kit.highestGround(tread_) > 1.15) kit.solid(tread_, "ground", y[i]!);
-    else kit.floor(tread_, y[i]!);
+    if (y[i]! - kit.highestGround(tread_) <= 1.15) kit.floor(tread_, y[i]!);
+    else {
+      // A block leaves the mapped flights of steps through the stand open, as the back wall does: they stay a way up and
+      // down, and a player standing on one (or on its railing) is in the channel, not embedded in the rows.
+      let from = d0;
+      for (const d of [...flights, d1 + 1.4]) {
+        const to = Math.min(d - 1.4, d1);
+        if (to - from > 0.5) kit.solid(rect(Math.min(s0, s1), Math.max(s0, s1), cd + from, cd + to), "ground", y[i]!);
+        from = Math.max(from, d + 1.4);
+      }
+    }
   }
   const top = y[rows - 1]!;
   const back = at(rows * tread);
@@ -204,7 +214,7 @@ function stand(kit: Kit, cs: number, cd: number, spec: Stand): { top: number; ba
   }
   // The back wall is open where a mapped flight of steps comes through, so that they stay a way in.
   let wallFrom = d0 - 0.5;
-  for (const d of [...mappedAisles(kit, cs, cd, spec), d1 + 2]) {
+  for (const d of [...flights, d1 + 2]) {
     const wall = rect(Math.min(back, back + side * 0.7), Math.max(back, back + side * 0.7), cd + wallFrom, cd + Math.min(d - 1.4, d1 + 0.5));
     if (wall[2]![1] - wall[0]![1] > 0.5) kit.mass(wall, wallTop(wall, top + 1.3), solid("#98968f"), CONCRETE);
     wallFrom = d + 1.4;
