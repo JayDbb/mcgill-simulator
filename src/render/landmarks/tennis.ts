@@ -152,32 +152,29 @@ function panel(kit: Kit, p: P2, q: P2, y0: number, y1: number, paint: Paint): vo
 }
 
 /**
- * A fence on the block's four sides: posts, a dark windscreen to 1.6 m, a top rail, and thin
- * blocking prisms as tall as the posts.
+ * A fence on the block's four sides: posts, a dark windscreen to 1.6 m and, on each side that can have one,
+ * a thin blocking prism as tall as the posts. A side whose end stands where the collision's ground (beyond the
+ * terrain's edge: its edge row) climbs the bank to Molson Hall has no prism: it would be shorter than a fence
+ * over that ground. The mapped OSM fence (ways 1275806390 and 1275806391) blocks there already.
  */
 function fence(kit: Kit, s0: number, s1: number, d0: number, d1: number, y: number): void {
   const corners: P2[] = [[s0, d0], [s1, d0], [s1, d1], [s0, d1]];
+  const low = (p: P2): boolean => kit.ground(p) < y + FENCE_HEIGHT - 1.5;
   corners.forEach((a, i) => {
     const b = corners[(i + 1) % 4]!;
-    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6);
+    const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 8);
     const at = (k: number): P2 => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n];
-    // Where the collision's ground (beyond the terrain's edge: its edge row) climbs the bank to Molson Hall within
-    // a fence height of the posts, a run would be shorter than a fence over it: that stretch is left out.
-    const low = (p: P2): boolean => kit.ground(p) < y + FENCE_HEIGHT - 1.5;
     for (let k = 0; k <= n; k++) {
       const [s, d] = at(k);
-      if (low([s, d])) kit.prism(outlineRect(s - 0.07, s + 0.07, d - 0.07, d + 0.07), y, y + FENCE_HEIGHT + 0.1, FENCE, null);
+      kit.prism(outlineRect(s - 0.07, s + 0.07, d - 0.07, d + 0.07), y, y + FENCE_HEIGHT + 0.1, FENCE, null);
     }
-    for (let k = 0; k < n; k++) {
-      const [p, q] = [at(k), at(k + 1)];
-      if (!low(p) || !low(q)) continue;
-      panel(kit, p, q, y + 0.1, y + 1.6, FENCE);
-      const thin = 0.07;
-      const horizontal = Math.abs(p[1] - q[1]) < 1e-6;
-      kit.solid(horizontal
-        ? outlineRect(Math.min(p[0], q[0]), Math.max(p[0], q[0]), p[1] - thin, p[1] + thin)
-        : outlineRect(p[0] - thin, p[0] + thin, Math.min(p[1], q[1]), Math.max(p[1], q[1])), y - 0.1, y + FENCE_HEIGHT);
-    }
+    for (let k = 0; k < n; k++) panel(kit, at(k), at(k + 1), y + 0.1, y + 1.6, FENCE);
+    if (!low(a) || !low(b)) return;
+    const thin = 0.07;
+    const horizontal = Math.abs(a[1] - b[1]) < 1e-6;
+    kit.solid(horizontal
+      ? outlineRect(Math.min(a[0], b[0]), Math.max(a[0], b[0]), a[1] - thin, a[1] + thin)
+      : outlineRect(a[0] - thin, a[0] + thin, Math.min(a[1], b[1]), Math.max(a[1], b[1])), y - 0.1, y + FENCE_HEIGHT);
   });
 }
 
