@@ -1,8 +1,9 @@
 /**
- * The Strathcona Anatomy and Dentistry Building (FEAT-201.4), modelled by hand: grey
- * stone in a collegiate Gothic manner, narrow windows in threes between stone mullions,
- * buttresses, a notched parapet, steep slate roofs and a broad flat arch over the doors
- * under a dark moulding that steps up round it.
+ * The Strathcona Anatomy and Dentistry Building (FEAT-201.4), modelled by hand: beige
+ * stone, tall steel windows in threes between stone mullions over three storeys, stepped
+ * buttresses, a flat roof behind a parapet edged with green copper and shallow arched
+ * gables over the long walls (from the roofline photograph in assets/README.md, local only),
+ * and a broad flat arch over the doors under a dark moulding that steps up round it.
  *
  * Plan: the OSM outline of way/21341172. The only openly licensed photograph found shows
  * the doorway (docs/provenance/landmark-references.json): everything else, including
@@ -21,7 +22,7 @@ export const STRATHCONA_HEIGHT = { eave: 17.4, parapet: 18.6, ridge: 21.6 } as c
 const FRONT = -494.75;
 const DOOR = -140.5;
 
-const WALL: Paint = stone("greystone", "#f2e2c0");
+const WALL: Paint = { ...stone("smooth", "#d8c9a8"), mottle: 0.4 };
 const PLINTH: Paint = { surface: "rusticated", color: "#cfc3aa" };
 const TRIM: Paint = { surface: "smooth", color: "#cfc4aa" };
 const DARK: Paint = { surface: "smooth", color: "#3b3834", kind: KIND.bare };
@@ -65,7 +66,7 @@ function facade(kit: Kit, wall: Wall, length: number, skip: (u: number) => boole
   kit.slab(wall, 0, length, parapet + 0.1, parapet + 0.45, 0.4, COPPER);
   if (length > 9 && !skip(length / 2)) {
     const mid = length / 2;
-    const half = Math.min(3.4, length / 4);
+    const half = Math.min(4.2, length / 3.5);
     kit.halfDisc(wall, mid, parapet + 0.45, half + 0.3, 0.12, COPPER);
     kit.halfDisc(wall, mid, parapet + 0.45, half, 0.17, WALL, 10);
     for (const du of [-0.9, 0, 0.9]) kit.window(wall, mid + du, parapet + 0.7, parapet + 2.2, 0.55, { lit: 0.3, surround: null, frame: FRAME });
