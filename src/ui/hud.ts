@@ -13,6 +13,18 @@ export interface HudPreferences {
 // "snow" is the winter look the game has always opened with: light snowfall at dusk.
 const DEFAULTS: HudPreferences = { time: "dusk", weather: "snow", season: "winter" };
 
+const TIME_CLOCK: Record<TimePreset, string> = {
+  day: "14:00",
+  dusk: "17:30",
+  night: "22:00",
+};
+
+const TEMP_C: Record<Season, Record<WeatherPreset, string>> = {
+  winter: { clear: "−8°", overcast: "−4°", rain: "1°", snow: "−6°" },
+  autumn: { clear: "12°", overcast: "9°", rain: "7°", snow: "1°" },
+  summer: { clear: "24°", overcast: "21°", rain: "18°", snow: "16°" },
+};
+
 function isTime(value: unknown): value is TimePreset {
   return value === "day" || value === "dusk" || value === "night";
 }
@@ -54,24 +66,32 @@ export function saveHudPreferences(prefs: HudPreferences): HudPreferences {
   return next;
 }
 
-/** Gameplay HUD strip: time, weather, and interaction prompts (SPEC §7.2). */
+/** Gameplay HUD strip: time readout, prompts; environment selects live in Settings (ART-119.3). */
 export class GameHud {
   private readonly timeSelect: HTMLSelectElement;
   private readonly weatherSelect: HTMLSelectElement;
   private readonly seasonSelect: HTMLSelectElement;
   private readonly prompts: HTMLElement;
   private readonly dash: HTMLElement | null;
+  private readonly clock: HTMLElement | null;
+  private readonly seasonLabel: HTMLElement | null;
+  private readonly temp: HTMLElement | null;
   private prefs: HudPreferences;
   /** What is saved for next time. A shared link changes `prefs` for the session but never this. */
   private saved: HudPreferences;
   private onChange: ((prefs: HudPreferences) => void) | null = null;
+  private seasonName: (season: Season) => string = (s) => s;
 
   constructor(root: HTMLElement) {
-    this.timeSelect = root.querySelector("#hud-time") as HTMLSelectElement;
-    this.weatherSelect = root.querySelector("#hud-weather") as HTMLSelectElement;
-    this.seasonSelect = root.querySelector("#hud-season") as HTMLSelectElement;
+    // Selects moved into Settings; still found by id for photo mode and preferences.
+    this.timeSelect = document.querySelector("#hud-time") as HTMLSelectElement;
+    this.weatherSelect = document.querySelector("#hud-weather") as HTMLSelectElement;
+    this.seasonSelect = document.querySelector("#hud-season") as HTMLSelectElement;
     this.prompts = root.querySelector("#hud-prompts") as HTMLElement;
     this.dash = root.querySelector("#hud-dash");
+    this.clock = root.querySelector("#hud-clock");
+    this.seasonLabel = root.querySelector("#hud-season-label");
+    this.temp = root.querySelector("#hud-temp");
     if (!this.timeSelect || !this.weatherSelect || !this.seasonSelect || !this.prompts) {
       throw new Error("HUD controls are missing");
     }
@@ -85,6 +105,18 @@ export class GameHud {
     this.weatherSelect.addEventListener("change", () => this.persist("weather"));
     this.setPrompt("");
     this.setDash("");
+    this.paintReadout();
+  }
+
+  /** Localised season names for the centre HUD readout. */
+  setSeasonNamer(namer: (season: Season) => string): void {
+    this.seasonName = namer;
+    this.paintReadout();
+  }
+
+  /** Re-paint clock / season / temp after a language change. */
+  refreshReadout(): void {
+    this.paintReadout();
   }
 
   preferences(): HudPreferences {
@@ -104,6 +136,7 @@ export class GameHud {
       weather: this.weatherSelect.value as WeatherPreset,
       season: this.seasonSelect.value as Season,
     };
+    this.paintReadout();
     this.onChange?.(this.preferences());
   }
 
@@ -133,6 +166,13 @@ export class GameHud {
       weather: this.weatherSelect.value as WeatherPreset,
       season: this.seasonSelect.value as Season,
     };
+    this.paintReadout();
     this.onChange?.(this.preferences());
+  }
+
+  private paintReadout(): void {
+    if (this.clock) this.clock.textContent = TIME_CLOCK[this.prefs.time];
+    if (this.temp) this.temp.textContent = TEMP_C[this.prefs.season][this.prefs.weather];
+    if (this.seasonLabel) this.seasonLabel.textContent = this.seasonName(this.prefs.season);
   }
 }

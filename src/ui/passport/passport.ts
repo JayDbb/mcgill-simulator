@@ -73,9 +73,11 @@ export class Passport {
     this.openButton = make("button", { type: "button", id: "passport-open", className: "panel" });
     this.openButton.setAttribute("aria-haspopup", "dialog");
     this.openButton.setAttribute("aria-expanded", "false");
-    // Sits in the same top-right column as "Find a building" when that exists.
+    // Top-right tool strip (ART-119.3); fall back to the wayfind column or the HUD root.
+    const tools = host.hud.querySelector<HTMLElement>("#hud-tools");
     const wayfind = host.hud.querySelector<HTMLElement>("#wayfind");
-    if (wayfind) wayfind.insertBefore(this.openButton, wayfind.querySelector("#wayfind-panel"));
+    if (tools) tools.insertBefore(this.openButton, tools.querySelector("#settings-open"));
+    else if (wayfind) wayfind.insertBefore(this.openButton, wayfind.querySelector("#wayfind-panel"));
     else host.hud.append(this.openButton);
 
     this.panel = make("div", { id: "passport-panel", className: "panel", hidden: true });
@@ -289,10 +291,19 @@ export class Passport {
       const ul = make("ul");
       for (const place of places) {
         const hero = isHero(place, this.heroes);
-        const item = make("li", { className: hero ? "passport-hero" : "" });
-        const name = make("span", { textContent: place.name, className: visited ? "passport-done" : "" });
-        if (hero) name.append(make("span", { className: "passport-tag", textContent: `★ ${locale.t("passportLandmark")}` }));
-        item.append(name);
+        const item = make("li", { className: `${visited ? "passport-done" : ""} ${hero ? "passport-hero" : ""}`.trim() });
+        // Round line stamp: initials when visited; dashed empty circle when not (ART-119.5).
+        const initials = place.name
+          .split(/\s+/)
+          .map((part) => part[0] ?? "")
+          .join("")
+          .slice(0, 3)
+          .toUpperCase();
+        const stamp = make("div", { className: "passport-stamp", textContent: visited ? initials : "" });
+        stamp.setAttribute("aria-hidden", "true");
+        const name = make("span", { textContent: place.name, className: "passport-name" });
+        if (hero) name.append(make("span", { className: "passport-tag", textContent: locale.t("passportLandmark") }));
+        item.append(stamp, name);
         if (!visited) {
           const go = make("button", { type: "button", textContent: locale.t("passportWaypoint") });
           go.dataset.key = placeKey(place);

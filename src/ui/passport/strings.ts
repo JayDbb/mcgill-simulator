@@ -1,7 +1,7 @@
 /** Text for the Campus passport, merged into the locale tables (src/ui/locale.ts). */
 export const passportEnglish = {
   passportOpen: "Passport {n}/{total}",
-  passportTitle: "Campus passport",
+  passportTitle: "Places I've been",
   passportProgress: "{n} of {total} places visited",
   passportProgressLabel: "Passport progress",
   passportHow: "A place counts when you stay beside it for a couple of seconds. Buildings count within about 5 m of the walls, parks and fields within about 10 m.",
@@ -28,7 +28,7 @@ export const passportEnglish = {
 
 export const passportFrench: typeof passportEnglish = {
   passportOpen: "Passeport {n}/{total}",
-  passportTitle: "Passeport du campus",
+  passportTitle: "Lieux que j'ai visités",
   passportProgress: "{n} lieux visités sur {total}",
   passportProgressLabel: "Progression du passeport",
   passportHow: "Un lieu compte lorsque vous restez à côté quelques secondes. Les bâtiments comptent à environ 5 m des murs, les parcs et terrains à environ 10 m.",

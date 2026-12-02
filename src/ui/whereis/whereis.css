@@ -1,6 +1,7 @@
 /* "Where on campus is this?". Panels reuse the HUD tokens in ../style.css. */
 #whereis-open {
-  top: var(--edge-top);
+  /* Beside Find a building, under the primary tools strip (ART-119.3). */
+  top: calc(var(--edge-top) + 3rem);
   right: calc(var(--edge-right) + 9.2rem);
   z-index: 5;
   color: var(--ui-text);
