@@ -127,4 +127,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   au: { eye: { x: -598.85, z: 142.35, height: 9 }, target: { x: -577.85, z: 157.66, height: 7 } },
   /** Duggan House: hillside — greystone mass and dark corner turret. */
   av: { eye: { x: -410, z: -160, height: 14 }, target: { x: -431.5, z: -141.5, height: 12 } },
+  /** Rabinovitch House: street front — brick bay window stack. */
+  aw: { eye: { x: -535.89, z: 291.73, height: 11.2 }, target: { x: -569.29, z: 269.73, height: 6 } },
 };

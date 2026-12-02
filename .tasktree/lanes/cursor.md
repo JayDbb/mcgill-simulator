@@ -498,3 +498,4 @@ none after this commit
 - 2026-12-02T10:55Z FEAT-215.6: Davis House recognition APPROVE → [Q]. Next: Duggan House (Commons).
 
 - 2026-12-02T11:00Z FEAT-215.6: Duggan House hand-built (Commons CC BY-SA 3.0); pose `av` recognition pending.
+- 2026-12-02T11:05Z FEAT-215.6: Duggan House recognition APPROVE → [Q]. Hand-building Rabinovitch House (pose `aw`).

@@ -37,6 +37,7 @@ import { morrice } from "./morrice.ts";
 import { ottoMaass } from "./ottoMaass.ts";
 import { pulpPaper } from "./pulpPaper.ts";
 import { purvis } from "./purvis.ts";
+import { rabinovitch } from "./rabinovitch.ts";
 import { schulich } from "./schulich.ts";
 import { strathcona } from "./strathcona.ts";
 import { strathconaMusic } from "./strathconaMusic.ts";
@@ -109,6 +110,7 @@ export const LANDMARKS: readonly Landmark[] = [
   meredith,
   davis,
   duggan,
+  rabinovitch,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
