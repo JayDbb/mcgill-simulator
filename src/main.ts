@@ -98,7 +98,8 @@ import {
   type DashState,
 } from "./player/dash.ts";
 import { CONTEXT_SPLIT_OVERLAPS, Input, type Action } from "./player/input.ts";
-import { funWinnerApplies, loadFunSettings, toPlayerAbilities } from "./ui/funSettings.ts";
+import { buildStepArgs } from "./player/stepArgs.ts";
+import { currentFunAbilities, currentFunSettings, funWinnerApplies, onFunSettingsChange, refreshFunSettings, watchFunStorage } from "./ui/funSettings.ts";
 import { RemoteSnowballs, shouldDrawThrow } from "./activities/remoteSnowballs.ts";
 import { CAPS } from "./net/protocol.ts";
 import { callBike, parkBike, withRideAvailability } from "./player/ride.ts";
@@ -1499,7 +1500,7 @@ async function start(): Promise<void> {
   // Fun Mode keeps X (glider, in the air) and C (charge jump, ledge release); Fly and the snowball yield on those
   // keys and keep their alternates (5, J).
   for (const [action, winner] of CONTEXT_SPLIT_OVERLAPS) {
-    input.suppress(action, winner, () => funWinnerApplies(winner, current.mode, loadFunSettings()));
+    input.suppress(action, winner, () => funWinnerApplies(winner, current.mode, currentFunSettings()));
   }
   // Queued so a tap shorter than one simulation step still jumps.
   input.onPress("jump", () => {
@@ -1630,7 +1631,7 @@ async function start(): Promise<void> {
   const poseActivity = (): number => {
     if (flight.active()) return ACTIVITY.fly;
     // The Fun Mode glider: canopy held open in the air (the controller's own condition).
-    if (current.mode === "air" && input.isDown("glider") && toPlayerAbilities(loadFunSettings()).glider) return ACTIVITY.glider;
+    if (current.mode === "air" && input.isDown("glider") && currentFunAbilities().glider) return ACTIVITY.glider;
     if (activities.sledState()) return ACTIVITY.sled;
     const ski = activities.skiAction();
     if (ski) return ski.stance === "glide" ? ACTIVITY.skiCrossCountry : ACTIVITY.skiDownhill;
@@ -1684,18 +1685,8 @@ async function start(): Promise<void> {
     } else {
       // Snowed under: sitting in the snow pile, nothing works for a moment.
       const snowed = fight.snowedUnder();
-      current = stepPlayer(current, {
-        forward: snowed ? 0 : input.axis("forward", "back"),
-        right: snowed ? 0 : input.axis("right", "left"),
-        sprint: !snowed && input.isDown("sprint"),
-        jump: !snowed && (jumpQueued || input.isDown("jump")),
-        chargeJump: input.isDown("chargeJump"),
-        webSwing: input.isDown("webSwing"),
-        glider: input.isDown("glider"),
-        roll: input.isDown("roll"),
-        releaseLedge: input.isDown("releaseLedge"),
-        cameraYaw: orbit.yaw,
-      }, collision, playBounds, FIXED_DT);
+      const step = buildStepArgs(input, currentFunAbilities(), { snowed, jumpQueued, cameraYaw: orbit.yaw });
+      current = stepPlayer(current, step.intent, collision, playBounds, FIXED_DT, step.abilities);
       jumpQueued = false;
       current = withRideAvailability(current, bike);
     }
@@ -1770,7 +1761,9 @@ async function start(): Promise<void> {
   });
 
   // Resume and every other way out of Settings: the game has the keys again at once, not after a click on the canvas.
-  settings.onClosed(() => { if (title.isPlaying()) giveToGame(false); });
+  settings.onClosed(() => { refreshFunSettings(); if (title.isPlaying()) giveToGame(false); });
+  watchFunStorage();
+  onFunSettingsChange(() => touchControls.setFunButtons(currentFunAbilities()));
   element("settings-resume").addEventListener("click", () => { if (title.isPlaying()) giveToGame(); });
   // The title link only enters the campus: the tour stays off until the top Tour button (or the quick menu) turns it on.
   title.onTourLink(() => {

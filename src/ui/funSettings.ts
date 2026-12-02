@@ -99,3 +99,54 @@ export function funWinnerApplies(winner: Action, mode: string, settings: FunSett
   if (winner === "chargeJump") return Boolean(a.chargeJump) && (mode === "ground" || mode === "climb");
   return false;
 }
+
+/**
+ * The live Fun Mode state, read from storage once and then kept in memory: the physics loop asks for the cached
+ * abilities every step and must never parse localStorage. Anything that changes the settings goes through
+ * setFunSettings; another tab's change arrives through watchFunStorage.
+ */
+let cached: FunSettings | null = null;
+let cachedAbilities: PlayerAbilities = {};
+const listeners = new Set<(settings: FunSettings) => void>();
+
+function adopt(settings: FunSettings): FunSettings {
+  cached = settings;
+  cachedAbilities = toPlayerAbilities(settings);
+  for (const listener of listeners) listener(settings);
+  return settings;
+}
+
+export function currentFunSettings(): FunSettings {
+  return cached ?? adopt(loadFunSettings());
+}
+
+/** The PlayerAbilities for stepPlayer: the same object until the settings change. */
+export function currentFunAbilities(): PlayerAbilities {
+  currentFunSettings();
+  return cachedAbilities;
+}
+
+/** Save and publish new settings (settings sheet toggles). */
+export function setFunSettings(settings: FunSettings): FunSettings {
+  return adopt(saveFunSettings(settings));
+}
+
+/** Re-read storage (settings closed, or the key changed in another tab). */
+export function refreshFunSettings(): FunSettings {
+  return adopt(loadFunSettings());
+}
+
+/** Called now and after every change. Returns the unsubscribe. */
+export function onFunSettingsChange(listener: (settings: FunSettings) => void): () => void {
+  listeners.add(listener);
+  listener(currentFunSettings());
+  return () => { listeners.delete(listener); };
+}
+
+/** Refresh when another tab writes the Fun Mode key. */
+export function watchFunStorage(target: Pick<Window, "addEventListener"> = window): void {
+  target.addEventListener("storage", (event) => {
+    const key = (event as StorageEvent).key;
+    if (key === null || key === STORAGE_KEY) refreshFunSettings();
+  });
+}
