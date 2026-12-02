@@ -1,4 +1,4 @@
-/* The campus tour card and the snowman touch buttons (FEAT-225). Panels reuse the HUD tokens in ../ui/style.css. */
+/* The campus tour card (FEAT-225); the touch buttons join the touch dock and are not positioned here. Panels reuse the HUD tokens in ../ui/style.css. */
 #tour-card {
   position: static;
   display: grid;
@@ -33,9 +33,3 @@
 #tour-card button:hover { border-color: var(--ui-link); }
 #tour-card button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 #tour-primary { font-weight: 600; }
-/* Touch: Snowman and Dress stack above the Snow button; Tour sits above the Menu button's column. */
-.touch-snowman, .touch-snowman-dress { right: calc(max(0.75rem, var(--edge-right)) + 4.3rem); }
-.touch-snowman { bottom: calc(var(--touch-bike-bottom) + 8.6rem); }
-.touch-snowman-dress { bottom: calc(var(--touch-bike-bottom) + 12.9rem); }
-.touch-campus-tour { right: calc(max(0.75rem, var(--edge-right)) + 8.6rem); bottom: calc(var(--touch-bike-bottom) + 12.9rem); }
-.touch-snowman[hidden], .touch-snowman-dress[hidden], .touch-campus-tour[hidden] { display: none; }
