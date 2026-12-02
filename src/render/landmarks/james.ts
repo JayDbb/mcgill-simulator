@@ -71,7 +71,7 @@ function front(kit: Kit): void {
   kit.slab(face, mid - 2.85, mid + 2.85, 6.2, 6.6, 0.35, TRIM);
   kit.slab(face, mid - 2.95, mid + 2.95, 14.7, 15.3, 0.35, TRIM);
   kit.halfDisc(face, mid, 15.3, 1.3, 0.02, TRIM, 10);
-  // A neutral carved panel (rosette and scrolls, no arms or lettering) above the bay.
+  // A neutral carved panel (plain flutes, no emblem, arms or lettering) above the bay.
   carvedPanel(kit, wall, mid, 17, 20.9, 6, TRIM);
   // Projecting entrance porch (crest and lettering left off).
   const porch = ccw([

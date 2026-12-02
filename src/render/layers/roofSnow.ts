@@ -5,6 +5,7 @@
  */
 import * as THREE from "three";
 import { environmentOf } from "../environment.ts";
+import { surfaceLayer } from "../facades/atlas.ts";
 import { KIND } from "../facades/geometry.ts";
 import { finish, sliced, type Steps } from "../../core/slice.ts";
 import type { AsyncLayerFactory, LookContext } from "../layer.ts";
@@ -15,6 +16,13 @@ export const ROOF_SNOW = { depth: 0.12, minUp: 0.85, minHeight: 2.2 } as const;
 
 const TOP = rgb("#d8e1f2");
 const SIDE = rgb("#a9b8d6");
+
+/**
+ * Slate roofs are steep, but a dark slate pitch still holds a layer of snow, which is what makes the
+ * campus read as winter from the street. They carry it down to about 63 degrees; copper stays bare.
+ */
+const SLATE_MIN_UP = 0.45;
+const SLATE = surfaceLayer("slate");
 
 const BARE_CELL = 4;
 
@@ -101,7 +109,8 @@ export function* roofSnowSteps(
         v[k]!.fromBufferAttribute(position, index ? index.getX(i + k) : i + k).applyMatrix4(object.matrixWorld);
       }
       THREE.Triangle.getNormal(v[0], v[1], v[2], normal);
-      if (normal.y < ROOF_SNOW.minUp) continue;
+      const slate = info !== undefined && Math.abs(info.getX(index ? index.getX(i) : i) - SLATE) < 0.5;
+      if (normal.y < (slate ? SLATE_MIN_UP : ROOF_SNOW.minUp)) continue;
       const x = (v[0].x + v[1].x + v[2].x) / 3;
       const z = (v[0].z + v[1].z + v[2].z) / 3;
       if ((v[0].y + v[1].y + v[2].y) / 3 - terrainHeight(x, z) < ROOF_SNOW.minHeight) continue;
