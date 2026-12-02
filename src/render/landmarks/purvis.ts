@@ -92,9 +92,9 @@ export const purvis: Landmark = {
         }
       }
     });
-    // Iron fence cue in front of the street face (no lettering).
+    // One low stone step at the door. The black 4 m deep fence slab that stood in front of the whole street
+    // face (the "black plinth wedge" of review 4) is gone: it was a solid block, not a fence.
     const mid = FRONT.length / 2;
-    kit.slab(FRONT, 0.5, FRONT.length - 0.5, 0.05, 1.35, 4.2, IRON);
-    kit.slab(FRONT, mid - 1.6, mid + 1.6, 0.05, 0.15, 3.6, IRON);
+    kit.slab(FRONT, mid - 1.8, mid + 1.8, 0.02, 0.28, 1.4, TRIM);
   },
 };
