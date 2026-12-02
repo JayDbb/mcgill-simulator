@@ -85,8 +85,8 @@ export const REVIEW_POSES: Record<string, Pose> = {
   z: { eye: { x: 184, z: -222, height: 5 }, target: { x: 179, z: -216, height: 3.3 } },
   /** Duff Medical: SE pullback — greystone, copper hip, crow-steps and turret in one frame. */
   aa: { eye: { x: -335, z: -485, height: 16 }, target: { x: -390, z: -555, height: 24 } },
-  /** Lorne M. Trottier: canopy and glass base from the plaza approach. */
-  ab: { eye: { x: -230, z: -365, height: 6 }, target: { x: -255, z: -395, height: 9 } },
+  /** Lorne M. Trottier: canopy and glass base from the street side (the old eye sat inside Rutherford Physics, whose cornice read as a floating slab). */
+  ab: { eye: { x: -224, z: -410, height: 8 }, target: { x: -258, z: -400, height: 9 } },
   /** Otto Maass Chemistry Building from Sherbrooke. */
   ac: { eye: { x: 95, z: -40, height: 6 }, target: { x: 95, z: -100, height: 12 } },
   /** Macdonald-Harrington Building from Sherbrooke. */
