@@ -85,6 +85,8 @@ export const trottier: Landmark = {
         onWall(street, mid + half - 0.5, 5.2),
         onWall(street, mid - half + 0.5, 5.2),
       ]);
+      // The plaza in front of the canopy is paved (ground layer), not lawn.
+      kit.paved(ccw([onWall(street, mid - 12, 0), onWall(street, mid + 12, 0), onWall(street, mid + 12, 16), onWall(street, mid - 12, 16)]));
       kit.prism(canopy, lobby - 0.2, lobby + 0.55, CANOPY, CANOPY, CANOPY);
       for (const side of [-1, 1] as const) {
         kit.slab(street, mid + side * (half - 1) - 0.25, mid + side * (half - 1) + 0.25, 0.1, lobby - 0.2, 4.8, DARK);
