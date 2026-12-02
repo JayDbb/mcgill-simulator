@@ -57,14 +57,14 @@ export const sherbrooke680: Landmark = {
           });
         }
       }
-      // Bronze bands on every face (Commons wrap-around spandrels).
-      for (let y = lobby; y < roof - 1.5; y += band) {
+      // Bronze bands on every face (Commons wrap-around spandrels), every second storey: a band a storey was 2 px apart at 60 m.
+      for (let y = lobby; y < roof - 1.5; y += band * 2) {
         // One flat strip: a 14 cm boxed slab costs six times the triangles and shows as the same band from the street.
         kit.panel(wall, 0.1, wall.length - 0.1, y - 0.1, y + 0.2, 0.14, BRONZE);
       }
       // Dark mullion strips + lit panes so the curtain wall is not a flat slab.
       if (wall.length > 8) {
-        const bays = Math.max(2, Math.floor(wall.length / 4.2));
+        const bays = Math.max(2, Math.floor(wall.length / 6.3));
         const bay = wall.length / bays;
         for (let i = 0; i <= bays; i++) {
           const u = Math.min(wall.length - 0.12, Math.max(0.12, i * bay));
@@ -74,13 +74,11 @@ export const sherbrooke680: Landmark = {
           const u0 = i * bay + 0.35;
           const u1 = (i + 1) * bay - 0.35;
           if (u1 <= u0) continue;
-          // One lit glass strip mid-height per bay — grid read without a hole per floor.
-          kit.panel(wall, u0, u1, lobby + band * 2, lobby + band * 2 + 4.5, 0.07, GLASS_LIT);
+          // One lit glass strip mid-height per bay: the grid reads, and the other rows were a pixel at 40 m.
           kit.panel(wall, u0, u1, lobby + band * 5, lobby + band * 5 + 4.5, 0.07, GLASS_LIT);
-          kit.panel(wall, u0, u1, lobby + band * 8, Math.min(roof - 2, lobby + band * 8 + 4.5), 0.07, GLASS_LIT);
         }
       }
-      kit.slab(wall, 0, wall.length, roof - 0.5, roof + 0.15, 0.28, DARK);
+      kit.panel(wall, 0, wall.length, roof - 0.5, roof + 0.15, 0.28, DARK);
     });
 
     // Sharp street-corner prow fin.
