@@ -201,7 +201,10 @@ describe("golden collision proxies", () => {
         floors: solids.filter((s) => s.floor).length,
         points: solids.reduce((sum, s) => sum + s.rings.reduce((n, r) => n + r.length / 2, 0), 0),
       };
-      boxes[range.name] = box;
+      // A landmark with no solids (hand-built ground such as the Lower Field lawn) has an empty box: JSON keeps
+      // Infinity as null, so record it as null in both modes and the comparison is stable.
+      const finite = (v: number): number | null => (Number.isFinite(v) ? v : null);
+      boxes[range.name] = { minX: finite(box.minX), minZ: finite(box.minZ), maxX: finite(box.maxX), maxZ: finite(box.maxZ) } as typeof box;
     }
     expectGolden("landmarkPrisms", counts);
     expectGolden("landmarkBoxes", boxes, PROXY_TOLERANCE);
