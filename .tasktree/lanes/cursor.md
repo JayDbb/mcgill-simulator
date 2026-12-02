@@ -481,3 +481,4 @@ none after this commit
 - 2026-12-02T09:30Z FEAT-215.6: Thomson REJECT (no stoop/door) → three-bay portal + raised stoop; close pose; re-review pending.
 - 2026-12-02T09:35Z FEAT-215.6: Thomson recognition APPROVE → [Q]. Next: FEAT-215.2 heroes (Gates first).
 - 2026-12-02T09:40Z FEAT-215.2: Roddick Gates recognition reviewer launched (pose `gates`); mesh unchanged pending APPROVE/REJECT.
+- 2026-12-02T09:45Z FEAT-215.2: Roddick Gates recognition APPROVE → [Q]. Next: Arts Building (pose `a`).
