@@ -73,7 +73,8 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Faculty Club (Baumgarten) | `src/render/landmarks/facultyClub.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Pulp & Paper Research Centre | `src/render/landmarks/pulpPaper.ts` | [Q] recognition APPROVE (FEAT-215; arched ground floor) |
 | Charles Meredith House | `src/render/landmarks/meredith.ts` | [Q] recognition APPROVE (FEAT-215) |
-| Davis House | `src/render/landmarks/davis.ts` | Hand-built from Commons; recognition pending (pose `au`) |
+| Davis House | `src/render/landmarks/davis.ts` | [Q] recognition APPROVE (FEAT-215) |
+| Duggan House | `src/render/landmarks/duggan.ts` | Hand-built from Commons; recognition pending (pose `av`) |
 
 Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next after Pulp & Paper. No Commons yet for Stewart Biology / Ferrier. Avoid swarm-claimed places listed in `.tasktree/journal.md`.
 
