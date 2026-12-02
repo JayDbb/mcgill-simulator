@@ -106,7 +106,9 @@ export function clientControl(text: string): ClientControl {
   if (kind !== "hello") return fail("bad-message");
   const m = record(parsed, ["t", "v", "token", "room"]);
   if (typeof m.room !== "string" || !ROOM_PATTERN.test(m.room)) return fail("bad-message");
-  return { t: "hello", v: integerIn(m.v, 0, 1000, "bad-message"), token: secretToken(m.token), room: m.room };
+  // Empty token = guest presence (FEAT-306.2); a real session uses a 43-character secret.
+  const token = typeof m.token === "string" && m.token === "" ? "" : secretToken(m.token);
+  return { t: "hello", v: integerIn(m.v, 0, 1000, "bad-message"), token, room: m.room };
 }
 
 /**

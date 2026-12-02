@@ -46,6 +46,14 @@ export class SqliteStorage implements Storage {
     // secure_delete overwrites deleted rows, so retention removes the content from the file.
     this.db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON; PRAGMA busy_timeout = 5000;");
     this.db.exec(readFileSync(new URL("./schema.sqlite.sql", import.meta.url), "utf8"));
+    // Existing files created before FEAT-306 lack the eligibility column on login tokens.
+    try {
+      this.db.exec(
+        "ALTER TABLE login_tokens ADD COLUMN mcgill_eligibility TEXT NOT NULL DEFAULT 'unverified'",
+      );
+    } catch {
+      /* column already present */
+    }
   }
 
   private get(sql: string, ...args: SQLInputValue[]): Row | undefined {
@@ -84,8 +92,8 @@ export class SqliteStorage implements Storage {
       // Only the newest link for an address works.
       this.run("DELETE FROM login_tokens WHERE email_hash = ?", t.emailHash);
       this.run(
-        "INSERT INTO login_tokens (token_hash, email_hash, policy_version, created_at, expires_at) VALUES (?, ?, ?, ?, ?)",
-        t.tokenHash, t.emailHash, t.policyVersion, t.createdAt, t.expiresAt,
+        "INSERT INTO login_tokens (token_hash, email_hash, mcgill_eligibility, policy_version, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)",
+        t.tokenHash, t.emailHash, t.mcgillEligibility, t.policyVersion, t.createdAt, t.expiresAt,
       );
     });
   }
@@ -94,6 +102,7 @@ export class SqliteStorage implements Storage {
     const row = this.get("DELETE FROM login_tokens WHERE token_hash = ? RETURNING *", tokenHash);
     if (!row) return null;
     const token = camel<LoginToken>(row);
+    if (!token.mcgillEligibility) token.mcgillEligibility = "unverified";
     return token.expiresAt > now ? token : null;
   }
 
@@ -103,7 +112,8 @@ export class SqliteStorage implements Storage {
         policy_version, age_attested_at, created_at, last_seen_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (email_hash) DO UPDATE SET policy_version = excluded.policy_version,
-         age_attested_at = excluded.age_attested_at, last_seen_at = excluded.last_seen_at`,
+         age_attested_at = excluded.age_attested_at, last_seen_at = excluded.last_seen_at,
+         mcgill_eligibility = excluded.mcgill_eligibility`,
       u.publicId, u.emailHash, u.displayName, u.role, u.mcgillEligibility, u.presenceOptIn ? 1 : 0,
       u.policyVersion, u.ageAttestedAt, u.createdAt, u.lastSeenAt,
     );

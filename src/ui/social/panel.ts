@@ -144,7 +144,9 @@ class SocialDialog implements SocialPanel {
   }
 
   serverUrl(): string {
-    return this.controller.state().serverUrl;
+    const state = this.controller.state();
+    // Empty while online features are off, so guests and signed-in clients stay offline.
+    return state.phase === "off" ? "" : state.serverUrl;
   }
 
   presenceOptIn(): boolean {

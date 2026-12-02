@@ -76,7 +76,8 @@ export type WsErrorCode =
   | "room-full"
   | "rate-limited"
   | "implausible-movement"
-  | "teleport-too-soon";
+  | "teleport-too-soon"
+  | "eligibility-required";
 
 export type ServerControl =
   | { t: "welcome"; v: number; id: number; room: string; peers: PeerInfo[] }
@@ -112,7 +113,7 @@ export interface Me {
   publicId: string;
   displayName: string;
   role: "user" | "moderator";
-  /** Kept apart from identity. Nothing can set "verified" yet (SEC-302.4). */
+  /** Kept apart from identity. Set at sign-in from the address domain (FEAT-306.1). */
   mcgillEligibility: "unverified" | "verified";
   /** Opt-in (SEC-301.6): false until the person turns it on. */
   presenceOptIn: boolean;

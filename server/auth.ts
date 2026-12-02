@@ -2,6 +2,7 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { POLICY_VERSION } from "../src/net/protocol.ts";
 import type { Mailer } from "./mailer.ts";
+import { mcgillEligibilityFromEmail } from "./mcgillEmail.ts";
 import { RETENTION } from "./retention.ts";
 import type { Storage, User } from "./storage/types.ts";
 
@@ -28,9 +29,11 @@ export async function startSignIn(deps: AuthDeps, email: string): Promise<void> 
   // A banned address gets no link; the caller's response is the same either way.
   if (await deps.storage.activeBan(emailHash, now)) return;
   const token = newToken();
+  // Domain check while the raw address is still available; only the result is kept.
   await deps.storage.putLoginToken({
     tokenHash: hashToken(token),
     emailHash,
+    mcgillEligibility: mcgillEligibilityFromEmail(email),
     policyVersion: POLICY_VERSION,
     createdAt: now,
     expiresAt: now + LOGIN_TOKEN_MS,
@@ -48,7 +51,7 @@ export async function finishSignIn(deps: AuthDeps, token: string): Promise<{ ses
     emailHash: login.emailHash,
     displayName: `Visitor ${randomBytes(3).toString("hex")}`,
     role: "user",
-    mcgillEligibility: "unverified",
+    mcgillEligibility: login.mcgillEligibility,
     presenceOptIn: false,
     policyVersion: login.policyVersion,
     ageAttestedAt: login.createdAt,

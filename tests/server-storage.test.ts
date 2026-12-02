@@ -50,7 +50,8 @@ describe("retention", () => {
       const stale = await storage.findOrCreateUser(account(10 + i, NOW - RETENTION.inactiveAccountMs + shift));
       const user = await storage.findOrCreateUser(account(20 + i, NOW));
       await storage.putLoginToken({
-        tokenHash: `login-${i}`, emailHash: `e-${i}`, policyVersion: "test", createdAt: NOW, expiresAt: NOW + shift,
+        tokenHash: `login-${i}`, emailHash: `e-${i}`, mcgillEligibility: "unverified",
+        policyVersion: "test", createdAt: NOW, expiresAt: NOW + shift,
       });
       await storage.createSession({
         tokenHash: `idle-${i}`, userId: user.id, createdAt: NOW, lastUsedAt: NOW - RETENTION.sessionIdleMs + shift, expiresAt: NOW + DAY_MS,

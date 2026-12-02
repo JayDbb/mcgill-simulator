@@ -3,7 +3,9 @@
  * Foundation only. Reconnect, interest management and interpolation belong to FEAT-301.
  * Positions are checked for plausibility but are still client claims: tag, leaderboards
  * and moderation must not trust them. Poses are never stored.
+ * FEAT-306.2: an empty hello token joins as a guest (poses only; no chat).
  */
+import { randomBytes } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import { WebSocket, WebSocketServer, type RawData } from "ws";
@@ -49,6 +51,8 @@ interface Peer {
   userId: number;
   publicId: string;
   name: string;
+  /** True for McGill-eligible accounts; guests and other accounts stay false. */
+  chatEligible: boolean;
   /** Public ids this peer must not see or be seen by. */
   hidden: Set<string>;
   history: PoseSample[];
@@ -143,6 +147,7 @@ export class Gateway {
       userId: 0,
       publicId: "",
       name: "",
+      chatEligible: false,
       hidden: new Set(),
       history: [],
       control: new TokenBucket(RATES.wsControl, now),
@@ -200,6 +205,7 @@ export class Gateway {
       return;
     }
     if (control.t === "say" || control.t === "g") {
+      if (!peer.chatEligible) return this.send(peer, { t: "error", code: "eligibility-required" });
       const message = { t: control.t, from: peer.id, name: peer.name, text: control.text } as const;
       if (control.t === "g") {
         for (const other of this.joined()) {
@@ -267,6 +273,28 @@ export class Gateway {
 
   private async hello(peer: Peer, token: string, room: string): Promise<void> {
     peer.state = "authenticating";
+    // Guest presence: empty token, ephemeral id, always visible, no chat (FEAT-306.2).
+    if (token === "") {
+      if ((peer.state as Peer["state"]) === "closed") return;
+      const members = this.joined().filter((p) => p.room === room);
+      if (members.length >= this.deps.config.roomCapacity) return this.reject(peer, "room-full", WS_CLOSE.roomFull);
+      clearTimeout(peer.authTimer);
+      Object.assign(peer, {
+        state: "joined",
+        id: this.nextId++,
+        room,
+        tokenHash: "",
+        userId: 0,
+        publicId: randomBytes(16).toString("base64url"),
+        name: `Guest ${randomBytes(2).toString("hex")}`,
+        chatEligible: false,
+        hidden: new Set<string>(),
+      } satisfies Partial<Peer>);
+      const visible = members.filter((other) => this.sees(peer, other));
+      this.send(peer, { t: "welcome", v: PROTOCOL_VERSION, id: peer.id, room, peers: visible.map(info) });
+      for (const other of visible) this.send(other, { t: "join", peer: info(peer) });
+      return;
+    }
     const tokenHash = hashToken(token);
     const user = await sessionUser(this.deps, tokenHash);
     const hidden = user ? await this.deps.storage.hiddenFrom(user.id) : [];
@@ -287,6 +315,7 @@ export class Gateway {
       userId: user.id,
       publicId: user.publicId,
       name: user.displayName,
+      chatEligible: user.mcgillEligibility === "verified",
       hidden: new Set(hidden),
     } satisfies Partial<Peer>);
     const visible = members.filter((other) => this.sees(peer, other));
@@ -319,6 +348,8 @@ export class Gateway {
   async revalidate(only?: (publicId: string) => boolean): Promise<void> {
     for (const peer of this.joined()) {
       if (only && !only(peer.publicId)) continue;
+      // Guests have no session to revoke.
+      if (peer.userId === 0 || peer.tokenHash === "") continue;
       const user = await sessionUser(this.deps, peer.tokenHash);
       if (!user || !user.presenceOptIn) this.drop(peer, WS_CLOSE.revoked);
       else this.rename(peer, user);
@@ -328,13 +359,16 @@ export class Gateway {
   private rename(peer: Peer, user: User): void {
     if (peer.state !== "joined" || peer.name === user.displayName) return;
     peer.name = user.displayName;
+    peer.chatEligible = user.mcgillEligibility === "verified";
     for (const other of this.roommates(peer)) this.send(other, { t: "join", peer: info(peer) });
   }
 
   /** Applies changed block lists to everyone connected. */
   async refreshBlocks(): Promise<void> {
     const lists = new Map<Peer, Set<string>>();
-    for (const peer of this.joined()) lists.set(peer, new Set(await this.deps.storage.hiddenFrom(peer.userId)));
+    for (const peer of this.joined()) {
+      lists.set(peer, peer.userId === 0 ? new Set() : new Set(await this.deps.storage.hiddenFrom(peer.userId)));
+    }
     const peers = this.joined().filter((p) => lists.has(p));
     for (const a of peers) {
       for (const b of peers) {

@@ -35,6 +35,10 @@ p3-social/
 │   ├── [Q] FEAT-301.4 Interpolation and interest management {owner:justin-cursor}
 │   ├── [Q] FEAT-301.5 Avatar pooling and name labels {owner:justin-cursor}
 │   └── [Q] FEAT-301.6 Online tab, hide players and title count {owner:justin-cursor}
+├── [Q] FEAT-306 McGill chat, guest presence -> ../../details/p3-social/mcgill-chat.md {owner:justin-cursor}
+│   ├── [Q] FEAT-306.1 Mark @mcgill.ca and @mail.mcgill.ca eligible at sign-in {owner:justin-cursor}
+│   ├── [Q] FEAT-306.2 Guest room connection that sends and receives poses {owner:justin-cursor}
+│   └── [Q] FEAT-306.3 Refuse chat unless the account is McGill-eligible {owner:justin-cursor}
 ├── [ ] FEAT-302 Chat -> ../../details/p3-social/chat.md
 │   ├── [Q] FEAT-302.1 Nearby bubbles {owner:justin-cursor}
 │   ├── [Q] FEAT-302.2 Campus chat with limits and dedupe {owner:justin-cursor}

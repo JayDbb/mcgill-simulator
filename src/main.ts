@@ -541,9 +541,12 @@ async function start(): Promise<void> {
   });
   const syncPresence = (): void => {
     const token = social.sessionToken();
-    const want = title.isPlaying() && social.presenceOptIn() && Boolean(token) && Boolean(social.serverUrl());
-    if (want && token) {
-      if (mp.status === "closed") mp.connect(social.serverUrl(), token);
+    const origin = social.serverUrl();
+    // Guests join with an empty token when online features are on (FEAT-306.2).
+    // Signed-in accounts still need hide-me off. Offline play leaves the socket closed.
+    const want = title.isPlaying() && Boolean(origin) && (token ? social.presenceOptIn() : true);
+    if (want) {
+      if (mp.status === "closed") mp.connect(origin, token ?? "");
     } else if (mp.status !== "closed") {
       mp.disconnect();
       remotes.clear();

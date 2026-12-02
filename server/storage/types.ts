@@ -25,6 +25,8 @@ export interface Session {
 export interface LoginToken {
   tokenHash: string;
   emailHash: string;
+  /** Set at start-sign-in from the raw address; the address itself is not kept. */
+  mcgillEligibility: "unverified" | "verified";
   policyVersion: string;
   createdAt: number;
   expiresAt: number;

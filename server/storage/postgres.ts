@@ -86,6 +86,10 @@ export class PostgresStorage implements Storage {
     try {
       const schema = readFileSync(new URL("./schema.postgres.sql", import.meta.url), "utf8");
       await client.query(schema);
+      // Existing databases created before FEAT-306 lack the eligibility column on login tokens.
+      await client.query(
+        "ALTER TABLE login_tokens ADD COLUMN IF NOT EXISTS mcgill_eligibility TEXT NOT NULL DEFAULT 'unverified'",
+      );
     } finally {
       client.release();
     }
@@ -133,8 +137,8 @@ export class PostgresStorage implements Storage {
     await this.transaction(async (client) => {
       await client.query("DELETE FROM login_tokens WHERE email_hash = $1", [t.emailHash]);
       await client.query(
-        "INSERT INTO login_tokens (token_hash, email_hash, policy_version, created_at, expires_at) VALUES ($1, $2, $3, $4, $5)",
-        [t.tokenHash, t.emailHash, t.policyVersion, t.createdAt, t.expiresAt],
+        "INSERT INTO login_tokens (token_hash, email_hash, mcgill_eligibility, policy_version, created_at, expires_at) VALUES ($1, $2, $3, $4, $5, $6)",
+        [t.tokenHash, t.emailHash, t.mcgillEligibility, t.policyVersion, t.createdAt, t.expiresAt],
       );
     });
   }
@@ -145,6 +149,7 @@ export class PostgresStorage implements Storage {
     const token = camel<LoginToken>(row);
     token.createdAt = Number(token.createdAt);
     token.expiresAt = Number(token.expiresAt);
+    if (!token.mcgillEligibility) token.mcgillEligibility = "unverified";
     return token.expiresAt > now ? token : null;
   }
 
@@ -154,7 +159,8 @@ export class PostgresStorage implements Storage {
         policy_version, age_attested_at, created_at, last_seen_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        ON CONFLICT (email_hash) DO UPDATE SET policy_version = EXCLUDED.policy_version,
-         age_attested_at = EXCLUDED.age_attested_at, last_seen_at = EXCLUDED.last_seen_at`,
+         age_attested_at = EXCLUDED.age_attested_at, last_seen_at = EXCLUDED.last_seen_at,
+         mcgill_eligibility = EXCLUDED.mcgill_eligibility`,
       [u.publicId, u.emailHash, u.displayName, u.role, u.mcgillEligibility, u.presenceOptIn ? 1 : 0,
         u.policyVersion, u.ageAttestedAt, u.createdAt, u.lastSeenAt],
     );

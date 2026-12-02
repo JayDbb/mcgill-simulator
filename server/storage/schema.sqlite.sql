@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS login_tokens (
   token_hash TEXT PRIMARY KEY,
   email_hash TEXT NOT NULL,
+  mcgill_eligibility TEXT NOT NULL CHECK (mcgill_eligibility IN ('unverified', 'verified')),
   policy_version TEXT NOT NULL,
   created_at INTEGER NOT NULL,
   expires_at INTEGER NOT NULL

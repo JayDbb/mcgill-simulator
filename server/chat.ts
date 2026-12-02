@@ -29,7 +29,8 @@ export class ChatService {
 
   send(user: User, input: { scope: unknown; text: unknown; x?: unknown; z?: unknown }): ChatMessage {
     if (input.scope !== "nearby" && input.scope !== "campus") throw new FeatureError(400, "invalid-scope");
-    // Local beta keeps campus chat open to signed-in users; eligibility remains a separate flag.
+    // FEAT-306.3: nearby and campus chat require McGill eligibility set at sign-in.
+    if (user.mcgillEligibility !== "verified") throw new FeatureError(403, "eligibility-required");
     const clean = sanitizeChat(input.text);
     if (!clean.ok) throw new FeatureError(400, `chat-${clean.reason}`);
     const at = this.now();
