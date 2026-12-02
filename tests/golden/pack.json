@@ -1607,6 +1607,11 @@
    "floors": 0,
    "points": 28
   },
+  "macdonald-harrington": {
+   "prisms": 2,
+   "floors": 0,
+   "points": 40
+  },
   "james-administration": {
    "prisms": 5,
    "floors": 0,
@@ -1681,11 +1686,6 @@
    "prisms": 1,
    "floors": 0,
    "points": 39
-  },
-  "macdonald-harrington": {
-   "prisms": 2,
-   "floors": 0,
-   "points": 40
   },
   "birks": {
    "prisms": 2,
@@ -1794,6 +1794,12 @@
    "maxX": -38.439998626708984,
    "maxZ": -156.97000122070312
   },
+  "macdonald-harrington": {
+   "minX": -50.880001068115234,
+   "minZ": -207.58999633789062,
+   "maxX": 0.11999999731779099,
+   "maxZ": -148.41000366210938
+  },
   "james-administration": {
    "minX": -196.6199951171875,
    "minZ": -291.29998779296875,
@@ -1883,12 +1889,6 @@
    "minZ": -166.3699951171875,
    "maxX": 130.5800018310547,
    "maxZ": -73.91000366210938
-  },
-  "macdonald-harrington": {
-   "minX": -50.880001068115234,
-   "minZ": -207.58999633789062,
-   "maxX": 0.11999999731779099,
-   "maxZ": -148.41000366210938
   },
   "birks": {
    "minX": -166.39999389648438,
