@@ -947,6 +947,11 @@ async function start(): Promise<void> {
   showFpsInput.checked = display.showFps;
   reducedMotionInput.checked = display.reducedMotion;
   highContrastInput.checked = display.highContrast;
+  const crosshair = document.createElement("div");
+  crosshair.id = "aim-dot";
+  crosshair.hidden = true;
+  crosshair.setAttribute("aria-hidden", "true");
+  document.body.append(crosshair);
   const hideHudInput = element<HTMLInputElement>("hide-hud");
   const setHudHidden = (hidden: boolean): void => {
     hideHudInput.checked = hidden;
@@ -2036,6 +2041,11 @@ async function start(): Promise<void> {
     }
     walkedFrom.x = feet.x;
     walkedFrom.z = feet.z;
+    // A small aim dot while a snowball is held or packing (first and third person); not with the HUD hidden.
+    const snowHand = activities.snowState().hand;
+    const dotShown = snowHand !== "empty" && !skiing && !tennis.active && title.isPlaying() && !hud.hidden && !photo.active &&
+      !document.body.classList.contains("hud-hidden") && !document.body.classList.contains("photo-mode");
+    if (dotShown === crosshair.hidden) crosshair.hidden = !dotShown;
     // Feet and bike wheels press the grass down (FEAT-204.6).
     const holding = handShown && holdsBall(viewmodelInput.state) ? null : activities.holding();
     const mitts = holding === "both" ? [character.hand("L"), character.hand("R")] : holding ? [character.hand("R")] : [];

@@ -4,6 +4,7 @@
  * the snow for a few seconds and get up again. Pure: no DOM, no three. Movement goes through `WorldCollision`
  * so they never pass walls, water or barriers. Their balls are the ordinary snowballs of activities/snowball.ts.
  */
+import { SNOWBALL } from "../activities/snowball.ts";
 import type { Vec3, WorldCollision } from "../world/types.ts";
 import { applyHit, createFighter, FIGHT, stepFighter, type Fighter } from "./rules.ts";
 
@@ -34,8 +35,8 @@ export const OPPONENTS = {
   cooldown: { easy: 3.6, normal: 2.2 },
   /** Aim error in radians (one standard deviation), by difficulty. */
   spread: { easy: 0.14, normal: 0.07 },
-  throwSpeed: 15,
-  gravity: 9.81,
+  throwSpeed: SNOWBALL.speed,
+  gravity: SNOWBALL.gravity,
   /** The throw size of an opponent (0..1, see `damageForSize`). */
   ballSize: 0.5,
   /** Seconds after the first approach before a recruit's first throw. */

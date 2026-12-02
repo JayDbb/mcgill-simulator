@@ -1798,3 +1798,8 @@ body.touch-hud #settings-open {
   #chat-feed:not(:has(#chat-log p)) { display: none; }
 }
 body.touch-hud #chat-feed:not(:has(#chat-log p)) { display: none; }
+
+/* A small aim dot while a snowball is held. */
+#aim-dot { position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55); pointer-events: none; z-index: 5; }
+#aim-dot[hidden], body.hud-hidden #aim-dot { display: none; }

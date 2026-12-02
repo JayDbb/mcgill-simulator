@@ -11,9 +11,12 @@ export const SNOWBALL = {
   radius: 0.09,
   /** Seconds to pack one. */
   packSeconds: 0.7,
-  speed: 15,
-  gravity: 9.81,
-  maxFlight: 5,
+  speed: 38,
+  gravity: 0.8,
+  minSpeedFraction: 0.6,
+  maxFlight: 3,
+  maxRange: 80,
+  convergeDistance: 15,
   maxInFlight: 6,
   puffSeconds: 0.7,
   maxPuffs: 8,
@@ -55,6 +58,8 @@ export interface Ball {
   position: Vec3;
   velocity: Vec3;
   age: number;
+  /** Metres flown so far (the range limit). */
+  travelled?: number;
   /** 0..1, how well it was packed: it flies slower and draws smaller when small. */
   power: number;
 }
@@ -119,11 +124,6 @@ export function stepThrow(state: SnowballState, feet: Vec3, collision: WorldColl
   return out.swing!.age >= SNOWBALL.windupSeconds + SNOWBALL.followSeconds ? { ...out, swing: null } : out;
 }
 
-/** Elevation of the throw, in radians, for the camera's pitch above the horizon: look down to lob short. */
-export function throwElevation(cameraPitch: number): number {
-  return Math.max(-0.35, Math.min(0.9, 0.5 - cameraPitch));
-}
-
 /** Where the segment first meets the ground, a wall or a prop, or null. */
 function firstHit(from: Vec3, to: Vec3, collision: WorldCollision): Vec3 | null {
   const delta = { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z };
@@ -163,6 +163,16 @@ function addPuff(state: SnowballState, position: Vec3): SnowballState {
   return { ...state, puffs: [...state.puffs, { position, age: 0 }].slice(-SNOWBALL.maxPuffs) };
 }
 
+/** Velocity of `speed` from `from` toward the point `convergeDistance` along the camera's view from `eye`. */
+export function aimVelocity(from: Vec3, eye: Vec3, yaw: number, pitch: number, speed: number): Vec3 {
+  const cp = Math.cos(pitch);
+  const d = SNOWBALL.convergeDistance;
+  const target = { x: eye.x + Math.sin(yaw) * cp * d, y: eye.y - Math.sin(pitch) * d, z: eye.z - Math.cos(yaw) * cp * d };
+  const dx = target.x - from.x, dy = target.y - from.y, dz = target.z - from.z;
+  const k = speed / Math.hypot(dx, dy, dz);
+  return { x: dx * k, y: dy * k, z: dz * k };
+}
+
 /** Throws the held ball from beside the walker, the way the camera looks. */
 export function throwSnowball(
   state: SnowballState,
@@ -173,7 +183,6 @@ export function throwSnowball(
   power = 1,
 ): SnowballState {
   if (state.hand !== "ready" || state.balls.length >= SNOWBALL.maxInFlight) return state;
-  const elevation = throwElevation(cameraPitch);
   const forward = { x: Math.sin(cameraYaw), z: -Math.cos(cameraYaw) };
   const chest = { x: feet.x, y: feet.y + SNOWBALL.handHeight, z: feet.z };
   const position = {
@@ -185,10 +194,9 @@ export function throwSnowball(
   // Against a wall, the hand may be on its far side: the ball must not start there.
   const blocked = firstHit(chest, position, collision);
   if (blocked) return addPuff(emptied, blocked);
-  // A small ball is slower: half speed at the least, full speed when well packed.
-  const speed = SNOWBALL.speed * (0.5 + 0.5 * power);
-  const flat = Math.cos(elevation) * speed;
-  const velocity = { x: forward.x * flat, y: Math.sin(elevation) * speed, z: forward.z * flat };
+  // A small ball is slower, but still flat. The line leaves the hand and converges on the crosshair.
+  const speed = SNOWBALL.speed * (SNOWBALL.minSpeedFraction + (1 - SNOWBALL.minSpeedFraction) * power);
+  const velocity = aimVelocity(position, chest, cameraYaw, cameraPitch, speed);
   return { ...emptied, balls: [...state.balls, { position, velocity, age: 0, power }] };
 }
 
@@ -220,13 +228,14 @@ export function stepSnowballs(
     const person = bodyHit(ball.position, wall ?? position, bodies);
     const hit = person ?? wall;
     const age = ball.age + dt;
+    const travelled = (ball.travelled ?? 0) + Math.hypot(position.x - ball.position.x, position.y - ball.position.y, position.z - ball.position.z);
     const ground = collision.terrainHeight(position.x, position.z);
     if (hit) next = addPuff(next, hit);
     else if (position.y <= ground) next = addPuff(next, { ...position, y: ground });
     else if (
-      age < SNOWBALL.maxFlight &&
+      age < SNOWBALL.maxFlight && travelled < SNOWBALL.maxRange &&
       position.x >= bounds.minX && position.x <= bounds.maxX && position.z >= bounds.minZ && position.z <= bounds.maxZ
-    ) balls.push({ position, velocity, age, power: ball.power });
+    ) balls.push({ position, velocity, age, travelled, power: ball.power });
   }
   return { ...next, balls };
 }

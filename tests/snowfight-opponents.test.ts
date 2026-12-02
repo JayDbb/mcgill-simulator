@@ -5,6 +5,7 @@ import {
   aimThrow, chooseRecruits, collisionLine, collisionMover, createOpponent, hitOpponent, OPPONENTS, stepOpponent,
   type Opponent, type OpponentEnv,
 } from "../src/snowfight/opponents.ts";
+import { SNOWBALL } from "../src/activities/snowball.ts";
 import { FIGHT } from "../src/snowfight/rules.ts";
 import { box, flatWorld } from "./helpers.ts";
 
@@ -86,8 +87,8 @@ describe("throwing", () => {
     const exact = aimThrow(from, to);
     // Fly the exact throw: it should land on the target distance.
     let p = { ...from }; let v = { ...exact.velocity };
-    for (let i = 0; i < 3000 && p.x > 0; i++) { v = { ...v, y: v.y - 9.81 / 600 }; p = { x: p.x + v.x / 600, y: p.y + v.y / 600, z: p.z + v.z / 600 }; }
-    expect(Math.abs(p.y - 1.2)).toBeLessThan(0.3);
+    for (let i = 0; i < 3000 && p.x > 0; i++) { v = { ...v, y: v.y - SNOWBALL.gravity / 600 }; p = { x: p.x + v.x / 600, y: p.y + v.y / 600, z: p.z + v.z / 600 }; }
+    expect(Math.abs(p.y - 1.2)).toBeLessThan(0.1);
     const miss: number[] = [];
     const random = seeded(11);
     for (let i = 0; i < 60; i++) {
