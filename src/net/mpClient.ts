@@ -280,7 +280,7 @@ export class MpClient {
   }
 }
 
-/** Prefer campus, then campus-2ù when a room is full (SPEC ù8.1). */
+/** Prefer campus, then campus-2‚Ä¶ when a room is full (SPEC ¬ß8.1). */
 export function roomCandidates(base = DEFAULT_ROOM): string[] {
   const out = [base];
   for (let i = 2; i <= MAX_ROOM_ATTEMPTS; i++) {
