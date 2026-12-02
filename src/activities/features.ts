@@ -41,7 +41,7 @@ export function skiFeature(activities: Activities): Feature {
 }
 
 /** Pack a snowball, then throw it: a tap of the key packs and the next tap throws; the mouse holds to pack and lets go to throw. */
-export function snowballFeature(activities: Activities): Feature {
+export function snowballFeature(activities: Activities, yieldsTo: () => boolean = () => false): Feature {
   return {
     id: "snowball",
     title: { en: "Snowball", fr: "Boule de neige" },
@@ -50,8 +50,10 @@ export function snowballFeature(activities: Activities): Feature {
     where: { onFoot: true },
     available: () => activities.snowOffered(),
     prompt: () => activities.prompt(),
-    touch: { label: { en: "Snow", fr: "Neige" }, className: "touch-snow" },
-    isActive: () => activities.snowState().hand !== "empty",
+    touch: { label: { en: "Snow", fr: "Neige" }, className: "touch-snow", hold: true },
+    // Left mouse (and the held touch button): hold to pack, let go to throw. A running game (tennis) owns the click.
+    primary: { when: () => !yieldsTo(), down: () => activities.primaryDown(), up: () => activities.primaryUp() },
+    isActive: () => activities.snowState().hand !== "empty" && !yieldsTo(),
     // The key packs, then throws; it has no separate stop.
     start: () => activities.pressSnowball(),
     stop: () => activities.pressSnowball(),
@@ -69,6 +71,9 @@ export function makeSnowFeature(activities: Activities, makeItSnow: () => void):
     note: { en: activityEnglish.snowNone, fr: activityFrench.snowNone },
     where: { onFoot: true },
     available: () => activities.snowMissing(),
+    // A click with nothing to pack says why, in the prompt.
+    primary: { when: () => true, down: () => activities.primaryDown(), up: () => {} },
+    promptFirst: () => activities.snowHintLeft() > 0,
     prompt: () => activities.snowHintLeft() > 0 ? { en: activityEnglish.snowNone, fr: activityFrench.snowNone } : null,
     isActive: () => false,
     start: makeItSnow,

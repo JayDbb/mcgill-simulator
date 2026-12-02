@@ -62,10 +62,12 @@ export interface Feature {
   contextPriority?: number;
   /** One line shown in the HUD while the feature is active or available; null for none. */
   prompt?(ctx: FeatureContext): Bilingual | string | null;
+  /** True while this feature's prompt must show above the others, such as the answer to a key the player just pressed. */
+  promptFirst?(): boolean;
   /** While active, movement and the game's other keys are off (a panel or dialog). */
   blocksMovement?: boolean;
   /** An on-screen button for touch; `className` defaults to `touch-<id>`. */
-  touch?: { label: Bilingual; className?: string };
+  touch?: { label: Bilingual; className?: string; /** Held: pointer down runs `primary.down`, up runs `primary.up`. */ hold?: boolean };
   /** Kept out of the quick menu (the menu itself). */
   unlisted?: boolean;
   start(): void;
@@ -238,7 +240,8 @@ export class FeatureRegistry {
     const priority = (feature: Feature): number => feature.contextPriority ?? 0;
     const ranked = this.features
       .filter((feature) => feature.prompt && (feature.isActive() || this.isAvailable(feature, ctx)))
-      .sort((a, b) => Number(b.isActive()) - Number(a.isActive()) || priority(b) - priority(a));
+      .sort((a, b) => Number(b.promptFirst?.() ?? false) - Number(a.promptFirst?.() ?? false)
+        || Number(b.isActive()) - Number(a.isActive()) || priority(b) - priority(a));
     for (const feature of ranked) {
       const text = feature.prompt!(ctx);
       if (text !== null) return this.text(text);

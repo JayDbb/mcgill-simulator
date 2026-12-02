@@ -17,6 +17,12 @@ const problems: string[] = [];
 const step = (what: string): void => console.log(`ok   ${what}`);
 
 const snapshot = (page: Page): Promise<SimSnapshot> => page.evaluate(() => window.__sim!.snapshot());
+/** Sets a HUD select the way its change handler expects (the selects may be folded away at this size). */
+const choose = (page: Page, id: string, value: string): Promise<void> => page.evaluate(([i, v]) => {
+  const select = document.getElementById(i!) as HTMLSelectElement;
+  select.value = v!;
+  select.dispatchEvent(new Event("change"));
+}, [id, value]);
 const prompt = (page: Page): Promise<string> => page.locator("#hud-prompts").innerText();
 const shot = (page: Page, name: string): Promise<Buffer> => page.screenshot({ path: `artifacts/activities-${name}.png` });
 const until = async (page: Page, what: string, test: (s: SimSnapshot) => boolean, ms = 60_000): Promise<SimSnapshot> => {
@@ -150,8 +156,8 @@ try {
   await page.selectOption("#language", "en");
 
   // Summer with snow weather still has snow to take, so clear the weather too: nothing winter works then.
-  await page.selectOption("#hud-season", "summer");
-  await page.selectOption("#hud-weather", "clear");
+  await choose(page, "hud-season", "summer");
+  await choose(page, "hud-weather", "clear");
   await page.locator("#view").focus();
   await goTo(page, 0);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -166,8 +172,8 @@ try {
   assert.match(await prompt(page), /No snow here: snowballs need winter or snow weather/);
   await shot(page, "summer");
   step("map, French and summer");
-  await page.selectOption("#hud-season", "winter");
-  await page.selectOption("#hud-weather", "snow");
+  await choose(page, "hud-season", "winter");
+  await choose(page, "hud-weather", "snow");
   await page.close();
 
   const phone = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
@@ -176,16 +182,18 @@ try {
   await goTo(touch, 0);
   await touch.locator(".touch-sled").waitFor();
   await shot(touch, "touch-spot");
-  await touch.locator(".touch-snow").tap();
+  // The Snow button is held: the finger down packs, the finger up throws.
+  const snowButton = touch.locator(".touch-snow");
+  await snowButton.dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
   await until(touch, "packed by touch", (s) => s.activity.snow.hand === "ready");
-  await touch.locator(".touch-snow").tap();
+  await snowButton.dispatchEvent("pointerup", { pointerType: "touch", isPrimary: true });
   await until(touch, "thrown by touch", (s) => s.activity.snow.balls.length + s.activity.snow.puffs.length > 0);
   await touch.locator(".touch-sled").tap();
   await until(touch, "seated by touch", (s) => s.activity.sled !== null);
   await shot(touch, "touch-sled");
   await touch.locator(".touch-sled").tap();
   await until(touch, "stood by touch", (s) => s.activity.sled === null);
-  step("touch buttons sit, stand, pack and throw");
+  step("touch buttons sit, stand, and (held) pack and throw");
   await phone.close();
 
   // The prompt must not sit on top of the help line, the credits, the settings button or the touch buttons.

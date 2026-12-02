@@ -189,8 +189,28 @@ export function mountFeatureMenu(host: FeatureMenuHost): FeatureMenu {
     const button = make("button", { type: "button", className: `touch-btn ${feature.touch?.className ?? `touch-${feature.id}`}` });
     button.hidden = true;
     // A click for the same reason: a feature that opens a panel must not get the tap's own click.
+    // A held button: the finger down packs, up throws (a keyboard activation, with no pointer, still taps).
+    let holding = false;
+    if (feature.touch?.hold && feature.primary) {
+      const primary = feature.primary;
+      button.addEventListener("pointerdown", (event) => {
+        if (holding || !registry.isAvailable(feature, { ...registry.context(), playing: registry.context().inGame })) return;
+        event.preventDefault();
+        holding = true;
+        primary.down();
+      });
+      const up = (): void => {
+        if (!holding) return;
+        holding = false;
+        primary.up();
+      };
+      button.addEventListener("pointerup", up);
+      button.addEventListener("pointercancel", up);
+      button.addEventListener("pointerleave", up);
+    }
     button.addEventListener("click", (event) => {
       event.preventDefault();
+      if (feature.touch?.hold && feature.primary && event.detail > 0) return;
       registry.toggle(feature.id);
     });
     host.touchRoot.append(button);

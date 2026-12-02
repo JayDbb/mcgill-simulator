@@ -1261,7 +1261,7 @@ async function start(): Promise<void> {
   }));
   registry.register(sledFeature(activities));
   registry.register(skiFeature(activities));
-  registry.register(snowballFeature(activities));
+  registry.register(snowballFeature(activities, () => tennis.active));
   // No snow to take: say why, and set winter and snow weather in one click through the HUD's own selects.
   registry.register(makeSnowFeature(activities, () => {
     for (const [id, value] of [["hud-season", "winter"], ["hud-weather", "snow"]] as const) {
