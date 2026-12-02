@@ -9,7 +9,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { NIGHT_RIM } from "../nightRim.ts";
 import { PALETTE } from "../tokens.ts";
 import type { Outfit } from "./colorways.ts";
-import { BODY_GIRTH, DEFAULT_LOOK, HAIR_COLOR_HEX, PANTS_HEX, type LookOptions } from "./look.ts";
+import { BODY_GIRTH, DEFAULT_LOOK, HAIR_COLOR_HEX, NOSE_HEX, PANTS_HEX, SKIN_HEX, type LookOptions } from "./look.ts";
 import { HIP_HEIGHT, JOINTS, LEG, type Joint, type Pose } from "./pose.ts";
 
 type Point = [x: number, y: number, z: number];
@@ -32,8 +32,6 @@ export const SKELETON: Record<Joint, { parent: Joint | null; at: Point }> = {
   footR: { parent: "kneeR", at: [0.105, LEG.ankle, 0] },
 };
 
-const SKIN = "#c98e6b";
-const NOSE = "#b3755a";
 const BOOT = "#6b4129";
 const SOLE = "#201a1c";
 const DARK = "#1c1d29";
@@ -108,10 +106,10 @@ export function figureParts(outfit: Outfit, look: LookOptions = DEFAULT_LOOK): P
   flat("scarf", outfit.stripe, [0.12, 1.162, 0.272], [0.106, 0.022, 0.038]);
 
   // Head, face and hair.
-  add("head", SKIN, [0, 1.52, -0.005], [0.225, 0.17, 0.215], { taper: 0.96 });
+  add("head", SKIN_HEX[look.skin], [0, 1.52, -0.005], [0.225, 0.17, 0.215], { taper: 0.96 });
   hairParts(hair, look, add, flat);
   for (const x of [-0.052, 0.052]) flat("head", DARK, [x, 1.538, -0.114], [0.03, 0.032, 0.012]);
-  flat("head", NOSE, [0, 1.503, -0.12], [0.035, 0.035, 0.028]);
+  flat("head", NOSE_HEX[look.skin], [0, 1.503, -0.12], [0.035, 0.035, 0.028]);
 
   if (look.hat === "toque") {
     // Toque: a folded brim, a tapered crown and a pompom.
