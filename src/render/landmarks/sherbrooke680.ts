@@ -46,8 +46,7 @@ export const sherbrooke680: Landmark = {
     eachWall(outline, (wall) => {
       walls.push(wall);
       if (wall.length < 2.5) return;
-      // Curtain glass over a lit lobby base.
-      kit.panel(wall, 0.12, wall.length - 0.12, lobby, roof - 0.4, 0.05, GLASS);
+      // The curtain above the lobby is the mass's own wall (the same glass colour): no second layer over it.
       kit.panel(wall, 0.15, wall.length - 0.15, 0.25, lobby - 0.25, 0.1, GLASS_LIT);
       if (wall.length > 12) {
         const portals = Math.max(1, Math.floor(wall.length / 10));
@@ -60,7 +59,8 @@ export const sherbrooke680: Landmark = {
       }
       // Bronze bands on every face (Commons wrap-around spandrels).
       for (let y = lobby; y < roof - 1.5; y += band) {
-        kit.slab(wall, 0.1, wall.length - 0.1, y - 0.1, y + 0.2, 0.14, BRONZE);
+        // One flat strip: a 14 cm boxed slab costs six times the triangles and shows as the same band from the street.
+        kit.panel(wall, 0.1, wall.length - 0.1, y - 0.1, y + 0.2, 0.14, BRONZE);
       }
       // Dark mullion strips + lit panes so the curtain wall is not a flat slab.
       if (wall.length > 8) {
