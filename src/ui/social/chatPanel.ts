@@ -1,6 +1,6 @@
 /**
- * FEAT-302: nearby bubbles + campus chat UI (desktop + touch).
- * Network send is injected so WS gateway chat can land without rewriting this panel.
+ * FEAT-302: a transcript that stays up while playing, and a speech line over the speaker.
+ * Network send is injected so the gateway can deliver the line without this panel knowing the socket.
  */
 import { CHAT_MAX_CHARS, dedupeChat, pushCampusLine, sanitizeChat } from "../../net/chatSanitize.ts";
 import type { Locale } from "../locale.ts";
@@ -16,19 +16,38 @@ export interface ChatPanel {
   /** Open nearby (/) or campus (Enter) input. */
   open(scope: ChatScope): void;
   close(): void;
-  /** Push a received line into the campus log / nearby bubble. */
+  /** Show the transcript during play. The composer stays closed until Enter or /. */
+  setFeedVisible(visible: boolean): void;
+  /** Push a received line into the transcript and raise a speech line for that peer. */
   receive(scope: ChatScope, name: string, text: string, peerId?: number): void;
+  /** Skip the server echo of our own line. 0 until the room assigns an id. */
+  setSelf(id: number): void;
+  speakerIds(): number[];
+  /** Pin a speech line to a screen point. Hidden while visible is false. */
+  place(id: number, x: number, y: number, visible?: boolean): void;
   setTouchChatVisible(visible: boolean): void;
 }
 
+const SAY_MS = 4200;
+/** Local speech, before the server has echoed it. */
+const SELF_BUBBLE = 0;
+
 export function mountChatPanel(locale: Locale, send: ChatSend, touchHost: HTMLElement = document.body): ChatPanel {
-  const root = document.createElement("div");
-  root.id = "chat-panel";
-  root.hidden = true;
+  const feed = document.createElement("div");
+  feed.id = "chat-feed";
+  feed.hidden = true;
+  const hint = document.createElement("p");
+  hint.id = "chat-hint";
+  locale.setText(hint, "chatHint");
   const log = document.createElement("div");
   log.id = "chat-log";
   log.setAttribute("role", "log");
   log.setAttribute("aria-live", "polite");
+  feed.append(hint, log);
+
+  const root = document.createElement("div");
+  root.id = "chat-panel";
+  root.hidden = true;
   const form = document.createElement("form");
   form.id = "chat-form";
   const input = document.createElement("input");
@@ -46,15 +65,18 @@ export function mountChatPanel(locale: Locale, send: ChatSend, touchHost: HTMLEl
   touch.className = "touch-btn touch-chat";
   touch.hidden = true;
   touch.textContent = "Chat";
-  root.append(log, form);
-  document.body.append(root);
+  root.append(form);
+  document.body.append(feed, root);
   touchHost.append(touch);
 
   let open = false;
   let scope: ChatScope = "campus";
+  let selfId = 0;
   let lines: string[] = [];
   const recent: string[] = [];
   const bubbles = new Map<number, HTMLDivElement>();
+  const speaking = new Set<number>();
+  const timers = new Map<number, number>();
 
   const renderLog = (): void => {
     log.replaceChildren(...lines.map((line) => {
@@ -62,7 +84,34 @@ export function mountChatPanel(locale: Locale, send: ChatSend, touchHost: HTMLEl
       p.textContent = line;
       return p;
     }));
+    hint.hidden = lines.length > 0;
+    log.hidden = lines.length === 0;
     log.scrollTop = log.scrollHeight;
+  };
+
+  const showBubble = (id: number, text: string): void => {
+    let bubble = bubbles.get(id);
+    if (!bubble) {
+      bubble = document.createElement("div");
+      bubble.className = "chat-bubble";
+      document.body.append(bubble);
+      bubbles.set(id, bubble);
+    }
+    const previous = timers.get(id);
+    if (previous !== undefined) window.clearTimeout(previous);
+    bubble.textContent = text;
+    bubble.hidden = false;
+    bubble.style.visibility = "hidden";
+    bubble.classList.remove("is-saying");
+    void bubble.offsetWidth;
+    bubble.classList.add("is-saying");
+    speaking.add(id);
+    timers.set(id, window.setTimeout(() => {
+      bubble!.hidden = true;
+      bubble!.classList.remove("is-saying");
+      speaking.delete(id);
+      timers.delete(id);
+    }, SAY_MS));
   };
 
   const panel: ChatPanel = {
@@ -78,25 +127,28 @@ export function mountChatPanel(locale: Locale, send: ChatSend, touchHost: HTMLEl
       root.hidden = true;
       input.value = "";
     },
-    receive(next, name, text, peerId) {
-      const line = `${name}: ${text}`;
-      if (next === "campus") {
-        lines = pushCampusLine(lines, line);
-        renderLog();
-      } else if (peerId !== undefined) {
-        let bubble = bubbles.get(peerId);
-        if (!bubble) {
-          bubble = document.createElement("div");
-          bubble.className = "chat-bubble";
-          document.body.append(bubble);
-          bubbles.set(peerId, bubble);
-        }
-        bubble.textContent = text;
-        bubble.hidden = false;
-        window.setTimeout(() => {
-          bubble!.hidden = true;
-        }, 4000);
+    setFeedVisible(visible) {
+      feed.hidden = !visible;
+    },
+    setSelf(id) {
+      selfId = id;
+    },
+    receive(_scope, name, text, peerId) {
+      if (peerId !== undefined && selfId !== 0 && peerId === selfId) return;
+      lines = pushCampusLine(lines, `${name}: ${text}`);
+      renderLog();
+      if (peerId !== undefined) showBubble(peerId, text);
+    },
+    speakerIds: () => [...speaking],
+    place(id, x, y, visible = true) {
+      const bubble = bubbles.get(id);
+      if (!bubble || !speaking.has(id)) return;
+      if (!visible) {
+        bubble.style.visibility = "hidden";
+        return;
       }
+      bubble.style.visibility = "visible";
+      bubble.style.transform = `translate(-50%, -140%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     },
     setTouchChatVisible(visible) {
       touch.hidden = !visible;
@@ -112,10 +164,9 @@ export function mountChatPanel(locale: Locale, send: ChatSend, touchHost: HTMLEl
     recent.push(clean.text);
     if (recent.length > 20) recent.shift();
     void send(scope, clean.text);
-    if (scope === "campus") {
-      lines = pushCampusLine(lines, `You: ${clean.text}`);
-      renderLog();
-    }
+    lines = pushCampusLine(lines, `You: ${clean.text}`);
+    renderLog();
+    showBubble(SELF_BUBBLE, clean.text);
     input.value = "";
     panel.close();
   });
@@ -141,6 +192,6 @@ export function mountChatPanel(locale: Locale, send: ChatSend, touchHost: HTMLEl
     }
   });
 
-  void locale;
+  renderLog();
   return panel;
 }

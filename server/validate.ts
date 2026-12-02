@@ -64,6 +64,27 @@ export function displayName(value: unknown): string {
   return name;
 }
 
+/** A saved character name. Blank, or anything displayName would refuse, stays blank so the connection still opens. One letter is kept. */
+export function optionalName(value: unknown): string {
+  if (value === undefined || value === "") return "";
+  if (typeof value !== "string") return "";
+  try {
+    return displayName(value);
+  } catch (error) {
+    if (!(error instanceof InputError)) throw error;
+    const name = value.normalize("NFKC").replace(/ +/g, " ").trim();
+    if ([...name].length === 1 && /^[\p{L}\p{N}]$/u.test(name)) return name;
+    return "";
+  }
+}
+
+/** A saved look code, or blank. Anything else is ignored. */
+export function optionalLook(value: unknown): string {
+  if (value === undefined || value === "") return "";
+  if (typeof value !== "string" || value.length > 180) return "";
+  return /^c(?:2|3)?\.[a-z0-9._~%-]+$/i.test(value) ? value : "";
+}
+
 /**
  * Free text for reports and moderator notes. Control and format characters are removed
  * (except newlines), which also stops terminal escape sequences in the console.
@@ -103,12 +124,27 @@ export function clientControl(text: string): ClientControl {
     const m = record(parsed, ["t", "from"]);
     return { t: kind, from: integerIn(m.from, 1, 1_000_000, "bad-message") };
   }
+  if (kind === "profile") {
+    const m = record(parsed, ["t", "name", "look"]);
+    return { t: "profile", name: optionalName(m.name), look: optionalLook(m.look) };
+  }
   if (kind !== "hello") return fail("bad-message");
-  const m = record(parsed, ["t", "v", "token", "room"]);
+  const body = parsed as Record<string, unknown>;
+  const allowed = ["t", "v", "token", "room"];
+  if ("name" in body) allowed.push("name");
+  if ("look" in body) allowed.push("look");
+  const m = record(parsed, allowed);
   if (typeof m.room !== "string" || !ROOM_PATTERN.test(m.room)) return fail("bad-message");
   // Empty token = guest presence (FEAT-306.2); a real session uses a 43-character secret.
   const token = typeof m.token === "string" && m.token === "" ? "" : secretToken(m.token);
-  return { t: "hello", v: integerIn(m.v, 0, 1000, "bad-message"), token, room: m.room };
+  return {
+    t: "hello",
+    v: integerIn(m.v, 0, 1000, "bad-message"),
+    token,
+    room: m.room,
+    name: optionalName(m.name),
+    look: optionalLook(m.look),
+  };
 }
 
 /**

@@ -48,7 +48,8 @@ export type ModerationReason = (typeof MODERATION_REASONS)[number];
 
 export type ClientControl =
   /** Must be the first message. The token travels here, never in the URL. */
-  | { t: "hello"; v: number; token: string; room: string }
+  | { t: "hello"; v: number; token: string; room: string; name?: string; look?: string }
+  | { t: "profile"; name: string; look: string }
   | { t: "ping" }
   /** Sent before the first pose after a map teleport. Rate limited. */
   | { t: "teleport" }
@@ -67,6 +68,8 @@ export interface PeerInfo {
   id: number;
   publicId: string;
   name: string;
+  /** Saved character code. Absent on older messages. */
+  look?: string;
 }
 
 export type WsErrorCode =
