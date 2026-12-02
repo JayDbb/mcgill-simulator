@@ -1427,6 +1427,8 @@ async function start(): Promise<void> {
     setPlayer: (state) => {
       current = state;
       previous = state;
+      // A respawn is a jump: tell the room so the server does not read it as a speed hack.
+      mp.sendTeleport();
     },
     running: () => title.isPlaying() && transitionT === null && !panelOpen() && !current.mounted && !activities.riding && !flight.active() && !photo.active,
     students: () => ambient.walkers.flatMap((w, index) => (w.kind === "student" ? [{ index, x: w.x, z: w.z }] : [])),
@@ -1810,6 +1812,7 @@ async function start(): Promise<void> {
       current = next;
       previous = next;
       orbit.yaw = cameraYaw;
+      mp.sendTeleport();
       return true;
     },
     lookFrom: (next) => {

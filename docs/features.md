@@ -96,6 +96,8 @@ Bumping the environment preferences version: the saved object under `mcgill.hud.
 
 Account, chat, notes, tag, Campus Dash rankings and a player count exist as a separate Node server and a client that talks only to a loopback address, only after the player enables it. Nothing is deployed, the policies in `docs/policy/` are drafts, and exploring never needs it. Code: `server/`, `src/net/`, `src/ui/social/`, `src/ui/titleOnline.ts`. Try: `npm run server` with `SERVER_SOCIAL_ENABLED=true`, then Settings, Online. See [architecture](architecture.md#server-local-only).
 
+Which features peers see, what the server accepts and what is local only: [multiplayer feature matrix](multiplayer-feature-matrix.md); the snow fight online events: [spec](multiplayer-snowfight-events.md).
+
 ## Checks
 
 `npm run check` (lint, types, unit tests, pack check, build) and `npm run smoke` (browser walk, draw-call limits). The per-feature browser checks are `tests/*.browser.ts`, run as `node tests/<name>.browser.ts` after a build. Measurement tools: `npm run perf`, `npm run perf:pan`, `npm run session`, `npm run shots`.
