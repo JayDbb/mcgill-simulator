@@ -57,4 +57,4 @@ p2-polish/
 ├── [Q] FEAT-212 Campus passport of visited places -> ../../details/p2-polish/passport.md
 ├── [Q] FEAT-213 Share this place link -> ../../details/p2-polish/share-place.md
 └── [ ] REL-201 Phase 2 gate -> ../../details/p2-polish/gate-p2.md
-    └── [ ] REL-201.1 Run acceptance checks
+    └── [I] REL-201.1 Run acceptance checks {owner:brik}
