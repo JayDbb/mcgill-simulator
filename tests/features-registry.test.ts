@@ -172,3 +172,63 @@ describe("FEAT-220 registry", () => {
     expect(seen).toHaveLength(2);
   });
 });
+
+describe("primary action (left mouse hold and release)", () => {
+  function withPrimary(id: string, log: string[], patch: Partial<Feature> = {}) {
+    return fake(id, { primary: { down: () => log.push(`${id}:down`), up: () => log.push(`${id}:up`) }, ...patch });
+  }
+
+  it("sends down and up to the running feature that declares it", () => {
+    const { registry } = setup();
+    const log: string[] = [];
+    const f = registry.register(withPrimary("tennis", log));
+    expect(registry.primaryDown()).toBe(false);
+    f.on = true;
+    expect(registry.primaryDown()).toBe(true);
+    expect(registry.primaryIsHeld()).toBe(true);
+    registry.primaryUp();
+    expect(log).toEqual(["tennis:down", "tennis:up"]);
+    registry.primaryUp();
+    expect(log).toHaveLength(2);
+  });
+
+  it("does nothing when no feature uses it, or when a feature without primary runs", () => {
+    const { registry } = setup();
+    registry.register(fake("sled")).on = true;
+    expect(registry.primaryDown()).toBe(false);
+    registry.primaryUp();
+  });
+
+  it("releases the feature that got the press even if it stopped meanwhile, and does not press twice", () => {
+    const { registry } = setup();
+    const log: string[] = [];
+    const f = registry.register(withPrimary("a", log));
+    f.on = true;
+    registry.primaryDown();
+    registry.primaryDown();
+    f.on = false;
+    registry.primaryUp();
+    expect(log).toEqual(["a:down", "a:up"]);
+  });
+
+  it("releases at once when a panel opens under a held press", () => {
+    const { registry, state } = setup();
+    const log: string[] = [];
+    registry.register(withPrimary("a", log)).on = true;
+    registry.primaryDown();
+    state.ctx = { ...state.ctx, playing: false };
+    registry.update(0.016);
+    expect(log).toEqual(["a:down", "a:up"]);
+    expect(registry.primaryDown()).toBe(false);
+  });
+
+  it("offers a feature through `when` and prefers a running one", () => {
+    const { registry } = setup();
+    const log: string[] = [];
+    registry.register(withPrimary("offered", log, { contextPriority: 50, primary: { when: () => true, down: () => log.push("offered:down"), up: () => log.push("offered:up") } }));
+    const running = registry.register(withPrimary("running", log, { contextPriority: 1 }));
+    expect(registry.primaryTarget()?.id).toBe("offered");
+    running.on = true;
+    expect(registry.primaryTarget()?.id).toBe("running");
+  });
+});

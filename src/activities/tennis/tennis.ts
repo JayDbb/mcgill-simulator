@@ -132,6 +132,11 @@ export class Tennis {
     if (this.game?.phase === "over") this.start(this.game.mode);
   }
 
+  /** The racket held down or let go from a pointer: the same virtual key the touch Swing button uses. */
+  setSwingHeld(down: boolean): void {
+    this.host.input.setVirtualDown("tennis", down);
+  }
+
   start(mode: Mode): void {
     const player = this.host.player();
     const place = courtAt(this.layout, player.position.x, player.position.z);

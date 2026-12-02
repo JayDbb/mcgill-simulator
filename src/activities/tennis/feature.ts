@@ -19,6 +19,8 @@ export function tennisFeatures(tennis: Tennis): Feature[] {
       contextPriority: 5,
       prompt: () => tennis.prompt(),
       touch: { label: { en: "Tennis", fr: "Tennis" } },
+      // Left mouse is the racket: hold to wind up, let go to swing (the same virtual key as the touch button).
+      primary: { down: () => tennis.setSwingHeld(true), up: () => tennis.setSwingHeld(false) },
       isActive: () => tennis.active,
       start: () => tennis.start("match"),
       stop: () => tennis.stop(),
