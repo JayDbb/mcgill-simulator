@@ -316,7 +316,8 @@ function link(kit: Kit): void {
 function neighbour(kit: Kit): void {
   const { neighbourEave: eave, mansardTop: crest } = MCCALL_HEIGHT;
   const plan = ccw(NEIGHBOUR);
-  kit.walls(plan, 3.4, eave, GREY_WALL);
+  // Down to the ground: the stone house has no other base, and its solid blocks at the foot of the wall.
+  kit.walls(plan, "ground", eave, GREY_WALL);
   kit.cap(plan, eave, DECK);
   kit.solid(plan, "ground", eave);
   eachWall(plan, (wall) => {
