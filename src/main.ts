@@ -1287,7 +1287,7 @@ async function start(): Promise<void> {
     character.step(current, FIXED_DT, riding, activities.snowAction(), emotes.action(), flight.avatar());
     // FEAT-301.1/.2: upload quantized poses at ~12 Hz while joined.
     poseUploadAccum += FIXED_DT;
-    if (mp.status === "joined" && poseUploadAccum >= 1 / 12) {
+    if (mp.status === "joined" && !flight.active() && poseUploadAccum >= 1 / 12) {
       poseUploadAccum = 0;
       mp.sendPose(current, world.bounds);
     }

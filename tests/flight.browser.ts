@@ -61,16 +61,20 @@ async function counts(page: Page): Promise<{ calls: number; triangles: number }>
 
 /** Takes off by the key and waits for the run-up to finish. */
 async function takeOff(page: Page): Promise<void> {
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press("Digit5");
   await until(page, "flight started", () => flying(page));
   await page.keyboard.down("KeyW");
+  await page.keyboard.down("Space");
   await until(page, "lift-off", async () => (await altitude(page)) > 6);
   await page.keyboard.up("KeyW");
+  await page.keyboard.up("Space");
 }
 
 async function measure(page: Page, label: string, x: number, z: number): Promise<void> {
   assert.ok(await page.evaluate(([px, pz]) => window.__sim!.place(px!, pz!, 0), [x, z]), `teleport to ${label}`);
   await page.waitForTimeout(500);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press("Digit5");
   await until(page, `${label}: flight started`, () => flying(page));
   const rows: string[] = [];
@@ -140,8 +144,8 @@ async function desktop(): Promise<void> {
   await until(page, "photo closed", async () => !(await snapshot(page)).photo);
   assert.ok(await flying(page), "photo mode left the flight running");
   await page.keyboard.press("KeyU");
-  await page.locator("#share-panel, [id^=share]").first().waitFor({ state: "attached" });
-  const link = await page.evaluate(() => (document.querySelector<HTMLInputElement>("#share-panel input, [id^=share] input"))?.value ?? "");
+  await page.locator("#share-panel").waitFor({ state: "visible" });
+  const link = await page.locator("#share-link").inputValue();
   assert.match(link, /\?at=1\.-?\d+\.-?\d+\.\d+\./, `share link has x, z and facing only: ${link}`);
   assert.ok(!/alt|height|fly/.test(link), "no altitude in the link");
   await page.keyboard.press("Escape");
@@ -150,6 +154,7 @@ async function desktop(): Promise<void> {
   step("desktop: photo mode and the share link (position only, no altitude) work in flight");
 
   // The key glides down and lands; the walker is back on the ground and moves.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press("Digit5");
   await until(page, "landed", async () => !(await flying(page)), 90_000);
   const down = await snapshot(page);
@@ -168,6 +173,7 @@ async function desktop(): Promise<void> {
   assert.equal(safe.mode, "ground");
   assert.equal(safe.cameraInsideBuilding, false);
   if (await visible(page, "#settings")) await page.keyboard.press("Escape");
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   const before = (await snapshot(page)).position;
   await page.keyboard.down("KeyD");
   await page.waitForTimeout(600);
@@ -200,7 +206,7 @@ async function phone(): Promise<void> {
 
   await page.locator(".touch-fly").tap();
   await until(page, "flight started by touch", () => flying(page));
-  assert.equal(await page.locator(".touch-fly").innerText(), "LAND");
+  await until(page, "the button reads Land", async () => (await page.locator(".touch-fly").innerText()) === "LAND");
   for (const selector of [".touch-fly-dive", ".touch-fly-boost", ".touch-fly", ".touch-jump"]) {
     const box = await page.locator(selector).boundingBox();
     assert.ok(box && box.x >= 0 && box.x + box.width <= 390 && box.y >= 0 && box.y + box.height <= 844, `${selector} fits the phone screen`);
@@ -210,6 +216,9 @@ async function phone(): Promise<void> {
   const stick = (await page.locator(".touch-stick").boundingBox())!;
   const centre: [number, number] = [stick.x + stick.width / 2, stick.y + stick.height / 2];
   await hold(cdp, centre, [centre[0], centre[1] - 40]);
+  // A second finger holds Jump, which climbs in flight.
+  const jump = (await page.locator(".touch-jump").boundingBox())!;
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: centre[0], y: centre[1] - 40, id: 7 }, { x: jump.x + jump.width / 2, y: jump.y + jump.height / 2, id: 9 }] });
   await until(page, "lifted off by touch", async () => (await altitude(page)) > 6);
   const a = (await snapshot(page)).position;
   await page.waitForTimeout(1500);

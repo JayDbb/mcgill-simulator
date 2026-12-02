@@ -46,3 +46,5 @@ html.reduced-motion #flight-lines { display: none; }
 .touch-fly-dive { bottom: calc(var(--touch-bike-bottom) + 4.3rem); }
 .touch-fly-boost { bottom: calc(var(--touch-bike-bottom) + 12.9rem); }
 .touch-fly-dive[hidden], .touch-fly-boost[hidden] { display: none; }
+/* On a phone it sits under the minimap, clear of the time, weather and season panel. */
+body.touch-hud #flight-hud { top: calc(var(--edge-top) + 10.5rem); left: var(--edge-left); transform: none; }
