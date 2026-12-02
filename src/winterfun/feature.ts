@@ -50,8 +50,8 @@ export function snowmanFeatures(snowmen: Snowmen): Feature[] {
   ];
 }
 
-/** The tour: the menu (and a touch button) always offers it; the context action reads the card of the stop you stand at unless `snowmanBusy`. */
-export function tourFeatures(tour: Tour, keyOf: () => string, snowmanBusy: () => boolean = () => false): Feature[] {
+/** The tour: the menu (and a touch button) always offers it; the context action reads the card of the stop you stand at unless a snowball is being rolled. */
+export function tourFeatures(tour: Tour, keyOf: () => string, rolling: () => boolean = () => false): Feature[] {
   let x = 0;
   let z = 0;
   return [
@@ -75,9 +75,9 @@ export function tourFeatures(tour: Tour, keyOf: () => string, snowmanBusy: () =>
       where: { onFoot: true, near: () => tour.stopNear(x, z) !== null },
       unlisted: true,
       blocksMovement: true,
-      // Above the snowman, so E at a stop reads about the stop; a snowman being rolled or standing close keeps the key.
+      // Above the snowman, so E at a stop reads about the stop; a ball being rolled keeps the key (a snowman standing close does not: reading the stop wins).
       contextPriority: 4,
-      available: () => !snowmanBusy(),
+      available: () => !rolling(),
       prompt: () => {
         const place = tour.stopNear(x, z);
         if (!place) return null;

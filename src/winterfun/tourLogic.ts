@@ -71,7 +71,7 @@ export function serializeTour(progress: TourProgress): string {
   return JSON.stringify({ v: TOUR_SCHEMA, visited: progress.visited, started: progress.started });
 }
 
-/** Progress from stored text. Only a prefix of the stop list is kept, so odd data cannot skip ahead. */
+/** Progress from stored text. Only a prefix of `stops` (the ones that resolve in the pack, as the tour uses) is kept, so odd data cannot skip ahead. */
 export function parseTour(raw: string | null, stops: readonly TourStop[] = TOUR_STOPS): TourProgress {
   if (!raw) return freshTour();
   try {

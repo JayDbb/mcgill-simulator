@@ -164,16 +164,19 @@ export function parseSnowmen(raw: string | null): Snowman[] {
     const record = data as { v?: unknown; snowmen?: unknown };
     if (record.v !== SNOWMEN_SCHEMA || !Array.isArray(record.snowmen)) return [];
     const out: Snowman[] = [];
+    const seen = new Set<number>();
     for (const item of record.snowmen) {
       if (typeof item !== "object" || item === null) continue;
       const s = item as Record<string, unknown>;
       if (!finite(s.id, 1, 1e9) || !finite(s.x, -1e5, 1e5) || !finite(s.y, -1e4, 1e4) || !finite(s.z, -1e5, 1e5) || !finite(s.yaw, -100, 100)) continue;
+      if (seen.has(s.id)) continue;
       if (!Array.isArray(s.balls) || s.balls.length === 0 || s.balls.length > MAX_BALLS) continue;
       if (!s.balls.every((r) => finite(r, 0.1, ROLL.max))) continue;
       const accessories = Array.isArray(s.accessories)
         ? ACCESSORIES.filter((item) => (s.accessories as unknown[]).includes(item))
         : [];
       const balls = s.balls as number[];
+      seen.add(s.id);
       out.push({ id: s.id, x: s.x, y: s.y, z: s.z, yaw: s.yaw, balls, accessories: balls.length >= 2 ? accessories : [] });
     }
     return out.sort((a, b) => a.id - b.id).slice(-MAX_SNOWMEN);

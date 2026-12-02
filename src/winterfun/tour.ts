@@ -38,6 +38,9 @@ export class Tour {
   private readonly places: TourPlace[];
   private progress: TourProgress;
   private opened = false;
+  /** What the open card shows, so it can be drawn again when the language changes. */
+  private view: { kind: "overview" } | { kind: "stop"; place: TourPlace } = { kind: "overview" };
+  private lang: string;
   private x = 0;
   private z = 0;
   private readonly backdrop: HTMLElement;
@@ -56,8 +59,9 @@ export class Tour {
   constructor(host: TourHost) {
     this.host = host;
     this.places = tourPlaces(host.world);
-    this.progress = loadTour(host.storage ?? browserStorage);
+    this.progress = loadTour(host.storage ?? browserStorage, this.places.map((place) => place.stop));
     const { locale } = host;
+    this.lang = locale.lang();
 
     this.backdrop = make("div", { id: "tour", className: "sheet", hidden: true });
     this.backdrop.setAttribute("inert", "");
@@ -142,6 +146,7 @@ export class Tour {
   update(x: number, z: number, onFoot: boolean): void {
     this.x = x;
     this.z = z;
+    this.syncLanguage();
     if (this.opened || !onFoot || !this.progress.started) return;
     const next = this.nextPlace();
     if (!next || !arrived(next, x, z)) return;
@@ -149,6 +154,22 @@ export class Tour {
     this.save();
     if (this.host.waypointId() === next.id) this.host.setWaypoint(null);
     this.showStop(next);
+  }
+
+  /**
+   * The locale has no change event, so the per-frame update notices a new language: the open card is drawn
+   * again and a marker this tour set gets the stop's name in the new language.
+   */
+  syncLanguage(): void {
+    const lang = this.host.locale.lang();
+    if (lang === this.lang) return;
+    this.lang = lang;
+    const id = this.host.waypointId();
+    const marked = id === undefined ? undefined : this.places.find((place) => place.id === id);
+    if (marked) this.markerFor(marked);
+    if (!this.opened) return;
+    if (this.view.kind === "stop") this.renderStop(this.view.place);
+    else this.renderOverview();
   }
 
   /** Opens the overview. */
@@ -226,6 +247,7 @@ export class Tour {
   }
 
   private renderStop(place: TourPlace): void {
+    this.view = { kind: "stop", place };
     const index = this.places.indexOf(place);
     this.list.hidden = true;
     this.head.textContent = this.t("tourProgress", { n: String(index + 1), total: String(this.stopCount()) });
@@ -245,6 +267,7 @@ export class Tour {
   }
 
   private renderOverview(): void {
+    this.view = { kind: "overview" };
     const next = this.nextPlace();
     this.head.textContent = this.progressLine();
     this.title.textContent = this.t("tourTitle");
