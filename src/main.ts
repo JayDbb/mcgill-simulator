@@ -40,6 +40,7 @@ import { FIRST_LAYERS, LAYERS } from "./render/registry.ts";
 import { releaseAfterUpload, type Released } from "./render/release.ts";
 import { COMPILE_TIMEOUT_MS, showEverything, warmUp } from "./render/warmup.ts";
 import { createCharacter, type AvatarSnapshot } from "./render/character/character.ts";
+import { liftSampler } from "./render/character/feet.ts";
 import type { OutfitName } from "./render/character/colorways.ts";
 import { LOOK_KEYS, readLook, type LookOptions } from "./render/character/look.ts";
 import { createCharacterPreview } from "./ui/characterPreview.ts";
@@ -333,13 +334,14 @@ async function start(): Promise<void> {
   const poseName = query.get("pose") ?? "";
   let pose = POSES[poseName] ?? REVIEW_POSES[poseName];
   let characterSettings: CharacterSettings = loadCharacterSettings(query.get("coat"));
-  let character = createCharacter(collision, characterSettings.outfit, readLook(characterSettings));
+  const groundLift = liftSampler(world);
+  let character = createCharacter(collision, characterSettings.outfit, readLook(characterSettings), groundLift);
   let avatar = character.object;
   avatar.visible = false;
   scene.add(avatar);
   const rebuildAvatar = (outfit: OutfitName, look: LookOptions, visible: boolean): void => {
     scene.remove(avatar);
-    character = createCharacter(collision, outfit, look);
+    character = createCharacter(collision, outfit, look, groundLift);
     // Settings pause the game, so take the current pose now, not at the next step.
     character.reset(current, activities.rideMotion());
     avatar = character.object;

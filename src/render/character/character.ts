@@ -4,6 +4,7 @@ import type { PlayerState } from "../../player/controller.ts";
 import type { Vec3, WorldCollision } from "../../world/types.ts";
 import { OUTFITS, type OutfitName } from "./colorways.ts";
 import { DEFAULT_LOOK, type LookOptions } from "./look.ts";
+import { plantFeet, type LiftAt } from "./feet.ts";
 import { buildFigure } from "./model.ts";
 import { emoteFree, emoteSeat, withEmote, type EmoteAction } from "./emotePose.ts";
 import { flightSeat, withFlight, type FlightAction } from "./flightPose.ts";
@@ -52,8 +53,13 @@ export interface Character {
   snapshot(): AvatarSnapshot;
 }
 
-/** `look` is the FEAT-205.2 render hook: omitted, the avatar is drawn as it always was. */
-export function createCharacter(collision: WorldCollision, outfit: OutfitName, look: LookOptions = DEFAULT_LOOK): Character {
+/**
+ * `look` is the FEAT-205.2 render hook: omitted, the avatar is drawn as it always was. `lift` is how
+ * far the drawn street or path is above the terrain there (feet.ts), so the boots stand on it.
+ */
+export function createCharacter(
+  collision: WorldCollision, outfit: OutfitName, look: LookOptions = DEFAULT_LOOK, lift: LiftAt = () => 0,
+): Character {
   const object = new THREE.Group();
   object.name = "avatar";
   const figure = buildFigure(OUTFITS[outfit], look);
@@ -67,6 +73,10 @@ export function createCharacter(collision: WorldCollision, outfit: OutfitName, l
   let leftLeg = current.pose.joints.legL[0];
   /** How an emote tips the figure, such as lying down; a bike or sled seat takes precedence. */
   let lying: Seat | undefined;
+  /** The emote shown now, which may want the boots left as it poses them (sitting, lying). */
+  let emoting: EmoteAction | undefined;
+  const drawn = (x: number, z: number, fromY: number): number =>
+    Math.max(collision.surfaceHeight(x, z, fromY), collision.terrainHeight(x, z) + lift(x, z));
   figure.apply(current.pose);
   return {
     object,
@@ -76,6 +86,7 @@ export function createCharacter(collision: WorldCollision, outfit: OutfitName, l
       // An emote shows over a clip that leaves the limbs free (emotePose.ts).
       const shown = emoteFree(current.clip) ? emote : undefined;
       lying = emoteSeat(shown);
+      emoting = shown;
       if (shown) current = { ...current, pose: withEmote(current.pose, shown) };
       // Flying lies the figure flat with its arms out (flightPose.ts), over any clip.
       if (flight) {
@@ -98,7 +109,11 @@ export function createCharacter(collision: WorldCollision, outfit: OutfitName, l
       const bike = ride ?? lying;
       object.position.set(feet.x, feet.y, feet.z);
       object.rotation.y = -facing;
-      const pose = mixPose(previous.pose, current.pose, Math.max(0, Math.min(1, alpha)));
+      let pose = mixPose(previous.pose, current.pose, Math.max(0, Math.min(1, alpha)));
+      // On foot, the boots stand on the drawn ground. A sat or lying figure, and the bike and sled, keep their own.
+      if (!bike && emoteFree(current.clip) && (!emoting || emoting.kind === "wave" || emoting.kind === "cheer")) {
+        pose = plantFeet(figure, pose, object, drawn);
+      }
       leftLeg = pose.joints.legL[0];
       figure.apply(pose);
       // The figure alone tilts with the bike; the contact shadow stays on the ground.

@@ -250,6 +250,35 @@ function characterMaterial(): THREE.MeshLambertMaterial {
 export interface Figure {
   mesh: THREE.SkinnedMesh;
   apply(pose: Pose): void;
+  /**
+   * Writes the world position of every distinct boot vertex of one side, as the figure stands now
+   * (call after `apply` and an `updateMatrixWorld` of its parent). Returns how many were written.
+   */
+  bootPoints(side: "L" | "R", out: THREE.Vector3[]): number;
+}
+
+/** The unique vertices of each boot, with the bone that moves them, in that bone's rest frame. */
+function bootVertices(geometry: THREE.BufferGeometry): Record<"L" | "R", { joint: Joint; at: Point }[]> {
+  const position = geometry.getAttribute("position");
+  const color = geometry.getAttribute("color");
+  const ink = geometry.getAttribute("ink");
+  const skin = geometry.getAttribute("skinIndex");
+  const wanted = [new THREE.Color(BOOT), new THREE.Color(SOLE)];
+  const out: Record<"L" | "R", { joint: Joint; at: Point }[]> = { L: [], R: [] };
+  const seen = new Set<string>();
+  for (let i = 0; i < position.count; i++) {
+    if (ink.getX(i) > 0.5) continue;
+    if (!wanted.some((c) => Math.abs(c.r - color.getX(i)) + Math.abs(c.g - color.getY(i)) + Math.abs(c.b - color.getZ(i)) < 1e-4)) continue;
+    const joint = JOINTS[skin.getX(i)]!;
+    if (!/^(knee|foot)/.test(joint)) continue;
+    const at: Point = [position.getX(i), position.getY(i), position.getZ(i)];
+    const key = `${joint}${at.map((v) => Math.round(v * 1000)).join(",")}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const origin = SKELETON[joint].at;
+    out[joint.endsWith("L") ? "L" : "R"].push({ joint, at: [at[0] - origin[0], at[1] - origin[1], at[2] - origin[2]] });
+  }
+  return out;
 }
 
 export function buildFigure(outfit: Outfit, look: LookOptions = DEFAULT_LOOK): Figure {
@@ -270,8 +299,17 @@ export function buildFigure(outfit: Outfit, look: LookOptions = DEFAULT_LOOK): F
   mesh.bind(new THREE.Skeleton(JOINTS.map((joint) => bones[joint])));
   // Animated limbs can leave the rest-pose bounds; it is one small mesh near the camera.
   mesh.frustumCulled = false;
+  const boots = bootVertices(mesh.geometry);
   return {
     mesh,
+    bootPoints(side, out) {
+      const list = boots[side];
+      for (let i = 0; i < list.length; i++) {
+        const { joint, at } = list[i]!;
+        (out[i] ??= new THREE.Vector3()).set(at[0], at[1], at[2]).applyMatrix4(bones[joint].matrixWorld);
+      }
+      return list.length;
+    },
     apply(pose) {
       bones.hips.position.y = HIP_HEIGHT + pose.lift;
       for (const joint of JOINTS) bones[joint].rotation.set(...pose.joints[joint]);
