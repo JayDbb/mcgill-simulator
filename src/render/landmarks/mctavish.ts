@@ -1,21 +1,24 @@
 /**
  * The McTavish Reservoir pumping station (Station de pompage McTavish), modelled by hand: a
  * long, pale limestone range along the east edge of the reservoir, with steep slate roofs on
- * flat decks, pyramid-roofed towers and pavilions, a conical tower and small gabled dormers.
+ * flat decks, pyramid-roofed towers and pavilions, flat service boxes and small gabled dormers.
  *
  * Verified from the pack: the OSM outline of way/21340755 (long axis, length of about 113 m,
  * widths of 19 to 21 m, the notched link and the ground: the west side stands on the reservoir
  * top at about 26 m, the east side on Avenue du Docteur-Penfield 8 m lower). Approximated from
  * the aerial photographs (docs/provenance/landmark-references.json): the split into a north
  * and a south block, the positions of the towers, the conical tower, the arched pavilion, the
- * dormers and the window rhythm. Heights are estimates: the pack gives 14.1 m for the whole
+ * dormers and the window rhythm. Review 9 compared both aerials again (field and dusk): the roofs are
+ * square-ended steep slate hips, pyramid-roofed square towers and a flat-topped service box on each deck,
+ * with no round tower, so the conical towers were removed. Only aerials exist: wall colour, window
+ * detail and the storey heights are approximations. Heights are estimates: the pack gives 14.1 m for the whole
  * footprint, taken here as the eaves seen from the street.
  */
 import { KIND } from "../facades/geometry.ts";
 import { ccw, ngon, onWall, rect, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
 import { buildRutherfordPitch } from "./rutherford.ts";
-import { eachWall, opening, roundArch, spire } from "./stonework.ts";
+import { eachWall, opening, roundArch } from "./stonework.ts";
 import { stone } from "./weather.ts";
 
 export const MCTAVISH_ID = "way/21340755";
@@ -23,7 +26,7 @@ export const MCTAVISH_ID = "way/21340755";
 export const MCTAVISH_AXIS: P2 = [-0.105, -0.9945];
 /** Reservoir top, the level of the lawn on the west side. */
 export const MCTAVISH_DATUM = 26.4;
-export const MCTAVISH_HEIGHT = { eave: 6.2, deck: 11.6, tower: 7.6, towerTip: 21.2, pavilionTip: 17, coneTip: 25.5 } as const;
+export const MCTAVISH_HEIGHT = { eave: 6.2, deck: 11.6, tower: 7.6, towerTip: 21.2, pavilionTip: 17 } as const;
 
 // Pale cool limestone (the dusk aerial reads it near white against dark slate) and steep dark grey-blue slate.
 const WALL: Paint = stone("smooth", "#ece8dc", 0.7);
@@ -119,19 +122,15 @@ function finial(kit: Kit, s: number, d: number, tip: number): void {
   kit.prism(ngon(s, d, 0.14, 4), tip - 0.2, tip + 2.4, FINIAL, FINIAL, FINIAL);
 }
 
-/** A round tower standing on the roof deck, from `base` up to `wallTop`, with a spire to `tip`. */
-function conicalTower(kit: Kit, s: number, d: number, radius: number, base: number, wallTop: number, tip: number): void {
-  const outline = ccw(ngon(s, d, radius, 8, Math.PI / 8));
-  kit.prism(outline, base, wallTop, WALL, null);
-  kit.solid(outline, base, wallTop);
-  eachWall(outline, (wall) => {
-    kit.slab(wall, 0, wall.length, wallTop - 0.5, wallTop, 0.4, TRIM);
-    for (const [y0, y1] of [[wallTop - 3.4, wallTop - 1.6]] as const) {
-      kit.window(wall, wall.length / 2, y0, y1, 0.9, { surround: "#d9d3c0", lit: 0.3, frame: "#4a4f5c" });
-    }
-  });
-  spire(kit, ngon(s, d, radius + 0.45, 8, Math.PI / 8), wallTop - 0.15, tip, SLATE);
-  finial(kit, s, d, tip);
+/**
+ * The flat-topped service box on a roof deck: both aerials show a pale rectangular box in the middle of each deck
+ * and no round tower, so it is a plain stone box with a thin cap (the earlier conical towers are gone).
+ */
+function serviceBox(kit: Kit, s: number, d: number, wide: number, deep: number, base: number, top: number): void {
+  const outline = rect(s - wide / 2, s + wide / 2, d - deep / 2, d + deep / 2);
+  kit.prism(outline, base, top, WALL, DECK);
+  kit.solid(outline, base, top);
+  eachWall(ccw(outline), (wall) => kit.slab(wall, 0, wall.length, top - 0.4, top, 0.3, TRIM));
 }
 
 export const mctavish: Landmark = {
@@ -142,7 +141,7 @@ export const mctavish: Landmark = {
     // station is built last so that the range's datum is the station's.
     buildRutherfordPitch(kit);
     kit.frame("mctavish", MCTAVISH_AXIS, MCTAVISH_DATUM);
-    const { eave, deck, tower: towerTop, towerTip, pavilionTip, coneTip } = MCTAVISH_HEIGHT;
+    const { eave, deck, tower: towerTop, towerTip, pavilionTip } = MCTAVISH_HEIGHT;
     const towers = [TOWER_NORTH, TOWER_SOUTH, PAVILION];
 
     for (const [b, inset] of [[SOUTH, 4.2], [NORTH, 5]] as const) {
@@ -186,9 +185,9 @@ export const mctavish: Landmark = {
 
     tower(kit, TOWER_NORTH, towerTop, towerTip, [[0.9, 3.0], [3.7, 5.6]]);
     tower(kit, TOWER_SOUTH, towerTop - 0.4, towerTip - 1.2, [[0.9, 3.0], [3.7, 5.6]]);
-    // The conical tower behind the north wing, and a small turret beside it.
-    conicalTower(kit, 247, -229.5, 4.4, deck - 0.6, deck + 3, coneTip);
-    conicalTower(kit, 238, -232.5, 1.6, deck - 0.6, deck + 3.2, deck + 7.4);
+    // The flat-topped boxes on the two decks (aerials: no conical tower anywhere on the range).
+    serviceBox(kit, 247, -231.5, 9, 6, deck - 0.6, deck + 2.6);
+    serviceBox(kit, 190, -230.5, 6, 5, deck - 0.6, deck + 2.2);
     dormers(kit, NORTH, 223, 266, 8.6, towers);
     dormers(kit, SOUTH, 181, 207, 8.6, towers);
   },
