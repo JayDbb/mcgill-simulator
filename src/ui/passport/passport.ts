@@ -1,3 +1,4 @@
+import { analytics } from "../../analytics/index.ts";
 import type { Input } from "../../player/input.ts";
 import type { WorldData } from "../../world/types.ts";
 import { decorateIconButton } from "../icons.ts";
@@ -212,6 +213,7 @@ export class Passport {
     if (this.opened) return;
     this.host.beforeOpen?.();
     if (document.pointerLockElement) document.exitPointerLock();
+    analytics.track("passport_opened", {});
     this.opened = true;
     this.panel.hidden = false;
     this.panel.classList.remove("is-open");
@@ -264,6 +266,10 @@ export class Passport {
     const fresh = this.tracker.update(x, z, dt);
     if (fresh.length > 0) {
       this.storageOk = saveVisited(this.tracker.visitedKeys(), this.host.storage);
+      for (const place of fresh) {
+        analytics.noteLandmarkDiscovered(placeKey(place));
+        analytics.track("passport_stamp", { place_kind: place.kind });
+      }
       const last = fresh[fresh.length - 1]!;
       this.showToast(fill(this.host.locale.t("passportToast"), { name: last.name, n: String(this.count()), total: String(this.places.length) }), nowMs);
       this.refreshLabel(true);

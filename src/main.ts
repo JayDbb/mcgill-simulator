@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { analytics, CampusSampler } from "./analytics/index.ts";
 import { Activities } from "./activities/activities.ts";
 import { makeSnowFeature, skiFeature, sledFeature, snowballFeature } from "./activities/features.ts";
 import { FeatureRegistry, type Bilingual } from "./features/registry.ts";
@@ -122,7 +123,7 @@ import { Locale, type Message } from "./ui/locale.ts";
 import { Minimap } from "./ui/minimap.ts";
 import { DebugOverlay } from "./ui/overlay.ts";
 import { CampusDirectory } from "./ui/campusDirectory.ts";
-import { AreaBanner } from "./ui/areas.ts";
+import { AreaBanner, areasAt } from "./ui/areas.ts";
 import {
   consumeContextLossFallback,
   frameInterval,
@@ -285,6 +286,10 @@ export interface SimTestControls {
   place(x: number, z: number, cameraYaw: number): boolean;
   /** Moves the fixed camera of a `?pose=` view, so a tool can film a repeatable camera move. */
   lookFrom(pose: Pose): void;
+  /** FEAT-308: flush the analytics batcher (tests / verify). */
+  flushAnalytics(): Promise<void>;
+  /** FEAT-308: set analytics consent without opening Settings. */
+  setAnalyticsConsent(allowed: boolean): void;
 }
 
 declare global {
@@ -318,10 +323,15 @@ async function start(): Promise<void> {
     return;
   }
   const endFirstFrame = startStage("first-frame");
+  const loadStartedAt = performance.now();
+  analytics.track("load_started", {});
   const title = new TitleScreen(element("title"), (key) => {
     locale.setText(element("title-caption"), key);
   });
   title.show();
+  analytics.track("main_menu", {});
+  analytics.setInMenu(true);
+  analytics.start();
   status.hidden = true;
   const detail = element("title-detail");
   const progressBar = element("title-progress");
@@ -331,6 +341,7 @@ async function start(): Promise<void> {
     progressBar.setAttribute("aria-valuetext", detail.textContent ?? "");
   };
   setLoading(0, "loadingDownload");
+  const campusSampler = new CampusSampler();
 
   const gray = query.get("look") === "gray";
   // PERF-506: the world is built in rings, the first before Play and the rest after it. `?load=full` builds it all
@@ -538,16 +549,23 @@ async function start(): Promise<void> {
     element<HTMLSelectElement>(id).addEventListener("change", () => {
       gameHud.refreshReadout();
       refreshIconLabels();
+      analytics.track("settings_language_changed", { language: locale.lang() });
     });
   }
   const bikeHud = new BikeHud(element("hud-bike"), locale);
   // The HUD presets, snowy winter dusk by default, win over the look layers (FEAT-106.1, FEAT-204).
   applyEnvironment(scene, renderer, gameHud.preferences());
+  let lastHudPrefs = gameHud.preferences();
   gameHud.onPreferencesChange((prefs) => {
     applyEnvironment(scene, renderer, prefs);
     renderer.shadowMap.needsUpdate = true;
+    if (prefs.season !== lastHudPrefs.season) analytics.track("settings_season_changed", { season: prefs.season });
+    if (prefs.weather !== lastHudPrefs.weather) analytics.track("settings_weather_changed", { weather: prefs.weather });
+    if (prefs.time !== lastHudPrefs.time) analytics.track("settings_time_changed", { time: prefs.time });
+    lastHudPrefs = prefs;
   });
   const areaBanner = new AreaBanner(element("area-banner"), world, element("hud-place"));
+  let lastAreaId: string | null = null;
   const fullMap = new FullMap(element("full-map"), world, locale);
   const settings = new SettingsSheet(element("settings"));
   const overlay = new DebugOverlay(element("debug"));
@@ -568,7 +586,17 @@ async function start(): Promise<void> {
   scene.add(peerAvatars.root);
   const speechPoint = new THREE.Vector3();
   let poseUploadAccum = 0;
-  const chat = mountChatPanel(locale, (scope, text) => mp.sendChat(scope, text), touchControls.dock);
+  const chat = mountChatPanel(locale, (scope, text) => {
+    analytics.track("chat_message_sent", { scope });
+    mp.sendChat(scope, text);
+  }, touchControls.dock);
+  {
+    const openChat = chat.open.bind(chat);
+    chat.open = (scope) => {
+      analytics.track("chat_opened", { scope });
+      openChat(scope);
+    };
+  }
   // The feature registry (src/features/): features register once; main.ts updates it once per frame.
   const frameFeet = { x: 0, z: 0 };
   const registry = new FeatureRegistry({
@@ -676,16 +704,21 @@ async function start(): Promise<void> {
     }
     refreshOnlineStatus();
   };
+  let lastMpStatus = mp.status;
   const refreshOnlineStatus = (): void => {
     if (mp.status === "joined") {
       const n = String(mp.peers.size);
       onlineConnection.textContent = locale.t("onlineStatusJoined").replace("{room}", mp.room).replace("{n}", n);
       onlineConnection.dataset.text = "onlineStatusJoined";
+      if (lastMpStatus !== "joined") analytics.track("multiplayer_connected", { peers: mp.peers.size });
     } else if (mp.status === "connecting") {
       locale.setText(onlineConnection, "onlineStatusConnecting");
     } else {
       locale.setText(onlineConnection, "onlineStatusOff");
+      if (lastMpStatus === "joined") analytics.track("multiplayer_disconnected", {});
+      else if (lastMpStatus === "connecting") analytics.track("multiplayer_connect_failed", {});
     }
+    lastMpStatus = mp.status;
   };
   mp.onChange(refreshOnlineStatus);
   social.onSessionChange(syncPresence);
@@ -811,7 +844,10 @@ async function start(): Promise<void> {
   const SELECT_KEYS = LOOK_KEYS.filter((key) => key !== "skin");
   const lookSelects = Object.fromEntries(SELECT_KEYS.map((key) => [key, element<HTMLSelectElement>(`character-${key}`)])) as Record<Exclude<keyof LookOptions, "skin">, HTMLSelectElement>;
   const preview = createCharacterPreview(element<HTMLCanvasElement>("character-preview"), () => document.documentElement.classList.contains("reduced-motion"));
-  settings.onTabShown((tab) => preview.setActive(tab === "character"));
+  settings.onTabShown((tab) => {
+    preview.setActive(tab === "character");
+    if (tab === "character") analytics.track("character_customizer_opened", {});
+  });
   const characterUndo = createUndo<CharacterSettings>();
   let quick: ReturnType<typeof mountCharacterQuick> | null = null;
   const syncCharacterUi = (): void => {
@@ -835,6 +871,7 @@ async function start(): Promise<void> {
     const look = readLook(characterSettings);
     if (rebuild && (before.outfit !== characterSettings.outfit || LOOK_KEYS.some((key) => before.look[key] !== look[key]))) {
       rebuildAvatar(characterSettings.outfit, look, visible);
+      analytics.track("character_appearance_changed", { outfit: characterSettings.outfit });
     }
     mp.setProfile(characterSettings.name, encodeLookCode(characterSettings));
   };
@@ -900,6 +937,11 @@ async function start(): Promise<void> {
   const fpsHud = element("fps");
   const reducedMotionInput = element<HTMLInputElement>("reduced-motion");
   const highContrastInput = element<HTMLInputElement>("high-contrast");
+  const analyticsConsentInput = element<HTMLInputElement>("analytics-consent");
+  analyticsConsentInput.checked = analytics.getConsent() !== "denied";
+  analyticsConsentInput.addEventListener("change", () => {
+    analytics.setConsent(analyticsConsentInput.checked ? "allowed" : "denied");
+  });
   /** True once loading is done. */
   let ready = false;
   /** True while shaders for a new quality level compile in the background; the last frame stays up. */
@@ -1012,6 +1054,7 @@ async function start(): Promise<void> {
   };
   rebuildAmbient();
   const persistDisplay = (): void => {
+    const prevQuality = display.quality;
     display = saveDisplaySettings({
       frameCap: Number(frameCapSelect.value) as FrameCap,
       showFps: showFpsInput.checked,
@@ -1025,6 +1068,12 @@ async function start(): Promise<void> {
     document.documentElement.classList.toggle("high-contrast", display.highContrast);
     applyQuality();
     rebuildAmbient();
+    if (display.quality !== prevQuality) analytics.track("settings_quality_changed", { quality: display.quality });
+    analytics.track("settings_hud_changed", {
+      show_fps: display.showFps,
+      reduced_motion: display.reducedMotion,
+      high_contrast: display.highContrast,
+    });
   };
   showFpsInput.addEventListener("change", persistDisplay);
   reducedMotionInput.addEventListener("change", persistDisplay);
@@ -1193,10 +1242,12 @@ async function start(): Promise<void> {
     if (fullMap.isOpen()) fullMap.hide();
     if (wayfinding.isOpen()) wayfinding.close();
     if (document.pointerLockElement) document.exitPointerLock();
+    const wasOpen = settings.isOpen();
     settings.toggle();
+    if (!wasOpen && settings.isOpen()) analytics.track("settings_opened", {});
   };
-  input.onPress("toggleMap", openMap);
-  element<HTMLCanvasElement>("minimap").addEventListener("click", openMap);
+  input.onPress("toggleMap", () => { analytics.track("map_opened", {}); openMap(); });
+  element<HTMLCanvasElement>("minimap").addEventListener("click", () => { analytics.track("map_opened", {}); openMap(); });
   const mapOpen = element<HTMLButtonElement>("map-open");
   const settingsOpen = element<HTMLButtonElement>("settings-open");
   decorateIconButton(mapOpen, "map");
@@ -1224,6 +1275,7 @@ async function start(): Promise<void> {
     current = next;
     previous = next;
     mp.sendTeleport();
+    analytics.track("fast_travel", { x: Math.round(x), z: Math.round(z) });
     return true;
   });
   // Winter activities (src/activities/): sledding and snowballs.
@@ -1301,6 +1353,15 @@ async function start(): Promise<void> {
     reducedMotion: () => display.reducedMotion,
     busy: () => activities.riding || activities.snowState().hand !== "empty",
   });
+  {
+    const pressEmote = emotes.press.bind(emotes);
+    emotes.press = (kind) => {
+      const before = emotes.kind();
+      pressEmote(kind);
+      const after = emotes.kind();
+      if (after && after !== before) analytics.track("emote_played", { kind: after });
+    };
+  }
   const photo = createPhotoMode({
     input,
     locale,
@@ -1318,6 +1379,18 @@ async function start(): Promise<void> {
       avatarHidden = hidden;
     },
   });
+  {
+    const openPhoto = photo.open.bind(photo);
+    const savePhoto = photo.save.bind(photo);
+    photo.open = () => {
+      openPhoto();
+      if (photo.isOpen()) analytics.track("photo_mode_entered", {});
+    };
+    photo.save = () => {
+      savePhoto();
+      analytics.track("photo_captured", {});
+    };
+  }
   const emoteButtons = addEmoteButtons(touchControls.dock, locale, emotes, photo, playing,
     () => environmentOf(scene).season === "winter");
   // Features register here, one line each (docs/features.md, "Adding a feature").
@@ -1332,10 +1405,13 @@ async function start(): Promise<void> {
       previousBike = ridden;
       current = previous = player;
       bike = ridden;
+      analytics.track("bike_mounted", { from_rack: Boolean(slot) });
+      analytics.noteRealAction("bike");
     },
     dismounted: (player, parked) => {
       current = previous = player;
       bike = parked;
+      analytics.track("bike_dismounted", {});
     },
   }));
   registry.register(sledFeature(activities));
@@ -1541,6 +1617,7 @@ async function start(): Promise<void> {
       return;
     }
     bike = callBike(current, bike, collision);
+    analytics.track("bike_called", {});
   });
   input.onPress("bell", () => {
     if (title.isPlaying() && transitionT === null && !panelOpen() && current.mounted) ambientAudio.bell();
@@ -1570,6 +1647,7 @@ async function start(): Promise<void> {
     if (dash.phase === "running" || activities.riding) return;
     dash = startDash(dash, "regular");
     dashRecorded = false;
+    analytics.track("campus_dash_started", { mode: "regular" });
     // Tag uses T; dash uses H — leave KeyT for FEAT-305 via raw listener below.
   };
   input.onPress("dash", () => {
@@ -1592,16 +1670,19 @@ async function start(): Promise<void> {
     orbit.cyclePreset();
     camera.fov = orbit.fov(camera.aspect);
     camera.updateProjectionMatrix();
+    analytics.track("camera_changed", { preset: orbit.preset().id });
   });
   input.onPress("swapShoulder", () => {
     if (!title.isPlaying() || transitionT !== null || panelOpen() || orbit.firstPerson) return;
     orbit.swapShoulder();
+    analytics.track("camera_changed", { shoulder: "swapped" });
   });
   input.onPress("camera", () => {
     if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
     // The frame hides the body in first person and shows it again in third (see `character.showBody`).
     // One press each way; the third-person distance and shoulder are left as they were, so the second press returns to them.
     orbit.toggleFirstPerson();
+    analytics.track(orbit.firstPerson ? "camera_first_person" : "camera_third_person", {});
   });
   window.addEventListener("keydown", (event) => {
     if (!title.isPlaying() || transitionT !== null || panelOpen() || event.defaultPrevented) return;
@@ -1621,6 +1702,7 @@ async function start(): Promise<void> {
         locationId: "campus",
       }).then(() => {
         notesRefreshAt = 0;
+        analytics.track("note_created", {});
       });
     } else if (event.code === "KeyT") {
       if (mp.status !== "joined") return;
@@ -1666,12 +1748,17 @@ async function start(): Promise<void> {
     if (snow?.kind === "pack") return ACTIVITY.packing;
     return ACTIVITY.none;
   };
+  let wasSledding = false;
   const stepper = new FixedStepper(() => {
     if (transitionT !== null || panelOpen()) return;
     previous = current;
     previousBike = bike;
     let riding: RideMotion | undefined;
+    const sledWas = wasSledding;
     const ridden = activities.stepRide(current, FIXED_DT);
+    wasSledding = Boolean(activities.sledState());
+    if (wasSledding && !sledWas) analytics.track("sled_started", {});
+    if (!wasSledding && sledWas) analytics.track("sled_ended", {});
     const flown = ridden ? null : flight.step(current, FIXED_DT);
     if (ridden) {
       current = ridden;
@@ -1718,6 +1805,8 @@ async function start(): Promise<void> {
     const swing = snowBefore.hand === "throwing" ? snowBefore.swing : null;
     if (swing && activities.snowState().hand !== "throwing") {
       mp.sendThrow({ x: current.position.x, y: current.position.y, z: current.position.z, yaw: swing.yaw, pitch: swing.pitch, p: swing.power });
+      analytics.track("snowball_thrown", {});
+      analytics.noteRealAction("snowball");
     }
     fight.auto(activities.snowAvailable() || environmentOf(scene).season === "winter", mp.status === "joined");
     fight.step(FIXED_DT);
@@ -1732,7 +1821,14 @@ async function start(): Promise<void> {
       dash.phase === "running" && input.isDown("dash"),
       FIXED_DT,
     );
+    if (priorPhase === "running" && dash.phase === "abandoned") {
+      analytics.track("campus_dash_abandoned", {});
+    }
     if (dash.phase === "finished" && priorPhase === "running" && !dashRecorded) {
+      analytics.track("campus_dash_finished", {
+        mode: dash.mode,
+        time_s: Math.round((dash.resultTime ?? dash.elapsed) * 10) / 10,
+      });
       recordDashResult({
         mode: dash.mode,
         timeSeconds: dash.resultTime ?? dash.elapsed,
@@ -1815,6 +1911,9 @@ async function start(): Promise<void> {
     window.setTimeout(() => tourToggle.classList.remove("tour-nudge"), 4000);
   });
   title.onStart(() => {
+    analytics.track("load_finished", { duration_ms: Math.round(performance.now() - loadStartedAt) });
+    analytics.track("spawn_chosen", { x: Math.round(sessionSpawn.x), z: Math.round(sessionSpawn.z) });
+    analytics.enterPlay();
     giveToGame();
     hud.hidden = false;
     element("terrain-notice").hidden = !manifest.terrainSynthetic;
@@ -1843,6 +1942,8 @@ async function start(): Promise<void> {
   let poleStride = 0;
   let handHidden = false;
   element("settings-main-menu").addEventListener("click", () => {
+    analytics.leavePlay();
+    analytics.setInMenu(true);
     // A shared link's environment was for that visit only: the menu shows what is saved.
     gameHud.restoreSaved();
     settings.hide();
@@ -1913,6 +2014,11 @@ async function start(): Promise<void> {
     },
     lookFrom: (next) => {
       if (pose) pose = next;
+    },
+    flushAnalytics: () => analytics.flush(),
+    setAnalyticsConsent: (allowed) => {
+      analytics.setConsent(allowed ? "allowed" : "denied");
+      analyticsConsentInput.checked = allowed;
     },
     snapshot: () => {
       const prefs = gameHud.preferences();
@@ -2088,6 +2194,13 @@ async function start(): Promise<void> {
       y: mix(previous.position.y, current.position.y, alpha),
       z: mix(previous.position.z, current.position.z, alpha),
     };
+    analytics.tick();
+    if (analytics.isActivePlay()) {
+      const moved = Math.hypot(current.position.x - previous.position.x, current.position.z - previous.position.z);
+      if (moved > 0.05) analytics.noteRealAction(current.mounted ? "bike" : "walk");
+      const sample = campusSampler.maybeSample(feet.x, feet.z, current.mounted ? "bike" : "foot");
+      if (sample) analytics.track("campus_sample", sample);
+    }
     // A ridden bike and its rider are drawn at the same in-between position and tilt.
     const blended = blendBike(previousBike, bike, alpha);
     const drawnBike = current.mounted ? { ...blended, position: feet } : blended;
@@ -2293,6 +2406,16 @@ async function start(): Promise<void> {
     frameFeet.z = feet.z;
     registry.update(drawnSeconds);
     areaBanner.update(feet.x, feet.z, now);
+    {
+      const [hit] = areasAt(world, feet.x, feet.z);
+      const id = hit?.id ?? null;
+      if (id && id !== lastAreaId) {
+        lastAreaId = id;
+        analytics.track("area_entered", { area_id: id, area_kind: hit!.kind });
+      } else if (!id) {
+        lastAreaId = null;
+      }
+    }
     overlay.frame(drawnSeconds, {
       drawCalls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,

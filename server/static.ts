@@ -50,17 +50,24 @@ export function tryServeStatic(
   let file = path;
   if (!existsSync(file) || !statSync(file).isFile()) {
     const urlPath = decodeURIComponent((request.url ?? "/").split("?")[0] ?? "/");
-    // Only the site root falls back to index.html; odd targets stay for the API.
-    if (urlPath === "/" || urlPath === "") {
-      const index = join(root, "index.html");
-      if (!existsSync(index)) return false;
-      file = index;
-    } else if (extname(file)) {
-      response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-      response.end("not found");
-      return true;
-    } else {
-      return false;
+    // FEAT-308 moderator dashboard (pretty URL → static HTML).
+    if (urlPath === "/admin/analytics" || urlPath === "/admin/analytics/") {
+      const dashboard = join(root, "admin/analytics.html");
+      if (existsSync(dashboard) && statSync(dashboard).isFile()) file = dashboard;
+    }
+    if (!existsSync(file) || !statSync(file).isFile()) {
+      // Only the site root falls back to index.html; odd targets stay for the API.
+      if (urlPath === "/" || urlPath === "") {
+        const index = join(root, "index.html");
+        if (!existsSync(index)) return false;
+        file = index;
+      } else if (extname(file) || urlPath === "/admin/analytics" || urlPath === "/admin/analytics/") {
+        response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+        response.end("not found");
+        return true;
+      } else {
+        return false;
+      }
     }
   }
 

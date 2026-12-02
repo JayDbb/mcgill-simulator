@@ -64,7 +64,18 @@ p3-social/
 │   ├── [Q] FEAT-305.1 Invite, range and timeout {owner:justin-cursor}
 │   ├── [Q] FEAT-305.2 Server state: 8 players, countdown, rounds, immunity {owner:justin-cursor}
 │   └── [Q] FEAT-305.3 Markers, leave, scoring and results {owner:justin-cursor}
-└── [ ] TEST-301 Load, abuse testing and gate -> ../../details/p3-social/gate-p3.md
-    ├── [Q] TEST-301.1 Network fault and load tests {owner:justin-cursor}
-    └── [Q] TEST-301.2 Abuse and security tests {owner:justin-cursor}
+├── [ ] TEST-301 Load, abuse testing and gate -> ../../details/p3-social/gate-p3.md
+│   ├── [Q] TEST-301.1 Network fault and load tests {owner:justin-cursor}
+│   └── [Q] TEST-301.2 Abuse and security tests {owner:justin-cursor}
 ├── [ ] FEAT-307 Online snow fight: opt-in PvP, server-authoritative hits, respawn -> ../../details/p3-social/online-snow-fight.md
+└── [Q] FEAT-308 Player analytics, events and admin dashboard -> ../../details/p3-social/analytics.md {owner:justin-cursor}
+    ├── [Q] FEAT-308.1 Record where events are stored, on the existing server, and why {owner:justin-cursor}
+    ├── [Q] FEAT-308.2 Event schema, registry and batched analytics.track {owner:justin-cursor}
+    ├── [Q] FEAT-308.3 Session lifecycle: visit, menu, play, idle and hidden tab {owner:justin-cursor}
+    ├── [Q] FEAT-308.4 Audience, device and the ten-step funnel from the real UI {owner:justin-cursor}
+    ├── [Q] FEAT-308.5 Gameplay events for features that exist; no message text {owner:justin-cursor}
+    ├── [Q] FEAT-308.6 Quantized campus samples and area totals, not player paths {owner:justin-cursor}
+    ├── [Q] FEAT-308.7 Return visits, consent and opt-out that still allows play {owner:justin-cursor}
+    ├── [Q] FEAT-308.8 Moderator-only dashboard with filters and empty states {owner:justin-cursor}
+    ├── [Q] FEAT-308.9 Privacy and abuse limits; dev and test traffic kept apart {owner:justin-cursor}
+    └── [Q] FEAT-308.10 Docs and checks: events land, idle differs from play, strangers get 403 {owner:justin-cursor}

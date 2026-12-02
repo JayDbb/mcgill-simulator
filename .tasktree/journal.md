@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- (justin-cursor) FEAT-308.1–.10 [Q]: analytics on the existing Node server (SQLite/Postgres); `analytics.track`; funnel/idle/campus samples; `/admin/analytics`; opt-out and collector-down leave the campus playable. Unit + browser verify ok. No deploy, no hosted SaaS, no commit unless asked.
 - (justin-cursor) FEAT-215.13 [Q]: Bronfman Sherbrooke front — stone piers, glass bands, canopy; no branded gateway. Fresh reviewer APPROVE. No deploy.
 - (justin-cursor) Claiming FEAT-215.14 Service Point / McLennan corner (`libraries.ts`). Leave the Redpath brick wing.
 - (justin-cursor) Claiming FEAT-215.13 Bronfman (`bronfman.ts`). Brik: do not remodel that file. FEAT-215.14–.17 still open after this.

@@ -37,6 +37,11 @@ export interface Config {
    * SERVER_SNOWFIGHT_ENABLED is exactly "true"; when off the messages are accepted and ignored.
    */
   snowFightEnabled: boolean;
+  /**
+   * Analytics collector (FEAT-308). Off unless SERVER_ANALYTICS_ENABLED is exactly "true".
+   * When off, POST /api/analytics/collect returns 503; the campus still plays.
+   */
+  analyticsEnabled: boolean;
 }
 
 const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost"]);
@@ -144,5 +149,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     maxConnections: integer(env, "SERVER_MAX_CONNECTIONS", 200, 1, 10_000),
     metricsToken,
     snowFightEnabled: env.SERVER_SNOWFIGHT_ENABLED === "true",
+    analyticsEnabled: env.SERVER_ANALYTICS_ENABLED === "true",
   };
 }

@@ -75,3 +75,40 @@ CREATE TRIGGER IF NOT EXISTS audit_events_no_update BEFORE UPDATE ON audit_event
 BEGIN
   SELECT RAISE(ABORT, 'audit events cannot be changed');
 END;
+
+-- FEAT-308 analytics (public counts exclude traffic != public via include_in_public).
+CREATE TABLE IF NOT EXISTS analytics_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  received_at INTEGER NOT NULL,
+  event_time INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  schema_version INTEGER NOT NULL,
+  session_id TEXT NOT NULL,
+  visitor_id TEXT,
+  app_version TEXT NOT NULL,
+  category TEXT NOT NULL,
+  props_json TEXT NOT NULL,
+  include_in_public INTEGER NOT NULL DEFAULT 1 CHECK (include_in_public IN (0, 1)),
+  country TEXT,
+  region TEXT
+);
+CREATE INDEX IF NOT EXISTS analytics_events_time ON analytics_events (event_time);
+CREATE INDEX IF NOT EXISTS analytics_events_name_time ON analytics_events (name, event_time);
+CREATE INDEX IF NOT EXISTS analytics_events_session ON analytics_events (session_id);
+CREATE INDEX IF NOT EXISTS analytics_events_visitor ON analytics_events (visitor_id);
+
+CREATE TABLE IF NOT EXISTS analytics_area_totals (
+  day TEXT NOT NULL,
+  area_x INTEGER NOT NULL,
+  area_z INTEGER NOT NULL,
+  mode TEXT NOT NULL CHECK (mode IN ('foot', 'bike', 'gather', 'discover')),
+  count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, area_x, area_z, mode)
+);
+
+CREATE TABLE IF NOT EXISTS analytics_visitors (
+  visitor_id TEXT PRIMARY KEY,
+  first_seen_at INTEGER NOT NULL,
+  last_seen_at INTEGER NOT NULL,
+  session_count INTEGER NOT NULL DEFAULT 0
+);

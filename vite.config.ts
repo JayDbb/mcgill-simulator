@@ -20,6 +20,10 @@ export default defineConfig({
   // them belongs to the app being served.
   server: {
     watch: { ignored: ["**/.claude/**", "**/artifacts/**", "**/dist/**", "**/node_modules/**", "**/.git/**"] },
+    // FEAT-308: forward collect/dashboard API to the local Node server when it is running.
+    proxy: {
+      "/api": { target: "http://127.0.0.1:8787", changeOrigin: true },
+    },
   },
   worker: { format: "es" },
   build: {

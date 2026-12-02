@@ -1,5 +1,7 @@
 /** Assembles the HTTP server, gateway and retention job. */
 import { createServer, type Server } from "node:http";
+import { openAnalytics } from "./analytics/open.ts";
+import type { AnalyticsStore } from "./analytics/types.ts";
 import { createApi } from "./api.ts";
 import { pruneBackups } from "./backup.ts";
 import type { Config } from "./config.ts";
@@ -14,6 +16,8 @@ export interface AppOptions extends Pick<GatewayDeps, "authTimeoutMs" | "heartbe
   storage: Storage;
   mailer: Mailer;
   now?: () => number;
+  /** Injected in tests; otherwise opened from config. */
+  analytics?: AnalyticsStore;
 }
 
 export interface App {
@@ -25,11 +29,14 @@ export interface App {
   close(): Promise<void>;
 }
 
-export function createApp(options: AppOptions): App {
+export async function createApp(options: AppOptions): Promise<App> {
   const { config, storage, mailer } = options;
   const now = options.now ?? Date.now;
   const gateway = new Gateway({ ...options, now });
-  const api = createApi({ config, storage, mailer, gateway, now, secret: config.secret, publicUrl: config.publicUrl });
+  const analytics = options.analytics ?? await openAnalytics(config);
+  const api = createApi({
+    config, storage, mailer, gateway, analytics, now, secret: config.secret, publicUrl: config.publicUrl,
+  });
   const server = createServer({ maxHeaderSize: 8192, requestTimeout: 10_000, headersTimeout: 5000 }, (req, res) => {
     // Same origin as the WebSocket: static site first, then /api.
     if (tryServeStatic(config.staticRoot, req, res)) return;
@@ -72,6 +79,7 @@ export function createApp(options: AppOptions): App {
       gateway.close();
       server.closeAllConnections();
       await new Promise<void>((resolve) => server.close(() => resolve()));
+      await analytics.close();
       await storage.close();
     },
   };

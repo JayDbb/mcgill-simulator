@@ -10,6 +10,8 @@ import {
   type Me,
   type MpStatus,
 } from "../src/net/protocol.ts";
+import { coarseGeo, CollectError, parseCollectBody } from "./analytics/collect.ts";
+import type { AnalyticsStore } from "./analytics/types.ts";
 import { finishSignIn, hashEmail, hashToken, sessionUser, startSignIn, type AuthDeps } from "./auth.ts";
 import type { Config } from "./config.ts";
 import type { Gateway } from "./gateway.ts";
@@ -90,10 +92,11 @@ function bearer(request: IncomingMessage): string | null {
 export interface ApiDeps extends AuthDeps {
   config: Config;
   gateway: Gateway;
+  analytics: AnalyticsStore;
 }
 
 export function createApi(deps: ApiDeps) {
-  const { storage, config, gateway, now } = deps;
+  const { storage, config, gateway, analytics, now } = deps;
   const limiter = (rate: Rate): RateLimiter => new RateLimiter(rate, now);
   const limits = {
     http: limiter(RATES.httpPerIp),
@@ -102,11 +105,13 @@ export function createApi(deps: ApiDeps) {
     verify: limiter(RATES.authVerifyPerIp),
     mutation: limiter(RATES.mutationPerUser),
     report: limiter(RATES.reportPerUser),
+    analytics: limiter({ windowMs: 60_000, burst: 30 }),
   };
   const responses = new Map<number, number>();
   const chat = new ChatService(now);
   const notes = new NotesService(now);
   const hop = new HopLeaderboard(now);
+  let peakOnline = 0;
 
   const limit = (l: RateLimiter, key: string): void => {
     if (!l.take(key)) throw new HttpError(429, "rate-limited");
@@ -219,7 +224,48 @@ export function createApi(deps: ApiDeps) {
       await changed(user.publicId);
       return ok();
     }
+    if (method === "GET" && path === "/api/mod/analytics") {
+      const filter = analyticsFilter(url);
+      const onlineNow = gateway.online();
+      peakOnline = Math.max(peakOnline, onlineNow);
+      const section = url.searchParams.get("section") ?? "overview";
+      if (section === "funnel") return ok({ funnel: await analytics.funnel(filter), live: false });
+      if (section === "breakdown") {
+        const dim = v.oneOf(url.searchParams.get("by") ?? "name", ["country", "name", "app_version"] as const, "invalid-query");
+        return ok({ rows: await analytics.breakdown(filter, dim), live: false });
+      }
+      if (section === "areas") return ok({ areas: await analytics.areas(filter), live: false });
+      if (section === "retention") return ok({ retention: await analytics.retention(filter), live: false });
+      if (section === "csv") {
+        const overview = await analytics.overview(filter, onlineNow, peakOnline);
+        const funnel = await analytics.funnel(filter);
+        const lines = [
+          "metric,value",
+          ...Object.entries(overview)
+            .filter(([k]) => k !== "definitions")
+            .map(([k, val]) => `${k},${val}`),
+          "",
+          "funnel_step,name,count,rate_from_first,drop_from_previous",
+          ...funnel.map((s) => `${s.step},${s.name},${s.count},${s.rateFromFirst},${s.dropFromPrevious}`),
+        ];
+        return { status: 200, body: { csv: lines.join("\n"), live: false } };
+      }
+      return ok({
+        overview: await analytics.overview(filter, onlineNow, peakOnline),
+        live: { onlineNow, peakOnline },
+      });
+    }
     throw new HttpError(404, "not-found");
+  }
+
+  function analyticsFilter(url: URL): { fromMs: number; toMs: number; country?: string; publicOnly: boolean } {
+    const toMs = url.searchParams.get("to") ? Number(url.searchParams.get("to")) : now();
+    const fromMs = url.searchParams.get("from") ? Number(url.searchParams.get("from")) : toMs - 7 * 86_400_000;
+    if (!Number.isFinite(fromMs) || !Number.isFinite(toMs) || fromMs > toMs) {
+      throw new HttpError(400, "invalid-range");
+    }
+    const country = url.searchParams.get("country") ?? undefined;
+    return { fromMs, toMs, country, publicOnly: true };
   }
 
   async function route(request: IncomingMessage, ip: string): Promise<Reply> {
@@ -230,7 +276,11 @@ export function createApi(deps: ApiDeps) {
     // Health and status answer whether or not social features are on.
     if (method === "GET" && path === "/api/health") {
       await storage.ping();
-      return ok({ ok: true, social: config.socialEnabled });
+      return ok({
+        ok: true,
+        social: config.socialEnabled,
+        analytics: config.analyticsEnabled,
+      });
     }
     if (method === "GET" && path === "/api/mp/status") {
       const status: MpStatus = { enabled: config.socialEnabled, online: gateway.online(), protocol: PROTOCOL_VERSION };
@@ -242,6 +292,21 @@ export function createApi(deps: ApiDeps) {
       if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) throw new HttpError(401, "unauthorized");
       return ok({ online: gateway.online(), uptimeSeconds: Math.round(process.uptime()), responses: Object.fromEntries(responses) });
     }
+
+    // FEAT-308 collect: available when analytics is on, even if social is off.
+    if (method === "POST" && path === "/api/analytics/collect") {
+      if (!config.analyticsEnabled) throw new HttpError(503, "analytics-disabled");
+      limit(limits.analytics, ip);
+      const body = await readJson(request);
+      const parsed = parseCollectBody(body, now(), coarseGeo(request.headers));
+      await analytics.insertBatch(parsed.events);
+      await analytics.bumpAreas(parsed.areaSamples);
+      for (const touch of parsed.visitorTouches) {
+        await analytics.touchVisitor(touch.visitorId, touch.at, touch.newSession);
+      }
+      return ok({ accepted: parsed.events.length }, 202);
+    }
+
     if (!config.socialEnabled) throw new HttpError(503, "social-disabled");
 
     const origin = request.headers.origin;
@@ -379,7 +444,7 @@ export function createApi(deps: ApiDeps) {
           });
         }
       } catch (error) {
-        if (error instanceof HttpError || error instanceof FeatureError) {
+        if (error instanceof HttpError || error instanceof FeatureError || error instanceof CollectError) {
           reply = { status: error.status, body: { error: error.code } };
         }
         else if (error instanceof v.InputError) reply = { status: 400, body: { error: error.code } };

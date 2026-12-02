@@ -3,6 +3,7 @@ import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { join as joinPath } from "node:path";
 import { WebSocket } from "ws";
+import { SqliteAnalyticsStore } from "../server/analytics/sqlite.ts";
 import { createApp } from "../server/app.ts";
 import { setModerator } from "../server/cli.ts";
 import { loadConfig } from "../server/config.ts";
@@ -29,7 +30,10 @@ export interface HttpResult {
   headers: Headers;
 }
 
-export async function startServer(env: Record<string, string> = {}, options: { authTimeoutMs?: number; heartbeatMs?: number } = {}) {
+export async function startServer(
+  env: Record<string, string> = {},
+  options: { authTimeoutMs?: number; heartbeatMs?: number; now?: () => number } = {},
+) {
   const config = loadConfig({
     SERVER_SOCIAL_ENABLED: "true",
     SERVER_SECRET: TEST_SECRET,
@@ -38,9 +42,18 @@ export async function startServer(env: Record<string, string> = {}, options: { a
     ...env,
   });
   const storage = new SqliteStorage(":memory:");
+  const analytics = new SqliteAnalyticsStore(":memory:");
   const mailer = new MemoryMailer();
   const clock = { now: Date.UTC(2026, 11, 1) };
-  const app = createApp({ config, storage, mailer, now: () => clock.now, ...options });
+  const { now: nowOpt, ...appOptions } = options;
+  const app = await createApp({
+    config,
+    storage,
+    analytics,
+    mailer,
+    now: nowOpt ?? (() => clock.now),
+    ...appOptions,
+  });
   const port = await app.listen();
   const base = `http://127.0.0.1:${port}`;
   const sockets: TestSocket[] = [];
