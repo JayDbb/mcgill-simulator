@@ -19,9 +19,16 @@ export const CENTRE_HEIGHT = { ground: 4.6, storey: 4.2, storeys: 4, roof: 21.6 
 
 const CONCRETE: Paint = stone("concrete", "#dad6cc");
 const BAND: Paint = stone("concrete", "#c7c3b9");
-const PANEL: Paint = brick("#c9a894", 0.6, 0.5);
+const PANEL: Paint = brick("#a65e48", 0.6, 0.5);
 const DECK: Paint = { surface: "flat", color: "#8e8b84" };
 const FRAME = "#3f4a50";
+
+/** The McTavish face's centre line (frame coordinates) and the glazed entrance bay's half-span. */
+const ENTRANCE = { s: -137, d: 141, half: 9.5 } as const;
+const inEntrance = (wall: Wall, u: number): boolean => {
+  const [s, d] = onWall(wall, u);
+  return Math.abs(s - ENTRANCE.s) < 2 && Math.abs(d - ENTRANCE.d) < ENTRANCE.half;
+};
 
 export const universityCentre: Landmark = {
   name: "university-centre",
@@ -45,26 +52,32 @@ export const universityCentre: Landmark = {
         kit.slab(wall, 0, wall.length, y0 - 0.45, y0 + 0.1, 0.35, BAND);
         for (let i = 0; i < bays; i++) {
           const u = (i + 0.5) * bay;
-          // A brick spandrel under a wide glazed bay.
-          kit.panel(wall, u - bay / 2 + 0.3, u + bay / 2 - 0.3, y0 + 0.1, y0 + 1.1, 0.05, PANEL);
-          opening(kit, wall, u, y0 + 1.15, y0 + storey - 0.6, bay - 1.1, { lit: 0.45, frame: FRAME, surround: null });
+          // Over the entrance the second level is glazed to the floor, with no spandrel.
+          if (k === 0 && inEntrance(wall, u)) {
+            opening(kit, wall, u, y0 + 1.0, y0 + storey - 0.6, bay - 0.9, { lit: 0.85, frame: FRAME, surround: null });
+            continue;
+          }
+          // A deep brick spandrel under a glazed bay.
+          kit.panel(wall, u - bay / 2 + 0.3, u + bay / 2 - 0.3, y0 + 0.1, y0 + 1.5, 0.05, PANEL);
+          opening(kit, wall, u, y0 + 1.55, y0 + storey - 0.6, bay - 1.1, { lit: 0.45, frame: FRAME, surround: null });
         }
       }
       for (let i = 0; i <= bays; i++) {
         const u = Math.min(wall.length - 0.2, Math.max(0.2, i * bay));
-        kit.slab(wall, u - 0.2, u + 0.2, 0.7, roof - 1.3, 0.3, BAND);
+        kit.slab(wall, u - 0.28, u + 0.28, 0.7, roof - 1.3, 0.5, BAND);
       }
       // The ground floor is glazed between the piers.
       for (let i = 0; i < bays; i++) {
-        opening(kit, wall, (i + 0.5) * bay, 0.9, ground - 0.6, bay - 1.0, { lit: 0.6, frame: FRAME, surround: null });
+        const u = (i + 0.5) * bay;
+        opening(kit, wall, u, 0.9, ground - 0.6, bay - 1.0, { lit: inEntrance(wall, u) ? 0.85 : 0.6, frame: FRAME, surround: null });
       }
     });
     // Entrance canopy on the McTavish (+s) face, centred on d = 141.
     const face: Wall = { origin: [-137, 129], along: [0, 1], out: [1, 0] };
-    kit.slab(face, 1.5, 22.5, ground - 0.2, ground + 0.5, 3.8, BAND);
-    for (const u of [2.5, 21.5]) {
-      const [s, d] = onWall(face, u, 3.2);
-      kit.box(s - 0.25, s + 0.25, d - 0.25, d + 0.25, 0, ground - 0.2, CONCRETE);
+    kit.slab(face, 0.5, 23.5, ground - 0.3, ground + 0.6, 6.4, BAND);
+    for (const u of [1.6, 8.5, 15.5, 22.4]) {
+      const [s, d] = onWall(face, u, 5.9);
+      kit.box(s - 0.35, s + 0.35, d - 0.35, d + 0.35, 0, ground - 0.3, CONCRETE);
     }
   },
 };

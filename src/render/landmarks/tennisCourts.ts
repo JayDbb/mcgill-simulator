@@ -1,7 +1,7 @@
 /**
  * The McGill tennis courts beside Forbes Field and Molson Hall (FEAT-221): four courts in a 2 x 2
- * block on a terracotta apron, with green playing surfaces, white lines, nets and a dark fence
- * with dividers and gates.
+ * block on a terracotta apron, with green playing surfaces, white lines, nets and an open chain-link
+ * fence (windscreen on the back sides only) with dividers and gates.
  *
  * Placement: OSM pitch way 30176609 (`courts=4`, sport tennis) gives the block's outline, 34 x 57
  * m, and its orientation: its long edge runs south-west to north-east. That the courts' length
@@ -18,13 +18,16 @@ import { KIND } from "../facades/geometry.ts";
 import { ccw, rect, type Kit, type P2, type Paint } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
 
-const APRON: Paint = { surface: "flat", color: "#9c4a37", kind: KIND.bare };
-const SURFACE: Paint = { surface: "flat", color: "#2f6b46", kind: KIND.bare };
-const LINE: Paint = { surface: "flat", color: "#e8e4d8", kind: KIND.bare };
+const APRON: Paint = { surface: "smooth", color: "#b4553c", kind: KIND.bare };
+const SURFACE: Paint = { surface: "smooth", color: "#3d9a58", kind: KIND.bare };
+const LINE: Paint = { surface: "smooth", color: "#f4f1e6", kind: KIND.bare };
 const POST: Paint = { surface: "smooth", color: "#3a3d40", kind: KIND.bare };
 const NET: Paint = { surface: "smooth", color: "#1f2428", kind: KIND.bare };
 const TAPE: Paint = { surface: "smooth", color: "#e6e2d6", kind: KIND.bare };
-const FENCE: Paint = { surface: "smooth", color: "#8fa597", kind: KIND.bare };
+/** Posts and rails of the chain-link fence: thin galvanised steel, so the courts show through it. */
+const FENCE: Paint = { surface: "smooth", color: "#aeb4b8", kind: KIND.bare };
+/** The windscreen on the back sides only: a low-contrast green-grey band above eye height. */
+const SCREEN: Paint = { surface: "smooth", color: "#7f9a88", kind: KIND.bare };
 
 /** Thickness of a fence line, in metres, and the spacing of its posts. */
 const FENCE_THICK = 0.12;
@@ -44,14 +47,12 @@ export const tennisCourts: Landmark = {
     const [cs, cd] = kit.toFrame([layout.centre.x, layout.centre.z]);
 
     // A level slab a little above the mean ground; the pitch is flat in reality.
-    let sum = 0, count = 0;
-    for (let a = -layout.halfAlong + 5; a <= layout.halfAlong - 5; a += 5) {
-      for (let c = -layout.halfAcross + 3; c <= layout.halfAcross - 3; c += 4) {
-        sum += kit.ground([cs + a, cd + c]);
-        count += 1;
-      }
+    // Level with the highest ground under it, so no terrain pokes through the playing surface.
+    let high = -Infinity;
+    for (let a = -layout.halfAlong; a <= layout.halfAlong; a += 3) {
+      for (let c = -layout.halfAcross; c <= layout.halfAcross; c += 3) high = Math.max(high, kit.ground([cs + a, cd + c]));
     }
-    kit.datum = sum / count + 0.1;
+    kit.datum = high + 0.05;
 
     const s0 = cs - layout.halfAlong, s1 = cs + layout.halfAlong;
     const d0 = cd - layout.halfAcross, d1 = cd + layout.halfAcross;
@@ -72,9 +73,9 @@ export const tennisCourts: Landmark = {
     const gate: Gap = [0, 5.4];
     fenceLine(kit, [s0 + e, d1 - e], [s1 - e, d1 - e], [gate]);
     approach(kit, s0 + e + gate[1] / 2, d1, gate[1]);
-    fenceLine(kit, [s0 + e, d0 + e], [s1 - e, d0 + e], []);
+    fenceLine(kit, [s0 + e, d0 + e], [s1 - e, d0 + e], [], true);
     fenceLine(kit, [s0 + e, d0 + e], [s0 + e, d1 - e], []);
-    fenceLine(kit, [s1 - e, d0 + e], [s1 - e, d1 - e], []);
+    fenceLine(kit, [s1 - e, d0 + e], [s1 - e, d1 - e], [], true);
 
     // Dividers between the courts, each open at its far corners so every court can be reached.
     fenceLine(kit, [s0 + e, cd], [s1 - e, cd], [[0.1, GATE_WIDTH], [spanS - GATE_WIDTH, spanS - 0.1]]);
@@ -153,7 +154,7 @@ function drawCourt(kit: Kit, ns: number, nd: number): void {
  * and thin blocking prisms, with `gaps` (distances along the line) left open and framed by taller
  * gateposts.
  */
-function fenceLine(kit: Kit, a: P2, b: P2, gaps: readonly Gap[]): void {
+function fenceLine(kit: Kit, a: P2, b: P2, gaps: readonly Gap[], screen = false): void {
   const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const ux = (b[0] - a[0]) / length, uz = (b[1] - a[1]) / length;
   const at = (t: number): P2 => [a[0] + ux * t, a[1] + uz * t];
@@ -180,9 +181,9 @@ function fenceLine(kit: Kit, a: P2, b: P2, gaps: readonly Gap[]): void {
       const t = t0 + ((t1 - t0) * i) / posts;
       strip(t - 0.07, t + 0.07, 0, FENCE_HEIGHT, FENCE, 0.07);
     }
-    for (const y of [0.15, FENCE_HEIGHT / 2, FENCE_HEIGHT - 0.05]) strip(t0, t1, y, y + 0.06, FENCE, 0.04);
-    // Mesh: a thin darker band reads as chain link from afar.
-    strip(t0, t1, 0.2, FENCE_HEIGHT - 0.1, { surface: "smooth", color: "#7cbc92", kind: KIND.bare }, 0.015);
+    for (const y of [0.1, FENCE_HEIGHT / 3, (FENCE_HEIGHT * 2) / 3, FENCE_HEIGHT - 0.05]) strip(t0, t1, y, y + 0.06, FENCE, 0.04);
+    // Back sides only: a windscreen over the top third; the rest stays open chain link.
+    if (screen) strip(t0, t1, FENCE_HEIGHT * 0.55, FENCE_HEIGHT - 0.1, SCREEN, 0.015);
     // Collision: a thin prism that stops the player but not the camera.
     const p = at(t0), q = at(t1);
     const nx = -uz * h, nz = ux * h;
