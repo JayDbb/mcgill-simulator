@@ -14,7 +14,7 @@ Each ID includes its subtasks. For the night run, follow the wave order in the [
 | Phase 0 | `DATA-001`, `DATA-002`, `DATA-003` |
 | Phase 1 | `DATA-101`, `FEAT-101`, `FEAT-102`, `FEAT-106`, `PERF-101` |
 | Phase 2 | `FEAT-201`, `FEAT-204` |
-| Phase 3 (stretch) | `SEC-301`, `INF-301`, `SEC-302`, `SEC-303` |
+| Phase 3 | Moved to Justin's lane: all multiplayer (see [JUSTIN.md](JUSTIN.md)). Brik built `SEC-302.3` and `SEC-303.1` and handed them over |
 | Phase 4 (stretch) | `FEAT-403` |
 
 ## Start with
@@ -33,7 +33,7 @@ Follow the waves in the [task index](.tasktree/TASKTREE.md).
 
 ## If Justin is not advancing
 
-Keep the project moving: take over Justin's work using **Taking over** in `AGENT.md`. Do it when your own tasks are finished or blocked, or when a stalled task of Justin's is holding you back. Taking over includes phase gates.
+Multiplayer is Justin's by the owner's decision (2026-12-01): do not take it over; leave it and report it. For everything else, keep the project moving: take over Justin's work using **Taking over** in `AGENT.md`. Do it when your own tasks are finished or blocked, or when a stalled task of Justin's is holding you back. Taking over includes phase gates.
 
 ## Start prompt
 

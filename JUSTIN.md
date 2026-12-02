@@ -28,6 +28,28 @@ Read the new rules in [AGENT.md](AGENT.md) first: the `ART` and `TEST-5xx` track
 
 `ART-111` and `ART-112` need hooks in files Codex owns: request them in `.tasktree/lanes/codex.md` as usual. Check `npm run data:check` on your machine: terrain heights are now rounded to 1 mm because builds differed between machines.
 
+## Multiplayer is Justin's (decided 2026-12-01)
+
+The owner decided that Justin's lane takes all of multiplayer, end to end. Brik's lane does not build or take over any of it; it only keeps the offline game working.
+
+| Area | Where it lives | Notes |
+|---|---|---|
+| Phase 3 tasks | `FEAT-301` presence, `FEAT-302` chat, `FEAT-303` location notes, `FEAT-304` leaderboard, `FEAT-305` tag, `SEC-301`, `SEC-302`, `SEC-303`, `INF-301`, `TEST-301` | Claim with `{owner:justin-cursor}` or `{owner:justin-codex}`. |
+| Local server | `server/` | Social features are OFF by default and the server has never been deployed. Keep it that way until the human-only items are decided. |
+| Client | `src/net/`, `src/ui/social/`, the Online tab and the account dialog in `src/ui/` | Brik built the account dialog and block, report and mute controls (`SEC-302.3`, `SEC-303.1`, security-reviewed, `[Q]`): they are yours now. |
+| Fun Mode online | `FEAT-401`, `FEAT-402` | Plausibility checks for swing, glide and wall run belong with presence validation. |
+
+Open items to pick up first:
+
+- **Peers show as capsules.** The wire protocol has no look field, so other players do not show the character options built in `FEAT-205.2` (body, top, hair, coat). Add the compact look code (`c.` or `c2.`, see `src/ui/` look code) to the presence messages, validate it on the server and render it on peers.
+- **Peer avatars and the smoke check.** `PeerAvatarPool` must stay lazy: the smoke check requires no capsule meshes until a remote player is drawn.
+- **Snowballs, sleds and emotes are not networked.** Decide which of them peers should see. Hide-players must hide their effects too.
+- **Share link and online:** a shared place link starts the player at a place but does not join a room. Decide whether it should carry a room.
+- **Human-only decisions block going public:** who moderates and how reports are answered (`SEC-301.2`), the public name (`SEC-001.2`), hosting and deployment (`OPS-900.4`), the privacy policy and age handling. Nothing is deployed or published until the owner decides them. Do not deploy, create accounts or contact anyone outside.
+- **Rules that stay:** offline exploration must work with no server and no request until the player turns online on; no tokens in URLs or logs; text inserted as text, never as HTML; the local server trusts only loopback origins.
+
+Heartbeats for this work go in `.tasktree/lanes/cursor.md` and `.tasktree/lanes/codex.md`. If you add a hook in a file Brik's lane owns (`src/render/`, `src/world/`, `src/pack/`, `tools/`), keep it tiny and write it in `.tasktree/journal.md`.
+
 ## Why this split does not deadlock
 
 Cursor never imports the shell. Codex never edits the simulator. They meet through types already on `main`, plus requests in `.tasktree/lanes/codex.md`. Each seat has its own clone, its own task IDs, and its own heartbeat file, so a rebase does not need the other agent to pause.
@@ -36,7 +58,7 @@ Cursor never imports the shell. Codex never edits the simulator. They meet throu
 - Codex builds camera, input, map and HUD against the current `MoveIntent`, and wires new exports only after they are pushed.
 - If Codex needs a new field, it writes the signature and switches tasks. Cursor adds the field on its next pull. Nobody waits.
 - Heartbeats go in `.tasktree/lanes/cursor.md` and `.tasktree/lanes/codex.md`, not in `.tasktree/journal.md`.
-- Only Cursor may take over a stalled Brik task, and only when it blocks `FEAT-103`.
+- Only Cursor may take over a stalled Brik task, and only when it blocks `FEAT-103`. Brik's lane does not take over multiplayer.
 - Codex closes `TEST-101` and `REL-201` after Cursor's children are `[x]` on `origin/main`. Codex does other work until then.
 
 ## Sync
