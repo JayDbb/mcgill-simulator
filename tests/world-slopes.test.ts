@@ -79,6 +79,7 @@ describe("uphill limit on the real pack", () => {
   let world: WorldData;
   let collision: FootprintCollision;
   let probe: SolidProbe;
+  let barriers: ReadonlySet<string>;
   beforeAll(async () => {
     const pack = await loadRealWorld();
     // Landmarks stand in for their footprints, as in the game.
@@ -86,6 +87,7 @@ describe("uphill limit on the real pack", () => {
     world = campus.drawn;
     collision = new FootprintCollision(pack, campus.overrides);
     probe = solidProbe(world);
+    barriers = campus.barriers;
   });
 
   it("walks and sprints every mapped path, stair and road in both directions", () => {
@@ -201,7 +203,9 @@ describe("uphill limit on the real pack", () => {
     for (let x = bounds.minX + 1.5; x < bounds.maxX; x += 3) {
       for (let z = bounds.minZ + 1.5; z < bounds.maxZ; z += 3) {
         const building = probe.inside(x, z);
-        if (building && teleportPlayer(spawn, x, z, collision, bounds) !== spawn) accepted.add(`${building.id} ${building.height} m`);
+        // A kerb lower than a step is stood on, not entered; a thin fence or net lets a start inside it walk out.
+        if (building && building.height > PLAYER.stepHeight && !barriers.has(building.id) &&
+          teleportPlayer(spawn, x, z, collision, bounds) !== spawn) accepted.add(`${building.id} ${building.height} m`);
       }
     }
     expect([...accepted].slice(0, 10), `${accepted.size} buildings entered`).toEqual([]);

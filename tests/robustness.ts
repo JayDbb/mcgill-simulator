@@ -94,10 +94,12 @@ export type SolidProbe = ReturnType<typeof solidProbe>;
  */
 export function gameCampus(
   world: WorldData,
-): { overrides: BuiltLandmarks; drawn: WorldData; tops: Map<string, number> } {
+): { overrides: BuiltLandmarks; drawn: WorldData; tops: Map<string, number>; barriers: Set<string> } {
   const built = buildLandmarks(world);
   const overrides = { ...built, treads: stairTreads(world, built.solids) };
   const tops = new Map<string, number>();
+  /** Ids of the thin fence and net prisms: collision lets a capsule that starts inside a barrier walk out of it. */
+  const barriers = new Set<string>();
   const grounded = overrides.solids.flatMap((solid, i): Building[] => {
     // A barrier (a fence or net) is not a building: it blocks walking but a teleport may land beside it.
     if (solid.floor || solid.barrier) return [];
@@ -114,10 +116,11 @@ export function gameCampus(
     const source = world.buildings.find((b) => overrides.replaced.has(b.id))!;
     const id = `${range.name}/${i}`;
     tops.set(id, solid.top);
+    if (solid.barrier) barriers.add(id);
     return [{ ...source, id, rings: solid.rings, solid: true, height: solid.top - ground }];
   });
   const kept = world.buildings.filter((b) => !overrides.replaced.has(b.id));
-  return { overrides, drawn: { ...world, buildings: [...kept, ...grounded] }, tops };
+  return { overrides, drawn: { ...world, buildings: [...kept, ...grounded] }, tops, barriers };
 }
 
 export interface Approach {
