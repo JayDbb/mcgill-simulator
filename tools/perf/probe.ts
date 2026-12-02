@@ -9,6 +9,8 @@
  */
 
 export interface Frames {
+  /** The animation-frame time of each recorded frame, on the page's clock. */
+  at: number[];
   intervals: number[];
   cpu: number[];
   gpu: number[];
@@ -42,6 +44,12 @@ export function installProbe(): void {
 
   const wrap = (gl: WebGL2RenderingContext): void => {
     context = gl;
+    // A lost context frees everything on the GPU without a delete call for each object.
+    (gl.canvas as HTMLCanvasElement).addEventListener("webglcontextlost", () => {
+      sizes.textures.clear();
+      sizes.renderbuffers.clear();
+      sizes.buffers.clear();
+    });
     const target = gl as unknown as Record<string, (...args: never[]) => unknown>;
     const after = (name: string, then: (args: number[], raw: unknown[]) => void): void => {
       const original = target[name]!.bind(gl) as (...args: unknown[]) => unknown;
@@ -164,6 +172,7 @@ export function installProbe(): void {
       if (drew && recording) {
         if (last !== null) recording.intervals.push(now - last);
         last = now;
+        recording.at.push(now);
         recording.cpu.push(cpu);
         recording.draws.push(draws - drawsBefore);
         recording.triangles.push(Math.round(triangles - trianglesBefore));
@@ -180,7 +189,7 @@ export function installProbe(): void {
   window.__perf = {
     start() {
       last = null;
-      recording = { intervals: [], cpu: [], gpu: [], draws: [], triangles: [] };
+      recording = { at: [], intervals: [], cpu: [], gpu: [], draws: [], triangles: [] };
     },
     stop() {
       const done = recording!;

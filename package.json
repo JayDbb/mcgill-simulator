@@ -33,6 +33,8 @@
     "shots": "node tools/shots.ts",
     "perf": "vite build && node tools/perf-report.ts",
     "perf:pan": "vite build && node tools/perf-pan.ts",
+    "perf:route": "vite build && node tools/perf-route.ts",
+    "perf:longtasks": "vite build && node tools/perf-longtasks.ts",
     "test:robustness": "ROBUSTNESS=full vitest run tests/world-fuzz.test.ts tests/camera-fuzz.test.ts tests/prop-trap.test.ts --disableConsoleIntercept",
     "session": "node tools/session.ts",
     "server": "node server/main.ts",
