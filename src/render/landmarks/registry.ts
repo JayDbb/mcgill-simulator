@@ -11,6 +11,7 @@ import { gates } from "./gates.ts";
 import { harrington } from "./harrington.ts";
 import { hall } from "./hall.ts";
 import { james } from "./james.ts";
+import { jamesMcGill } from "./jamesMcGill.ts";
 import { leacock } from "./leacock.ts";
 import { libraries } from "./libraries.ts";
 import { lowerField } from "./lowerField.ts";
@@ -34,6 +35,7 @@ import { museum } from "./museum.ts";
 import { stairWalls } from "./stairs.ts";
 import { athletics } from "./athletics.ts";
 import { mctavish } from "./mctavish.ts";
+import { tennisCourts } from "./tennisCourts.ts";
 
 export const LANDMARKS: readonly Landmark[] = [
   arts,
@@ -63,12 +65,14 @@ export const LANDMARKS: readonly Landmark[] = [
   trottier,
   ottoMaass,
   birks,
+  tennisCourts,
   brown,
   wirth,
   mctavish,
   athletics,
   mccall,
   adams,
+  jamesMcGill,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
