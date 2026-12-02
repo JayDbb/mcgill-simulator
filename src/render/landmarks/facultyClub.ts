@@ -1,6 +1,6 @@
 /**
  * Faculty Club (the Baumgarten House, 3450 McTavish Street), modelled by hand: pale
- * greystone street front with a paired-column portico, rectangular windows, a dark mansard
+ * greystone street front with a four-column portico under a pediment, rectangular windows, a slate-grey mansard
  * with dormers, and a red-brick right flank. Lettering is left out.
  *
  * Plan: the OSM outline of way/21342091. Openly licensed photograph
@@ -21,7 +21,7 @@ const FRONT = edgeWall([-134.45, 81.46], [-156.95, 66.16]);
 const WALL: Paint = stone("greystone", "#d8d2c6");
 const TRIM: Paint = stone("smooth", "#cfc6b8");
 const BRICK: Paint = brick("#9a5a48");
-const MANSARD: Paint = { surface: "smooth", color: "#3a4048", kind: KIND.bare };
+const MANSARD: Paint = { surface: "smooth", color: "#59626c", kind: KIND.bare };
 const DECK: Paint = { surface: "flat", color: "#9a968e" };
 const FRAME = "#2e2c28";
 const IRON: Paint = { surface: "smooth", color: "#1c1f27", kind: KIND.bare };
@@ -71,14 +71,14 @@ export const facultyClub: Landmark = {
           });
         } else {
           opening(kit, wall, u, 0.7, lobby - 0.35, Math.min(1.55, bayW - 0.85), {
-            lit: 0.45, frame: FRAME, surround: "#d2ccc0", hood: "flat",
+            lit: 0.45, frame: FRAME, surround: "#d2ccc0", hood: front ? "flat" : undefined,
           });
         }
         for (let k = 0; k < storeys; k++) {
           const y0 = lobby + k * storey + 0.4;
           const y1 = lobby + (k + 1) * storey - 0.45;
           opening(kit, wall, u, y0, y1, Math.min(door ? 1.9 : 1.45, bayW - 0.9), {
-            lit: 0.35, frame: FRAME, surround: "#d2ccc0", hood: "flat",
+            lit: 0.35, frame: FRAME, surround: "#d2ccc0", hood: front ? "flat" : undefined,
           });
         }
       }
@@ -98,12 +98,14 @@ export const facultyClub: Landmark = {
       onWall(FRONT, mid - 4.2, 3.8),
     ]);
     kit.prism(porch, lobby - 0.15, lobby + 0.4, TRIM, TRIM, TRIM);
+    // Four round columns carry the porch roof (an 8-sided shaft each), under a stone pediment.
     for (const side of [-1, 1] as const) {
-      for (const pair of [0.55, 1.55] as const) {
-        const u = mid + side * pair * 1.7;
-        kit.slab(FRONT, u - 0.22, u + 0.22, 0.1, lobby - 0.15, 3.5, TRIM);
+      for (const pair of [0.5, 1.5] as const) {
+        const [s, d] = onWall(FRONT, mid + side * pair * 1.75, 3.3);
+        kit.column(s, d, 0.3, 0.1, lobby - 0.15, "#ddd6c8", 8, 0, 0.8);
       }
     }
+    kit.pediment(FRONT, mid - 4.3, mid + 4.3, lobby + 0.4, 1.7, 3.6, TRIM, TRIM, 0.22);
     kit.slab(FRONT, mid - 2.6, mid + 2.6, 0.05, 0.45, 3.2, TRIM);
     // Dark mansard with dormers.
     kit.prism(outline, eave, mansard - 1.1, MANSARD, MANSARD, MANSARD);
