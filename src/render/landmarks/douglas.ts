@@ -36,15 +36,18 @@ const DARK: Paint = { surface: "smooth", color: "#3b3834", kind: KIND.bare };
 const FRAME = "#524b43";
 
 /** A gable roof whose ridge runs along s, so its gable ends face +s and -s. */
-function gableAlongS(kit: Kit, s0: number, s1: number, d0: number, d1: number, y: number, rise: number, roof: Paint, gable: Paint | null): void {
+function gableAlongS(
+  kit: Kit, s0: number, s1: number, d0: number, d1: number, y: number, rise: number, roof: Paint, gable: Paint | null,
+  ends: readonly [boolean, boolean] = [true, true],
+): void {
   const md = (d0 + d1) / 2;
   const top = y + rise;
   for (const [d, side] of [[d0, -1], [d1, 1]] as const) {
     kit.quad([[s0, y, d], [s1, y, d], [s1, top, md], [s0, top, md]], [0, 1, side], roof);
   }
   if (!gable) return;
-  for (const [s, side] of [[s0, -1], [s1, 1]] as const) {
-    kit.triangle([[s, y, d0], [s, y, d1], [s, top, md]], [side, 0, 0], gable);
+  for (const [s, side, drawn] of [[s0, -1, ends[0]], [s1, 1, ends[1]]] as const) {
+    if (drawn) kit.triangle([[s, y, d0], [s, y, d1], [s, top, md]], [side, 0, 0], gable);
   }
 }
 
@@ -77,23 +80,41 @@ function gabledWing(kit: Kit, [s0, s1, d0, d1]: readonly [number, number, number
   }
 }
 
-/** The cross-shaped south block: a main gable along s and a cross gable along d, dormers on the main slopes. */
+/**
+ * The cross-shaped south block. The pack outline shows its shape: a deep central part (s -660.3 to -644, d -595 to
+ * -573) with a cross arm to the south, and two shallower end wings (d -595 to -583) either side of it; the corners
+ * between the wings and the arm are open ground. The slate follows that: a main gable along s over the central part
+ * and a lower gable over each end wing, so none of it hangs over the open corners (review 8: one roof plane over the
+ * whole rectangle floated above them). The gable ends the wings share with the central part are not drawn.
+ */
+const SOUTH = { west: [-665, -660.3], centre: [-660.3, -644], east: [-644, -632.8], deep: [-594.6, -573], shallow: [-594.6, -583] } as const;
+
 function crossBlock(kit: Kit): void {
-  const [s0, s1, d0, d1] = WING.south;
   const y = DOUGLAS_HEIGHT.eave;
-  gableAlongS(kit, s0 - 0.35, s1 + 0.35, d0 - 0.35, d1 + 0.35, y, DOUGLAS_HEIGHT.cross, SLATE, WALL);
-  const half = (d1 - d0) / 2 + 0.35;
-  const mid = (d0 + d1) / 2;
+  const rise = DOUGLAS_HEIGHT.cross;
+  const [c0, c1] = SOUTH.centre;
+  const [d0, d1] = SOUTH.deep;
+  gableAlongS(kit, c0 - 0.35, c1 + 0.35, d0 - 0.35, d1 + 0.35, y, rise, SLATE, WALL);
+  // The end wings are 12 m deep to the centre's 22 m, so at the same pitch they rise less.
+  const [w0, w1] = SOUTH.shallow;
+  const wingRise = (rise * ((w1 - w0) / 2 + 0.35)) / ((d1 - d0) / 2 + 0.35);
+  const [west0] = SOUTH.west;
+  const [, east1] = SOUTH.east;
+  gableAlongS(kit, west0 - 0.35, c0 + 0.6, w0 - 0.35, w1 + 0.35, y, wingRise, SLATE, WALL, [true, false]);
+  gableAlongS(kit, c1 - 0.6, east1 + 0.35, w0 - 0.35, w1 + 0.35, y, wingRise, SLATE, WALL, [false, true]);
+  // Dormers on the slopes: the central part, then one on each end wing.
   const t = 0.28;
-  for (const side of [-1, 1] as const) {
-    for (let s = s0 + 2.2; s < s1 - 1; s += 4.3) {
-      if (s > WING.cross[0] - 1.6 && s < WING.cross[1] + 1.6) continue;
-      dormer(kit, [0, side], [s, mid + side * half * (1 - t)], y + t * DOUGLAS_HEIGHT.cross);
-    }
+  const slopes: [number, number, number, number][] = [
+    [(c0 + 1.8), (d0 + d1) / 2, ((d1 - d0) / 2 + 0.35), rise],
+    [(west0 + SOUTH.west[1]) / 2, (w0 + w1) / 2, (w1 - w0) / 2 + 0.35, wingRise],
+    [(c1 + east1) / 2, (w0 + w1) / 2, (w1 - w0) / 2 + 0.35, wingRise],
+  ];
+  for (const [s, mid, half, h] of slopes) {
+    for (const side of [-1, 1] as const) dormer(kit, [0, side], [s, mid + side * half * (1 - t)], y + t * h);
   }
-  const [c0, c1, e0, e1] = WING.cross;
-  kit.gableRoof(c0 - 0.3, c1 + 0.3, e0, e1 + 0.3, y, 4.8, SLATE, WALL);
-  kit.window(frontWall(e1 + 0.3), (c0 + c1) / 2, y + 0.8, y + 2.6, 1.1, { lit: 0.3, surround: null, frame: FRAME });
+  const [x0, x1, e0, e1] = WING.cross;
+  kit.gableRoof(x0 - 0.3, x1 + 0.3, e0, e1 + 0.3, y, 4.8, SLATE, WALL);
+  kit.window(frontWall(e1 + 0.3), (x0 + x1) / 2, y + 0.8, y + 2.6, 1.1, { lit: 0.3, surround: null, frame: FRAME });
 }
 
 /** Stair and vent boxes on the flat roofs, as in the aerial. */
