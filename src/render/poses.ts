@@ -95,4 +95,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   ae: { eye: { x: -106, z: -284, height: 7 }, target: { x: -133, z: -302, height: 9 } },
   /** Brown Student Services: SE outside the footprint toward the clinic canopy face. */
   af: { eye: { x: -205, z: -45, height: 14 }, target: { x: -257, z: 15, height: 8 } },
+  /** Elizabeth Wirth Music Building: head-on to Sherbrooke canopy and tiered grey tower. */
+  ag: { eye: { x: 155, z: -235, height: 8 }, target: { x: 180, z: -275, height: 14 } },
 };

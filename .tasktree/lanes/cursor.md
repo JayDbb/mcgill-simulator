@@ -453,3 +453,5 @@ none after this commit
 - 2026-12-02T06:05Z FEAT-215.6: Otto Maass Chemistry hand-built (Commons refs recorded). Re-reviewers running for Music/Wong/Victoria/McIntyre/Duff/Schulich/Trottier/McConnell/Maass. Next Commons-backed generic: Macdonald-Harrington or Birks.
 - 2026-12-02T06:35Z FEAT-215: Victoria + Trottier recognition APPROVE → [Q]. Wong REJECT (flat façade) → move canopy to true L re-entrant [-244.3,-333.8]. Duff REJECT (brick read) → greystone + copper atlas, closer SE pose. Birks porch/hip still awaiting fresh review.
 - 2026-12-02T07:00Z FEAT-215: Wong / Duff / Birks recognition APPROVE → [Q]. Hand-building Brown Student Services (Commons CC0 refs recorded).
+- 2026-12-02T07:05Z FEAT-215: Brown recognition APPROVE → [Q]. Next Commons-backed generic or sculpture.
+- 2026-12-02T07:10Z FEAT-215.6: Elizabeth Wirth Music Building hand-built (Commons refs recorded); recognition reviewer launched.

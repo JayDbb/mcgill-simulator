@@ -57,9 +57,10 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Otto Maass Chemistry | `src/render/landmarks/ottoMaass.ts` | [Q] recognition APPROVE |
 | Macdonald-Harrington | `src/render/landmarks/harrington.ts` | [Q] recognition APPROVE |
 | Birks Building | `src/render/landmarks/birks.ts` | [Q] recognition APPROVE (FEAT-215) |
-| Brown Student Services | `src/render/landmarks/brown.ts` | Dark charcoal brick + canopy; awaiting recognition reviewer |
+| Brown Student Services | `src/render/landmarks/brown.ts` | [Q] recognition APPROVE (FEAT-215) |
+| Elizabeth Wirth Music | `src/render/landmarks/wirth.ts` | Tall grey tower + glass wing; awaiting recognition reviewer |
 
-Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next after Wong/Duff/Birks: Brown Student Services (`way/30176563`; refs recorded). No Commons yet for Stewart Biology / Ferrier.
+Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next after Wirth: sculptures (James McGill / Falcon) or remaining generics without Commons stay generic. No Commons yet for Stewart Biology / Ferrier.
 
 ## Rules (from fidelity.md)
 
