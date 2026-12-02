@@ -59,6 +59,7 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Otto Maass Chemistry | `src/render/landmarks/ottoMaass.ts` | [Q] recognition APPROVE |
 | Macdonald-Harrington | `src/render/landmarks/harrington.ts` | [Q] recognition APPROVE |
 | Birks Building | `src/render/landmarks/birks.ts` | [Q] recognition APPROVE (FEAT-215) |
+| Tennis courts (2 x 2) | `src/render/landmarks/tennisCourts.ts` | FEAT-221; OSM-placed, orientation is our reading; not blind-reviewed |
 | Brown Student Services | `src/render/landmarks/brown.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Elizabeth Wirth Music | `src/render/landmarks/wirth.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Frank Dawson Adams | `src/render/landmarks/adams.ts` | [Q] recognition APPROVE (FEAT-215) |

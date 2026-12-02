@@ -13,6 +13,10 @@ import { photoFeature } from "./photo/feature.ts";
 import type { SledState } from "./activities/sled.ts";
 import type { Body, SnowballState } from "./activities/snowball.ts";
 import { createActivityView } from "./activities/view.ts";
+import { tennisFeatures } from "./activities/tennis/feature.ts";
+import { createTennisHud } from "./activities/tennis/hud.ts";
+import { Tennis, type TennisSnapshot } from "./activities/tennis/tennis.ts";
+import { createTennisView } from "./activities/tennis/view.ts";
 import { Emotes } from "./emotes/emotes.ts";
 import { imprintStoreOf } from "./emotes/imprints.ts";
 import { addEmoteButtons } from "./emotes/touch.ts";
@@ -198,6 +202,8 @@ export interface SimSnapshot {
   season: string;
   avatar: AvatarSnapshot;
   activity: { sled: SledState | null; snow: SnowballState };
+  /** The tennis game, or null when none is on (FEAT-221). */
+  tennis: TennisSnapshot | null;
   /** The emote being played (wave, cheer, sit, angel), and whether photo mode is on. */
   emote: string | null;
   photo: boolean;
@@ -978,6 +984,7 @@ async function start(): Promise<void> {
     // A bike teleported away from stays where it was, upright and still.
     if (current.mounted) bike = previousBike = parkBike(bike);
     activities.reset();
+    tennis.reset();
     emotes.reset();
     current = next;
     previous = next;
@@ -997,7 +1004,7 @@ async function start(): Promise<void> {
       previous = state;
       mp.sendTeleport();
     },
-    canAct: () => title.isPlaying() && transitionT === null && !panelOpen(),
+    canAct: (): boolean => title.isPlaying() && transitionT === null && !panelOpen() && !tennis.active,
     winter: () => environmentOf(scene).season === "winter",
     reducedMotion: () => display.reducedMotion,
     sledBlocked: () => dash.phase === "running",
@@ -1016,6 +1023,18 @@ async function start(): Promise<void> {
   });
   const activityView = createActivityView(collision);
   scene.add(activityView.root);
+  const tennis = new Tennis({
+    input,
+    aimYaw: () => orbit.yaw,
+    t: (message) => locale.t(message),
+    player: () => current,
+    canAct: (): boolean => title.isPlaying() && transitionT === null && !panelOpen(),
+    blocked: (): boolean => activities.riding || dash.phase === "running",
+    play: (voice) => ambientAudio.play(voice),
+  });
+  const tennisView = createTennisView();
+  scene.add(tennisView.root);
+  const tennisHud = createTennisHud(document.body, touchControls.root, locale, tennis);
   // Emotes (src/emotes/) and photo mode (src/photo/).
   const playing = (): boolean => title.isPlaying() && transitionT === null && !panelOpen();
   const emotes = new Emotes({
@@ -1069,6 +1088,7 @@ async function start(): Promise<void> {
   }));
   registry.register(sledFeature(activities));
   registry.register(snowballFeature(activities));
+  for (const feature of tennisFeatures(tennis)) registry.register(feature);
   registry.register(whereIsFeature(whereIs));
   registry.register(wayfindingFeature(wayfinding, () => {
     camera.getWorldDirection(wayfindDirection);
@@ -1242,6 +1262,7 @@ async function start(): Promise<void> {
       current = withRideAvailability(current, bike);
     }
     activities.stepSnow(current, FIXED_DT);
+    tennis.step(current, FIXED_DT);
     emotes.step(current, FIXED_DT);
     const priorPhase = dash.phase;
     dash = stepDash(
@@ -1286,7 +1307,7 @@ async function start(): Promise<void> {
         ambientAudio.footstep(footSurface(current.mode, current.anim, environmentOf(scene).snowCover));
       }
     }
-    character.step(current, FIXED_DT, riding, activities.snowAction(), emotes.action(), flight.avatar());
+    character.step(current, FIXED_DT, riding, activities.snowAction() ?? tennis.action(), emotes.action(), flight.avatar());
     // FEAT-301.1/.2: upload quantized poses at ~12 Hz while joined.
     poseUploadAccum += FIXED_DT;
     if (mp.status === "joined" && !flight.active() && poseUploadAccum >= 1 / 12) {
@@ -1342,6 +1363,7 @@ async function start(): Promise<void> {
     takenSlot = null;
     dash = createDashState();
     activities.reset();
+    tennis.reset();
     emotes.reset();
     activityView.root.visible = false;
     dashRecorded = false;
@@ -1374,6 +1396,7 @@ async function start(): Promise<void> {
     // A bike teleported away from stays where it was, upright and still.
     if (current.mounted) bike = previousBike = parkBike(bike);
       activities.reset();
+    tennis.reset();
     emotes.reset();
       current = next;
       previous = next;
@@ -1419,6 +1442,7 @@ async function start(): Promise<void> {
           sled: activities.sledState(),
           snow: activities.snowState(),
         },
+        tennis: tennis.snapshot(),
         emote: emotes.kind(),
         photo: photo.isOpen(),
         imprints: imprintStoreOf(scene).items.length,
@@ -1520,7 +1544,7 @@ async function start(): Promise<void> {
     // A ridden bike and its rider are drawn at the same in-between position and tilt.
     const blended = blendBike(previousBike, bike, alpha);
     const drawnBike = current.mounted ? { ...blended, position: feet } : blended;
-    character.update(feet, activities.drawnFacing(current.facing), alpha,
+    character.update(feet, tennis.drawnFacing(activities.drawnFacing(current.facing)), alpha,
       current.mounted ? { pitch: drawnBike.pitch, roll: drawnBike.roll, ...BIKE_SEAT } : activities.seat());
     syncBikeMesh(bikeMesh, drawnBike);
     racks?.sync(takenSlot, camera.position);
@@ -1630,6 +1654,13 @@ async function start(): Promise<void> {
       reducedMotion: display.reducedMotion,
       time: now / 1000,
     });
+    tennisView.sync(tennis.viewFrame(
+      tennis.active ? character.hand("R") : null,
+      tennis.drawnFacing(activities.drawnFacing(current.facing)),
+      now / 1000,
+      display.reducedMotion,
+    ));
+    tennisHud.sync();
     emoteButtons.sync();
     look.setTreadSamples(grassTreadUniform(current, current.mounted ? bike : null));
     look.update(drawnSeconds, feet);

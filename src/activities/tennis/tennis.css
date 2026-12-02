@@ -1,0 +1,32 @@
+/* Tennis score board (FEAT-221): top centre, under the HUD status line, clear of the minimap and stick. */
+#tennis-hud {
+  position: fixed;
+  top: calc(var(--edge-top, 0.75rem) + 3.6rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: grid;
+  gap: 0.2rem;
+  justify-items: center;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid rgb(143 163 200 / 45%);
+  border-radius: 0.5rem;
+  background: rgb(20 24 38 / 72%);
+  color: var(--ui-text);
+  font: 600 0.9rem/1.2 var(--hud-font, sans-serif);
+  pointer-events: none;
+  text-align: center;
+  max-width: min(26rem, calc(100vw - 2rem));
+}
+#tennis-hud[hidden] { display: none; }
+#tennis-hud .tennis-score { font-size: 1.15rem; letter-spacing: 0.04em; }
+#tennis-hud .tennis-games, #tennis-hud .tennis-call { font-size: 0.8rem; font-weight: 500; opacity: 0.9; }
+#tennis-hud .tennis-call:empty { display: none; }
+/* Fourth column of touch buttons, left of the emotes: Tennis and Rally (registered features), then the swing. */
+.touch-tennis, .touch-tennis-practice, .touch-tennis-swing {
+  right: calc(max(0.75rem, var(--edge-right)) + 12.9rem);
+}
+.touch-tennis { bottom: var(--touch-bike-bottom); }
+.touch-tennis-practice { bottom: calc(var(--touch-bike-bottom) + 4.3rem); }
+.touch-tennis-swing { bottom: calc(var(--touch-bike-bottom) + 8.6rem); width: 4.2rem; height: 4.2rem; }
+.touch-tennis-swing[hidden] { display: none; }

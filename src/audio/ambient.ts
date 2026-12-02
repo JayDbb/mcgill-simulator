@@ -43,6 +43,17 @@ export function flyVoice(sound: FlySound | null): { gain: number; frequency: num
   return { gain: 0.02 + 0.2 * share ** 1.5, frequency: 350 + share * 1500 };
 }
 
+/** A one-shot sound: a pitched tone or a burst of filtered noise (tennis uses it, FEAT-221). */
+export interface Voice {
+  kind: "tone" | "noise";
+  /** Pitch of a tone, or the centre of the noise band, in Hz. */
+  frequency: number;
+  /** For a tone: where the pitch ends up, in Hz. */
+  sweepTo?: number;
+  seconds: number;
+  gain: number;
+}
+
 export interface AmbientAudio {
   /**
    * Makes the audio context now, silent, if sound is on. Call from the first user gesture on the
@@ -57,6 +68,8 @@ export interface AmbientAudio {
   footstep(surface: FootSurface): void;
   /** Rings the bicycle bell. False when muted, not yet unlocked or still ringing. */
   bell(): boolean;
+  /** Plays a one-shot sound. False when muted or not yet unlocked. */
+  play(voice: Voice): boolean;
   /** Call every frame with what the bike is doing, or null off the bike or while paused. */
   ride(sound: RideSound | null): void;
   /** Call every frame while flying with the speed, or null: the wind's rush rises with speed. Respects mute. */
@@ -185,6 +198,35 @@ export function createAmbientAudio(target: typeof globalThis = globalThis): Ambi
           tone.start(now + strike);
           tone.stop(now + strike + 0.6);
         }
+      }
+      return true;
+    },
+    play(voice) {
+      if (!audible() || !ctx || !master) return false;
+      const now = ctx.currentTime;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(voice.gain, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + voice.seconds);
+      gain.connect(master);
+      if (voice.kind === "tone") {
+        const tone = ctx.createOscillator();
+        tone.type = "triangle";
+        tone.frequency.setValueAtTime(voice.frequency, now);
+        tone.frequency.exponentialRampToValueAtTime(Math.max(20, voice.sweepTo ?? voice.frequency), now + voice.seconds);
+        tone.connect(gain);
+        tone.start(now);
+        tone.stop(now + voice.seconds + 0.02);
+      } else {
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuffer(ctx, voice.seconds);
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = voice.frequency;
+        filter.Q.value = 0.9;
+        src.connect(filter);
+        filter.connect(gain);
+        src.start(now);
+        src.stop(now + voice.seconds + 0.02);
       }
       return true;
     },
