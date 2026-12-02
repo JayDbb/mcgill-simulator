@@ -84,11 +84,19 @@ function buildingColor(building: Building, index: number): THREE.Color {
 /** Buildings made between two turns of the browser. */
 const BUILDINGS_PER_TURN = 24;
 
-/** The prisms in turns of a few dozen buildings, for `sliced`; the merge at the end is one call. */
+/**
+ * The prisms in turns of a few dozen buildings, for `sliced`; the merge at the end is one call. `include`
+ * keeps to some buildings (a ring of the progressive load); colours still follow the index in the world.
+ */
 export function* buildBuildingsSteps(world: WorldData): Steps<THREE.Mesh> {
+  return (yield* buildSomeBuildingsSteps(world))!;
+}
+
+/** The same for some buildings only; null when none are solid. */
+export function* buildSomeBuildingsSteps(world: WorldData, include?: ReadonlySet<string>): Steps<THREE.Mesh | null> {
   const parts: THREE.BufferGeometry[] = [];
   for (const [index, building] of world.buildings.entries()) {
-    if (!building.solid) continue;
+    if (!building.solid || (include && !include.has(building.id))) continue;
     const geometry = buildingGeometry(world, building);
     geometry.deleteAttribute("uv");
     const color = buildingColor(building, index);
@@ -99,6 +107,7 @@ export function* buildBuildingsSteps(world: WorldData): Steps<THREE.Mesh> {
     if (parts.length % BUILDINGS_PER_TURN === 0) yield;
   }
   yield;
+  if (!parts.length) return null;
   const merged = yield* mergeSteps(parts);
   parts.forEach((part) => part.dispose());
   return new THREE.Mesh(merged, new THREE.MeshLambertMaterial({ vertexColors: true }));
@@ -109,7 +118,7 @@ export function buildScene(world: WorldData, anisotropy: number): THREE.Scene {
 }
 
 /** The same scene in turns (the ground first, then the buildings a few dozen at a time), for `sliced`. */
-export function* buildSceneSteps(world: WorldData, anisotropy: number): Steps<THREE.Scene> {
+export function* buildSceneSteps(world: WorldData, anisotropy: number, options: { buildings?: boolean } = {}): Steps<THREE.Scene> {
   const scene = new THREE.Scene();
   const sky = new THREE.Color("#b9cbe0");
   scene.background = sky;
@@ -130,6 +139,14 @@ export function* buildSceneSteps(world: WorldData, anisotropy: number): Steps<TH
   yield;
 
   const endBuildings = startStage("buildings");
+  if (options.buildings === false) {
+    // The progressive load makes them ring by ring (render/progressive): a group to put the rings in.
+    const group = new THREE.Group();
+    group.name = "buildings";
+    scene.add(group);
+    endBuildings();
+    return scene;
+  }
   const buildings = yield* buildBuildingsSteps(world);
   buildings.name = "buildings";
   scene.add(buildings);

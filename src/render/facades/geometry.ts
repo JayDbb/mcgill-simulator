@@ -42,6 +42,8 @@ export interface FacadeInput {
   overrides?: Record<string, FacadeOverride>;
   /** Buildings drawn elsewhere, such as hand-built landmarks. */
   exclude?: ReadonlySet<string>;
+  /** Only these buildings (a ring of the progressive load, PERF-506); all of them when absent. */
+  include?: ReadonlySet<string>;
 }
 
 export type P2 = readonly [number, number];
@@ -550,7 +552,7 @@ export function* facadeSteps(world: WorldData, input: FacadeInput = {}): Steps<{
   const covered = neighbourTest(world);
   const ranges: FacadeRange[] = [];
   for (const building of world.buildings) {
-    if (!building.solid || input.exclude?.has(building.id)) continue;
+    if (!building.solid || input.exclude?.has(building.id) || (input.include && !input.include.has(building.id))) continue;
     const style = facadeStyle(building, input.tags?.[building.id], input.overrides?.[building.id]);
     const start = out.count;
     const built = addBuilding(out, world, building, style,
