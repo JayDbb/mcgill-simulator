@@ -12,7 +12,7 @@ p2-polish/
 │   ├── [Q] FEAT-201.5 James Administration Building
 │   ├── [Q] FEAT-201.6 Morrice Hall
 │   ├── [Q] FEAT-201.7 McIntyre Medical Sciences Building, pending boundary decision #decision
-│   └── [ ] FEAT-201.8 Molson Stadium field, reopened by the owner for FEAT-215 #decision
+│   └── [I] FEAT-201.8 Molson Stadium field, reopened by the owner for FEAT-215 #decision {owner:justin-cursor}
 ├── [ ] FEAT-202 Bicycle -> ../../details/p2-polish/bicycle.md
 │   ├── [Q] FEAT-202.1 Model and two-contact physics {owner:justin-cursor}
 │   ├── [Q] FEAT-202.2 Steering, pitch, roll and collision {owner:justin-cursor}

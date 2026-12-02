@@ -97,24 +97,34 @@ export const mcintyre: Landmark = {
       const { length } = wall;
       const columns = Math.max(1, Math.round(length / 5.4));
       const width = length / columns;
+      // Vary the shaft and bay pattern per face so walls do not read as one repeated strip.
+      const shaftPhase = (wallIndex * 3 + Math.round(length)) % 5;
       for (let i = 0; i < columns; i++) {
         const u = (i + 0.5) * width;
         // A solid stair and lift shaft in some bays: no windows, standing out and rising above the roof.
-        const shaft = (i + wallIndex) % 5 === 2 && width > 4.5;
+        const shaft = (i + shaftPhase) % 5 === 2 && width > 4.5;
         if (shaft) {
-          kit.slab(wall, u - width / 2 + 0.7, u + width / 2 - 0.7, base, roof + 3.6, 1.35, SHAFT);
-          kit.slab(wall, u - width / 2 + 0.6, u + width / 2 - 0.6, roof + 3.6, roof + 4, 1.45, RIB);
+          const rise = roof + 2.8 + ((i + wallIndex) % 3) * 0.7;
+          kit.slab(wall, u - width / 2 + 0.7, u + width / 2 - 0.7, base, rise, 1.35, SHAFT);
+          kit.slab(wall, u - width / 2 + 0.6, u + width / 2 - 0.6, rise, rise + 0.45, 1.45, RIB);
           kit.panel(wall, u - 0.12, u + 0.12, base + 3, roof - 2, 1.4, SLIT);
           continue;
         }
         // Glazing in deep recesses between the piers: a pair of tall lights to each storey.
+        const lit = 0.28 + ((i * 17 + wallIndex * 11) % 5) * 0.06;
         for (let k = 0; k < storeys; k++) {
           const y = base + k * storey;
           for (const side of [-1, 1]) {
-            opening(kit, wall, u + side * (width / 4 - 0.1), y + 0.5, y + 3.05, Math.max(0.5, width / 2 - 0.9), { lit: 0.38, frame: FRAME });
+            opening(kit, wall, u + side * (width / 4 - 0.1), y + 0.5, y + 3.05, Math.max(0.5, width / 2 - 0.9), { lit, frame: FRAME });
           }
         }
-        kit.panel(wall, u - width / 2 + 0.5, u + width / 2 - 0.5, base + storeys * storey + 0.7, roof - 0.8, 0.07, LOUVRE);
+        if ((i + wallIndex) % 2 === 0) {
+          kit.panel(wall, u - width / 2 + 0.5, u + width / 2 - 0.5, base + storeys * storey + 0.7, roof - 0.8, 0.07, LOUVRE);
+        } else {
+          for (let y = base + storeys * storey + 0.9; y < roof - 1; y += 0.55) {
+            kit.slab(wall, u - width / 2 + 0.55, u + width / 2 - 0.55, y, y + 0.12, 0.14, LOUVRE);
+          }
+        }
       }
       // Deep piers between the bays, standing above the parapet, and a heavy transom every second storey.
       for (let i = 0; i <= columns; i++) {

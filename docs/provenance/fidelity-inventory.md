@@ -17,7 +17,7 @@ Updated: 2026-12-01. Openly licensed references live in `docs/provenance/landmar
 | Strathcona | `src/render/landmarks/strathcona.ts` | 1 | One doorway photo |
 | James Administration | `src/render/landmarks/james.ts` | 1 | Projecting porch, planters, rusticated base; awaiting recognition reviewer |
 | Morrice Hall | `src/render/landmarks/morrice.ts` | 1 | Phase 2 |
-| McIntyre | `src/render/landmarks/mcintyre.ts` | 1 | One face repeated |
+| McIntyre | `src/render/landmarks/mcintyre.ts` | 1 | Per-face shaft/louvre variation; awaiting recognition reviewer |
 
 ## Open grounds
 
