@@ -35,7 +35,7 @@ try {
   page.on("pageerror", (e) => console.error(e.message));
   await page.goto(`${url}?pose=a`);
   await page.locator("body[data-pose-ready]").waitFor({ timeout: 180_000 });
-  await page.addStyleTag({ content: "#hud, #credits, #fps, #title { display: none !important; }" });
+  await page.addStyleTag({ content: "#hud, #credits, #fps, #title, #boot { display: none !important; }" });
   for (const season of ["summer", "autumn", "winter"]) {
     await page.evaluate((v) => {
       for (const [id, value] of [["season", v], ["time", "day"], ["weather", "clear"]] as const) {
