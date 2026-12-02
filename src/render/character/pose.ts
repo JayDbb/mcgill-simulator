@@ -148,6 +148,20 @@ function reachLeg(pose: Pose, side: "L" | "R", y: number, z: number): void {
   leg(pose, side, thigh, shin - thigh, 1);
 }
 
+/**
+ * Raises one boot by `rise` metres without moving it along the figure, keeping the sole's tilt.
+ * The leg bends to do it; past its reach it stops short.
+ */
+export function raiseFoot(pose: Pose, side: "L" | "R", rise: number): void {
+  const thigh = pose.joints[`leg${side}`][0];
+  const shin = thigh + pose.joints[`knee${side}`][0];
+  const tilt = shin + pose.joints[`foot${side}`][0];
+  const y = HIP_HEIGHT + pose.lift - LEG.thigh * Math.cos(thigh) - LEG.shin * Math.cos(shin);
+  const z = -(LEG.thigh * Math.sin(thigh) + LEG.shin * Math.sin(shin));
+  reachLeg(pose, side, y + rise, z);
+  pose.joints[`foot${side}`][0] = tilt - (pose.joints[`leg${side}`][0] + pose.joints[`knee${side}`][0]);
+}
+
 /** Turns (a, b) by `angle`, the way a positive rotation about the third axis does. */
 function turn(a: number, b: number, angle: number): [number, number] {
   return [a * Math.cos(angle) - b * Math.sin(angle), a * Math.sin(angle) + b * Math.cos(angle)];
