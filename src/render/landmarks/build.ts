@@ -62,6 +62,14 @@ export function landmarkSolids(world: WorldData): BuiltLandmarks["solids"] {
   return built.solids;
 }
 
+const pavedBy = new WeakMap<WorldData, number[][]>();
+
+/** Forecourts the landmarks mark with `kit.paved`, as flat world rings (built with the solids, once). */
+export function landmarkPaved(world: WorldData): number[][] {
+  if (!pavedBy.has(world)) landmarkSolids(world);
+  return pavedBy.get(world) ?? [];
+}
+
 /** The same build in steps, one per landmark, for `sliced`. */
 export function* landmarkSteps(world: WorldData, landmarks: readonly Landmark[] = LANDMARKS): Steps<BuiltLandmarks> {
   const keep = landmarks === LANDMARKS && remembered.has(world);
@@ -93,5 +101,6 @@ function* construct(world: WorldData, landmarks: readonly Landmark[]): Steps<Mem
     });
     yield;
   }
+  if (landmarks === LANDMARKS) pavedBy.set(world, kit.pavedRings);
   return { solids: kit.solids, replaced, ranges, out: kit.out };
 }

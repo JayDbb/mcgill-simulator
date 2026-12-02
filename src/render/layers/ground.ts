@@ -35,6 +35,7 @@ export const ground: AsyncLayerFactory = async ({ renderer, scene, world }) => {
   old.dispose();
   const splat = terrainMaterial(world, {
     snow: texture("snow"), packed: texture("packed"), lawn: texture("lawn"), soil: texture("soil"),
+    paved: withoutSnow(texture("concrete")),
   });
   wettable(splat, wetness);
   terrain.material = splat;

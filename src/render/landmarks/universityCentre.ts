@@ -74,6 +74,8 @@ export const universityCentre: Landmark = {
     });
     // Entrance canopy on the McTavish (+s) face, centred on d = 141.
     const face: Wall = { origin: [-137, 129], along: [0, 1], out: [1, 0] };
+    // The forecourt under and in front of the canopy is paved (ground layer), not lawn.
+    kit.paved([onWall(face, -2, 0), onWall(face, 26, 0), onWall(face, 26, 16), onWall(face, -2, 16)]);
     kit.slab(face, 0.5, 23.5, ground - 0.3, ground + 0.6, 6.4, BAND);
     for (const u of [1.6, 8.5, 15.5, 22.4]) {
       const [s, d] = onWall(face, u, 5.9);
