@@ -8,11 +8,11 @@
  */
 import { KIND } from "../facades/geometry.ts";
 import { ngon, rect, type Paint } from "./kit.ts";
-import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 
-const PEDESTAL: Paint = stone("greystone", "#cfc9bc");
-const TRIM: Paint = stone("smooth", "#b8b2a6");
+/** Bare paints — weathered stone would add thin snow ledges that read as clipping bars. */
+const PEDESTAL: Paint = { surface: "smooth", color: "#cfc9bc", kind: KIND.bare };
+const TRIM: Paint = { surface: "smooth", color: "#b8b2a6", kind: KIND.bare };
 const BRONZE: Paint = { surface: "smooth", color: "#3a3428", kind: KIND.bare };
 const PATINA: Paint = { surface: "smooth", color: "#4a5a48", kind: KIND.bare };
 
@@ -23,21 +23,20 @@ export const victoria: Landmark = {
   name: "queen-victoria",
   replaces: [],
   build(kit) {
-    // Identity frame in world metres; keep every solid a thick closed mass (no thin bars).
     kit.frame("queen-victoria");
     kit.datum = kit.ground([CX, CZ]);
-    const base = rect(CX - 1.55, CX + 1.55, CZ - 1.55, CZ + 1.55);
-    const mid = rect(CX - 1.1, CX + 1.1, CZ - 1.1, CZ + 1.1);
-    const top = rect(CX - 0.9, CX + 0.9, CZ - 0.9, CZ + 0.9);
-    kit.prism(base, 0, 0.4, PEDESTAL, TRIM, PEDESTAL);
-    kit.solid(base, 0, 0.4);
-    kit.prism(mid, 0.4, 1.75, PEDESTAL, TRIM, PEDESTAL);
-    kit.solid(mid, 0.4, 1.75);
-    kit.prism(top, 1.75, 2.05, TRIM, TRIM, TRIM);
-    // Compact seated bronze: one chair block, one torso, one lap, one head — no thin arm bars.
-    kit.prism(rect(CX - 0.5, CX + 0.5, CZ - 0.35, CZ + 0.5), 2.05, 2.45, BRONZE, BRONZE, BRONZE);
-    kit.prism(rect(CX - 0.65, CX + 0.65, CZ - 0.05, CZ + 0.65), 2.05, 2.55, BRONZE, BRONZE, BRONZE);
-    kit.prism(rect(CX - 0.38, CX + 0.38, CZ - 0.2, CZ + 0.35), 2.45, 3.5, BRONZE, PATINA, BRONZE);
-    kit.prism(ngon(CX, CZ + 0.05, 0.24, 12), 3.5, 4.0, BRONZE, BRONZE, BRONZE);
+    // Thick closed tiers only — no slabs or thin ledges.
+    const base = rect(CX - 1.5, CX + 1.5, CZ - 1.5, CZ + 1.5);
+    const mid = rect(CX - 1.05, CX + 1.05, CZ - 1.05, CZ + 1.05);
+    const top = rect(CX - 0.85, CX + 0.85, CZ - 0.85, CZ + 0.85);
+    kit.prism(base, 0, 0.45, PEDESTAL, TRIM, PEDESTAL);
+    kit.solid(base, 0, 0.45);
+    kit.prism(mid, 0.45, 1.8, PEDESTAL, TRIM, PEDESTAL);
+    kit.solid(mid, 0.45, 1.8);
+    kit.prism(top, 1.8, 2.1, TRIM, TRIM, TRIM);
+    // One chair volume, one torso, one head — fused masses, no arm bars.
+    kit.prism(rect(CX - 0.6, CX + 0.6, CZ - 0.15, CZ + 0.6), 2.1, 2.65, BRONZE, BRONZE, BRONZE);
+    kit.prism(rect(CX - 0.4, CX + 0.4, CZ - 0.25, CZ + 0.35), 2.5, 3.55, BRONZE, PATINA, BRONZE);
+    kit.prism(ngon(CX, CZ + 0.05, 0.26, 12), 3.55, 4.05, BRONZE, BRONZE, BRONZE);
   },
 };

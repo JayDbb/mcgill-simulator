@@ -21,7 +21,7 @@ const FRAME = "#9aa2aa";
 const GLASS = "#6a7888";
 const SHADE: Paint = { surface: "smooth", color: "#5a5854", kind: KIND.bare };
 const DECK: Paint = { surface: "flat", color: "#9a968e" };
-const CANOPY_PAINT: Paint = { surface: "smooth", color: "#b8bcc0", kind: KIND.bare };
+const CANOPY_PAINT: Paint = { surface: "smooth", color: "#c4c8cc", kind: KIND.bare };
 
 /** Plaza re-entrant corner of the L (OSM concave vertex near the entrance). */
 const PLAZA: readonly [number, number] = [-260.5, -303.0];
@@ -67,23 +67,21 @@ export const wong: Landmark = {
       ([a, b, c, d], [x, z]) => [Math.min(a, x), Math.max(b, x), Math.min(c, z), Math.max(d, z)] as const,
       [Infinity, -Infinity, Infinity, -Infinity] as const,
     );
-    // Darker cantilever on the north-west upper wing.
+    // Darker cantilever on the north-west upper wing — helps the L read in silhouette.
     const wing = ccw([
-      [minX - 1.5, minZ - 0.5],
-      [minX + (maxX - minX) * 0.45, minZ - 0.5],
-      [minX + (maxX - minX) * 0.45, minZ + (maxZ - minZ) * 0.4],
-      [minX - 1.5, minZ + (maxZ - minZ) * 0.4],
+      [minX - 2, minZ - 1],
+      [minX + (maxX - minX) * 0.5, minZ - 1],
+      [minX + (maxX - minX) * 0.5, minZ + (maxZ - minZ) * 0.45],
+      [minX - 2, minZ + (maxZ - minZ) * 0.45],
     ]);
-    kit.prism(wing, roof - 5.5, roof + 0.2, DARK, DECK, SHADE);
-    kit.solid(wing, roof - 5.5, roof + 0.2);
-    // Flat plaza canopy projecting into the L-corner courtyard from the re-entrant.
+    kit.prism(wing, roof - 6, roof + 0.3, DARK, DECK, SHADE);
+    kit.solid(wing, roof - 6, roof + 0.3);
+    // Wide flat canopy filling the re-entrant so both wings read under one plaza lid.
     const [px, pz] = PLAZA;
-    kit.box(px - 1.5, px + 7.5, pz - 1.5, pz + 7.5, lobby - 0.15, lobby + 0.45, CANOPY_PAINT, CANOPY_PAINT);
-    // Thin canopy supports at the plaza edge.
-    for (const [sx, sz] of [[px + 6.5, pz + 1], [px + 6.5, pz + 6], [px + 1, pz + 6.5]] as const) {
-      kit.box(sx - 0.12, sx + 0.12, sz - 0.12, sz + 0.12, 0.1, lobby - 0.15, DARK, DARK);
+    kit.box(px - 2, px + 10, pz - 2, pz + 10, lobby - 0.1, lobby + 0.55, CANOPY_PAINT, CANOPY_PAINT);
+    for (const [sx, sz] of [[px + 8.5, pz + 1.5], [px + 8.5, pz + 8], [px + 1.5, pz + 8.5], [px + 5, pz + 8.5]] as const) {
+      kit.box(sx - 0.18, sx + 0.18, sz - 0.18, sz + 0.18, 0.1, lobby - 0.1, DARK, DARK);
     }
-    // Recessed glass lobby bay under the canopy.
-    kit.box(px + 0.5, px + 5.5, pz + 0.5, pz + 5.5, 0.2, lobby - 0.2, { surface: "smooth", color: GLASS, kind: KIND.bare }, DECK);
+    kit.box(px + 0.8, px + 7, pz + 0.8, pz + 7, 0.15, lobby - 0.15, { surface: "smooth", color: GLASS, kind: KIND.bare }, DECK);
   },
 };

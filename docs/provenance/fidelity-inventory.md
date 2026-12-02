@@ -12,12 +12,12 @@ Updated: 2026-12-02. Openly licensed references live in `docs/provenance/landmar
 | Libraries | `src/render/landmarks/libraries.ts` | 2 | Hero; weak in blind naming |
 | Leacock | `src/render/landmarks/leacock.ts` | 2 | Hero |
 | Burnside | `src/render/landmarks/burnside.ts` | 1 | [Q] recognition APPROVE (FEAT-215) |
-| Schulich | `src/render/landmarks/schulich.ts` | 1 | Grey-stone arched porch + steeper roof; re-review |
+| Schulich | `src/render/landmarks/schulich.ts` | 1 | [Q] recognition APPROVE (FEAT-215) |
 | Macdonald Engineering | `src/render/landmarks/macdonald.ts` | 2 | Phase 2 |
 | Strathcona | `src/render/landmarks/strathcona.ts` | 1 | One doorway photo |
 | James Administration | `src/render/landmarks/james.ts` | 1 | [Q] recognition APPROVE (FEAT-215) |
 | Morrice Hall | `src/render/landmarks/morrice.ts` | 1 | Phase 2 |
-| McIntyre | `src/render/landmarks/mcintyre.ts` | 1 | Deeper piers + canopied glass base; re-review |
+| McIntyre | `src/render/landmarks/mcintyre.ts` | 1 | [Q] recognition APPROVE (FEAT-215) |
 
 ## Open grounds
 
@@ -32,7 +32,7 @@ Dedicated Overpass pull 2026-12-02 (not in the campus building extract). Candida
 
 | Place | OSM | Notes |
 |---|---|---|
-| Queen Victoria | way/143873202 → `src/render/landmarks/victoria.ts` | Compact bronze; Music portico moved off statue; re-review |
+| Queen Victoria | way/143873202 → `src/render/landmarks/victoria.ts` | Bare pedestal (no ledge bars); re-review |
 | Give Peace a Chance | node/4515421356 | Artwork |
 | Monument à Simon McTavish | node/6022681412 | Monument |
 | The Falcon | node/11837836601 | Statue |
@@ -49,13 +49,13 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 
 | Place | Mesh | Notes |
 |---|---|---|
-| Strathcona Music Building | `src/render/landmarks/strathconaMusic.ts` | Portico on true Sherbrooke south face; re-review |
-| M. H. Wong Building | `src/render/landmarks/wong.ts` | L-corner plaza canopy; re-review |
-| McConnell Engineering | `src/render/landmarks/mcconnell.ts` | Vertical pale strips / dark window bays |
-| Duff Medical Building | `src/render/landmarks/duff.ts` | Copper roof, crow-steps, turret; re-review |
-| Lorne M. Trottier Building | `src/render/landmarks/trottier.ts` | Stone panels, canopy, vertical glass; Commons refs recorded |
-| Otto Maass Chemistry | `src/render/landmarks/ottoMaass.ts` | Ribbon windows + Sherbrooke canopy; awaiting recognition reviewer |
-| Macdonald-Harrington | `src/render/landmarks/harrington.ts` | Pediment doorway, round-headed windows; awaiting recognition reviewer |
+| Strathcona Music Building | `src/render/landmarks/strathconaMusic.ts` | [Q] recognition APPROVE (Sherbrooke portico) |
+| M. H. Wong Building | `src/render/landmarks/wong.ts` | L-plaza canopy; re-review after REJECT |
+| McConnell Engineering | `src/render/landmarks/mcconnell.ts` | [Q] recognition APPROVE |
+| Duff Medical Building | `src/render/landmarks/duff.ts` | Cool limestone + crow-steps; re-review after REJECT |
+| Lorne M. Trottier Building | `src/render/landmarks/trottier.ts` | Street canopy + glass curtain; re-review after REJECT |
+| Otto Maass Chemistry | `src/render/landmarks/ottoMaass.ts` | [Q] recognition APPROVE |
+| Macdonald-Harrington | `src/render/landmarks/harrington.ts` | [Q] recognition APPROVE |
 | Birks Building | `src/render/landmarks/birks.ts` | Chapel windows + porch; awaiting recognition reviewer |
 
 Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next: Brown Building / Otto Maass siblings already done. No Commons yet for Stewart Biology / Ferrier.

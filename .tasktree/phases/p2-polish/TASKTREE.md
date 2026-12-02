@@ -61,7 +61,7 @@ p2-polish/
 ├── [I] FEAT-215 Real-life fidelity of buildings, sculptures and grounds -> ../../details/p2-polish/fidelity.md {owner:justin-cursor}
 │   ├── [I] FEAT-215.1 Inventory buildings, sculptures and grounds against openly licensed references {owner:justin-cursor}
 │   ├── [ ] FEAT-215.2 Roddick Gates, Arts, Redpath Museum, library, Leacock {owner:justin-cursor}
-│   ├── [ ] FEAT-215.3 Burnside, Schulich, Macdonald Engineering, Strathcona, James, Morrice, McIntyre {owner:justin-cursor}
+│   ├── [I] FEAT-215.3 Burnside, Schulich, Macdonald Engineering, Strathcona, James, Morrice, McIntyre {owner:justin-cursor}
 │   ├── [I] FEAT-215.4 Campus sculptures and monuments, one at a time {owner:justin-cursor}
 │   ├── [Q] FEAT-215.5 Open grounds, including Lower Field and the Molson Stadium field {owner:justin-cursor}
 │   └── [I] FEAT-215.6 Keep improving the next generic building or area {owner:justin-cursor}
