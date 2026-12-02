@@ -14,7 +14,7 @@ import { PLAY_SPAWN } from "../src/ui/spawn.ts";
 import type { Way, WorldData } from "../src/world/types.ts";
 import { PROPS_PATHS } from "../tools/pipeline/props/paths.ts";
 import { createSite } from "../tools/pipeline/props/rules.ts";
-import { inSightWindow, sightWindows, type FaceOverride } from "../tools/pipeline/props/sight.ts";
+import { inSightWindow, SIGHT_DEPTH, sightWindows, type FaceOverride } from "../tools/pipeline/props/sight.ts";
 import { inVistaCorridor } from "../tools/pipeline/props/vista.ts";
 import { loadRealWorld } from "./helpers.ts";
 
@@ -150,8 +150,12 @@ describe("ART-107 props data", () => {
   it("keeps trees and lamps out of the sight window in front of each landmark's main face", () => {
     const placement = JSON.parse(readFileSync(PROPS_PATHS.placement, "utf8")) as { sightFaces: FaceOverride[] };
     const windows = sightWindows(world, createSite(world.buildings, world.ways), placement.sightFaces);
-    // The Anatomy and McCall MacBain doors are named by hand, so they are always there.
-    expect(windows.map((w) => w.name)).toEqual(expect.arrayContaining(["strathcona", "mccall-macbain-house"]));
+    // Doors named by hand from the landmarks' own constants are always there, and each reaches its own depth.
+    expect(windows.map((w) => w.name)).toEqual(expect.arrayContaining([
+      "strathcona", "mccall-macbain-house", "birks", "brown", "wilson-hall", "university-centre", "purvis", "lady-meredith-house",
+    ]));
+    const deep = windows.filter((w) => ["university-centre", "purvis", "lady-meredith-house"].includes(w.name) && w.depth > SIGHT_DEPTH);
+    expect(deep.map((w) => w.depth)).toEqual([14, 14, 14]);
     expect(windows.length).toBeGreaterThan(50);
     for (const type of ["tree", "lamp"] as const) {
       for (const [x, z] of file.props[type]) expect(inSightWindow(windows, x, z), `${type} at ${x}, ${z}`).toBe(false);

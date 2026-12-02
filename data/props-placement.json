@@ -8,12 +8,12 @@
     { "type": "lamp", "way": "way/1218387318", "spacing": 26, "offset": 3.1, "side": -1, "reason": "Lower Field loop path with few mapped lamps" },
     { "type": "lamp", "way": "way/34227410", "spacing": 20, "offset": 1.8, "side": 1, "reason": "Unlit path south of Lower Field" },
     { "type": "lamp", "way": "way/1098069153", "spacing": 20, "offset": 1.8, "side": 1, "reason": "Unlit path near the spawn point" },
-    { "type": "lamp", "way": "way/142872168", "spacing": 22, "offset": 4, "side": -1, "reason": "Unlit road south-west of the core" }
+    { "type": "lamp", "way": "way/142872168", "spacing": 20, "offset": 4, "side": -1, "reason": "Unlit road south-west of the core" }
   ],
   "points": [
     { "type": "bin", "x": -64.5, "z": -108, "reason": "Only a few waste baskets are mapped: path junction below the Arts Building" },
     { "type": "bin", "x": -93.1, "z": -110.1, "reason": "Path junction below the Arts Building" },
-    { "type": "bin", "x": -148, "z": -140, "reason": "Near the Arts entrance paths" },
+    { "type": "bin", "x": -147.5, "z": -139, "reason": "Near the Arts entrance paths (moved 1 m off the widened McTavish ribbon)" },
     { "type": "bin", "x": -128, "z": -55, "reason": "Path between Leacock and Redpath" },
     { "type": "bin", "x": -190, "z": -12, "reason": "Paths west of Redpath Hall" },
     { "type": "cone", "x": -132.5, "z": -72.5, "reason": "Montreal detail: coned-off patch beside a road, clear of walking lines" },
@@ -33,6 +33,18 @@
   ],
   "sightFaces": [
     { "name": "strathcona", "x": -324.6, "z": -399.1, "heading": 2.185, "length": 36, "reason": "Anatomy door: FRONT (s) and DOOR (d) in strathcona.ts mapped through its frame axis; the door wall faces +s, to the south-east" },
-    { "name": "mccall-macbain-house", "x": 89.4, "z": -2.9, "heading": -0.931, "length": 24, "reason": "McCall MacBain door at u=5.2 on the front wall (mccall.ts), outward normal toward the avenue" }
+    { "name": "mccall-macbain-house", "x": 89.4, "z": -2.9, "heading": -0.931, "length": 24, "reason": "McCall MacBain door at u=5.2 on the front wall (mccall.ts), outward normal toward the avenue" },
+    { "name": "birks", "x": -130, "z": -300.4, "heading": 2.164, "length": 33, "reason": "Birks chapel portal at the front of the 6.5 m porch (birks.ts porch(): FRONT mid, depth 6.5); the derived face was the opposite long wall" },
+    { "name": "brown", "x": -258.3, "z": 9, "heading": -0.703, "length": 26, "reason": "Brown canopy and clinic entrance at the middle of FRONT, 2.2 m out (brown.ts); same wall as derived, but the door now stands at its true plane; a road lies in front, so the depth stays 10" },
+    { "name": "wilson-hall", "x": -96.4, "z": -299.5, "heading": 0.602, "length": 33, "reason": "Wilson Hall door and stoop at 0.58 of FRONT, 3.2 m out (wilson.ts doorU); a road lies in front, so the depth stays 10" },
+    { "name": "university-centre", "x": -187.9, "z": 40.6, "heading": 2.182, "length": 24, "depth": 14, "reason": "University Centre glazed entrance under the canopy at s=-137+6.4, d=141 on the McTavish (+s) face (universityCentre.ts ENTRANCE, axis 0.8192,0.5736); paved forecourt 22 m deep, no road in between; the derived face was the opposite wall" },
+    { "name": "purvis", "x": -451.8, "z": -89.1, "heading": 2.176, "length": 21, "depth": 14, "reason": "Purvis Hall arched door and step at the middle of FRONT (purvis.ts); lawn in front, no road within 14 m; the derived face was the opposite long wall" },
+    { "name": "lady-meredith-house", "x": -506.1, "z": -47.8, "heading": -0.97, "length": 27, "depth": 14, "reason": "Lady Meredith House projecting bay on the front wall, u=8.5 and 4.2 m out (ladyMeredith.ts, frame axis 15.31,-22.36 origin -507.42,-38.42); no door is modelled, the bay is the focus of the front; lawn in front, road from 14 m" },
+    { "name": "macdonald-harrington", "x": -33.3, "z": -154.7, "heading": -2.531, "length": 16, "reason": "Harrington carved doorway at s=-116 on the front plane d=-107.6 (harrington.ts DOOR and FRONT, axis 0.8192,0.5736), facing +d" },
+    { "name": "macdonald-engineering", "x": -89.1, "z": -169.1, "heading": -2.531, "length": 20, "reason": "Macdonald Engineering doorway at s=-170 on the front plane d=-87.45 (macdonald.ts DOOR and FRONT), facing +d" },
+    { "name": "schulich", "x": 24.3, "z": -138.7, "heading": 0.662, "length": 12, "reason": "Schulich two-tier porch with its three arches at s=-59.7, d=-127.5 (schulich.ts porch()); the derived face lies 20 m north-east of it" },
+    { "name": "education", "x": -401, "z": -75, "heading": -0.95, "length": 12, "reason": "Education entrance canopy at DOOR_WORLD (education.ts), on the footprint edge nearest the door" },
+    { "name": "meredith-stables", "x": -484.5, "z": -11.3, "heading": -0.963, "length": 32, "reason": "Meredith Stables courtyard doors and metal canopies on FRONT, d=-13 (meredithStables.ts); the derived face is the opposite long wall" },
+    { "name": "redpath-hall", "x": -125.4, "z": -20, "heading": 0.592, "length": 18, "reason": "Redpath Hall north-east gable front with the entrance (hall.ts: wall.length>15 and out facing -z); the derived face is the long south-east side" }
   ]
 }
