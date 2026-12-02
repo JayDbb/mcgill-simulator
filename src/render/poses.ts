@@ -71,4 +71,8 @@ export const REVIEW_POSES: Record<string, Pose> = {
   t: { eye: { x: 46, z: 40, height: 2.2 }, target: { x: 30, z: 26, height: 1.5 } },
   /** The stairs on the Lower Field side of the Arts Building. */
   q: { eye: { x: -148, z: -108, height: 5 }, target: { x: -170, z: -118, height: 5 } },
+  /** Percival Molson Stadium: high over the south-west stands, track and field. */
+  u: { eye: { x: -470, z: -740, height: 28 }, target: { x: -410, z: -700, height: 2 } },
+  /** Percival Molson Stadium: from the east stands toward the mountain-side bleachers. */
+  v: { eye: { x: -350, z: -700, height: 22 }, target: { x: -430, z: -710, height: 6 } },
 };

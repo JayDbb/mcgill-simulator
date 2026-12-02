@@ -7,6 +7,7 @@ import { leacock } from "./leacock.ts";
 import { libraries } from "./libraries.ts";
 import { macdonald } from "./macdonald.ts";
 import { mcintyre } from "./mcintyre.ts";
+import { molson } from "./molson.ts";
 import { morrice } from "./morrice.ts";
 import { schulich } from "./schulich.ts";
 import { strathcona } from "./strathcona.ts";
@@ -27,6 +28,7 @@ export const LANDMARKS: readonly Landmark[] = [
   morrice,
   strathcona,
   mcintyre,
+  molson,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
