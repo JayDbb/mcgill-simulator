@@ -14,7 +14,7 @@ p1v-look/
 │   ├── [R] ART-102.2 Stable pixels while the camera moves
 │   ├── [x] ART-102.3 Colour grading and limited palette with optional ordered dithering
 │   ├── [x] ART-102.4 Display setting to switch the pixel look off
-│   └── [ ] ART-102.5 Measure frame times at 720p and 1080p
+│   └── [R] ART-102.5 Measure frame times at 720p and 1080p
 ├── [x] ART-103 Sky and atmosphere -> ../../details/p1v-look/sky-atmosphere.md
 │   ├── [x] ART-103.1 Blue-hour sky gradient and sun position
 │   ├── [x] ART-103.2 Original pixel clouds that drift slowly

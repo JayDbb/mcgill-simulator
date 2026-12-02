@@ -14,7 +14,7 @@ p0-data/
 │   └── [x] DATA-001.7 Choose building approach: convert LOD2, extrude OSM or hybrid #decision
 ├── [ ] DATA-002 Coordinates and first geometry -> ../../details/p0-data/coordinates-geometry.md
 │   ├── [x] DATA-002.1 Define coordinate convention and campus bounds
-│   ├── [B] DATA-002.2 Set the acceptable height error and choose five checkpoints #decision
+│   ├── [x] DATA-002.2 Set the acceptable height error and choose five checkpoints #decision
 │   ├── [x] DATA-002.3 Reprojection script with tests
 │   ├── [x] DATA-002.4 Build one DTM and building-footprint sample
 │   ├── [x] DATA-002.5 Check alignment between terrain, buildings and OSM
@@ -40,5 +40,5 @@ p0-data/
 │   ├── [x] DATA-003.4 Decode in a Web Worker
 │   └── [x] DATA-003.5 Pack validator
 └── [ ] REL-001 Phase 0 gate -> ../../details/p0-data/gate-p0.md
-    ├── [ ] REL-001.1 Verify five checkpoint heights
+    ├── [!] REL-001.1 Verify five checkpoint heights
     └── [ ] REL-001.2 Go/no-go and revised estimate for Phase 1 #decision
