@@ -28,6 +28,9 @@ async function hudBoxes(page: Page, riding: boolean): Promise<Box[]> {
       if (!el.closest(".touch-emote-menu")) el.hidden = false;
     }
     for (const el of document.querySelectorAll<HTMLElement>(riding ? ".touch-sled, .touch-snow" : ".touch-bell")) el.hidden = true;
+    // The bike hint only shows while riding.
+    const bike = document.querySelector<HTMLElement>("#hud-bike");
+    if (bike) bike.hidden = !riding;
     const skip = ".touch-emote-menu, #title, #directory, #full-map, .sheet, #settings, #credits, #status, #title-progress";
     const fixed = (el: Element): boolean => {
       for (let n: Element | null = el; n && n !== document.body; n = n.parentElement) {
@@ -37,7 +40,9 @@ async function hudBoxes(page: Page, riding: boolean): Promise<Box[]> {
     };
     const out: Box[] = [];
     const label = (el: Element): string => el.id ? `#${el.id}` : `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`;
-    const picks = [...document.querySelectorAll<HTMLElement>("button, a[href], input, select, #minimap, .touch-stick, #hud-status, #hud-dash, #credits-bar, #credits")];
+    const picks = [...document.querySelectorAll<HTMLElement>("button, a[href], input, select, #minimap, .touch-stick, #credits-bar, #credits, #help, #hud-bike, [id^='hud-'], #whereis-open, #area-banner")];
+    // De-duplicate (an element can match several selectors) and keep document order.
+    picks.splice(0, picks.length, ...new Set(picks));
     for (const el of picks) {
       if (el.closest(skip) || !fixed(el)) continue;
       const cs = getComputedStyle(el);

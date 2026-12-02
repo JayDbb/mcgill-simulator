@@ -549,14 +549,26 @@ async function start(): Promise<void> {
     event.preventDefault();
     event.stopPropagation();
     const result = input.setBinding(listeningAction, 0, event.code);
+    const rebound = listeningAction;
     listeningAction = null;
     if (result.ok) {
-      keyBindingStatus.hidden = true;
+      const lost = (result.displaced ?? []).map((other) => {
+        const row = [...KEY_BINDING_ROWS, ...FUN_BINDING_ROWS].find((candidate) => candidate.action === other);
+        return row ? locale.t(row.label) : other;
+      });
+      if (lost.length > 0) {
+        locale.setText(keyBindingStatus, "bindTaken", lost.join(", "));
+        keyBindingStatus.hidden = false;
+      } else {
+        keyBindingStatus.hidden = true;
+      }
     } else {
       locale.setText(keyBindingStatus, result.reason === "empty" ? "bindRefusedEmpty" : result.reason === "slot" ? "bindRefusedSlot" : "bindRefusedOther");
       keyBindingStatus.hidden = false;
     }
     refreshFunBindings();
+    // The rows were rebuilt: put keyboard focus back on the one just edited so Tab carries on from it.
+    document.querySelector<HTMLElement>(`.key-binding-list button[data-action="${rebound}"], .fun-binding-list button[data-action="${rebound}"]`)?.focus();
   }, true);
   funMaster.addEventListener("change", persistFun);
   for (const id of FUN_ABILITY_IDS) {

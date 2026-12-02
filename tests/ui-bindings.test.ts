@@ -42,14 +42,14 @@ describe("FEAT-104.5 input remapping", () => {
   it("remaps a key, steals it from conflicting actions, and persists", () => {
     installStorage();
     const input = new Input(fakeWindow());
-    expect(input.setBinding("jump", 0, "KeyJ")).toEqual({ ok: true });
+    expect(input.setBinding("jump", 0, "KeyJ")).toEqual({ ok: true, displaced: ["snowball"] });
     expect(input.getBindings().jump).toEqual(["KeyJ"]);
     for (const action of ACTIONS) {
       if (action === "jump") continue;
       expect(input.getBindings()[action].includes("KeyJ"), action).toBe(false);
     }
     // Steal W from forward onto jump slot 1 — forward keeps ArrowUp only.
-    expect(input.setBinding("jump", 1, "KeyW")).toEqual({ ok: true });
+    expect(input.setBinding("jump", 1, "KeyW")).toEqual({ ok: true, displaced: ["forward"] });
     expect(input.getBindings().forward.includes("KeyW")).toBe(false);
     expect(input.getBindings().forward.includes("ArrowUp")).toBe(true);
 
@@ -89,12 +89,26 @@ describe("campus passport key", () => {
     expect(fresh().getBindings().campusPassport).toEqual(["KeyK"]);
   });
 
+  it("reports a free key without displaced actions", () => {
+    expect(fresh().setBinding("jump", 0, "F9")).toEqual({ ok: true });
+  });
+
+  it("names the English and French labels of the action that lost the key", async () => {
+    const { messages } = await import("../src/ui/locale.ts");
+    const { KEY_BINDING_ROWS } = await import("../src/ui/bindingRows.ts");
+    expect(messages.en.bindTaken).toBeTruthy();
+    expect(messages.fr.bindTaken).toBeTruthy();
+    expect(messages.fr.bindTaken).not.toBe(messages.en.bindTaken);
+    const row = KEY_BINDING_ROWS.find((candidate) => candidate.action === "toggleMap")!;
+    expect(messages.en[row.label]).not.toBe(messages.fr[row.label]);
+  });
+
   it("steals a key from another action, like every other action", () => {
     const input = fresh();
-    expect(input.setBinding("campusPassport", 0, "KeyM")).toEqual({ ok: true });
+    expect(input.setBinding("campusPassport", 0, "KeyM")).toEqual({ ok: true, displaced: ["toggleMap"] });
     expect(input.getBindings().campusPassport).toEqual(["KeyM"]);
     expect(input.getBindings().toggleMap.includes("KeyM")).toBe(false);
-    expect(input.setBinding("jump", 1, "KeyM")).toEqual({ ok: true });
+    expect(input.setBinding("jump", 1, "KeyM")).toEqual({ ok: true, displaced: ["campusPassport"] });
     expect(input.getBindings().campusPassport.includes("KeyM")).toBe(false);
   });
 

@@ -495,7 +495,27 @@ html, body {
   cursor: pointer;
   font: inherit;
 }
-.settings-panel { width: min(28rem, 100%); }
+.settings-panel {
+  width: min(28rem, 100%);
+  /* The sheet is fixed and its padding already clears notches: the panel scrolls inside what is left. */
+  max-height: calc(100vh - var(--edge-top) - var(--edge-bottom));
+  max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  align-content: start;
+}
+/* Title and Resume stay reachable while the rows scroll. */
+.settings-panel > .sheet-header {
+  position: sticky;
+  top: -0.85rem;
+  z-index: 1;
+  margin: -0.85rem -0.85rem 0;
+  padding: 0.85rem 0.85rem 0.5rem;
+  background: var(--panel-solid);
+  border-radius: var(--panel-radius) var(--panel-radius) 0 0;
+}
+.settings-panel :focus-visible { scroll-margin: 4rem 0 1rem; }
 .settings-tabs {
   display: flex;
   gap: 0.35rem;
@@ -771,9 +791,17 @@ html.high-contrast a {
 .touch-bell[hidden] { display: none; }
 /* On a phone the hint sits under the dash line, clear of the thumbs. */
 body.touch-hud #hud-bike {
-  top: calc(var(--edge-top) + 13rem);
+  /* Below the where-is, wayfinding and passport buttons (to 16.5rem) and the prompt line. */
+  top: calc(var(--edge-top) + 20.5rem);
   bottom: auto;
-  max-width: min(18rem, 70vw);
+  /* Left-anchored: the glider button column sits at the right edge of a 360 px phone. */
+  left: var(--edge-left);
+  transform: none;
+  max-width: min(18rem, calc(100vw - 9rem));
+}
+/* On its side the middle of the bottom edge is free (stick left, buttons right). */
+@media (max-height: 500px) {
+  body.touch-hud #hud-bike { top: auto; bottom: var(--edge-bottom); left: 50%; transform: translateX(-50%); }
 }
 /* Winter activities sit in a second column, left of the first. The bell shows only on the bike, they only on foot. */
 .touch-sled, .touch-snow { right: calc(max(0.75rem, var(--edge-right)) + 4.3rem); }
@@ -794,7 +822,8 @@ body.touch-hud #hud-status {
   max-width: min(14rem, calc(100vw - var(--edge-left) - var(--edge-right) - 10rem));
 }
 body.touch-hud #hud-dash { top: calc(var(--edge-top) + 9.75rem); }
-body.touch-hud #help,
+/* The keyboard hint has no use with a thumb stick and runs under it. */
+body.touch-hud #help { display: none; }
 body.touch-hud #settings-open {
   max-width: min(18rem, calc(100vw - var(--edge-left) - var(--edge-right) - 8rem));
 }

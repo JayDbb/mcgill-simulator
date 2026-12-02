@@ -224,15 +224,18 @@ export class Input {
     return out;
   }
 
-  /** Replace the key at `slot` (0 or 1). Returns false when the code is blocked. */
-  setBinding(action: Action, slot: number, code: string): { ok: true } | { ok: false; reason: string } {
+  /** Replace the key at `slot` (0 or 1). Fails on a bad slot or empty code; `displaced` names actions that lost the key to this one. */
+  setBinding(action: Action, slot: number, code: string): { ok: true; displaced?: Action[] } | { ok: false; reason: string } {
     if (slot < 0 || slot > 1) return { ok: false, reason: "slot" };
     if (!code) return { ok: false, reason: "empty" };
 
+    const displaced: Action[] = [];
     for (const other of ACTIONS) {
       if (overlapAllowed(action, other)) continue;
       const index = this.bindings[other].indexOf(code);
-      if (index >= 0) this.bindings[other].splice(index, 1);
+      if (index < 0) continue;
+      this.bindings[other].splice(index, 1);
+      if (other !== action) displaced.push(other);
     }
 
     const next = [...this.bindings[action]];
@@ -241,7 +244,7 @@ export class Input {
     // Drop duplicate / empty slots on the same action.
     this.bindings[action] = next.filter((value, index) => value && next.indexOf(value) === index);
     saveBindings(this.bindings);
-    return { ok: true };
+    return displaced.length > 0 ? { ok: true, displaced } : { ok: true };
   }
 
   /** Restore SPEC defaults and clear persistence. */

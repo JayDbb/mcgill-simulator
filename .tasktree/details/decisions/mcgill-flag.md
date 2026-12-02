@@ -1,7 +1,7 @@
 # McGill flag on the Arts Building pole
 
 Decided 2026-12-01 by the project owner, at their own request. Linked from `product-decisions.md`.
-Reviewer: pending.
+Reviewer: an independent reviewer, 2026-12-01 (a second independent review found no logo issues).
 
 ## Decision
 
@@ -34,12 +34,14 @@ The owner asked for it, and a bare pole reads as a modelling mistake on the sign
 
 ## What was built
 
-No official artwork was copied or traced. The emblem is a 40 by 25 texel original: a red chief whose
-lower edge zigzags (a simplification of the dancetty line) over a row of three red martlets, each a
-5 by 9 texel bird. The book, crowns and motto are left out. Red is near PMS 485, which is a public
-colour value, not artwork.
+No official artwork was copied or traced. The emblem is an original simplification on a 128 by 80
+texel canvas (1.6:1, nearest filtering, about 2 cm a texel): an off-white field, a red chief a third
+of the height whose lower edge is a white zigzag (a simplification of the dancetty line, teeth 11
+texels deep, period 32), a five-point crown mark in off-white on the chief near the hoist, and three
+red bird-shaped martlets drawn from our own pixel shapes, two over one. The open book, second crown
+and motto are left out. Red is near PMS 485, which is a public colour value, not artwork.
 
-### Refinement (reference photograph)
+### Reference photograph
 
 The owner supplied a reference photograph of the real flag: a stock photo of **unknown licence**. It is
 **not stored in the repo and was not copied, traced or committed**; only the owner's textual
@@ -48,12 +50,11 @@ edge, off-white field, a red chief along the top whose lower edge is a white zig
 small crown-like mark on the red near the hoist, and three red martlets two over one. (Red at the
 lower fly corner in the photo is the cloth folding, treated as shading, not design.)
 
-The cloth was redrawn to that description as an original simplification: a 48 by 30 texel canvas
-(1.6:1, nearest filtering), a 6 to 9 texel deep zigzag chief, a 5 by 3 texel off-white crown mark,
-and three 9 by 6 texel martlets (2 over 1) made of our own pixel shapes. It is now 2.8 m fly by
-1.75 m hoist (a plausible size for that pole, readable from the main approach) with the halyard
-toggles moved to match. The review pose `flag` (`REVIEW_POSES` in `src/render/poses.ts`) looks up at
-the cupola from the lawn. Still one mesh, one draw call, wind and wet hang, reduced motion, one switch.
+The cloth is 2.8 m fly by 1.75 m hoist (a plausible size for that pole, readable from the main
+approach) with the halyard toggles to match. It hangs as a near-horizontal cloth with at most 15
+degrees of droop, and the chief sits on its top edge. The review poses `flag` and `flag2`
+(`REVIEW_POSES` in `src/render/poses.ts`) look up at the cupola from the lawn. One mesh, one draw
+call, wind and wet hang, reduced motion, one switch.
 
 Code: `src/render/mcgillFlag.ts` (the switch, colours, emblem), `src/render/layers/mcgillFlag.ts`
 (cloth), halyard and finial in `src/render/landmarks/arts.ts`.
