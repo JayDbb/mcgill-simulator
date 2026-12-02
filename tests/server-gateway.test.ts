@@ -30,7 +30,7 @@ describe("presence", () => {
     const a = await s.join(alice);
     const b = await s.join(bob);
     const c = await s.join(carol, "other-room");
-    expect(b.welcome.peers).toEqual([{ id: a.welcome.id, publicId: alice.user.publicId, name: alice.user.displayName }]);
+    expect(b.welcome.peers).toEqual([{ id: a.welcome.id, publicId: alice.user.publicId, name: alice.user.displayName, look: "" }]);
     expect(c.welcome.peers).toEqual([]);
     expect(await a.next()).toMatchObject({ t: "join", peer: { publicId: bob.user.publicId } });
     expect((await s.request("GET", "/api/mp/status")).body.online).toBe(3);
