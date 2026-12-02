@@ -141,4 +141,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   bb: { eye: { x: -402.5, z: -48.0, height: 11 }, target: { x: -377.5, z: -36.5, height: 10 } },
   /** Sherbrooke 680: street corner looking up the glass curtain prow. */
   bc: { eye: { x: 150.0, z: -140.0, height: 8 }, target: { x: 175.0, z: -110.0, height: 35 } },
+  /** Maison James-Reid-Wilson: Sherbrooke front — pink mansard and arched porch. */
+  bd: { eye: { x: -230.0, z: 370.0, height: 6 }, target: { x: -205.0, z: 340.0, height: 12 } },
 };

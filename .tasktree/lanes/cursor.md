@@ -516,3 +516,7 @@ none after this commit
 - 2026-12-02T09:10Z FEAT-215.6: Claiming Sherbrooke 680 (way/372921057) — Commons CC BY-SA 3.0; Seagram/Martlet outside pack bounds; Harrisson GPS overlaps Angus.
 
 - 2026-12-02T09:15Z FEAT-215.6: Sherbrooke 680 recognition APPROVE → [Q] (glass curtain + bronze bands; triangle budget 290k). Next: Neuro / Peoples Church / First Peoples if Commons.
+
+- 2026-12-02T09:20Z FEAT-215.6: Claiming Maison James-Reid-Wilson (way/340253780) — Commons photos; Ludmer missing from pack; Gravel GPS = Thomson already [Q].
+
+- 2026-12-02T09:30Z FEAT-215.6: Maison James-Reid-Wilson recognition APPROVE → [Q] (pink mansard + dormers). Next: Louis-Joseph-Forget if Commons.

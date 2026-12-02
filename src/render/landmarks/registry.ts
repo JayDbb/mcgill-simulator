@@ -3,6 +3,7 @@ import { adams } from "./adams.ts";
 import { aliceGraham } from "./aliceGraham.ts";
 import { angusMcIntyre } from "./angusMcIntyre.ts";
 import { arts } from "./arts.ts";
+import { reidWilson } from "./reidWilson.ts";
 import { sherbrooke680 } from "./sherbrooke680.ts";
 import { birks } from "./birks.ts";
 import { bishopMountain } from "./bishopMountain.ts";
@@ -133,6 +134,7 @@ export const LANDMARKS: readonly Landmark[] = [
   mcconnellArena,
   angusMcIntyre,
   sherbrooke680,
+  reidWilson,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];

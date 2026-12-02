@@ -605,6 +605,16 @@
       "date": "2013-05-18",
       "retrievedAt": "2026-12-02",
       "note": "OSM way/372921057; no shop signs or lettering modelled"
+    },
+    {
+      "landmark": "reid-wilson",
+      "title": "File:Maison James-Reid-Wilson 04.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Maison_James-Reid-Wilson_04.jpg",
+      "author": "Jeangagnon",
+      "license": "CC BY-SA 3.0",
+      "date": "2011-07-23",
+      "retrievedAt": "2026-12-02",
+      "note": "1201 Sherbrooke Ouest; OSM way/340253780; no signs modelled"
     }
   ]
 }
