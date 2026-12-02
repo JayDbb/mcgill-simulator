@@ -107,23 +107,23 @@ function pavilion(kit: Kit): void {
     kit.window(wall, MID + offset, 5.55, 6.6, 1.25, { lit: 0.4 });
   }
 
-  // A wide flight with rough-cut cheek walls, ivy and a lamp on each.
-  const front = PAVILION_FRONT + 4.6;
-  kit.stairs(MID - 4.9, MID + 4.9, PAVILION_FRONT, front, 0, MUSEUM_HEIGHT.landing, 13, STEP);
+  // The flight (a mapped lamp stands just beside it), with rough-cut cheek walls, ivy and a lamp on each.
+  const front = PAVILION_FRONT + 3.8;
+  kit.stairs(MID - 4.4, MID + 4.4, PAVILION_FRONT, front, 0, MUSEUM_HEIGHT.landing, 11, STEP);
   for (const side of [-1, 1]) {
-    const [a, b] = side < 0 ? [MID - 7.2, MID - 4.9] : [MID + 4.9, MID + 7.2];
-    const cheek = rect(a, b, PAVILION_FRONT, PAVILION_FRONT + 3.4);
-    const wallTop = Math.max(2.4, kit.highestGround(cheek) + MIN_BARRIER);
+    const [a, b] = side < 0 ? [MID - 6.8, MID - 4.4] : [MID + 4.4, MID + 6.8];
+    const cheek = rect(a, b, PAVILION_FRONT, PAVILION_FRONT + 3);
+    const wallTop = Math.max(2.1, kit.highestGround(cheek) + MIN_BARRIER);
     kit.mass(cheek, wallTop, BASE, TRIM);
-    kit.box(a - 0.12, b + 0.12, PAVILION_FRONT, PAVILION_FRONT + 3.55, wallTop, wallTop + 0.3, TRIM);
+    kit.box(a - 0.1, b + 0.1, PAVILION_FRONT, PAVILION_FRONT + 3.1, wallTop, wallTop + 0.15, TRIM);
     const outer = side < 0 ? a : b;
     const face = { origin: [outer, PAVILION_FRONT] as P2, along: [0, 1] as P2, out: [side, 0] as P2 };
-    ivy(kit, face, 0.1, 3.3, kit.footing(cheek) + 0.6, wallTop - 0.1, `cheek ${side}`);
-    const [ls, ld] = [(a + b) / 2, PAVILION_FRONT + 2.9];
-    kit.prism(ngon(ls, ld, 0.09, 6), wallTop + 0.3, 4.1, IRON);
-    kit.prism(ngon(ls, ld, 0.34, 8), 4.1, 4.7, LAMP, LAMP, LAMP);
-    kit.solid(ngon(ls, ld, 0.12, 6), wallTop + 0.3, 4.1);
-    kit.solid(ngon(ls, ld, 0.34, 8), 4.1, 4.7);
+    ivy(kit, face, 0.1, 2.9, kit.footing(cheek) + 0.6, wallTop - 0.1, `cheek ${side}`);
+    const [ls, ld] = [(a + b) / 2, PAVILION_FRONT + 2];
+    kit.prism(ngon(ls, ld, 0.09, 6), wallTop + 0.15, wallTop + 2, IRON);
+    kit.prism(ngon(ls, ld, 0.34, 8), wallTop + 2, wallTop + 2.6, LAMP, LAMP, LAMP);
+    kit.solid(ngon(ls, ld, 0.12, 6), wallTop + 0.15, wallTop + 2);
+    kit.solid(ngon(ls, ld, 0.34, 8), wallTop + 2, wallTop + 2.6);
   }
 }
 

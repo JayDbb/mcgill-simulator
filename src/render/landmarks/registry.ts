@@ -2,6 +2,7 @@
 import { arts } from "./arts.ts";
 import { burnside } from "./burnside.ts";
 import { gates } from "./gates.ts";
+import { hall } from "./hall.ts";
 import { james } from "./james.ts";
 import { leacock } from "./leacock.ts";
 import { libraries } from "./libraries.ts";
@@ -19,6 +20,7 @@ export const LANDMARKS: readonly Landmark[] = [
   gates,
   museum,
   libraries,
+  hall,
   leacock,
   burnside,
   schulich,

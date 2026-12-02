@@ -96,11 +96,19 @@ export function corinthian(kit: Kit, s: number, d: number, radius: number, y: nu
     kit.triangle([[high[i]![0], top - 0.55, high[i]![1]], [high[j]![0], top - 0.55, high[j]![1]], mid],
       [Math.cos(angle), 0.1, Math.sin(angle)], paint);
   }
-  const w = radius * 0.5;
-  for (const [ds, dd] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
-    kit.box(s + ds * radius * 1.35 - w / 2, s + ds * radius * 1.35 + w / 2, d + dd * radius * 1.35 - w / 2,
-      d + dd * radius * 1.35 + w / 2, top - 0.3, top, paint);
-  }
+}
+
+/**
+ * A cheap round-headed window: one pane with a half-disc head and a stone ring over it (about a
+ * quarter of the triangles of `roundArch`), for walls with many of them. No sill, no surround.
+ */
+export function arch(kit: Kit, wall: Wall, u: number, y0: number, spring: number, width: number, trim: Paint, lit: number, frame?: string): void {
+  if (kit.ground(onWall(wall, u)) > y0 - 0.2) return;
+  kit.window(wall, u, y0, spring, width, { lit, surround: null, ...(frame ? { frame } : {}) });
+  kit.halfDisc(wall, u, spring, width / 2 + 0.22, 0.09, trim, 5);
+  kit.halfDisc(wall, u, spring, width / 2, 0.14, lit > 0.5
+    ? { surface: "smooth", color: "#ffcf86", kind: KIND.lit, lit: 0.9 }
+    : { surface: "smooth", color: "#232a3c", kind: KIND.bare }, 5);
 }
 
 /** A tint of a hex colour, for paints that differ only in value. */

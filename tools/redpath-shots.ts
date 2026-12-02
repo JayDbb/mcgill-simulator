@@ -16,10 +16,14 @@ const p = (x: number, z: number, height: number) => ({ x, z, height });
 
 const SHOTS: Record<string, Pose> = {
   "museum-front": { eye: p(-122, -52, 2.4), target: p(-147, -78, 10) },
+  "museum-far": { eye: p(-104, -36, 2.6), target: p(-147, -80, 12) },
+  "lowerfield": { eye: p(-88, -48, 1.7), target: p(-152, -6, 18) },
+  "lowerfield-up": { eye: p(-88, -48, 1.7), target: p(-152, 2, 34) },
   "museum-34": { eye: p(-108, -92, 5), target: p(-148, -76, 9) },
   "museum-aerial": { eye: p(-90, -40, 38), target: p(-150, -80, 6) },
-  "hall-front": { eye: p(-95, -20, 3), target: p(-138, 0, 9) },
-  "hall-34": { eye: p(-100, 25, 7), target: p(-140, -4, 10) },
+  "hall-front": { eye: p(-108, -43, 2.6), target: p(-135, -10, 13) },
+  "hall-34": { eye: p(-112, -12, 6), target: p(-148, 0, 14) },
+  "hall-sw": { eye: p(-170, 30, 5), target: p(-150, 2, 16) },
   "hall-aerial": { eye: p(-80, -30, 40), target: p(-140, 0, 6) },
   "hall-west": { eye: p(-140, -40, 5), target: p(-145, -5, 10) },
   "morrice-front": { eye: p(-138, -18, 5), target: p(-165, -30, 11) },
