@@ -143,4 +143,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   bc: { eye: { x: 150.0, z: -140.0, height: 8 }, target: { x: 175.0, z: -110.0, height: 35 } },
   /** Maison James-Reid-Wilson: Sherbrooke front — pink mansard and arched porch. */
   bd: { eye: { x: -230.0, z: 370.0, height: 6 }, target: { x: -205.0, z: 340.0, height: 12 } },
+  /** Maison Louis-Joseph-Forget: Sherbrooke front — slate mansard, bay and portal. */
+  be: { eye: { x: -225.0, z: 360.0, height: 9 }, target: { x: -202.0, z: 328.0, height: 11 } },
 };

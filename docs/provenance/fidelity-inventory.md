@@ -83,6 +83,7 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Angus–McIntyre Houses | `src/render/landmarks/angusMcIntyre.ts` | [Q] recognition APPROVE (FEAT-215; brownstone bay + green cone) |
 | Sherbrooke 680 | `src/render/landmarks/sherbrooke680.ts` | [Q] recognition APPROVE (FEAT-215; glass curtain + bronze bands) |
 | Maison James-Reid-Wilson | `src/render/landmarks/reidWilson.ts` | [Q] recognition APPROVE (FEAT-215; pink mansard + dormers) |
+| Maison Louis-Joseph-Forget | `src/render/landmarks/forget.ts` | [Q] recognition APPROVE (FEAT-215; slate mansard + three dormers) |
 
 Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Seagram/Martlet (1430 Peel) is outside pack bounds; Harrisson Commons GPS overlaps Angus; Ludmer missing from pack. Avoid swarm residence cluster.
 
