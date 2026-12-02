@@ -22,10 +22,12 @@ const FRONT = -87.45;
 const DOOR = -170;
 
 /** Pale stone laid in patches of grey and cream: the mottle gives each 1.5 m cell its own tone. */
-const WALL: Paint = { ...stone("smooth", "#d8d2c0"), mottle: 1 };
-const TAN: Paint = stone("rusticated", "#f4dcab");
+const WALL: Paint = { ...stone("smooth", "#d8d2c0"), mottle: 2.2 };
+const TAN: Paint = { ...stone("rusticated", "#e4d9c0"), mottle: 1.4 };
 const TRIM: Paint = stone("smooth", "#cbc4b2");
-const BAND: Paint = { surface: "smooth", color: "#c7ad7c" };
+const BAND: Paint = { surface: "smooth", color: "#cdbf9d" };
+/** The red-painted door (in the reference), laid over the portal. */
+const RED: Paint = { surface: "smooth", color: "#a3302c", kind: KIND.bare };
 const SHADE: Paint = { surface: "smooth", color: "#565149", kind: KIND.bare };
 /** Dark grey slate, as in the reference photograph (an earlier version drew it as green copper). */
 const SLATE: Paint = { surface: "slate", color: "#aeb4c4" };
@@ -58,6 +60,7 @@ function entrance(kit: Kit): void {
   const wall = frontWall(FRONT);
   kit.panel(wall, DOOR - 3.4, DOOR + 3.4, 0.2, 7.2, 0.1, TRIM);
   roundArch(kit, wall, DOOR, 1.3, 4.3, 2.4, SHADE, { lit: 0.9, opening: "portal" });
+  kit.panel(wall, DOOR - 0.95, DOOR + 0.95, 1.3, 3.2, 0.2, RED);
   for (const side of [-1, 1]) {
     for (let k = 0; k < 7; k++) {
       kit.slab(wall, DOOR + side * 2.5 - 0.75, DOOR + side * 2.5 + 0.75, 0.6 + k * 0.86, 1.1 + k * 0.86, 0.55, TRIM);
@@ -100,7 +103,12 @@ function pavilion(kit: Kit, s0: number, s1: number, back: number, front: number)
   const mid = (s0 + s1) / 2;
   const half = (s1 - s0) / 2;
   kit.pediment(wall, s0 - 0.1, s1 + 0.1, eave + 1.4, ridge - eave + 1, 0.05, WALL, TRIM, 0.4);
-  roundArch(kit, wall, mid, eave + 1.7, eave + 3.2, Math.min(2.6, half), TRIM, { lit: 0.6, frame: FRAME });
+  // The big arched window fills the gable, as in the photograph; stepped blocks climb each slope.
+  roundArch(kit, wall, mid, eave + 1.8, eave + 3.4, Math.min(3.6, half * 0.7), TRIM, { lit: 0.6, frame: FRAME });
+  for (const side of [-1, 1]) {
+    const s = mid + side * (half - (half * 3.6) / (ridge - eave + 1));
+    kit.box(s - 0.35, s + 0.35, front - 0.45, front + 0.25, eave + 4.4, eave + 5.6, TRIM);
+  }
   kit.box(mid - 0.35, mid + 0.35, front - 0.5, front + 0.3, ridge + 2.4, ridge + 3.7, TRIM);
   for (const s of [s0 + 0.4, s1 - 0.4]) kit.box(s - 0.4, s + 0.4, front - 0.6, front + 0.25, eave + 1.4, eave + 2.9, TRIM);
 }
