@@ -1442,7 +1442,8 @@ async function start(): Promise<void> {
       else if (message.t === "tagask") gameHud.setPrompt(`${message.name} · Tag?`);
       else if (message.t === "tagover") gameHud.setDash(message.results.map((r) => r.name).join(" · "));
     }
-    if (social.serverUrl() && performance.now() > notesRefreshAt) {
+    // Turning online features on sends one health check; the player's position goes out only once signed in.
+    if (social.serverUrl() && social.sessionToken() && performance.now() > notesRefreshAt) {
       notesRefreshAt = performance.now() + 5000;
       void fetchNotes(social.serverUrl(), feet).then((notes) => {
         noteMarkers = notes;

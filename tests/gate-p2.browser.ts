@@ -113,31 +113,52 @@ async function bike(): Promise<void> {
   const h1 = Math.atan2(a1.x - a0.x, a1.z - a0.z), h2 = Math.atan2(a2.x - a1.x, a2.z - a1.z);
   const turn = Math.abs(((h2 - h1 + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
   result("bike.steer", turn > 0.3, `A turned the heading by ${(turn * 57.3).toFixed(0)} degrees`);
-  // Slope response: speed after 3 s uphill vs downhill on the Lower Field slope (toward / away from the Arts Building, +z is south)
-  // The called bike drives to the player along a line, so its heading is the direction it came from; put the
-  // player 14 m up the slope (north-west, toward the Arts Building) or 14 m down it from the bike, and ride on.
-  async function slopeRun(dx: number, dz: number): Promise<{ dy: number; d: number }> {
-    await page.keyboard.press("KeyE"); await page.waitForTimeout(600); // get off
-    const bikeAt = (await snap(page)).bike;
-    await place(page, bikeAt.x - dx * 10, bikeAt.z - dz * 10, Math.atan2(dx, -dz)); await page.waitForTimeout(600);
-    await page.keyboard.press("KeyB"); await page.waitForTimeout(4000);
-    await page.keyboard.press("KeyE"); await page.waitForTimeout(600);
-    const before = await snap(page);
-    if (!before.mounted) return { dy: NaN, d: NaN };
-    await hold(page, "KeyW", 2500);
-    const after = await snap(page);
-    return { dy: after.position.y - before.position.y, d: dist(before.position, after.position) };
-  }
-  await place(page, -112, -112, 0); await page.waitForTimeout(500);
-  const runs = [await slopeRun(1, 0), await slopeRun(0, 1), await slopeRun(-1, 0), await slopeRun(0, -1)].filter((r) => Number.isFinite(r.dy));
-  const climb = runs.reduce((a, r) => (r.dy > a.dy ? r : a));
-  const drop = runs.reduce((a, r) => (r.dy < a.dy ? r : a));
-  result("bike.slope", climb.dy - drop.dy > 0.5 && climb.d < drop.d, `2.5 s of W, four directions: ${runs.map((r) => `${r.dy.toFixed(1)} m up in ${r.d.toFixed(1)} m`).join("; ")}; steepest climb covers ${climb.d.toFixed(1)} m, steepest descent ${drop.d.toFixed(1)} m`);
   // Dismount
   await page.keyboard.press("KeyE"); await page.waitForTimeout(800);
   s = await snap(page);
   result("bike.dismount", !s.mounted, `mounted ${s.mounted} after E`);
   await shot(page, "bike-dismounted");
+  await page.close();
+}
+
+/**
+ * Deliverable 2b: bike slope response on a real steeper slope. The terrain on the north-west flank (toward the
+ * mountain) rises about 15 percent over 40 m from (-580, -170) to (-608, -198) (found by scanning the pack's
+ * terrain for a clear straight climb with no water or building). B puts the bike beside the player on the avatar's
+ * facing, so the player first walks 0.3 s along the slope, calls and mounts it, then holds W while position is sampled.
+ */
+async function slope(): Promise<void> {
+  const page = await open();
+  const base = { x: -580, z: -170 };
+  const dir = { x: -Math.SQRT1_2, z: -Math.SQRT1_2 }; // north-west, uphill
+  const top = { x: base.x + dir.x * 40, z: base.z + dir.z * 40 };
+  type Run = { name: string; grade: number; speeds: number[]; d: number };
+  async function ride(name: string, from: { x: number; z: number }, d: { x: number; z: number }): Promise<Run> {
+    if ((await snap(page)).mounted) { await page.keyboard.press("KeyE"); await page.waitForTimeout(500); }
+    const yaw = Math.atan2(d.x, -d.z);
+    await place(page, from.x, from.z, yaw); await page.waitForTimeout(600);
+    await hold(page, "KeyW", 300); // walking turns the avatar to face along d; B puts the bike beside the player on that heading
+    await page.keyboard.press("KeyB"); await page.waitForTimeout(1500);
+    await page.keyboard.press("KeyE"); await page.waitForTimeout(600);
+    const s0 = await snap(page);
+    if (!s0.mounted) return { name, grade: NaN, speeds: [], d: NaN };
+    const samples = [s0.position];
+    await page.keyboard.down("KeyW");
+    for (let i = 0; i < 12; i++) { await page.waitForTimeout(250); samples.push((await snap(page)).position); }
+    await page.keyboard.up("KeyW");
+    const speeds = samples.slice(1).map((p, i) => dist(p, samples[i]!) / 0.25);
+    const last = samples[samples.length - 1]!;
+    return { name, grade: (last.y - s0.position.y) / Math.max(0.1, dist(s0.position, last)), speeds, d: dist(s0.position, last) };
+  }
+  // A clear, level 40 m run (under 1 percent everywhere) found by the same scan: from (-300, -270) due west.
+  const flat = await ride("flat", { x: -300, z: -270 }, { x: -1, z: 0 });
+  const up = await ride("uphill, NW flank", base, dir);
+  const down = await ride("downhill, NW flank", top, { x: -dir.x, z: -dir.z });
+  const fmt = (r: Run): string => `${r.name}: grade ${(r.grade * 100).toFixed(0)} percent, 3 s covered ${r.d.toFixed(1)} m, speed per 0.25 s ${r.speeds.map((v) => v.toFixed(1)).join(" ")}`;
+  const last = (r: Run): number => r.speeds.slice(-4).reduce((a, v) => a + v, 0) / 4;
+  result("bike.slope", up.grade > 0.08 && down.grade < -0.08 && last(up) < last(flat) - 1 && last(down) > last(flat) + 1,
+    `${fmt(flat)} | ${fmt(up)} | ${fmt(down)} | final-second mean m/s: flat ${last(flat).toFixed(1)}, up ${last(up).toFixed(1)}, down ${last(down).toFixed(1)}`);
+  await shot(page, "bike-slope");
   await page.close();
 }
 
@@ -193,20 +214,34 @@ async function water(): Promise<void> {
   const page = await open();
   await page.selectOption("#hud-season", "summer");
   // Walk with real W straight through the centre of each mapped water body, from 7 m west to the east side.
+  // The stream is 1.1 m wide and runs east-north-east here, so it is crossed from the north (walking south).
   const bodies = [
-    { name: "Three Bares fountain", x: -117.0, z: -107.7 },
-    { name: "fountain east of the Y", x: 143.9, z: 95.8 },
-    { name: "stream segment", x: -551.1, z: -102.6 },
+    { name: "Three Bares fountain", x: -117.0, z: -107.7, dx: 1, dz: 0 },
+    { name: "fountain east of the Y", x: 143.9, z: 95.8, dx: 1, dz: 0 },
+    { name: "stream segment", x: -540, z: -95.7, dx: 0, dz: 1 },
   ];
   for (const body of bodies) {
-    const placed = await place(page, body.x - 7, body.z, Math.PI / 2);
+    const placed = await place(page, body.x - 7 * body.dx, body.z - 7 * body.dz, Math.atan2(body.dx, -body.dz));
     await page.waitForTimeout(700);
     await hold(page, "KeyW", 3000);
     const s = await snap(page);
     await shot(page, `water-${body.name.replace(/\W+/g, "-")}`);
-    const crossed = s.position.x > body.x + 1.5;
-    result(`water.${body.name.replace(/\W+/g, "-")}`, placed && !crossed, `placed ${placed}; walked east 3 s from 7 m west of the centre; ended at x ${s.position.x.toFixed(1)} (centre ${body.x}), ${crossed ? "CROSSED the water" : "did not cross"}`);
+    const along = (s.position.x - body.x) * body.dx + (s.position.z - body.z) * body.dz;
+    const crossed = along > 1.5;
+    result(`water.${body.name.replace(/\W+/g, "-")}`, placed && !crossed, `placed ${placed}; walked 3 s from 7 m before the centre (${body.x}, ${body.z}) straight at it; ended ${along.toFixed(1)} m past the centre (${s.position.x.toFixed(1)}, ${s.position.z.toFixed(1)}), ${crossed ? "CROSSED the water" : "did not cross"}`);
   }
+  // The bike too (SPEC 5.2): call it beside the player facing the Three Bares fountain, mount, hold W for 3 s.
+  const fountain = bodies[0]!;
+  await place(page, fountain.x - 14, fountain.z, Math.PI / 2);
+  await page.waitForTimeout(600);
+  await hold(page, "KeyW", 300); // face the fountain
+  await page.keyboard.press("KeyB"); await page.waitForTimeout(1500);
+  await page.keyboard.press("KeyE"); await page.waitForTimeout(600);
+  const mounted = (await snap(page)).mounted;
+  await hold(page, "KeyW", 3000);
+  const end = (await snap(page)).position;
+  await shot(page, "water-bike-Three-Bares");
+  result("water.bike", mounted && end.x < fountain.x + 1.5, `mounted ${mounted}; W for 3 s from 14 m west of the fountain centre; ended at x ${end.x.toFixed(1)} (centre ${fountain.x}), ${end.x >= fountain.x + 1.5 ? "RODE THROUGH the water" : "did not enter"}`);
   await page.close();
 }
 
@@ -512,6 +547,7 @@ async function a11y(): Promise<void> {
 try {
   if (run("landmarks")) await landmarks();
   if (run("bike")) await bike();
+  if (run("slope")) await slope();
   if (run("weather")) await weather();
   if (run("water")) await water();
   if (run("character")) await character();
