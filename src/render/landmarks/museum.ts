@@ -12,6 +12,8 @@ import { ARTS_AXIS } from "./arts.ts";
 import { dentils, outlineQuoins } from "./ornament.ts";
 import { bays, edgeWall, frontWall, MIN_BARRIER, ngon, rect, type Kit, type P2, type Paint } from "./kit.ts";
 import { stone } from "./weather.ts";
+import { banner, corinthian, ivy, palmette, scroll, shade } from "./redpath.ts";
+import { carvedPanel } from "./ornament.ts";
 import type { Landmark } from "./landmark.ts";
 
 /** Middle of the front along s, and the two front planes. */
@@ -28,8 +30,9 @@ export const MUSEUM_PLAN: readonly P2[] = [
   [-40.5, -166.4],
 ];
 
-const WALL: Paint = stone("greystone", "#f6efdf");
-const BASE: Paint = stone("rusticated", "#f6efdf");
+// The photographs show a cool blue-grey limestone, so the tint is cooler than the old warm one.
+const WALL: Paint = stone("greystone", "#e9ecf1");
+const BASE: Paint = stone("rusticated", "#e4e8ee");
 const TRIM: Paint = stone("smooth", "#c4beae");
 const SHADOW: Paint = { surface: "smooth", color: "#6f6a5f", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
@@ -37,6 +40,9 @@ const METAL: Paint = { surface: "slate", color: "#d8dce6", kind: KIND.bare };
 const STEP: Paint = { surface: "smooth", color: "#918e88" };
 const LAMP: Paint = { surface: "smooth", color: "#ffe2ad", kind: KIND.lit, lit: 1.8 };
 const IRON: Paint = { surface: "smooth", color: "#1c1f27", kind: KIND.bare };
+/** The two street banners: an estimate of their colour (rose-red in the photographs). */
+const CLOTH: Paint = { surface: "smooth", color: "#d23d6c", kind: KIND.bare };
+const LEAF: Paint = { surface: "smooth", color: "#bdb8aa", kind: KIND.bare };
 
 function pavilion(kit: Kit): void {
   const { belt, wing, pavilion: top, apex } = MUSEUM_HEIGHT;
@@ -54,12 +60,18 @@ function pavilion(kit: Kit): void {
     kit.slab(wall, MID + offset - 1.2, MID + offset + 1.2, 12.9, 13.2, 0.24, TRIM);
   }
   for (const offset of [-4.88, -1.62, 1.62, 4.88]) {
-    kit.column(MID + offset, PAVILION_FRONT + 0.5, 0.36, belt + 0.45, 15.4, "#cfc8b6", 10, 0.14);
+    kit.column(MID + offset, PAVILION_FRONT + 0.5, 0.36, belt + 0.45, 15.4, "#c9ccd2", 10, 0.14);
+    corinthian(kit, MID + offset, PAVILION_FRONT + 0.5, 0.3, 15.25, LEAF, { ...LEAF, color: shade("#bdb8aa", 0.7) });
   }
   // Broad end piers.
   for (const offset of [-6.15, 6.15]) {
     kit.slab(wall, MID + offset - 0.72, MID + offset + 0.72, belt + 0.4, 15.4, 0.42, TRIM);
     kit.panel(wall, MID + offset - 0.36, MID + offset + 0.36, 9, 14.4, 0.5, SHADOW);
+  }
+  // Two tall banners hang on the outer faces of the end piers (lettering and shields left out).
+  for (const offset of [-6.15, 6.15]) {
+    banner(kit, wall, MID + offset, belt + 1.6, 14.4, 1.25, 0.5 + 0.2, CLOTH);
+    carvedPanel(kit, wall, MID + offset, 14.55, 15.35, 0.8, TRIM);
   }
   kit.slab(wall, left - 0.1, right + 0.1, belt, belt + 0.45, 1, TRIM);
   // Entablature and the frieze with its row of round ornaments.
@@ -76,35 +88,42 @@ function pavilion(kit: Kit): void {
   kit.disc(wall, MID, top + 1.1, 0.5, 0.45, TRIM, 8);
   kit.pediment(wall, left - 0.45, right + 0.45, top + 0.1, apex - top - 0.1, 0.35, WALL, TRIM, 0.4);
   kit.gableRoof(left - 0.6, right + 0.6, -178.3, PAVILION_FRONT + 0.5, top + 0.4, apex - top, METAL, WALL);
-  // Plain blocks where the carved ornaments stand.
-  for (const [offset, y] of [[0, apex + 0.35], [-7.3, top + 0.4], [7.3, top + 0.4]] as const) {
-    const size = offset ? 0.35 : 0.55;
-    kit.box(MID + offset - size, MID + offset + size, PAVILION_FRONT - 0.2, PAVILION_FRONT + 0.6, y, y + (offset ? 0.6 : 1.1), SHADOW);
-  }
+  // The palmette on the apex and a scrolled acroterion at each foot of the pediment.
+  const roofWall = frontWall(PAVILION_FRONT + 0.2);
+  palmette(kit, roofWall, MID, apex + 0.05, 1.7, 0.2, TRIM);
+  scroll(kit, roofWall, left - 0.5, top + 0.35, 1.3, 0.25, TRIM, -1);
+  scroll(kit, roofWall, right + 0.5, top + 0.35, 1.3, 0.25, TRIM, 1);
 
   // Ground floor: the carved doorway and two narrow windows.
   const stone: Paint = { surface: "smooth", color: "#c9c2b0", kind: KIND.lit, lit: 0.2 };
   kit.panel(wall, MID - 1.7, MID + 1.7, MUSEUM_HEIGHT.landing, 7.2, 0.07, stone);
   kit.window(wall, MID, MUSEUM_HEIGHT.landing, 5.2, 2.2, { lit: 0.9, surround: null, opening: "portal" });
   kit.panel(wall, MID - 1.1, MID + 1.1, 5.55, 6.75, 0.14, SHADOW);
+  carvedPanel(kit, wall, MID, 5.65, 6.65, 1.9, TRIM);
+  for (const side of [-1, 1]) kit.slab(wall, MID + side * 1.9 - 0.12, MID + side * 1.9 + 0.12, 4.2, 7, 0.4, TRIM);
   kit.slab(wall, MID - 1.9, MID + 1.9, 6.95, 7.3, 0.35, TRIM);
   for (const offset of [-3.5, 3.5]) {
     kit.window(wall, MID + offset, 2.3, 5.1, 1.25, { lit: 0.8 });
     kit.window(wall, MID + offset, 5.55, 6.6, 1.25, { lit: 0.4 });
   }
 
+  // The flight (a mapped lamp stands just beside it), with rough-cut cheek walls, ivy and a lamp on each.
   const front = PAVILION_FRONT + 3.8;
   kit.stairs(MID - 4.4, MID + 4.4, PAVILION_FRONT, front, 0, MUSEUM_HEIGHT.landing, 11, STEP);
   for (const side of [-1, 1]) {
-    const [a, b] = side < 0 ? [MID - 6.3, MID - 4.4] : [MID + 4.4, MID + 6.3];
-    const cheek = rect(a, b, PAVILION_FRONT, PAVILION_FRONT + 2.8);
+    const [a, b] = side < 0 ? [MID - 6.8, MID - 4.4] : [MID + 4.4, MID + 6.8];
+    const cheek = rect(a, b, PAVILION_FRONT, PAVILION_FRONT + 3);
     const wallTop = Math.max(2.1, kit.highestGround(cheek) + MIN_BARRIER);
     kit.mass(cheek, wallTop, BASE, TRIM);
+    kit.box(a - 0.1, b + 0.1, PAVILION_FRONT, PAVILION_FRONT + 3.1, wallTop, wallTop + 0.15, TRIM);
+    const outer = side < 0 ? a : b;
+    const face = { origin: [outer, PAVILION_FRONT] as P2, along: [0, 1] as P2, out: [side, 0] as P2 };
+    ivy(kit, face, 0.1, 2.9, kit.footing(cheek) + 0.6, wallTop - 0.1, `cheek ${side}`);
     const [ls, ld] = [(a + b) / 2, PAVILION_FRONT + 2];
-    kit.prism(ngon(ls, ld, 0.09, 6), wallTop, 3.9, IRON);
-    kit.prism(ngon(ls, ld, 0.34, 8), 3.9, 4.5, LAMP, LAMP, LAMP);
-    kit.solid(ngon(ls, ld, 0.12, 6), wallTop, 3.9);
-    kit.solid(ngon(ls, ld, 0.34, 8), 3.9, 4.5);
+    kit.prism(ngon(ls, ld, 0.09, 6), wallTop + 0.15, wallTop + 2, IRON);
+    kit.prism(ngon(ls, ld, 0.34, 8), wallTop + 2, wallTop + 2.6, LAMP, LAMP, LAMP);
+    kit.solid(ngon(ls, ld, 0.12, 6), wallTop + 0.15, wallTop + 2);
+    kit.solid(ngon(ls, ld, 0.34, 8), wallTop + 2, wallTop + 2.6);
   }
 }
 

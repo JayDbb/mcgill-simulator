@@ -10,7 +10,7 @@
  * finial crosses and signs are left out.
  */
 import { KIND } from "../facades/geometry.ts";
-import { ccw, ngon, rect, sideWall, type Kit, type P2, type Paint } from "./kit.ts";
+import { ccw, ngon, onWall, rect, sideWall, type At, type Kit, type P2, type Paint } from "./kit.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, pointedArch, spire } from "./stonework.ts";
@@ -21,7 +21,8 @@ export const MORRICE_HEIGHT = { eave: 9, ridge: 16.2, tower: 19.5, spire: 31 } a
 /** The tower's square, flush with the south-east face of the wing. */
 export const MORRICE_TOWER = { s0: -156.2, s1: -148.1, d0: 66.6, d1: 74.7 } as const;
 
-const WALL: Paint = stone("limestone", "#e6b992");
+// The photograph shows rough warm-grey stone, not the orange-brown the first guess gave.
+const WALL: Paint = stone("greystone", "#d3c5b2");
 const TRIM: Paint = stone("smooth", "#c9bda6");
 const PALE: Paint = stone("smooth", "#e6e0cc");
 const SLATE: Paint = { surface: "slate", color: "#d9c6c4" };
@@ -38,7 +39,17 @@ function tower(kit: Kit): void {
   kit.prism(square, top - 4, top, PALE, DECK);
   kit.solid(square, top - 4, top);
   eachWall(ccw(square), (wall) => {
-    pointedArch(kit, wall, wall.length / 2, 1.2, 3.8, 2, TRIM, { lit: 0.8, opening: "portal" });
+    // A tall pointed doorway under a steep hood, with a stone buttress either side (largest on the faces to the street).
+    pointedArch(kit, wall, wall.length / 2, 0.5, 4.3, 2.8, TRIM, { lit: 0.8, opening: "portal" });
+    for (const side of [-1, 1]) {
+      kit.slab(wall, wall.length / 2 + side * 2.3 - 0.3, wall.length / 2 + side * 2.3 + 0.3, 0.3, 6.4, 0.55, TRIM);
+      const u = wall.length / 2 + side * 2.3;
+      const at = (du: number, y: number, out: number): At => {
+        const [s, d] = onWall(wall, u + du, out);
+        return [s, y, d];
+      };
+      kit.triangle([at(-0.3, 6.4, 0.55), at(0.3, 6.4, 0.55), at(0, 7.1, 0.35)], [wall.out[0], 1, wall.out[1]], TRIM);
+    }
     for (const du of [-1.1, 1.1]) pointedArch(kit, wall, wall.length / 2 + du, 10.6, 12.6, 1.25, TRIM, { lit: 0.5, frame: FRAME });
     kit.slab(wall, 0, wall.length, 9.1, 9.45, 0.25, TRIM);
     kit.slab(wall, 0, wall.length, top - 4.25, top - 3.8, 0.4, PALE);
