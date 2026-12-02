@@ -153,4 +153,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   bh: { eye: { x: -12.2, z: -306.6, height: 6 }, target: { x: 25.5, z: -290.9, height: 10 } },
   /** 1140 Pine: street front — oriel bay, arched window, gable and chimney. */
   bi: { eye: { x: -592.1, z: -261.0, height: 6.5 }, target: { x: -568.8, z: -255.2, height: 8 } },
+  /** Trottier Space / Maison Adams: University Street — greystone mansard and bay. */
+  bj: { eye: { x: -203.4, z: -357.7, height: 5.5 }, target: { x: -188.5, z: -347.6, height: 6.5 } },
 };

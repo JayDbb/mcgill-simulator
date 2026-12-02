@@ -540,3 +540,7 @@ none after this commit
 - 2026-12-02T11:30Z FEAT-215.6: Claiming 1140 Avenue des Pins (relation/19015291) — Commons CC BY-SA 3.0.
 
 - 2026-12-02T11:40Z FEAT-215.6: 1140 Pine recognition APPROVE → [Q] (oriel bay + arch + gable + chimney). Next: Commons-backed generic still a box.
+
+- 2026-12-02T11:45Z FEAT-215.6: Claiming Trottier Space / Maison Adams (way/30176550) — Commons CC BY-SA 4.0.
+
+- 2026-12-02T11:50Z FEAT-215.6: Trottier Space recognition APPROVE → [Q] (greystone mansard + bay + arched entry). Next: La Citadelle / 550 Sherbrooke if Commons.
