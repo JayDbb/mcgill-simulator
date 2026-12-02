@@ -13,7 +13,7 @@ import type { Building, WorldData } from "../../world/types.ts";
 import { openingLayer, surfaceLayer, type Surface } from "../facades/atlas.ts";
 import { Buffers, KIND, NO_BAYS, NO_DOOR, type Corner, type Face, type P2, type P3 } from "../facades/geometry.ts";
 import { hashString, unit } from "../facades/hash.ts";
-import { coveredRanges } from "./flush.ts";
+import { coveredRanges, type Volume } from "./flush.ts";
 import { grime, mottled, SNOW_LEDGE, toneOf, weathered } from "./weather.ts";
 
 export type { P2 } from "../facades/geometry.ts";
@@ -63,6 +63,9 @@ export const signedArea = (poly: readonly P2[]): number =>
 /** Positive winding, so that (dz, -dx) of each edge points out of the shape. */
 export const ccw = (poly: readonly P2[]): P2[] => (signedArea(poly) > 0 ? [...poly] : [...poly].reverse());
 
+/** PERF-503: an arch may be this far (m) inside its circle: under one art pixel (0.02 m) at 5 m and less beyond. */
+const ARC_ERROR = 0.025;
+
 /** An underside this close to (or below) the terrain is on it: not drawn (metres). */
 const BURIED = 0.02;
 
@@ -110,12 +113,23 @@ export class Kit {
   private tones = 0;
   /** Vertex ranges (in `out`) of faces that stand against a wall and may be hidden by it. */
   private flush: [number, number][] = [];
+  /** While a slab is drawn every one of its faces is a candidate for `cullFlush`. */
+  private markAll = false;
+  private snowTop = false;
+  /** Vertex ranges of walls, lids and floors: the faces that can hide others. */
+  private solidFaces: [number, number][] = [];
+  /** Solid prisms of the landmark being built, in world metres. */
+  private volumes: Volume[] = [];
 
   /** Drops the recorded faces that a coplanar face of this landmark (from vertex `from`) covers. Call once it is built. */
   cullFlush(from: number): void {
     const ranges = this.flush.filter(([start]) => start >= from);
     this.flush = [];
-    if (ranges.length) this.out.remove(coveredRanges(this.out, ranges, from));
+    const volumes = this.volumes;
+    const solid = this.solidFaces.filter(([start]) => start >= from);
+    this.solidFaces = [];
+    this.volumes = [];
+    if (ranges.length) this.out.remove(coveredRanges(this.out, ranges, volumes, solid));
   }
 
   constructor(world: WorldData) {
@@ -274,7 +288,8 @@ export class Kit {
         this.out.quad(p!, q!, r!, t!, toward, face);
       }
       // PERF-503: the face of a slab against a wall may be hidden; `cullFlush` decides when the landmark is done.
-      if (hidden && sameEdge(hidden, a, b)) this.flush.push([from, this.out.count]);
+      this.solidFaces.push([from, this.out.count]);
+      if (this.markAll || (hidden && sameEdge(hidden, a, b))) this.flush.push([from, this.out.count]);
       run += wall.length;
     });
   }
@@ -284,17 +299,29 @@ export class Kit {
     const at = (i: number): Corner => this.corner([poly[i]![0], y, poly[i]![1]], poly[i]![0], poly[i]![1]);
     // PERF-503: an underside that rests on or sinks into the terrain is never seen.
     if (up < 0 && this.buried(poly, y)) return;
+    const from = this.out.count;
     for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(poly.map(([s, d]) => new THREE.Vector2(s, d)), [])) {
       this.out.triangle(at(a!), at(b!), at(c!), [0, up, 0], face);
     }
+    this.solidFaces.push([from, this.out.count]);
+    if (this.markAll) this.flush.push([from, this.out.count]);
   }
 
   /** Walls with a lid and, for pieces that hang in the air, an underside. `hidden` is a wall edge not to draw. */
   prism(poly: readonly P2[], y0: number | "ground", y1: number, paint: Paint, top: Paint | null = paint, bottom: Paint | null = null,
     hidden?: readonly [P2, P2]): void {
+    // PERF-503: every face of a closed prism is a candidate for `cullFlush` (hidden by a solid it touches).
+    const outer = this.markAll;
+    this.markAll = true;
+    // A prism with a lid (or a snow ledge in its place) and a floor or the ground is a solid: faces inside it are hidden.
+    if ((top || this.snowTop) && (bottom || y0 === "ground")) {
+      const low = y0 === "ground" ? this.footing(poly) : y0;
+      this.volumes.push({ ring: poly.flatMap((p) => this.toWorld(p)), y0: this.datum + low, y1: this.datum + y1 });
+    }
     this.walls(poly, y0, y1, paint, hidden);
     if (top) this.cap(poly, y1, top);
     if (bottom && y0 !== "ground") this.cap(poly, y0, bottom, -1);
+    this.markAll = outer;
   }
 
   box(s0: number, s1: number, d0: number, d1: number, y0: number | "ground", y1: number, paint: Paint, top: Paint | null = paint): void {
@@ -341,7 +368,9 @@ export class Kit {
     // PERF-503: the face against the wall (back at or inside it) and a top that a snow ledge covers
     // 3 cm above it are never seen.
     const hidden: readonly [P2, P2] | undefined = back <= 0 && depth > back ? [poly[0]!, poly[1]!] : undefined;
+    this.snowTop = snowy;
     this.prism(ccw(poly), y0, y1, paint, snowy ? null : paint, paint, hidden);
+    this.snowTop = false;
     if (snowy) this.ledge(wall, u0, u1, y1, depth, back);
   }
 
@@ -396,7 +425,8 @@ export class Kit {
   }
 
   /** A semicircle above `spring`, such as a fanlight or the head of an arch. */
-  halfDisc(wall: Wall, u: number, spring: number, radius: number, out: number, paint: Paint, steps = 8): void {
+  halfDisc(wall: Wall, u: number, spring: number, radius: number, out: number, paint: Paint,
+    steps = Math.min(8, Math.max(4, Math.ceil(Math.PI / (2 * Math.acos(Math.max(0, 1 - ARC_ERROR / radius))))))): void {
     const at = (a: number, r: number): At => {
       const [s, d] = onWall(wall, u + Math.cos(a) * r, out);
       return [s, spring + Math.sin(a) * r, d];
