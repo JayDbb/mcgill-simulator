@@ -532,3 +532,7 @@ none after this commit
 - 2026-12-02T10:10Z FEAT-215.6: Claiming Meredith Stables / annex (way/340257871) — Commons CC BY-SA 3.0. Neuro/Genome already on main from Brik.
 
 - 2026-12-02T10:20Z FEAT-215.6: Meredith Stables recognition APPROVE → [Q] (south courtyard mansard dormers + fat gable arch). Next: FACE / Montreal High School (Commons) or other Commons-backed generic.
+
+- 2026-12-02T10:25Z FEAT-215.6: Claiming FACE / Montreal High School (way/80253182) — Commons CC BY-SA 3.0 / 4.0.
+
+- 2026-12-02T10:30Z FEAT-215.6: FACE recognition APPROVE → [Q] (colonnade + pediment + three arches). Next: 1140 Pine / Maude Abbott / other Commons-backed generic.

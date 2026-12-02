@@ -655,6 +655,26 @@
       "date": "2012-11-23",
       "retrievedAt": "2026-12-02",
       "note": "Courtyard elevation used for mansard dormers, gable arch and metal canopies; no signs modelled"
+    },
+    {
+      "landmark": "face-school",
+      "title": "File:FACE school, Montreal, 2006-01-05.JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:FACE_school,_Montreal,_2006-01-05.JPG",
+      "author": "Gene.arboit",
+      "license": "CC BY-SA 3.0",
+      "date": "2006-01-05",
+      "retrievedAt": "2026-12-02",
+      "note": "3449 University; FACE / Montreal High School courtyard colonnade; OSM way/80253182; no signs modelled"
+    },
+    {
+      "landmark": "face-school",
+      "title": "File:Montreal High School, 3449, rue University, Montréal façades des deux ailes 11-d.na.civile-91-757.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Montreal_High_School,_3449,_rue_University,_Montr%C3%A9al_fa%C3%A7ades_des_deux_ailes_11-d.na.civile-91-757.jpg",
+      "author": "Groupe de recherche en art du Québec",
+      "license": "CC BY-SA 4.0",
+      "date": "1989",
+      "retrievedAt": "2026-12-02",
+      "note": "Wing façades and banding; no signs modelled"
     }
   ]
 }
