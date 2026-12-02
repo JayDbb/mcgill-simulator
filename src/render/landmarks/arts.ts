@@ -13,16 +13,15 @@ import { bays, edgeWall, frontWall, MIN_BARRIER, ngon, rect, sideWall, type Kit,
 import { stone } from "./weather.ts";
 import { KIND } from "../facades/geometry.ts";
 import { dentils, outlineQuoins } from "./ornament.ts";
-import { artsGarden } from "./artsGarden.ts";
 import { SHOW_MCGILL_FLAG } from "../mcgillFlag.ts";
 import type { Landmark } from "./landmark.ts";
 
 /** World direction of +s: along the front, south-west to north-east. +d faces the Lower Field. */
 export const ARTS_AXIS: P2 = [0.5902, -0.8073];
 /** Middle of the portico along s. */
-const MID = 36.55;
+export const MID = 36.55;
 /** Front planes, in metres of d. */
-const PORTICO_FRONT = -221.4;
+export const PORTICO_FRONT = -221.4;
 const CENTRE_FRONT = -223.3;
 const WEST_WING_FRONT = -224.8;
 const EAST_WING_FRONT = -225.2;
@@ -304,7 +303,6 @@ export const arts: Landmark = {
     centre(kit);
     cupola(kit);
     portico(kit);
-    artsGarden(kit, MID, PORTICO_FRONT);
     otherSides(kit);
   },
 };

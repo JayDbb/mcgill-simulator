@@ -10,7 +10,9 @@
  * layer covers them, as a real bed lies under snow; the stone stays bare.
  */
 import { KIND } from "../facades/geometry.ts";
+import { ARTS_AXIS, MID, PORTICO_FRONT } from "./arts.ts";
 import { ccw, ngon, rect, type Kit, type P2, type Paint } from "./kit.ts";
+import type { Landmark } from "./landmark.ts";
 
 const CURB: Paint = { surface: "rusticated", color: "#b9b7b0", kind: KIND.bare };
 const CURB_TOP: Paint = { surface: "smooth", color: "#c9c6bd", kind: KIND.bare };
@@ -42,7 +44,18 @@ function shield(s: number, d: number, scale: number, headClamp = Infinity): P2[]
   return ccw(pts.map(([x, y]) => [s + x, d + Math.min(y, headClamp * scale)] as P2));
 }
 
-export function artsGarden(kit: Kit, mid: number, front: number): void {
+/** Its own landmark, in the Arts Building's frame, so that the building keeps its triangle budget. */
+export const artsGarden: Landmark = {
+  name: "arts-garden",
+  replaces: ["way/21340756"],
+  build(kit) {
+    kit.frame("arts-garden", ARTS_AXIS);
+    kit.datum = kit.ground([MID, PORTICO_FRONT + 3.6]);
+    garden(kit, MID, PORTICO_FRONT);
+  },
+};
+
+function garden(kit: Kit, mid: number, front: number): void {
   const [cs, cd] = [mid + 1.8, front + 13.8];
   const outline = shield(cs, cd, 1);
   const height = 0.5;

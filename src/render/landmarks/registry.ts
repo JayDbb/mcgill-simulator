@@ -1,5 +1,6 @@
 /** One line per hand-built landmark. */
 import { arts } from "./arts.ts";
+import { artsGarden } from "./artsGarden.ts";
 import { burnside } from "./burnside.ts";
 import { gates } from "./gates.ts";
 import { james } from "./james.ts";
@@ -17,6 +18,7 @@ import { stairWalls } from "./stairs.ts";
 
 export const LANDMARKS: readonly Landmark[] = [
   arts,
+  artsGarden,
   gates,
   museum,
   libraries,
