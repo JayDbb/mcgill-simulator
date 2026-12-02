@@ -499,3 +499,5 @@ none after this commit
 
 - 2026-12-02T11:00Z FEAT-215.6: Duggan House hand-built (Commons CC BY-SA 3.0); pose `av` recognition pending.
 - 2026-12-02T11:05Z FEAT-215.6: Duggan House recognition APPROVE → [Q]. Hand-building Rabinovitch House (pose `aw`).
+
+- 2026-12-02T11:15Z FEAT-215.6: Rabinovitch REJECT (flat façade) → deeper bowed bay + oblique FRONT.out pose; re-review.

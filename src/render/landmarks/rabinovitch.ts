@@ -80,34 +80,39 @@ export const rabinovitch: Landmark = {
       kit.slab(wall, 0, wall.length, eave - 0.45, eave + 0.15, 0.35, TRIM);
       if (front) dentils(kit, wall, 0.3, wall.length - 0.3, eave - 0.9, TRIM, 0.45, 0.28, 0.22);
     });
-    // Curved central bay — Commons cue (faceted prism stand-in).
+    // Curved central bay — Commons cue. Deep faceted bow so projection reads from an oblique street view.
     const mid = FRONT.length / 2;
     const bay = ccw([
-      onWall(FRONT, mid - 4.2, -0.05),
-      onWall(FRONT, mid + 4.2, -0.05),
-      onWall(FRONT, mid + 3.5, 3.8),
-      onWall(FRONT, mid + 1.2, 4.6),
-      onWall(FRONT, mid - 1.2, 4.6),
-      onWall(FRONT, mid - 3.5, 3.8),
+      onWall(FRONT, mid - 4.6, -0.08),
+      onWall(FRONT, mid + 4.6, -0.08),
+      onWall(FRONT, mid + 3.8, 4.4),
+      onWall(FRONT, mid + 1.4, 5.6),
+      onWall(FRONT, mid - 1.4, 5.6),
+      onWall(FRONT, mid - 3.8, 4.4),
     ]);
-    kit.prism(bay, basement, eave - 0.2, WALL, TRIM, TRIM);
-    // Three window columns on the bay face (deeper so the curve reads from the street).
-    for (const du of [-2.0, 0, 2.0] as const) {
-      const face: Wall = { ...FRONT, origin: onWall(FRONT, 0, 4.3) };
+    kit.prism(bay, basement - 0.05, eave - 0.15, WALL, TRIM, TRIM);
+    // Pale stone bay corners so the bow silhouette reads under the pixel look.
+    for (const u of [mid - 4.4, mid + 4.4] as const) {
+      kit.slab(FRONT, u - 0.22, u + 0.22, basement, eave - 0.2, 5.4, TRIM);
+    }
+    // Three window columns on the outer bay faces.
+    for (const [du, depth] of [[-2.2, 4.8], [0, 5.4], [2.2, 4.8]] as const) {
+      const face: Wall = { ...FRONT, origin: onWall(FRONT, 0, depth) };
       for (let k = 0; k < storeys; k++) {
         const y0 = lobby + k * storey + 0.35;
         const y1 = lobby + (k + 1) * storey - 0.4;
-        opening(kit, face, mid + du, y0, y1, 1.45, {
-          lit: 0.45, frame: FRAME, surround: "#d8d4cc", hood: "flat",
+        opening(kit, face, mid + du, y0, y1, 1.5, {
+          lit: 0.5, frame: FRAME, surround: "#e4e0d6", hood: "flat",
         });
       }
     }
-    // Attic strip of three small windows under the cornice.
-    for (const du of [-1.6, 0, 1.6] as const) {
-      opening(kit, FRONT, mid + du, eave - 2.4, eave - 0.7, 1.1, {
-        lit: 0.25, frame: FRAME, surround: null,
+    // Attic strip of three small windows under the cornice on the bay crown.
+    const crown: Wall = { ...FRONT, origin: onWall(FRONT, 0, 5.2) };
+    for (const du of [-1.7, 0, 1.7] as const) {
+      opening(kit, crown, mid + du, eave - 2.5, eave - 0.65, 1.15, {
+        lit: 0.3, frame: FRAME, surround: null,
       });
     }
-    kit.prism(bay, eave - 0.2, eave + 0.35, TRIM, TRIM, TRIM);
+    kit.prism(bay, eave - 0.15, eave + 0.45, TRIM, TRIM, TRIM);
   },
 };
