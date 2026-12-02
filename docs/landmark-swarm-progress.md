@@ -2,6 +2,22 @@
 
 Running log of the landmark reconstruction swarm in Brik's lane: what is on `main`, how it was checked, what is still approximate, and what is open. Newest status at the top. Another seat (JayDbb, `FEAT-215`) builds landmarks in parallel; where both built the same place, `main` keeps his version until a screenshot comparison says otherwise (see "Overlaps").
 
+## Where the night ended (2026-12-02, about 06:30)
+
+Five blind recognition reviews ran on `main` (`docs/landmark-recognition-review.md` to `-5.md`); each fed the next wave of fixes.
+
+- **Blind photo matching (review 5):** 12 of 14 summer renders matched the owner's reference photos after re-rendering from sensible poses (10 on the first pass; three of the four non-hits were bad camera poses), 5 of 6 in winter. Miss: Strathcona Anatomy (rebuilt afterwards from the photo); near-miss: Redpath Hall (round arches, heavier tower; rebuilt afterwards). The reviewer knew which buildings were in the set because it listed the photo names first.
+- **Scores:** Arts and Redpath Museum 5, McCall MacBain 4.5, Strathcona Music 4.5 (was 2.5), McIntyre and McConnell 4. Weakest at review 4: the statues (now readable but blocky), Wong, Trottier, Leacock's low wing, Genome, the pavilions.
+- **Budgets:** the PERF-503 landmark set ceiling (236,000) holds with about 225k used; every new building is in the minor tier (2,700), the Neurological Institute in the medium tier. Nothing was raised to make a run pass.
+- **Not verified:** `npm run smoke`, real Intel/NVIDIA frame times (no GPU here), the winter rink in summer, the Wong forecourt paving, the tour texts by a native speaker. All photos are third-party and local only.
+
+Open for whoever continues:
+1. Redpath Hall: the tower sits on the right of the gable but in the owner's photo it is on the left (layout of an earlier approximation); lit panes still show on its bay in daylight.
+2. Statue silhouettes (James McGill, Queen Victoria, the Three Graces read as blocks); The Falcon stays as built (winged figure, R. Tait McKenzie 1951 per its provenance) pending someone checking the real sculpture.
+3. Unbuilt, mostly downtown towers outside the core campus: Complexe les Ailes, Maison Manuvie, Tour Bell Media, Tour KPMG, Dominion Square Building, Campus1MTL, Le 500, Maison Alcan, La Tour Union.
+4. Paving: pave/lawn edges are stair-stepped; University Centre has no plaza paver pattern.
+5. Ivy on McCall MacBain House is baked colour and cannot follow the seasons; mapped street trees hide its corner from the usual approach.
+
 ## On main
 
 | Landmark | Files | Notes |
@@ -37,6 +53,7 @@ Running log of the landmark reconstruction swarm in Brik's lane: what is on `mai
 | Downtown towers: 2020 University, 2001 University, Place Mercantile | `downtownTower.ts` and three files | About 2.0k to 2.7k triangles each, approximate (no photos). |
 | Genome, Les Cours Mont-Royal, New Residence Hall, Pavillon S, Administrative Pavilion A, Neurological Institute | `campusBlock.ts` and six files | The Neurological Institute (multipolygon with a courtyard) is in the medium tier. |
 
+| Wave 9: fixes from review 5 | `strathcona.ts`, `hall.ts` and `hallwork.ts`, `arts.ts` (pale limestone via `Paint.lift`), `layers/ground/rink.ts`, `mctavish.ts`, `administrativePavilion.ts`, `ferrier.ts`, `poses.ts` and `tests/review-poses.test.ts` | Anatomy: flat parapet with copper-edged arched gables, grey-brown stone. Hall: round-arched windows, heavier tower. Winter skating rink painted into the terrain mask (no draw call; approximate position). The floating beige bars were the camera inside a footprint; review poses are now tested to be outside every building prism. |
 | Waves 7 and 8: fixes from review 4 | `facades/atlas.ts` (flat roof tile), `layers/ground/paving.ts` and `kit.paved()`, `tests/ray-grid.ts`, `faceSchool.ts`, `campus.ts`, nine differentiation commits | The black flat roofs were one dark atlas tile (`#4b4e59`) multiplied by every roof paint; now warm grey gravel that takes snow. Plaza paving rule (entrance path ends, path verge, service lane, street frontage, landmark forecourts; mapped lawn still wins; Wong forecourt unverified). The slow wall test uses a uniform grid with the same 180 bearings x 4 heights x 5 rays. `face-school` trimmed from 8,260 to 2,548 triangles (minor tier); the F.A.C.E. high school is denied in the passport. Differentiation: Neurological Institute tower and copper roofs, Administrative Pavilion slate gables, Genome fins and entrance, Molson and McConnell Hall variation, Faculty Club portico, Stewart stair tower, Purvis plinth removed, Wong and Trottier colours, Falcon plinth and patina (form untouched). |
 
 Also: `docs/landmark-recognition-review.md`, `-2.md`, `-3.md` and `-4.md` (blind review of main) and the tennis rows in `docs/controls.md`. The tennis game itself (FEAT-221) was built by the other seat and landed first, so the swarm's duplicate was dropped.
