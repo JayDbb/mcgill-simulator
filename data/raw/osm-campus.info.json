@@ -1,5 +1,5 @@
 {
-  "retrievedAt": "2026-12-02T04:42:35.896Z",
-  "osmTimestamp": "2026-12-02T04:41:31Z",
-  "query": "[out:json][timeout:60][bbox:45.5005,-73.585,45.5113,-73.571];\n(way[\"building\"];relation[\"building\"];way[\"highway\"];\nway[\"leisure\"~\"^(park|pitch|garden|stadium)$\"];way[\"landuse\"=\"grass\"];);\nout body geom;"
+  "retrievedAt": "2026-12-02T06:59:26.448Z",
+  "osmTimestamp": "2026-12-02T06:57:28Z",
+  "query": "[out:json][timeout:60][bbox:45.5005,-73.585,45.5122,-73.571];\n(way[\"building\"];relation[\"building\"];way[\"highway\"];\nway[\"leisure\"~\"^(park|pitch|garden|stadium)$\"];way[\"landuse\"=\"grass\"];);\nout body geom;"
 }

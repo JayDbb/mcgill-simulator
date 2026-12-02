@@ -32,7 +32,7 @@ Ring order and winding are normalized for every footprint and area and are not l
 
 ## Footprints
 
-- 962 footprints, 5 with more than one ring, 5 holes
+- 1058 footprints, 5 with more than one ring, 5 holes
 - With no positive net area: 0
 
 Under 10 m2:
@@ -55,9 +55,8 @@ Pairs sharing at least 5 m2 of ground, estimated on a 0.5 m point grid. Causes c
 
 Rings that touch each other within one building: 1 (relation/15982217 (Institut-Hôpital neurologique de Montréal)).
 
-Reaching past the inner terrain grid, where ground height is clamped to the grid's edge: 79.
+Reaching past the inner terrain grid, where ground height is clamped to the grid's edge: 84.
 
-- relation/5235125
 - relation/5235308
 - BMO Nesbitt Burns Wealth Management (way/19897701)
 - Complexe les Ailes (way/19897702)
@@ -65,8 +64,7 @@ Reaching past the inner terrain grid, where ground height is clamped to the grid
 - Les Cours Mont-Royal (way/19898459)
 - Dominion Square Building (way/19906642)
 - Tour KPMG (way/19906743)
-- Tour Place du Parc (way/21255407)
-- Molson Hall (way/28994377)
+- McConnell Winter Stadium (way/30176590)
 - way/46867705
 - La Tour Union (way/81043166)
 - way/81100458
@@ -86,8 +84,16 @@ Reaching past the inner terrain grid, where ground height is clamped to the grid
 - way/128540897
 - way/128540899
 - way/141608050
-- Centre Interculturel Strathearn (way/216558148)
+- way/141609459
+- way/141609603
+- way/219056461
+- way/219056462
+- way/219056467
+- way/219056468
+- way/219056469
+- way/219056471
 - way/246250050
+- way/246250618
 - Delta Hotels by Marriott Montreal (way/340045970)
 - Campus1MTL (way/340045979)
 - way/340075025
@@ -113,21 +119,20 @@ Reaching past the inner terrain grid, where ground height is clamped to the grid
 - way/343796501
 - way/343796534
 - way/343796640
-- way/351039875
-- way/351040676
-- way/351043195
-- way/351056217
-- way/351065192
-- way/351065724
-- way/351065735
-- way/351065741
-- way/351065758
-- way/351076308
-- way/351076688
-- way/351077026
-- way/351077271
-- way/351077529
-- way/351077757
+- way/351061906
+- way/351061946
+- way/351062359
+- way/351062512
+- way/351078751
+- way/351089649
+- way/351090749
+- way/351090894
+- way/351090897
+- way/351091108
+- way/351091153
+- way/351091852
+- way/351091969
+- way/351092001
 - Nike (way/1021741882)
 - Nike (way/1021741949)
 - way/1113533843
@@ -139,7 +144,7 @@ Reaching past the inner terrain grid, where ground height is clamped to the grid
 
 ## Missing height information
 
-35 footprints have no override, height tag, surface estimate or levels tag and use the default height.
+46 footprints have no override, height tag, surface estimate or levels tag and use the default height.
 
 - Leacock Building (way/19912994): surface estimate rejected as mostly-ground
 - way/218949658: surface estimate rejected as too-few-pixels
@@ -149,7 +154,6 @@ Reaching past the inner terrain grid, where ground height is clamped to the grid
 - way/218949664: surface estimate rejected as too-few-pixels
 - way/218949665: surface estimate rejected as too-few-pixels
 - way/218949667: surface estimate rejected as too-few-pixels
-- way/246250050: surface estimate rejected as missing-data
 - way/340038825: surface estimate rejected as mostly-ground
 - way/340038826: surface estimate rejected as mostly-ground
 - way/340258975: surface estimate rejected as too-few-pixels
@@ -161,6 +165,18 @@ Reaching past the inner terrain grid, where ground height is clamped to the grid
 - way/350965598: surface estimate rejected as mostly-ground
 - way/350996791: surface estimate rejected as too-few-pixels
 - way/350997771: surface estimate rejected as too-few-pixels
+- way/351056247: surface estimate rejected as too-few-pixels
+- way/351056280: surface estimate rejected as too-few-pixels
+- way/351056549: surface estimate rejected as too-few-pixels
+- way/351056552: surface estimate rejected as too-few-pixels
+- way/351056602: surface estimate rejected as too-few-pixels
+- way/351056626: surface estimate rejected as too-few-pixels
+- way/351062512: surface estimate rejected as too-few-pixels
+- way/351062568: surface estimate rejected as too-few-pixels
+- way/351076073: surface estimate rejected as too-few-pixels
+- way/351077719: surface estimate rejected as too-few-pixels
+- way/351077747: surface estimate rejected as too-few-pixels
+- way/351078203: surface estimate rejected as too-few-pixels
 - way/743546519: surface estimate rejected as too-few-pixels
 - way/1100850175: surface estimate rejected as too-few-pixels
 - way/1148608509: surface estimate rejected as too-few-pixels
@@ -184,18 +200,18 @@ Classification uses OSM tags only (`tools/pipeline/classify.ts`). Nothing is gue
 | Archetype | Footprints |
 |---|---:|
 | academic | 56 |
-| residential | 114 |
+| residential | 120 |
 | commercial | 71 |
 | civic | 15 |
 | utility | 9 |
-| unclassified | 697 |
+| unclassified | 787 |
 
 | Fact | Footprints with it | Without any source tag |
 |---|---:|---:|
-| roof shape | 24 | 938 |
-| wall material | 8 | 954 |
-| roof material | 0 | 962 |
-| start year | 2 | 960 |
+| roof shape | 24 | 1034 |
+| wall material | 8 | 1050 |
+| roof material | 0 | 1058 |
+| start year | 2 | 1056 |
 
 Named buildings left unclassified:
 
@@ -203,6 +219,7 @@ Named buildings left unclassified:
 - Linguistics (way/19913932)
 - Redpath Museum (way/20168831)
 - Station de pompage McTavish (way/21340755)
+- McConnell Winter Stadium (way/30176590)
 - Hosmer House (way/46867135)
 - Social Studies of Medicine (way/121707723)
 - Hotel Le Germain Montréal (way/123213516)
@@ -236,7 +253,7 @@ Named buildings left unclassified:
 
 | Grid | Nodes | Cell (m) | Extent (m) | Heights from the origin (m) |
 |---|---|---:|---|---|
-| inner | 275 x 302 | 4 | 1096 x 1204 | -13.9 to 121.8 |
-| outer | 262 x 269 | 16 | 4176 x 4288 | -39.3 to 189.1 |
+| inner | 275 x 327 | 4 | 1096 x 1304 | -13.8 to 121.8 |
+| outer | 262 x 275 | 16 | 4176 x 4384 | -39.3 to 189.2 |
 
-Seam: outer minus inner height at the 1150 nodes on the inner grid's edge, absolute value: median 0.12 m, p95 0.94 m, maximum 3.52 m. The two come from the same 1 m model; they differ because the outer grid averages 8 m blocks and has 16 m cells. A renderer must close this seam. Neither grid's accuracy is verified.
+Seam: outer minus inner height at the 1200 nodes on the inner grid's edge, absolute value: median 0.11 m, p95 0.98 m, maximum 3.59 m. The two come from the same 1 m model; they differ because the outer grid averages 8 m blocks and has 16 m cells. A renderer must close this seam. Neither grid's accuracy is verified.

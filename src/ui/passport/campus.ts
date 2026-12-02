@@ -29,7 +29,7 @@ import { buildPlaces, type Place } from "../wayfinding/places.ts";
  *     de Montréal, Peoples Church of Montreal, Musée McCord Stewart, Consolato Generale d'Italia,
  *     Institut italien de la culture, Fine Arts Core Education (F.A.C.E.) High School.
  *   Denied by name although a rule below would admit them: Square McGill (private housing; "McGill" in the name),
- *     McTavish Reservoir (city-owned; an area).
+ *     McTavish Reservoir (city-owned; an area), Parc Jeanne-Mance and Parc Lucia-Kowaluk (city parks).
  *   City or private: Station de pompage McTavish, Maison James-Reid-Wilson, Maison Louis-Joseph-Forget,
  *     Maison Rabinovitch.
  * Doubtful names were dropped rather than guessed; add an id to CAMPUS_EXTRA_IDS if one turns out to be McGill's.
@@ -55,6 +55,9 @@ export const CAMPUS_DENY_NAMES: ReadonlySet<string> = new Set([
   "Stade Percival Molson",
   "Square McGill", // private housing; only the /mcgill/i name rule would admit it
   "McTavish Reservoir", // owned by the City of Montréal; only the "area" rule would admit it
+  // City parks that came inside the bounds when the north edge was raised for the tennis courts (FEAT-221).
+  "Parc Jeanne-Mance",
+  "Parc Lucia-Kowaluk",
 ]);
 
 export function campusPlaces(world: WorldData, heroes: ReadonlySet<string>): Place[] {

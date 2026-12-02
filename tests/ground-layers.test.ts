@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { pointInRings } from "../src/core/geometry2d.ts";
 import { FOOTPRINTS, Trail, writePrints } from "../src/render/layers/footprints.ts";
 import { buildDetails, buildSnowbanks, buildSurfaces, edgeContext, LIFT } from "../src/render/layers/ground/build.ts";
 import { area, drape, ribbonPolygons, splitByTerrain } from "../src/render/layers/ground/drape.ts";
@@ -87,6 +88,8 @@ describe("draping on terrain", () => {
       const p = ways[i]!.points;
       const x = (p[0]! + p[2]!) / 2, z = (p[1]! + p[3]!) / 2;
       if (!inGrid(world.terrain, x, z)) continue;
+      // A passage under a building is clipped from the surface on purpose.
+      if (world.buildings.some((b) => pointInRings(x, z, b.rings))) continue;
       ray.set(new THREE.Vector3(x + 0.013, 1000, z + 0.017), down);
       expect(ray.intersectObject(covered).length, ways[i]!.id).toBeGreaterThan(0);
       probes++;

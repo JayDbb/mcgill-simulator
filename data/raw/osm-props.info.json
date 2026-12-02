@@ -1,5 +1,5 @@
 {
-  "retrievedAt": "2026-12-02T04:44:31.653Z",
-  "osmTimestamp": "2026-12-02T04:43:33Z",
-  "query": "[out:json][timeout:60][bbox:45.5005,-73.585,45.5113,-73.571];\n(node[\"natural\"=\"tree\"];way[\"natural\"=\"tree_row\"];\nnode[\"highway\"=\"street_lamp\"];\nnwr[\"amenity\"~\"^(bench|waste_basket|bicycle_parking)$\"];\nnode[\"barrier\"=\"bollard\"];);\nout body geom;"
+  "retrievedAt": "2026-12-02T07:03:15.172Z",
+  "osmTimestamp": "2026-12-02T07:01:34Z",
+  "query": "[out:json][timeout:60][bbox:45.5005,-73.585,45.5122,-73.571];\n(node[\"natural\"=\"tree\"];way[\"natural\"=\"tree_row\"];\nnode[\"highway\"=\"street_lamp\"];\nnwr[\"amenity\"~\"^(bench|waste_basket|bicycle_parking)$\"];\nnode[\"barrier\"=\"bollard\"];);\nout body geom;"
 }

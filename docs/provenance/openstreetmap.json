@@ -2,7 +2,7 @@
   "sourceName": "OpenStreetMap, via the Overpass API",
   "sourceUrl": "https://www.openstreetmap.org/copyright",
   "license": "Open Database License (ODbL) 1.0; attribution: \u00a9 OpenStreetMap contributors",
-  "retrievedAt": "2026-12-02T04:42:35.896Z",
+  "retrievedAt": "2026-12-02T06:59:26.448Z",
   "transformations": [
     "Filtered to buildings, highways, parks, pitches, gardens, stadiums and grass in the campus bounding box",
     "Projected WGS84 to the local metric frame and rounded to 1 cm",

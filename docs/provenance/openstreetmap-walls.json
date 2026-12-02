@@ -2,7 +2,7 @@
   "sourceName": "OpenStreetMap, via the Overpass API: walls, fences, railings, gates and steps with handrails",
   "sourceUrl": "https://www.openstreetmap.org/copyright",
   "license": "Open Database License (ODbL) 1.0 (https://opendatacommons.org/licenses/odbl/1-0/); attribution: \u00a9 OpenStreetMap contributors",
-  "retrievedAt": "2026-12-02T04:43:50.653Z",
+  "retrievedAt": "2026-12-02T07:00:50.439Z",
   "transformations": [
     "Overpass query in data/raw/walls/osm-walls.info.json: barrier=wall, city_wall, retaining_wall, fence, guard_rail, handrail ways; gate-type barrier nodes and ways; highway=steps ways with a handrail tag, in the campus bounding box. Downloaded with the User-Agent campus-sim-dev/0.1",
     "Projected WGS84 to the local metric frame and rounded to 1 mm",

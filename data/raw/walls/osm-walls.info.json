@@ -1,5 +1,5 @@
 {
-  "retrievedAt": "2026-12-02T04:43:50.653Z",
-  "osmTimestamp": "2026-12-02T04:42:35Z",
-  "query": "[out:json][timeout:60][bbox:45.5005,-73.585,45.5113,-73.571];\n(way[\"barrier\"~\"^(wall|retaining_wall|city_wall|fence|guard_rail|handrail)$\"];\nway[\"barrier\"~\"^(gate|swing_gate|lift_gate|sliding_gate|entrance|kissing_gate|turnstile|stile)$\"];\nnode[\"barrier\"~\"^(gate|swing_gate|lift_gate|sliding_gate|entrance|kissing_gate|turnstile|stile)$\"];\nway[\"highway\"=\"steps\"][\"handrail\"];);\nout body geom;"
+  "retrievedAt": "2026-12-02T07:00:50.439Z",
+  "osmTimestamp": "2026-12-02T06:59:36Z",
+  "query": "[out:json][timeout:60][bbox:45.5005,-73.585,45.5122,-73.571];\n(way[\"barrier\"~\"^(wall|retaining_wall|city_wall|fence|guard_rail|handrail)$\"];\nway[\"barrier\"~\"^(gate|swing_gate|lift_gate|sliding_gate|entrance|kissing_gate|turnstile|stile)$\"];\nnode[\"barrier\"~\"^(gate|swing_gate|lift_gate|sliding_gate|entrance|kissing_gate|turnstile|stile)$\"];\nway[\"highway\"=\"steps\"][\"handrail\"];);\nout body geom;"
 }
