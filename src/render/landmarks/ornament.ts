@@ -1,6 +1,6 @@
 /** Cheap carved detail shared by the hand-built landmarks: flat quads and thin slabs, nothing that blocks movement. */
 import { KIND } from "../facades/geometry.ts";
-import { ccw, edgeWall, onWall, type At, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
+import { ccw, edgeWall, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
 
 const SHADOW: Paint = { surface: "smooth", color: "#4d4a45", kind: KIND.bare };
 
@@ -42,55 +42,22 @@ export function balusters(kit: Kit, wall: Wall, u0: number, u1: number, y0: numb
 }
 
 /**
- * A carved panel: a raised frame round a recessed field, a rosette (or, with `arms`, a shield) in the
- * middle and a scroll to either side.
+ * A neutral carved panel: a raised frame round a recessed field, a rosette in the middle and
+ * a scroll to either side. It shows no crest, shield, arms or other heraldic charge.
  */
-export function carvedPanel(kit: Kit, wall: Wall, u: number, y0: number, y1: number, width: number, stone: Paint, arms = false): void {
+export function carvedPanel(kit: Kit, wall: Wall, u: number, y0: number, y1: number, width: number, stone: Paint): void {
   const half = width / 2;
   const mid = (y0 + y1) / 2;
   const reach = Math.min(half, (y1 - y0) / 2);
   kit.panel(wall, u - half, u + half, y0, y1, 0.08, stone);
   kit.panel(wall, u - half + 0.22, u + half - 0.22, y0 + 0.22, y1 - 0.22, 0.12, SHADOW);
-  if (arms) crest(kit, wall, u, mid, (y1 - y0) * 0.78, stone);
-  else {
-    kit.disc(wall, u, mid, reach * 0.46, 0.16, stone, 12);
-    kit.disc(wall, u, mid, reach * 0.26, 0.2, SHADOW, 8);
-  }
+  kit.disc(wall, u, mid, reach * 0.46, 0.16, stone, 12);
+  kit.disc(wall, u, mid, reach * 0.26, 0.2, SHADOW, 8);
   for (const side of [-1, 1]) {
     kit.disc(wall, u + side * half * 0.62, mid, (y1 - y0) * 0.15, 0.16, stone, 8);
     kit.panel(wall, u + side * half * 0.25 - 0.1, u + side * half * 0.5 + 0.1, mid - 0.06, mid + 0.06, 0.16, stone);
   }
   kit.slab(wall, u - half - 0.12, u + half + 0.12, y1, y1 + 0.2, 0.2, stone);
-}
-
-/**
- * A carved shield in the manner of the university's arms, cut in one stone tone: a raised rim, a
- * recessed field, a chevron and three small roundels (the martlets, reduced to discs). No lettering.
- */
-export function crest(kit: Kit, wall: Wall, u: number, y: number, height: number, stone: Paint): void {
-  const a = height * 0.36;
-  const top = y + height * 0.5;
-  const bottom = y - height * 0.5;
-  const shoulder = y - height * 0.1;
-  const at = (du: number, h: number, out: number): At => {
-    const [s, d] = onWall(wall, u + du, out);
-    return [s, h, d];
-  };
-  const facing: At = [wall.out[0], 0, wall.out[1]];
-  const shield = (r: number, out: number, paint: Paint): void => {
-    kit.quad([at(-r, shoulder, out), at(r, shoulder, out), at(r, top - (a - r), out), at(-r, top - (a - r), out)], facing, paint);
-    kit.triangle([at(-r, shoulder, out), at(r, shoulder, out), at(0, bottom + (a - r) * 1.4, out)], facing, paint);
-  };
-  shield(a, 0.16, stone);
-  shield(a - 0.12, 0.19, SHADOW);
-  const t = height * 0.07;
-  for (const side of [-1, 1]) {
-    kit.quad([at(side * (a - 0.12), y + height * 0.2, 0.23), at(side * (a - 0.12), y + height * 0.2 - t * 2, 0.23),
-      at(0, y - height * 0.08 - t, 0.23), at(0, y - height * 0.08 + t, 0.23)], facing, stone);
-  }
-  for (const [du, h] of [[-a * 0.5, y + height * 0.33], [a * 0.5, y + height * 0.33], [0, y - height * 0.3]] as const) {
-    kit.disc(wall, u + du, h, height * 0.06, 0.23, stone, 6);
-  }
 }
 
 /** A round turret on a corner: a corbel, a shaft from `y0`, a cap ring and a conical roof. */

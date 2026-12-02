@@ -93,8 +93,8 @@ function entrance(kit: Kit): void {
   for (const u of [-3, 3]) kit.slab(wall, DOOR + u - 0.18, DOOR + u + 0.18, 7.2, 8.45, 0.45, DARK);
   for (const du of [-1.2, 0, 1.2]) kit.window(wall, DOOR + du, 9.4, 12.6, 0.8, { lit: 0.65, surround: null, frame: FRAME });
   kit.pediment(wall, DOOR - 5.2, DOOR + 5.2, STRATHCONA_HEIGHT.parapet, 4.4, 0.1, WALL, TRIM, 0.35);
-  // A carved panel with a shield in the gable, no lettering.
-  carvedPanel(kit, wall, DOOR, STRATHCONA_HEIGHT.parapet + 0.6, STRATHCONA_HEIGHT.parapet + 2.9, 3, TRIM, true);
+  // A neutral carved panel in the gable, no arms or lettering.
+  carvedPanel(kit, wall, DOOR, STRATHCONA_HEIGHT.parapet + 0.6, STRATHCONA_HEIGHT.parapet + 2.9, 3, TRIM);
   // A stone turret on a corbel to each side of the doorway, running up past the parapet.
   for (const side of [-1, 1]) {
     const [s, d] = onWall(wall, DOOR + side * 6.6, 0.7);
