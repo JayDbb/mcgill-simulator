@@ -1,6 +1,6 @@
 /**
  * Lorne M. Trottier Building (FEAT-215.6), modelled by hand: variegated grey stone panels,
- * vertical recessed window strips, a glass curtain bay, and a dark canopy over a glass
+ * vertical recessed window strips, a glass curtain bay, and a slate-grey canopy over a glass
  * base on the slope.
  *
  * Plan: the OSM outline of way/21341557. Openly licensed photograph
@@ -15,11 +15,11 @@ import { eachWall, opening } from "./stonework.ts";
 export const TROTTIER_HEIGHT = { lobby: 5.8, storey: 3.7, storeys: 5, roof: 24.5 } as const;
 
 const PANEL: Paint = stone("concrete", "#b4b0b2");
-const DARK: Paint = { surface: "smooth", color: "#2e3036", kind: KIND.bare };
+const DARK: Paint = { surface: "smooth", color: "#6b717a", kind: KIND.bare };
 const GLASS: Paint = { surface: "smooth", color: "#7a90a8", kind: KIND.bare };
 const FRAME = "#8a9098";
 const DECK: Paint = { surface: "flat", color: "#9a9690" };
-const CANOPY: Paint = { surface: "smooth", color: "#14161c", kind: KIND.bare };
+const CANOPY: Paint = { surface: "smooth", color: "#565b64", kind: KIND.bare };
 
 type LongWall = Wall & { length: number };
 

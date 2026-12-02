@@ -20,9 +20,11 @@ const PANEL: Paint = stone("concrete", "#c8c4bc");
 const DARK: Paint = stone("smooth", "#8a8680");
 const FRAME = "#9aa2aa";
 const GLASS = "#6a7888";
-const SHADE: Paint = { surface: "smooth", color: "#5a5854", kind: KIND.bare };
 const DECK: Paint = { surface: "flat", color: "#9a968e" };
-const CANOPY_PAINT: Paint = { surface: "smooth", color: "#c4c8cc", kind: KIND.bare };
+const CANOPY_PAINT: Paint = { surface: "smooth", color: "#b3ab9b", kind: KIND.bare };
+/** The upper cantilevered wing: stone-coloured walls and a mid-tone soffit (was a tan/dark floating box). */
+const WING: Paint = stone("smooth", "#b9b4a8");
+const WING_SOFFIT: Paint = { surface: "smooth", color: "#8f8a80", kind: KIND.bare };
 
 /** Deep L inside the OSM footprint — shallow OSM jog never read as two wings in review shots. */
 const L_PLAN: readonly P2[] = [
@@ -96,7 +98,7 @@ export const wong: Landmark = {
       [minX + (maxX - minX) * 0.5, minZ + (maxZ - minZ) * 0.45],
       [minX - 2, minZ + (maxZ - minZ) * 0.45],
     ]);
-    kit.prism(wing, roof - 6, roof + 0.3, DARK, DECK, SHADE);
+    kit.prism(wing, roof - 6, roof + 0.3, WING, DECK, WING_SOFFIT);
     kit.solid(wing, roof - 6, roof + 0.3);
     // Flat canopy seated in the L notch (axis box clipped to the cut), posts on the plaza floor.
     kit.box(-252, -230, -348, -326, lobby - 0.1, lobby + 0.55, CANOPY_PAINT, CANOPY_PAINT);
