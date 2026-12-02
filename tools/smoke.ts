@@ -89,6 +89,20 @@ const browser = await chromium.launch({
   headless: process.env.SMOKE_HEADLESS === "1",
   args: ["--ignore-gpu-blocklist"],
 });
+// The smoke measures the default (auto) quality of a developer machine: Auto picks High from 8 cores and 8 GB
+// (resolveQuality), but a GitHub runner has 4 cores, so there Auto resolved to Low (270 lines: art pixels of 3x3
+// in a 1280x720 window, CI annotation "pixel look renders at 427x240"). So every page reports 8 cores unless
+// SMOKE_CORES says otherwise (SMOKE_CORES=4 reproduces a CI runner; the checks that need High then fail on purpose).
+const cores = Number(process.env.SMOKE_CORES ?? 8);
+const newContext = browser.newContext.bind(browser);
+browser.newContext = async (options) => {
+  const context = await newContext(options);
+  await context.addInitScript((n) => {
+    Object.defineProperty(navigator, "hardwareConcurrency", { get: () => n });
+    Object.defineProperty(navigator, "deviceMemory", { get: () => 8 });
+  }, cores);
+  return context;
+};
 const problems: string[] = [];
 // On GitHub Actions every problem also becomes an annotation, which the public API serves without a login.
 const gh = createAnnotator(inGithubActions(process.env), (line) => console.log(line));
@@ -265,8 +279,13 @@ const sections: Record<SectionName, () => Promise<void>> = {
     check(/fps \d+/.test(debug) && /draws \d+/.test(debug) && /tris \d+/.test(debug) && /x -?[\d.]+/.test(debug), "debug overlay shows fps, draws, triangles and position");
 
     await page.keyboard.press("Space");
-    await page.waitForTimeout(150);
-    check((await snapshot()).mode === "air", "Space jumps");
+    // The key is read by the next simulation frame, so the wait is for that frame, not a fixed 150 ms: on the CI
+    // renderer (llvmpipe, 4 cores) frames at spawn take longer than that. A jump stays in the air for about a
+    // second, so within 2 s the mode must be "air"; the check names how long it took.
+    const pressedAt = Date.now();
+    const jumped = await page.waitForFunction(() => window.__sim!.snapshot().mode === "air", undefined, { timeout: 2000, polling: 25 })
+      .then(() => true, () => false);
+    check(jumped, `Space jumps (in the air after ${Date.now() - pressedAt} ms${jumped ? "" : `, mode ${(await snapshot()).mode}`})`);
     await page.waitForTimeout(900);
 
     // ART-109: a person has replaced the capsule, and the clip on screen follows the keys.
