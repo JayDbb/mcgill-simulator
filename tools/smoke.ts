@@ -23,13 +23,18 @@ import { consoleProblem, expectedFailures, webglRenderer, type ExpectedError } f
 // two runs on main at ffb8c1f): the barriers layer (a79e0f7) draws the mapped walls, fences and railings as a wall
 // mesh and a snow-cap mesh, cut into cells like the other meshes, so each cell in view that holds a fence adds
 // calls; the Lower Field fence is on this route. 149 on main at 48a3486 (each later feature commit moved the peak
-// by one call).
-const DRAW_LIMIT = 149;
+// by one call). 165 on main at 8602725: a peak of 164 locally and 165 on the CI runner (llvmpipe) over the route, with
+// 161 at High and 145-151 at Medium at the spawn pose, where it was 132 at Low: the tennis courts, ski spots, fences and
+// the landmarks added in the week are more cells and instanced meshes in view (SPEC's Medium target is 450).
+const DRAW_LIMIT = 165;
 /** The same, for the views beside the five landmarks; see the check below. */
 // 143 measured (libraries) on main at 659442f; it was 142: one more instanced call from the new layers. Then 145
 // (libraries, measured on main at ffb8c1f, as were gates 140 and burnside 138): the barriers layer's wall and
 // snow-cap meshes add calls in cells that hold a mapped wall or fence.
-const LANDMARK_DRAW_LIMIT = 146; // libraries 146 on main at 48a3486 (145 earlier the same day: one more call per later feature commit)
+// Libraries 167 on the CI runner (llvmpipe) on main at 8602725, then burnside 158, gates 157, mcintyre 155, leacock 151: the
+// week's tennis courts, ski spots, fences and the new landmarks and downtown towers add cells and instanced meshes in view.
+// SPEC's Medium target is 450. It was 146 (libraries) on main at 48a3486.
+const LANDMARK_DRAW_LIMIT = 167;
 /**
  * Where each landmark is viewed from: the ground under its review cameras, and the spot where a
  * one-off survey of a grid around it (9 to 15 m apart, eight directions) counted the most calls.
@@ -61,7 +66,12 @@ const OPEN_LAWN = { x: -104, z: -50, yaw: 5.6 };
 // 105 with the meshes split into cells; it was 58 before. In winter at this spot most calls are
 // cells of terrain, buildings, roof snow and the ground ribbons (one call per mesh per visible
 // cell; about 45), besides 6 building shadow calls, and 10 are snowbank meshes. Snow or rain adds one.
-const SEASON_DRAW_LIMIT = 106; // 106 measured on main at 48a3486: one more call from the barriers layer's snow caps on the bike route; it was 105
+// 126 measured locally (SwiftShader) on main at 8602725 in winter at the lawn (clear, overcast and snow 126, rain 119; autumn and
+// summer 99-112, the bike route 86): the weather section could not run since the selects moved into Settings, so the
+// week's additions (snow over the courts and pitches, tennis courts, ski spots, fences, landmarks) were never counted
+// here. It was 106 on main at 48a3486 (one more call from the barriers layer's snow caps on the bike route; 105 before).
+// SPEC's Medium target is 450.
+const SEASON_DRAW_LIMIT = 126;
 /** Open ground on the Lower Field, well clear of anything that could pull the camera in. */
 /** The landmarks before this index are sampled by landmarksA, the rest by landmarksB. */
 const HALF = 6;
@@ -520,18 +530,31 @@ const sections: Record<SectionName, () => Promise<void>> = {
     await page.locator("#settings").waitFor({ state: "hidden" });
     check(await page.locator("#settings").isHidden(), "Resume closes the settings sheet");
     check(await page.locator("#fps").isVisible(), "Show FPS reveals the FPS readout");
-    check(await page.locator("#hud-time").isVisible(), "HUD shows the time preset");
-    check(await page.locator("#hud-weather").isVisible(), "HUD shows the weather preset");
+    // The presets live in Settings > Environment since ce9ed3c (the HUD keeps a clock, temperature and season label).
+    check(await page.locator("#hud-clock").isVisible() && await page.locator("#hud-season-label").isVisible(), "HUD shows the clock and season");
+    await page.locator("#settings-open").click();
+    await page.locator("[data-tab=environment]").click();
+    check(await page.locator("#hud-time").isVisible() && await page.locator("#hud-time").isEnabled(), "Environment tab shows the time preset");
+    check(await page.locator("#hud-weather").isVisible() && await page.locator("#hud-weather").isEnabled(), "Environment tab shows the weather preset");
+    check(await page.locator("#hud-season").isVisible() && await page.locator("#hud-season").isEnabled(), "Environment tab shows the season preset");
+    await page.locator("#settings-resume").click();
+    await page.locator("#settings").waitFor({ state: "hidden" });
     check(await page.locator("#credits").isVisible(), "map attribution remains in the credits");
 
     await page.locator("#language").selectOption("fr");
     check(await page.locator("html").getAttribute("lang") === "fr" &&
       (await page.locator("#credits").innerText()).includes("Données cartographiques"),
     "French selection updates document language and HUD copy");
+    // The controls hint is collapsed behind its toggle since the HUD rework, so it has no box until it is opened.
+    await page.locator("#help-toggle").click();
+    await page.locator("#help").waitFor({ state: "visible" });
     const helpBox = await page.locator("#help").boundingBox();
     const creditsBox = await page.locator("#credits").boundingBox();
-    check(!!helpBox && !!creditsBox && helpBox.x + helpBox.width < creditsBox.x,
-      "French controls leave space for map attribution");
+    // Since the HUD rework (ART-119) #help-wrap sits above the credits (bottom: --credits-clearance), both
+    // right-aligned, so "left of the credits" is obsolete; what matters is that the two boxes do not overlap.
+    const apart = !!helpBox && !!creditsBox && (helpBox.x + helpBox.width <= creditsBox.x || helpBox.y + helpBox.height <= creditsBox.y ||
+      creditsBox.x + creditsBox.width <= helpBox.x || creditsBox.y + creditsBox.height <= helpBox.y);
+    check(apart, `French controls leave space for map attribution (help ${JSON.stringify(helpBox)}, credits ${JSON.stringify(creditsBox)})`);
     await page.reload();
     await page.locator("#play").waitFor({ state: "visible", timeout: 60_000 });
     await page.waitForFunction(() => {
@@ -838,8 +861,14 @@ const sections: Record<SectionName, () => Promise<void>> = {
     const seasonDraws: number[] = [];
     const pictures: Buffer[] = [];
     const choose = async (season: string, weather: string): Promise<void> => {
+      // The time, weather and season selects moved from the HUD into Settings > Environment (ce9ed3c, ART-119):
+      // open the sheet on that tab, choose, and resume so the view is clear of it for the screenshots.
+      await field.locator("#settings-open").click();
+      await field.locator("[data-tab=environment]").click();
       await field.locator("#hud-season").selectOption(season);
       await field.locator("#hud-weather").selectOption(weather);
+      await field.locator("#settings-resume").click();
+      await field.locator("#settings").waitFor({ state: "hidden" });
       await field.waitForFunction(([s, w]) => {
         const now = window.__sim!.snapshot();
         return now.season === s && now.weather === w && document.body.dataset.treeSeason === s;
