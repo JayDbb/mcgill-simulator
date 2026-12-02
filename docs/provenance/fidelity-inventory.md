@@ -28,7 +28,22 @@ Updated: 2026-12-01. Openly licensed references live in `docs/provenance/landmar
 
 ## Sculptures / monuments
 
-Campus Overpass extract has no `tourism=artwork` / `historic=memorial` ways (query is buildings, highways, parks, pitches, gardens, stadiums, grass). Next: a dedicated props/sculpture Overpass pull, then one Commons-referenced mesh at a time.
+Dedicated Overpass pull 2026-12-02 (not in the campus building extract). Candidates on campus:
+
+| Place | OSM | Notes |
+|---|---|---|
+| Queen Victoria | way/143873202 → `src/render/landmarks/victoria.ts` | Pedestal + seated bronze; awaiting recognition reviewer |
+| Give Peace a Chance | node/4515421356 | Artwork |
+| Monument à Simon McTavish | node/6022681412 | Monument |
+| The Falcon | node/11837836601 | Statue |
+| Square Forms and Circles | node/11837836602 | Sculpture |
+| Exaltation | node/11837836603 | Sculpture |
+| Polypède | node/11837836616 | Sculpture |
+| The Keys to Knowledge | node/11845041043 | Sculpture |
+| Inukshuk | node/11879619181 | Sculpture |
+| La Foule illuminée | way/1136299858 | Large downtown sculpture (edge of bounds) |
+
+Add one at a time with a Commons (or owner) reference before modelling. No crests or McGill logos on pedestals.
 
 ## Still generic boxes (pack footprints only)
 
