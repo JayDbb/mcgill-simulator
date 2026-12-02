@@ -29,6 +29,10 @@ export interface BarSlot {
   /** The key cap text, for example "E" or "⇧"; null when no key is bound. */
   key: string | null;
   label: string;
+  /** The slot is worked by the left mouse button: the bar draws a small mouse instead of a key cap. */
+  mouse?: boolean;
+  /** The full name when `label` is a short form: shown in the tooltip and read by screen readers. */
+  full?: string;
   state: SlotState;
   /** Why it is dimmed, shown on hover and focus. */
   reason?: string;
@@ -50,6 +54,14 @@ export type CameraAction = (typeof CAMERA_PRIORITY)[number];
 export function cameraSlotCount(width: number): number {
   return width >= 1500 ? 3 : 2;
 }
+
+/** Short bar labels that fit a slot; the full name goes to the tooltip and the aria-label. */
+const CAMERA_SHORT = {
+  firstPerson: { en: "1st person", fr: "1re pers." },
+  thirdPerson: { en: "3rd person", fr: "3e pers." },
+  cycleView: { en: "View", fr: "Vue" },
+  swapShoulder: { en: "Shoulder", fr: "Épaule" },
+} satisfies Record<string, Bilingual>;
 
 const CAMERA_TEXT = {
   firstPerson: { en: "First person", fr: "Vue subjective" },
@@ -135,13 +147,16 @@ export function barSlots(registry: FeatureRegistry, bindings: Bindings, options:
       id: feature.id,
       kind: "context",
       icon: bar.icon,
-      key: key(bar.key ?? feature.action),
+      key: bar.mouse ? null : key(bar.key ?? feature.action),
       label: registry.text(bar.label ?? feature.title),
+      ...(bar.mouse ? { mouse: true } : {}),
       state: feature.isActive() ? "active" : reason === null ? "ready" : "unavailable",
       ...(reason === null ? {} : { reason }),
     };
   });
   // Menu stays the last core slot; context slots sit between Interact and Menu so the keys read E, ..., Z.
+  // The mouse slot (the snowball throw) comes first among the contextual slots.
+  context.sort((a, b) => Number(Boolean(b.mouse)) - Number(Boolean(a.mouse)));
   const menu = core.pop()!;
   const camera: BarSlot[] = CAMERA_PRIORITY.slice(0, options.cameraSlots ?? 0).map((action) => {
     const first = Boolean(options.firstPerson);
@@ -154,7 +169,13 @@ export function barSlots(registry: FeatureRegistry, bindings: Bindings, options:
       kind: "core" as const,
       icon: action === "firstPerson" ? "camera" : action === "cycleView" ? "view" : "shoulder",
       key: key(action),
-      label,
+      label: text(
+        language,
+        action === "firstPerson" ? (first ? CAMERA_SHORT.thirdPerson : CAMERA_SHORT.firstPerson)
+        : action === "cycleView" ? CAMERA_SHORT.cycleView
+        : CAMERA_SHORT.swapShoulder,
+      ),
+      full: label,
       state: action === "firstPerson" && first ? "active" : "ready",
     };
   });

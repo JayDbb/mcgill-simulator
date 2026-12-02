@@ -134,3 +134,24 @@ html.reduced-motion #action-bar .bar-help { transition: none; }
 html.high-contrast #action-bar .bar-slot,
 html.high-contrast #action-bar .bar-help { border-color: var(--ui-text); }
 html.high-contrast #action-bar .bar-slot[aria-disabled="true"] { opacity: 0.75; border-style: dashed; }
+/* The mouse glyph on a slot worked by the left button (the snowball throw): a pixel mouse, left button lit. */
+#action-bar .bar-mouse {
+  position: relative;
+  width: 0.8rem;
+  height: 1.1rem;
+  box-sizing: border-box;
+  border: 1px solid var(--ui-text);
+  border-radius: 0.4rem 0.4rem 0.45rem 0.45rem;
+  background: rgb(48 56 62 / 70%);
+  overflow: hidden;
+}
+#action-bar .bar-mouse i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 50%;
+  height: 45%;
+  background: var(--ui-notice);
+  border-right: 1px solid var(--ui-text);
+  border-bottom: 1px solid var(--ui-text);
+}

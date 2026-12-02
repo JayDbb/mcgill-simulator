@@ -31,7 +31,7 @@ On foot you walk at 4 m/s (`PLAYER.walkSpeed`) and sprint at 7 m/s (`PLAYER.spri
 | Emotes: wave, cheer, sit, snow angel (winter, level open ground) | 1, 2, 3, 4 |
 | Fly: take off, glide down and land (a second press, or Escape, sets you down at once) | X (or 5) |
 | Sled: sit down, stand up (winter, at a sled spot) | L |
-| Snowball: pack, then throw (winter) | C (or J) |
+| Snowball: pack, then throw (winter) | Left mouse click (or J) |
 | Tennis swing: hold to wind up (power), release to hit; aim with the camera (on a court, any season) | 7 |
 | Skis: put on, take off (winter, at a ski spot; E and the quick menu do the same) | 6 |
 | Debug overlay | Backquote (`) |
