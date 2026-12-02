@@ -6,6 +6,7 @@ import { OUTFITS, type OutfitName } from "./colorways.ts";
 import { DEFAULT_LOOK, type LookOptions } from "./look.ts";
 import { buildFigure } from "./model.ts";
 import { emoteFree, emoteSeat, withEmote, type EmoteAction } from "./emotePose.ts";
+import { flightSeat, withFlight, type FlightAction } from "./flightPose.ts";
 import { createAnimator, mixPose, stepAnimator, type PoseClip, type RideMotion, type SnowAction } from "./pose.ts";
 import { createContactShadow } from "./shadow.ts";
 
@@ -33,13 +34,15 @@ export interface Seat {
   seat: number;
   /** Metres the figure is moved back along the bike, to sit where the saddle is. */
   back?: number;
+  /** Radians about the figure's own length, before it is tipped: the bank of a flying figure. */
+  twist?: number;
 }
 
 export interface Character {
   /** Add this to the scene; the caller owns its visibility. */
   object: THREE.Group;
   /** Call after every fixed simulation step, so one-step states are not missed. */
-  step(state: PlayerState, dt: number, ride?: RideMotion, snow?: SnowAction, emote?: EmoteAction): void;
+  step(state: PlayerState, dt: number, ride?: RideMotion, snow?: SnowAction, emote?: EmoteAction, flight?: FlightAction): void;
   /** Shows this state's pose at once, without a cross-fade: for a figure built mid-game. */
   reset(state: PlayerState, ride?: RideMotion): void;
   /** Where a mitt is in the world as last drawn, for what it holds. */
@@ -67,13 +70,18 @@ export function createCharacter(collision: WorldCollision, outfit: OutfitName, l
   figure.apply(current.pose);
   return {
     object,
-    step(state, dt, ride, snow, emote) {
+    step(state, dt, ride, snow, emote, flight) {
       previous = current;
       current = stepAnimator(current, state, dt, ride, snow);
       // An emote shows over a clip that leaves the limbs free (emotePose.ts).
       const shown = emoteFree(current.clip) ? emote : undefined;
       lying = emoteSeat(shown);
       if (shown) current = { ...current, pose: withEmote(current.pose, shown) };
+      // Flying lies the figure flat with its arms out (flightPose.ts), over any clip.
+      if (flight) {
+        lying = flightSeat(flight);
+        current = { ...current, pose: withFlight(current.pose, flight) };
+      }
     },
     reset(state, ride) {
       // One long step finishes the cross-fade.
@@ -94,7 +102,7 @@ export function createCharacter(collision: WorldCollision, outfit: OutfitName, l
       leftLeg = pose.joints.legL[0];
       figure.apply(pose);
       // The figure alone tilts with the bike; the contact shadow stays on the ground.
-      figure.mesh.rotation.set(bike?.pitch ?? 0, 0, bike?.roll ?? 0);
+      figure.mesh.rotation.set(bike?.pitch ?? 0, bike?.twist ?? 0, bike?.roll ?? 0);
       figure.mesh.position.set(0, bike?.seat ?? 0, bike?.back ?? 0).applyEuler(figure.mesh.rotation);
       shadow.update(feet, -facing);
     },

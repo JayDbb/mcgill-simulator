@@ -4,6 +4,7 @@ import { sledFeature, snowballFeature } from "./activities/features.ts";
 import { FeatureRegistry } from "./features/registry.ts";
 import { mountFeatureMenu } from "./features/menu.ts";
 import { bikeFeature } from "./player/bikeFeature.ts";
+import { flightFeature, type FlightFeature } from "./player/flightFeature.ts";
 import { whereIsFeature } from "./ui/whereis/feature.ts";
 import { wayfindingFeature } from "./ui/wayfinding/feature.ts";
 import { passportFeature } from "./ui/passport/feature.ts";
@@ -414,7 +415,7 @@ async function start(): Promise<void> {
       return {
         inGame,
         playing: inGame && transitionT === null && !panelOpen(),
-        onFoot: !current.mounted && !activities.riding,
+        onFoot: !current.mounted && !activities.riding && !flight.active(),
         season: environmentOf(scene).season,
         x: frameFeet.x,
         z: frameFeet.z,
@@ -1074,6 +1075,22 @@ async function start(): Promise<void> {
   registry.register(passportFeature(passport));
   registry.register(shareFeature(share));
   registry.register(photoFeature(photo));
+  const flight: FlightFeature = registry.register(flightFeature({
+    collision,
+    bounds: world.bounds,
+    orbit,
+    input,
+    player: () => current,
+    land: (next) => {
+      current = previous = next;
+    },
+    context: () => registry.context(),
+    audio: () => ambientAudio,
+    reducedMotion: () => display.reducedMotion,
+    language: () => locale.lang(),
+    hud,
+    touchRoot: touchControls.root,
+  }));
   mountFeatureMenu({ registry, input, locale, hud, touchRoot: touchControls.root });
   window.addEventListener("keydown", (event) => {
     if (event.code !== "Escape" || event.defaultPrevented || !title.isPlaying()) return;
@@ -1174,11 +1191,16 @@ async function start(): Promise<void> {
     previousBike = bike;
     let riding: RideMotion | undefined;
     const ridden = activities.stepRide(current, FIXED_DT);
+    const flown = ridden ? null : flight.step(current, FIXED_DT);
     if (ridden) {
       current = ridden;
       riding = activities.rideMotion();
       jumpQueued = false;
       hopQueued = false;
+    } else if (flown || flight.active()) {
+      // Flying (src/player/flightFeature.ts); a step that lands or ends a flight hands back the walker.
+      if (flown) current = flown;
+      jumpQueued = false;
     } else if (current.mounted) {
       const drive = input.axis("forward", "back");
       bike = stepBike(bike, {
@@ -1262,7 +1284,7 @@ async function start(): Promise<void> {
         ambientAudio.footstep(footSurface(current.mode, current.anim, environmentOf(scene).snowCover));
       }
     }
-    character.step(current, FIXED_DT, riding, activities.snowAction(), emotes.action());
+    character.step(current, FIXED_DT, riding, activities.snowAction(), emotes.action(), flight.avatar());
     // FEAT-301.1/.2: upload quantized poses at ~12 Hz while joined.
     poseUploadAccum += FIXED_DT;
     if (mp.status === "joined" && poseUploadAccum >= 1 / 12) {
@@ -1581,6 +1603,7 @@ async function start(): Promise<void> {
     eye.z = eyeZ;
     camera.position.set(eyeX, eyeY, eyeZ);
     camera.lookAt(targetX, targetY, targetZ);
+    if (orbit.roll !== 0 && !photo.active) camera.rotateZ(orbit.roll);
     peerAvatars.projectLabels(window.innerWidth, window.innerHeight);
     notesView.project(window.innerWidth, window.innerHeight);
     // The avatar would fill the screen when the camera is pulled right up to it.
