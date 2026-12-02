@@ -11,7 +11,7 @@ import { loadRealWorld } from "./helpers.ts";
  */
 // Raised to 250_000 when Bronfman landed after the tennis / Forbes / McTavish pass at 245_000;
 // landmarks stay a small share of a spawn view.
-const TRIANGLE_BUDGET = { total: 250_000, perLandmark: { libraries: 30_000, macdonald: 12_500, arts: 12_000 } } as const;
+const TRIANGLE_BUDGET = { total: 255_000, perLandmark: { libraries: 30_000, macdonald: 12_500, arts: 12_000 } } as const;
 
 let world: WorldData;
 let first: BuiltLandmarks;

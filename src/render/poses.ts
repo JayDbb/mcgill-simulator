@@ -123,4 +123,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   as: { eye: { x: 88, z: -205, height: 5 }, target: { x: 68, z: -182, height: 3.5 } },
   /** Charles Meredith House: elevated courtyard — brick, quoins, arched stone entry. */
   at: { eye: { x: -488.9, z: 1.28, height: 12 }, target: { x: -509.15, z: -11.58, height: 5 } },
+  /** Davis House: elevated street — bay, columned porch and brick/stone massing. */
+  au: { eye: { x: -598.85, z: 142.35, height: 9 }, target: { x: -577.85, z: 157.66, height: 7 } },
 };

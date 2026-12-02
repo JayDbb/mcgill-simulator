@@ -8,6 +8,7 @@ import { brown } from "./brown.ts";
 import { artsGarden } from "./artsGarden.ts";
 import { chancellorDay } from "./chancellorDay.ts";
 import { burnside } from "./burnside.ts";
+import { davis } from "./davis.ts";
 import { duff } from "./duff.ts";
 import { facultyClub } from "./facultyClub.ts";
 import { falcon } from "./falcon.ts";
@@ -105,6 +106,7 @@ export const LANDMARKS: readonly Landmark[] = [
   universityCentre,
   pulpPaper,
   meredith,
+  davis,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];

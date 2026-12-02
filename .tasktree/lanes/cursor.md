@@ -492,3 +492,6 @@ none after this commit
 - 2026-12-02T10:35Z FEAT-215.6: Pulp & Paper recognition APPROVE → [Q]. Next: Charles Meredith House (Commons).
 
 - 2026-12-02T10:40Z FEAT-215.6: Charles Meredith House hand-built (Commons CC BY-SA 3.0); pose `at` recognition pending.
+- 2026-12-02T10:45Z FEAT-215.6: Meredith House recognition APPROVE → [Q]. Next: Davis House (Commons).
+
+- 2026-12-02T10:50Z FEAT-215.6: Davis House hand-built (Commons CC BY-SA 3.0); triangle budget 255k; pose `au` recognition pending.
