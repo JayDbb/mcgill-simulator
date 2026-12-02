@@ -21,8 +21,8 @@ import type { Landmark } from "./landmark.ts";
 export const MOLSON_AXIS: P2 = [0.98725, 0.15891];
 export const MOLSON_CENTRE: P2 = [-406.95, -703];
 
-const TURF_HALF = { s: 34.5, d: 70, corner: 16 } as const;
-const TRACK_WIDTH = 6;
+export const TURF_HALF = { s: 34.5, d: 70, corner: 16 } as const;
+export const TRACK_WIDTH = 6;
 
 const LINE: Paint = { surface: "smooth", color: "#eef2ea" };
 const CLAY: Paint = { surface: "smooth", color: "#b05a47" };
@@ -51,7 +51,7 @@ interface Stand {
 }
 
 /** A rounded rectangle, counter-clockwise, as the same number of points whatever the radius. */
-function roundedRect(cs: number, cd: number, hs: number, hd: number, radius: number, steps = 8): P2[] {
+export function roundedRect(cs: number, cd: number, hs: number, hd: number, radius: number, steps = 8): P2[] {
   const points: P2[] = [];
   const corners: [number, number, number][] = [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]];
   for (const [ks, kd, quarter] of corners) {
