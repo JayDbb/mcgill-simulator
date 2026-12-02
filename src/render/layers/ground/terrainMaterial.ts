@@ -358,8 +358,9 @@ surface = mix(surface, trodden * 1.06, tread * 0.62);
 surface = surface * (1.0 + heaped * 0.05);
 // Large-scale lawn tone (two or three greens by day, a faint warm and cool lean under snow): broad
 // blotches of 50 to 90 m and a finer one of about 20 m, on lawn only, so a field is not one flat colour.
-float toneA = texture2D(driftMap, vGround / 83.0 + 0.19).g;
-float toneB = texture2D(driftMap, vGround.yx / 52.0 + 0.53).g;
+// The drift texture is low in contrast, so the blotches are stretched about their mean.
+float toneA = clamp((texture2D(driftMap, vGround / 83.0 + 0.19).g - 0.5) * 2.4 + 0.5, 0.0, 1.0);
+float toneB = clamp((texture2D(driftMap, vGround.yx / 52.0 + 0.53).g - 0.5) * 2.4 + 0.5, 0.0, 1.0);
 float toneC = texture2D(driftMap, vGround / 21.0 + 0.81).g;
 float onLawn = lawn.r * (1.0 - step(0.5, lawn.g));
 surface *= mix(vec3(1.0), mix(vec3(0.975, 0.99, 1.02), vec3(1.015, 1.0, 0.975), smoothstep(0.38, 0.62, toneA)), onLawn * 0.9 * snowCover);
@@ -390,7 +391,7 @@ if (snowCover < 1.0) {
   vec3 turf = grass * mix(vec3(1.0), vec3(0.88, 1.06, 0.9), step(0.5, lawn.g));
   vec3 hard = mix(texture2D(soilMap, vGround / 4.0).rgb, texture2D(pavedMap, vGround / 4.0).rgb, step(0.5, lawn.g));
   // Three greens: a dry yellow-green, the base, and a cool deep green, in broad blotches, plus a fine mottling.
-  vec3 dry = vec3(1.13, 1.04, 0.78), deep = vec3(0.82, 0.97, 0.9);
+  vec3 dry = vec3(1.22, 1.08, 0.72), deep = vec3(0.74, 0.93, 0.88);
   vec3 tone = mix(mix(vec3(1.0), dry, smoothstep(0.42, 0.62, toneA)), deep, smoothstep(0.45, 0.65, toneB) * 0.9);
   turf *= tone * (0.94 + 0.12 * toneC);
   // Worn ground: where the mask marks a trodden track (desire lines, trails by paths) the turf thins to soil.
