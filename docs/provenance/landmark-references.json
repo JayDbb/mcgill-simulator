@@ -11,14 +11,14 @@
   "files": [
     {
       "landmark": "arts",
-      "title": "File:Arts Building, McGill University, Montréal, Southeast view 20170410 1.jpg",
+      "title": "File:Arts Building, McGill University, Montr\u00e9al, Southeast view 20170410 1.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:Arts_Building,_McGill_University,_Montr%C3%A9al,_Southeast_view_20170410_1.jpg",
       "author": "DXR",
       "license": "CC BY-SA 4.0"
     },
     {
       "landmark": "arts",
-      "title": "File:Arts Building, McGill University, Montréal, East view 20170410 1.jpg",
+      "title": "File:Arts Building, McGill University, Montr\u00e9al, East view 20170410 1.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:Arts_Building,_McGill_University,_Montr%C3%A9al,_East_view_20170410_1.jpg",
       "author": "DXR",
       "license": "CC BY-SA 4.0"
@@ -144,7 +144,7 @@
     },
     {
       "landmark": "morrice",
-      "title": "File:Sala Morrice, Universidad McGill, Montreal, Canadá, 2017-08-12, DD 68.jpg",
+      "title": "File:Sala Morrice, Universidad McGill, Montreal, Canad\u00e1, 2017-08-12, DD 68.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:Sala_Morrice,_Universidad_McGill,_Montreal,_Canad%C3%A1,_2017-08-12,_DD_68.jpg",
       "author": "Diego Delso",
       "license": "CC BY-SA 4.0"
@@ -183,7 +183,7 @@
       "landmark": "lower-field",
       "title": "File:McGill University downtown campus August 2017 01.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:McGill_University_downtown_campus_August_2017_01.jpg",
-      "author": "Arild Vågen",
+      "author": "Arild V\u00e5gen",
       "license": "CC BY-SA 4.0",
       "date": "2017-08-09"
     },
@@ -245,7 +245,7 @@
     },
     {
       "landmark": "birks",
-      "title": "File:Birks Building, McGill University, Montréal, Southwest view 20170410 1.jpg",
+      "title": "File:Birks Building, McGill University, Montr\u00e9al, Southwest view 20170410 1.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:Birks_Building,_McGill_University,_Montr%C3%A9al,_Southwest_view_20170410_1.jpg",
       "author": "DXR",
       "license": "CC BY-SA 4.0",
@@ -253,7 +253,7 @@
     },
     {
       "landmark": "duff-medical",
-      "title": "File:Duff Medical Building, McGill University, Montréal, South view 20170410 1.jpg",
+      "title": "File:Duff Medical Building, McGill University, Montr\u00e9al, South view 20170410 1.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:Duff_Medical_Building,_McGill_University,_Montr%C3%A9al,_South_view_20170410_1.jpg",
       "author": "DXR",
       "license": "CC BY-SA 4.0",
@@ -301,7 +301,7 @@
     },
     {
       "landmark": "molson-stadium",
-      "title": "File:Percival-Molson Memorial Stadium, Montréal, Canada (Unsplash).jpg",
+      "title": "File:Percival-Molson Memorial Stadium, Montr\u00e9al, Canada (Unsplash).jpg",
       "page": "https://commons.wikimedia.org/wiki/File:Percival-Molson_Memorial_Stadium,_Montr%C3%A9al,_Canada_(Unsplash).jpg",
       "author": "Stephen Di Donato",
       "license": "CC0",
@@ -418,6 +418,14 @@
       "author": "Jeangagnon",
       "license": "CC BY-SA 3.0",
       "date": "2013-03-31"
+    },
+    {
+      "landmark": "bronfman",
+      "title": "File:Desautels garden.jpg",
+      "page": "https://commons.wikimedia.org/wiki/File:Desautels_garden.jpg",
+      "author": "Mcgillliang",
+      "license": "CC BY 3.0",
+      "date": "2008-02-14"
     }
   ]
 }

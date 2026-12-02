@@ -33,6 +33,7 @@ export const KEY_BINDING_ROWS: readonly BindingRow[] = [
   { action: "emoteSit", label: "bindEmoteSit" },
   { action: "snowAngel", label: "bindSnowAngel" },
   { action: "menu", label: "bindMenu" },
+  { action: "fly", label: "bindFly" },
 ];
 
 /** Rows shown only while Fun Mode is on. */

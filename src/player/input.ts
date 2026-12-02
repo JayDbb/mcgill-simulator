@@ -31,20 +31,21 @@ export type Action =
   | "emoteCheer"
   | "emoteSit"
   | "snowAngel"
-  | "menu";
+  | "menu"
+  | "fly";
 
 export const ACTIONS: readonly Action[] = [
   "forward", "back", "left", "right", "sprint", "jump", "toggleDebug", "toggleMap", "interact", "callBike", "bell", "dash",
   "cycleView", "swapShoulder", "firstPerson",
   "webSwing", "chargeJump", "releaseLedge", "glider", "roll",
   "sled", "snowball", "findPlace", "clearWaypoint", "campusPassport", "shareHere", "whereIs",
-  "photo", "emoteWave", "emoteCheer", "emoteSit", "snowAngel", "menu",
+  "photo", "emoteWave", "emoteCheer", "emoteSit", "snowAngel", "menu", "fly",
 ] as const;
 
 /** Actions added after players may already have saved keys. */
 const LATER_ACTIONS: readonly Action[] = [
   "sled", "snowball", "findPlace", "clearWaypoint", "campusPassport", "shareHere", "whereIs",
-  "photo", "emoteWave", "emoteCheer", "emoteSit", "snowAngel", "menu",
+  "photo", "emoteWave", "emoteCheer", "emoteSit", "snowAngel", "menu", "fly",
 ];
 
 /** Defaults from SPEC.md section 6.1. */
@@ -82,6 +83,7 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   emoteSit: ["Digit3"],
   snowAngel: ["Digit4"],
   menu: ["KeyZ"],
+  fly: ["Digit5"],
 };
 
 /**
