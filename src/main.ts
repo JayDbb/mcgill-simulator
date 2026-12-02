@@ -134,6 +134,7 @@ import "./ui/style.css";
 import { FootprintCollision } from "./world/collision.ts";
 import { PropCollision } from "./world/propCollision.ts";
 import { buildSceneSteps } from "./world/scene.ts";
+import { CAMERA_FAR } from "./render/cameraFar.ts";
 
 /** Size of data/props.json in bytes, set by vite.config.ts. */
 declare const __PROPS_BYTES__: number;
@@ -269,7 +270,7 @@ async function start(): Promise<void> {
   const scene = await sliced(buildSceneSteps(world, renderer.capabilities.getMaxAnisotropy()));
   configureShadows(renderer, scene);
   renderer.shadowMap.autoUpdate = false;
-  const camera = new THREE.PerspectiveCamera(EXPLORE.fov, 1, EXPLORE.near, 2000);
+  const camera = new THREE.PerspectiveCamera(EXPLORE.fov, 1, EXPLORE.near, CAMERA_FAR);
   // The one frame of the title scene shown while the rest loads.
   let stillDrawn = false;
   /** The pixel pass sizes the canvas itself (to its art lines, or to the window with the look off); `?look=gray` has none. */

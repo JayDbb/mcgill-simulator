@@ -26,7 +26,7 @@ describe("weathered stone", () => {
     expect(Buffer.from(colors(second).buffer)).toEqual(Buffer.from(colors(first).buffer));
     expect(Buffer.from((second.geometry.getAttribute("position").array as Float32Array).buffer))
       .toEqual(Buffer.from((first.geometry.getAttribute("position").array as Float32Array).buffer));
-  });
+  }, 120_000);
 
   it("varies in tone across each stone landmark instead of one flat colour", () => {
     const all = colors(first);

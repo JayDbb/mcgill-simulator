@@ -100,7 +100,8 @@ describe("surface extract", () => {
     expect(read.sha256).toBe(surfaceHash(centimetres));
     expect(read.window.data[0]).toBeCloseTo(12.34, 5);
     expect(read.window.data[1]).toBeNaN();
-    expect(() => toCentimetres({ ...window, data: Float32Array.of(-3, 0, 0) })).toThrow(/does not fit/);
+    // Below the CGVD2013 zero (river or no-data noise) or above the uint16 range counts as missing, not an error.
+    expect(Array.from(toCentimetres({ ...window, data: Float32Array.of(-3, 0, 700) }))).toEqual([65535, 0, 65535]);
   });
 });
 

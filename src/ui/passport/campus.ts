@@ -51,6 +51,8 @@ export const CAMPUS_EXTRA_IDS: ReadonlySet<string> = new Set([
 
 /** Places the rules below must never admit: private housing and city-owned land that look like campus by name or kind. */
 export const CAMPUS_DENY_NAMES: ReadonlySet<string> = new Set([
+  // The same stadium as "Percival Molson Stadium": one place, not two.
+  "Stade Percival Molson",
   "Square McGill", // private housing; only the /mcgill/i name rule would admit it
   "McTavish Reservoir", // owned by the City of Montréal; only the "area" rule would admit it
 ]);

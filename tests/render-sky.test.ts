@@ -11,9 +11,8 @@ import { seeded, valueNoise } from "../src/render/layers/skyNoise.ts";
 import { sampleTerrain } from "../src/world/terrain.ts";
 import type { WorldData } from "../src/world/types.ts";
 import { loadRealWorld } from "./helpers.ts";
+import { CAMERA_FAR } from "../src/render/cameraFar.ts";
 
-/** main.ts creates the camera with this far plane. */
-const CAMERA_FAR = 2000;
 
 let world: WorldData;
 let rect: Rect;

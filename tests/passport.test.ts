@@ -157,8 +157,8 @@ describe("campus places", () => {
   it("counts exactly the final campus places", async () => {
     const real = await loadRealWorld();
     const kept = campusPlaces(real, heroIds());
-    expect(kept.length).toBe(65);
-    expect(kept.filter((p) => p.kind === "area").map((p) => p.name).sort()).toEqual(["Lower Field", "Parc Gretta-Chambers", "Parc Rutherford", "Quad"]);
+    expect(kept.length).toBe(69);
+    expect(kept.filter((p) => p.kind === "area").map((p) => p.name).sort()).toEqual(["Lower Field", "Parc Gretta-Chambers", "Parc Rutherford", "Parc Yvonne-Maisonneuve", "Percival Molson Stadium", "Quad", "Terrain Forbes"]);
   });
   it("ignores progress stored for dropped places without error", async () => {
     const real = await loadRealWorld();

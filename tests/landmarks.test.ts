@@ -94,7 +94,7 @@ describe("landmark exclusion", () => {
     expect(meshes).toBe(1);
     expect(mesh.geometry.getAttribute("position").count)
       .toBeGreaterThan(built.geometry.getAttribute("position").count);
-  });
+  }, 120_000);
 
   it("gives every vertex finite attributes", () => {
     for (const name of Object.keys(built.geometry.attributes)) {

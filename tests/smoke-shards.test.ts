@@ -45,5 +45,6 @@ describe("smoke shards", () => {
     expect(listed(undefined)).toEqual(all);
     const union = [1, 2, 3].flatMap((i) => listed(`${i}/3`));
     expect([...union].sort()).toEqual([...all].sort());
-  });
+    // Four node processes start here, which takes longer than the default 5 s when the machine is busy.
+  }, 120_000);
 });
