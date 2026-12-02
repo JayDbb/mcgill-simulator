@@ -8,7 +8,12 @@ import { KIND } from "../facades/geometry.ts";
 import { onWall, type At, type Kit, type Paint, type Wall } from "./kit.ts";
 
 const GLASS: Paint = { surface: "smooth", color: "#3b4b4f", kind: KIND.bare };
-const LIT: Paint = { surface: "smooth", color: "#ffcf86", kind: KIND.lit, lit: 0.9 };
+/**
+ * A lit pane keeps the dark glass colour, so that it is glass by day: the facade shader glows a `lit` face in
+ * its own colour times the shared window light (near zero in daylight), so a dark base with a strong `lit`
+ * turns warm at dusk and night only. The old orange base colour showed as an orange block at noon.
+ */
+const LIT: Paint = { surface: "smooth", color: "#5a5a50", kind: KIND.lit, lit: 3.4 };
 
 /** A fixed, repeatable pick of lit windows (about one in six), small ones only: a tall lit pane is a big orange block by day. */
 const lit = (u: number, y: number, width: number): boolean => width < 1.6 && Math.abs(Math.floor(u * 3.7 + y * 1.3)) % 6 === 0;
