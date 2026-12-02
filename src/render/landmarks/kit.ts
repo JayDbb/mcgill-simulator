@@ -13,6 +13,7 @@ import type { Building, WorldData } from "../../world/types.ts";
 import { openingLayer, surfaceLayer, type Surface } from "../facades/atlas.ts";
 import { Buffers, KIND, NO_BAYS, NO_DOOR, type Corner, type Face, type P2, type P3 } from "../facades/geometry.ts";
 import { hashString, unit } from "../facades/hash.ts";
+import { grime, SNOW_LEDGE, toneOf, weathered } from "./weather.ts";
 
 export type { P2 } from "../facades/geometry.ts";
 
@@ -23,6 +24,8 @@ export interface Paint {
   kind?: number;
   /** Warm light strength for `pane` and `lit`. */
   lit?: number;
+  /** Weathered stone (see weather.ts): tone, grime and streaks in vertex colour, from 0 to 1. */
+  weather?: number;
 }
 
 /** A point in the landmark frame: s, height above the datum, d. */
@@ -91,6 +94,7 @@ export class Kit {
   datum = 0;
   private seed = 0;
   private windows = 0;
+  private tones = 0;
 
   constructor(world: WorldData) {
     this.world = world;
@@ -105,6 +109,7 @@ export class Kit {
     this.datum = datum;
     this.seed = hashString(name);
     this.windows = 0;
+    this.tones = 0;
   }
 
   toWorld([s, d]: P2): P2 {
@@ -166,6 +171,21 @@ export class Kit {
     return [x, y, z];
   }
 
+  /** Gives weathered stone its own tone, grime and streak per corner; any other paint is untouched. */
+  private weather(paint: Paint, corners: Corner[]): Corner[] {
+    const w = paint.weather;
+    if (!w) return corners;
+    const base = this.face(paint).color!;
+    const n = this.tones++;
+    const tone = toneOf((label) => unit(this.seed, `${label} ${n}`));
+    const top = Math.max(...corners.map((c) => c.p[1]));
+    const span = top - Math.min(...corners.map((c) => c.p[1]));
+    return corners.map((c) => ({
+      ...c,
+      color: weathered(base, tone, w, grime(c.ground, w) + (tone.streak && span > 0.3 ? (w * 0.14 * (top - c.p[1])) / span : 0)),
+    }));
+  }
+
   /** Textured by metres: along the first edge, and up the face (height for upright faces). */
   private corners(points: readonly At[]): Corner[] {
     const [a, b, c] = [points[0]!, points[1]!, points[2]!];
@@ -181,13 +201,13 @@ export class Kit {
   }
 
   triangle(points: readonly [At, At, At], toward: At, paint: Paint): void {
-    const [a, b, c] = this.corners(points);
+    const [a, b, c] = this.weather(paint, this.corners(points));
     this.out.triangle(a!, b!, c!, this.direction(toward), this.face(paint));
   }
 
   /** A flat or nearly flat four-cornered face, corners in order around it, facing `toward`. */
   quad(points: readonly [At, At, At, At], toward: At, paint: Paint): void {
-    const [a, b, c, d] = this.corners(points);
+    const [a, b, c, d] = this.weather(paint, this.corners(points));
     this.out.quad(a!, b!, c!, d!, this.direction(toward), this.face(paint));
   }
 
@@ -207,7 +227,10 @@ export class Kit {
         return this.corner([s, y, d], run + (wall.length * k) / pieces, y);
       };
       const toward = this.direction([wall.out[0], 0, wall.out[1]]);
-      for (let k = 0; k < pieces; k++) this.out.quad(at(k, low), at(k + 1, low), at(k + 1, y1), at(k, y1), toward, face);
+      for (let k = 0; k < pieces; k++) {
+        const [p, q, r, t] = this.weather(paint, [at(k, low), at(k + 1, low), at(k + 1, y1), at(k, y1)]);
+        this.out.quad(p!, q!, r!, t!, toward, face);
+      }
       run += wall.length;
     });
   }
@@ -268,6 +291,16 @@ export class Kit {
   slab(wall: Wall, u0: number, u1: number, y0: number, y1: number, depth: number, paint: Paint, back = 0): void {
     const poly = [onWall(wall, u0, back), onWall(wall, u1, back), onWall(wall, u1, depth), onWall(wall, u0, depth)];
     this.prism(ccw(poly), y0, y1, paint, paint, paint);
+    if (paint.weather && depth - back >= 0.2) this.ledge(wall, u0, u1, y1, depth, back);
+  }
+
+  /** A strip of snow lying on top of a cornice, string course or sill. */
+  ledge(wall: Wall, u0: number, u1: number, y: number, depth: number, back = 0): void {
+    const at = (u: number, out: number): At => {
+      const [s, d] = onWall(wall, u, out);
+      return [s, y + 0.03, d];
+    };
+    this.quad([at(u0, back), at(u1, back), at(u1, depth), at(u0, depth)], [0, 1, 0], SNOW_LEDGE);
   }
 
   /** One window or door filling a rectangle, with its own seeded light. */

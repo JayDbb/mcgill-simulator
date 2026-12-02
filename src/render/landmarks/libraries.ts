@@ -11,17 +11,18 @@
  */
 import { KIND } from "../facades/geometry.ts";
 import { bays, ccw, edgeWall, onWall, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
+import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { PALETTE } from "../tokens.ts";
 
 export const LIBRARY_HEIGHT = { lobby: 7, storey: 3.7, storeys: 6, tower: 30.3, low: 12.4 } as const;
 
-const CONCRETE: Paint = { surface: "concrete", color: "#76828f" };
-const BAND: Paint = { surface: "concrete", color: "#ccd7e2" };
-const PIER: Paint = { surface: "concrete", color: "#dde7f0" };
+const CONCRETE: Paint = stone("concrete", "#76828f");
+const BAND: Paint = stone("concrete", "#ccd7e2");
+const PIER: Paint = stone("concrete", "#dde7f0");
 const RECESS: Paint = { surface: "concrete", color: "#3f444c" };
 const SNOW: Paint = { surface: "smooth", color: PALETTE.snowLight, kind: KIND.bare };
-const LIMESTONE: Paint = { surface: "greystone", color: "#eee4cf" };
+const LIMESTONE: Paint = stone("greystone", "#eee4cf");
 const COPPER: Paint = { surface: "copper", kind: KIND.bare };
 const CANOPY: Paint = { surface: "smooth", color: "#2c2824", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };

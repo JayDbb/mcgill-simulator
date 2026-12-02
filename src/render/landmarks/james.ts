@@ -11,6 +11,7 @@
  */
 import { KIND } from "../facades/geometry.ts";
 import { ccw, edgeWall, onWall, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
+import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening } from "./stonework.ts";
 
@@ -18,9 +19,9 @@ export const JAMES_HEIGHT = { belt: 6.4, parapet: 22.6 } as const;
 /** The two ends of the front, in an order that makes the wall face outward. */
 const FRONT: readonly [P2, P2] = [[25.4, -297.7], [1.5, -287.1]];
 
-const WALL: Paint = { surface: "greystone", color: "#dcd9cf" };
-const BASE: Paint = { surface: "greystone", color: "#bdb9ae" };
-const TRIM: Paint = { surface: "smooth", color: "#bfb9a9" };
+const WALL: Paint = stone("greystone", "#dcd9cf");
+const BASE: Paint = stone("greystone", "#bdb9ae");
+const TRIM: Paint = stone("smooth", "#bfb9a9");
 const SHADE: Paint = { surface: "smooth", color: "#6c675c", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
 const FRAME = "#c8ccc4";

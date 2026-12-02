@@ -10,6 +10,7 @@
 import { KIND } from "../facades/geometry.ts";
 import { ARTS_AXIS } from "./arts.ts";
 import { bays, edgeWall, frontWall, MIN_BARRIER, ngon, rect, type Kit, type P2, type Paint } from "./kit.ts";
+import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 
 /** Middle of the front along s, and the two front planes. */
@@ -26,9 +27,9 @@ export const MUSEUM_PLAN: readonly P2[] = [
   [-40.5, -166.4],
 ];
 
-const WALL: Paint = { surface: "greystone", color: "#f6efdf" };
-const BASE: Paint = { surface: "rusticated", color: "#f6efdf" };
-const TRIM: Paint = { surface: "smooth", color: "#c4beae" };
+const WALL: Paint = stone("greystone", "#f6efdf");
+const BASE: Paint = stone("rusticated", "#f6efdf");
+const TRIM: Paint = stone("smooth", "#c4beae");
 const SHADOW: Paint = { surface: "smooth", color: "#6f6a5f", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
 const METAL: Paint = { surface: "slate", color: "#d8dce6", kind: KIND.bare };

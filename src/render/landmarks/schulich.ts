@@ -12,14 +12,15 @@
  */
 import { KIND } from "../facades/geometry.ts";
 import { ngon, rect, sideWall, type Kit, type Paint, type Wall } from "./kit.ts";
+import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening, roundArch, spire } from "./stonework.ts";
 
 export const SCHULICH_HEIGHT = { eave: 17.6, ridge: 23.6 } as const;
 
-const WALL: Paint = { surface: "greystone", color: "#e8e0d0" };
-const BASE: Paint = { surface: "rusticated", color: "#e8e0d0" };
-const TRIM: Paint = { surface: "smooth", color: "#c3bba8" };
+const WALL: Paint = stone("greystone", "#e8e0d0");
+const BASE: Paint = stone("rusticated", "#e8e0d0");
+const TRIM: Paint = stone("smooth", "#c3bba8");
 const SHADE: Paint = { surface: "smooth", color: "#2a2a30", kind: KIND.bare };
 const SLATE: Paint = { surface: "slate", color: "#d8dae2" };
 const COPPER: Paint = { surface: "copper", kind: KIND.bare };

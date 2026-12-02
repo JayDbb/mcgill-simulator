@@ -52,6 +52,8 @@ export interface Corner {
   u: number;
   v: number;
   ground: number;
+  /** Linear RGB for this corner alone (weathered stone); the face colour is used without it. */
+  color?: readonly [number, number, number];
 }
 
 export interface Face {
@@ -112,7 +114,7 @@ export class Buffers {
     for (const corner of [a, second, third]) {
       position.push(corner.p[0], corner.p[1], corner.p[2]);
       normal.push(nx, ny, nz);
-      color.push(cr, cg, cb);
+      color.push(...(corner.color ?? [cr, cg, cb]));
       uv.push(corner.u, corner.v);
       bay.push(b0, b1, b2, b3);
       info.push(face.layer, face.opening, face.kind, face.seed);

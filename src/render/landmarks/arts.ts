@@ -10,6 +10,7 @@
  * switch in mcgillFlag.ts; this file only adds the halyard and the finial when it is on.
  */
 import { bays, edgeWall, frontWall, MIN_BARRIER, ngon, rect, sideWall, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
+import { stone } from "./weather.ts";
 import { KIND } from "../facades/geometry.ts";
 import { SHOW_MCGILL_FLAG } from "../mcgillFlag.ts";
 import type { Landmark } from "./landmark.ts";
@@ -39,10 +40,10 @@ export const ARTS_PLAN:readonly P2[] = [
   [25.5, -255.9], [25.9, -243.8], [2.2, -243.7], [2, -263.5], [-14.3, -263],
 ];
 
-const WALL: Paint = { surface: "greystone", color: "#eef0f4" };
-const BASE: Paint = { surface: "rusticated", color: "#eef0f4" };
+const WALL: Paint = stone("greystone", "#eef0f4");
+const BASE: Paint = stone("rusticated", "#eef0f4");
 const DECK: Paint = { surface: "flat" };
-const TRIM: Paint = { surface: "smooth", color: "#bdbab2" };
+const TRIM: Paint = stone("smooth", "#bdbab2");
 const STEP: Paint = { surface: "smooth", color: "#8f8f94" };
 /** Standing-seam copper, left bare so it stays green under the snow. */
 const COPPER: Paint = { surface: "copper", color: "#ffffff", kind: KIND.bare };

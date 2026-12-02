@@ -11,6 +11,7 @@
  */
 import { KIND } from "../facades/geometry.ts";
 import { ccw, ngon, rect, sideWall, type Kit, type P2, type Paint } from "./kit.ts";
+import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, pointedArch, spire } from "./stonework.ts";
 import { PALETTE } from "../tokens.ts";
@@ -19,9 +20,9 @@ export const MORRICE_HEIGHT = { eave: 9, ridge: 16.2, tower: 19.5, spire: 31 } a
 /** The tower's square, flush with the south-east face of the wing. */
 export const MORRICE_TOWER = { s0: -156.2, s1: -148.1, d0: 66.6, d1: 74.7 } as const;
 
-const WALL: Paint = { surface: "limestone", color: "#e2c49c" };
-const TRIM: Paint = { surface: "smooth", color: "#c9bda6" };
-const PALE: Paint = { surface: "smooth", color: "#e6e0cc" };
+const WALL: Paint = stone("limestone", "#e2c49c");
+const TRIM: Paint = stone("smooth", "#c9bda6");
+const PALE: Paint = stone("smooth", "#e6e0cc");
 const SLATE: Paint = { surface: "slate", color: "#d9c6c4" };
 const GREEN: Paint = { surface: "smooth", color: PALETTE.verdigris, kind: KIND.bare };
 const SHADE: Paint = { surface: "smooth", color: "#2b2c34", kind: KIND.bare };

@@ -11,6 +11,7 @@
  */
 import { KIND } from "../facades/geometry.ts";
 import { frontWall, rect, type Kit, type Paint, type Wall } from "./kit.ts";
+import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, groundAt, opening, roundArch } from "./stonework.ts";
 
@@ -19,9 +20,9 @@ export const MACDONALD_HEIGHT = { belt: 7.2, eave: 18, ridge: 24 } as const;
 const FRONT = -87.45;
 const DOOR = -170;
 
-const WALL: Paint = { surface: "greystone", color: "#e9e5da" };
-const TAN: Paint = { surface: "rusticated", color: "#f4dcab" };
-const TRIM: Paint = { surface: "smooth", color: "#cbc4b2" };
+const WALL: Paint = stone("greystone", "#e9e5da");
+const TAN: Paint = stone("rusticated", "#f4dcab");
+const TRIM: Paint = stone("smooth", "#cbc4b2");
 const BAND: Paint = { surface: "smooth", color: "#c7ad7c" };
 const SHADE: Paint = { surface: "smooth", color: "#565149", kind: KIND.bare };
 const SLATE: Paint = { surface: "slate", color: "#cfd2dc" };

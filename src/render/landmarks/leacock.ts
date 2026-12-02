@@ -11,6 +11,7 @@
 import { KIND } from "../facades/geometry.ts";
 import { ARTS_AXIS } from "./arts.ts";
 import { bays, ccw, edgeWall, rect, type At, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
+import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 
 export const LEACOCK_HEIGHT = { lobby: 4.2, storey: 3.5, storeys: 6, eave: 26.4, mansard: 31, low: 11 } as const;
@@ -25,7 +26,7 @@ const NORTH: readonly P2[] = [
   [-45.3, -229.8], [-54, -230], [-66.5, -216.6],
 ];
 
-const PRECAST: Paint = { surface: "concrete", color: "#fbefd2" };
+const PRECAST: Paint = stone("concrete", "#fbefd2");
 const FIN: Paint = { surface: "smooth", color: "#eadcb4", kind: KIND.bare };
 const GLASS_WALL: Paint = { surface: "concrete", color: "#5d5a54" };
 const DECK: Paint = { surface: "flat" };

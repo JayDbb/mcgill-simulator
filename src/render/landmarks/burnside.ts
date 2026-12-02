@@ -9,16 +9,17 @@
  */
 import { KIND } from "../facades/geometry.ts";
 import { ccw, onWall, type Paint } from "./kit.ts";
+import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, groundAt, opening } from "./stonework.ts";
 
 export const BURNSIDE_HEIGHT = { lobby: 6, storey: 3.5, storeys: 11, roof: 48.4 } as const;
 
-const PANEL: Paint = { surface: "concrete", color: "#b3aea4" };
-const FIN: Paint = { surface: "smooth", color: "#dcd5c4" };
+const PANEL: Paint = stone("concrete", "#b3aea4");
+const FIN: Paint = stone("smooth", "#dcd5c4");
 const LOUVRE: Paint = { surface: "smooth", color: "#3a302b", kind: KIND.bare };
 const SLAT: Paint = { surface: "smooth", color: "#6a584c", kind: KIND.bare };
-const SILL: Paint = { surface: "smooth", color: "#c9c2b2" };
+const SILL: Paint = stone("smooth", "#c9c2b2");
 const DECK: Paint = { surface: "flat" };
 const FRAME = "#6c7076";
 const BAY = 3;
