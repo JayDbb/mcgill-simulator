@@ -19,9 +19,9 @@ import type { Landmark } from "./landmark.ts";
 /** World direction of +s: along the front, south-west to north-east. +d faces the Lower Field. */
 export const ARTS_AXIS: P2 = [0.5902, -0.8073];
 /** Middle of the portico along s. */
-const MID = 36.55;
+export const MID = 36.55;
 /** Front planes, in metres of d. */
-const PORTICO_FRONT = -221.4;
+export const PORTICO_FRONT = -221.4;
 const CENTRE_FRONT = -223.3;
 const WEST_WING_FRONT = -224.8;
 const EAST_WING_FRONT = -225.2;
@@ -48,7 +48,7 @@ const TRIM: Paint = stone("smooth", "#bdbab2");
 const STEP: Paint = { surface: "smooth", color: "#8f8f94" };
 /** Standing-seam copper, left bare so it stays green under the snow. */
 const COPPER: Paint = { surface: "copper", color: "#ffffff", kind: KIND.bare };
-const DOME: Paint = { surface: "smooth", color: "#72c4a0", kind: KIND.bare };
+const DOME: Paint = { surface: "smooth", color: "#62a58b", kind: KIND.bare };
 const GREEN_TRIM: Paint = { surface: "smooth", color: "#4c8a72", kind: KIND.bare };
 const DRUM: Paint = { surface: "smooth", color: "#4e3d34", kind: KIND.bare };
 const LAMP: Paint = { surface: "smooth", color: "#ffe2ad", kind: KIND.lit, lit: 1.8 };
