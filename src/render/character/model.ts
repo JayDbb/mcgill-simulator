@@ -6,6 +6,7 @@
  */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { NIGHT_RIM } from "../nightRim.ts";
 import { PALETTE } from "../tokens.ts";
 import type { Outfit } from "./colorways.ts";
 import { BODY_GIRTH, DEFAULT_LOOK, HAIR_COLOR_HEX, PANTS_HEX, type LookOptions } from "./look.ts";
@@ -235,10 +236,11 @@ function characterMaterial(): THREE.MeshLambertMaterial {
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = `attribute float ink;\nvarying float vInk;\n${shader.vertexShader}`
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvInk = ink;");
-    shader.fragmentShader = `varying float vInk;\n${shader.fragmentShader}`.replace(
+    shader.uniforms.uNightRim = NIGHT_RIM;
+    shader.fragmentShader = `varying float vInk;\nuniform float uNightRim;\n${shader.fragmentShader}`.replace(
       "#include <opaque_fragment>",
       `float rim = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), 3.0);
-      outgoingLight += diffuseColor.rgb * 0.3 + vec3(0.2, 0.27, 0.45) * rim * 0.45;
+      outgoingLight += diffuseColor.rgb * (0.3 + 0.75 * uNightRim) + vec3(0.2, 0.27, 0.45) * rim * (0.45 + 1.2 * uNightRim);
       if (vInk > 0.5) outgoingLight = diffuseColor.rgb;
       #include <opaque_fragment>`,
     );

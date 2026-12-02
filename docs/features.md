@@ -28,6 +28,7 @@ What is built and reachable in the running game, where it lives, and how to try 
 | Water: OSM fountains and streams, solid for walking and riding | `src/render/layers/water.ts`, `data/water.json` | Look for fountains; you cannot walk into them |
 | Time of day, weather (clear, overcast, snow, rain), seasons (winter, autumn, summer), snowbanks, grass | `src/render/environment.ts`, `src/render/weatherLight.ts`, `layers/{sky,snowfall,rain,snowbanks,grass}.ts` | HUD selects for Time, Weather, Season |
 | Pixel look, dusk light, bloom | `src/render/layers/pixel.ts`, `duskLight.ts`, `docs/art-direction.md` | Settings, Display, Pixel look |
+| Readable nights (ART-117): moonlit hemisphere floor, snow bounce, lifted paved ground, stronger lamp pools, avatar night rim; luma targets and a headless-Chrome measurement | `src/render/lighting.ts`, `weatherLight.ts`, `layers/duskLight.ts`, `nightRim.ts`, `tools/night-luma.ts`, `tools/night-targets.ts`, `tests/night-readable.test.ts` | HUD Time: Night; `node tools/night-luma.ts night` after a build |
 | Chunked drawing and distance culling | `src/render/chunks.ts` | Debug overlay (backquote) shows visible chunks |
 
 ## Movement and activities

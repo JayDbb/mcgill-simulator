@@ -39,7 +39,10 @@ const LIGHT_CHANGE: Record<WeatherPreset, Change> = {
 };
 
 /** Without snow on the ground there is less blue-white bounce from below. */
-const BARE_BOUNCE: Record<TimePreset, string> = { day: "#5e5640", dusk: "#51473c", night: "#17150f" };
+const BARE_BOUNCE: Record<TimePreset, string> = { day: "#5e5640", dusk: "#51473c", night: "#2a2d38" };
+
+/** Night snow throws the moon and the lamps back up: a cold blue bounce, only where snow lies. */
+const SNOW_BOUNCE: Partial<Record<TimePreset, string>> = { night: "#40507c" };
 
 const mix = (from: string, to: string, amount: number, shade = 1): string =>
   `#${new THREE.Color(from).lerp(new THREE.Color(to), amount).multiplyScalar(shade).getHexString()}`;
@@ -54,8 +57,9 @@ export function weatherLighting({ time, weather, snowCover }: Environment): Ligh
     fogNear: base.fogNear * change.fogNear,
     fogFar: base.fogFar * change.fogFar,
     hemisphereSky: change.grey === 0 ? base.hemisphereSky : mix(base.hemisphereSky, grey, change.grey * 0.5, 1.15),
-    hemisphereGround: snowCover > 0 ? base.hemisphereGround : BARE_BOUNCE[time],
-    hemisphereIntensity: base.hemisphereIntensity * change.hemisphere,
+    hemisphereGround: snowCover > 0 ? (SNOW_BOUNCE[time] ?? base.hemisphereGround) : BARE_BOUNCE[time],
+    // A night under cloud has no moon to speak of: a touch dimmer keeps snow from matching the avatar.
+    hemisphereIntensity: base.hemisphereIntensity * change.hemisphere * (time === "night" && weather === "overcast" ? 0.85 : 1),
     sunColor: weather === "clear" ? mix(base.sunColor, CLEAR_SUN[time].tint, CLEAR_SUN[time].amount) : base.sunColor,
     sunIntensity: base.sunIntensity * (weather === "clear" ? CLEAR_SUN[time].strength : change.sun),
   };

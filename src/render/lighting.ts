@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { toLocal } from "../core/coords.ts";
 import type { TimePreset } from "../ui/hud.ts";
 import { HAZE, skyDirection, SUN } from "./layers/sky.ts";
+import { NIGHT_RIM } from "./nightRim.ts";
 import { LIGHT, PALETTE } from "./tokens.ts";
 
 export interface LightingPreset {
@@ -63,12 +64,13 @@ export const LIGHTING: Record<TimePreset, LightingPreset> = {
     sky: PALETTE.skyTop,
     fogNear: 80,
     fogFar: 550,
-    hemisphereSky: "#2a3558",
-    hemisphereGround: "#1a1c28",
-    hemisphereIntensity: 0.55,
-    sunColor: "#c8d4f0",
-    sunIntensity: 0.25,
-    sunDirection: [0.35, 0.25, -0.7],
+    // ART-117: a moonlit floor, so ground and avatar stay readable (see tests/night-luma.test.ts).
+    hemisphereSky: "#4d62a0",
+    hemisphereGround: "#2d3552",
+    hemisphereIntensity: 0.95,
+    sunColor: "#b8c8f0",
+    sunIntensity: 0.85,
+    sunDirection: [0.35, 0.6, -0.6],
     exposure: 1.15,
     toneMapping: THREE.ACESFilmicToneMapping,
     buildingLightIntensity: 1.5,
@@ -158,6 +160,7 @@ export function applyLighting(
   for (const child of lights.children) {
     if (child instanceof THREE.PointLight) child.intensity = lighting.buildingLightIntensity;
   }
+  NIGHT_RIM.value = scene.userData.timePreset === "night" ? 1 : 0;
   renderer.toneMapping = lighting.toneMapping;
   renderer.toneMappingExposure = lighting.exposure;
 }
