@@ -2,6 +2,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   DEFAULT_FUN_SETTINGS,
+  FUN_ABILITY_IDS,
+  funFeatureId,
   loadFunSettings,
   saveFunSettings,
   toPlayerAbilities,
@@ -59,5 +61,12 @@ describe("FEAT-401.1 fun settings", () => {
       enabled: false,
       abilities: { ...DEFAULT_FUN_SETTINGS.abilities },
     })).toEqual({});
+  });
+});
+
+describe("funFeatureId", () => {
+  it("gives every ability an id the feature registry accepts", () => {
+    for (const id of FUN_ABILITY_IDS) expect(funFeatureId(id)).toMatch(/^[a-z][a-z0-9-]*$/);
+    expect(funFeatureId("webSwing")).toBe("fun-web-swing");
   });
 });

@@ -99,7 +99,7 @@ import {
 } from "./player/dash.ts";
 import { CONTEXT_SPLIT_OVERLAPS, Input, type Action } from "./player/input.ts";
 import { buildStepArgs } from "./player/stepArgs.ts";
-import { currentFunAbilities, currentFunSettings, funWinnerApplies, onFunSettingsChange, refreshFunSettings, setFunSettings, watchFunStorage, type FunAbilityId } from "./ui/funSettings.ts";
+import { currentFunAbilities, funFeatureId, currentFunSettings, funWinnerApplies, onFunSettingsChange, refreshFunSettings, setFunSettings, watchFunStorage, type FunAbilityId } from "./ui/funSettings.ts";
 import { RemoteSnowballs, shouldDrawThrow } from "./activities/remoteSnowballs.ts";
 import { CAPS } from "./net/protocol.ts";
 import { callBike, parkBike, withRideAvailability } from "./player/ride.ts";
@@ -1372,7 +1372,7 @@ async function start(): Promise<void> {
   ): void => {
     const on = (): boolean => currentFunSettings().enabled && currentFunSettings().abilities[id];
     registry.register({
-      id: `fun-${id}`, title, note, available: on, barHidden: () => !on(),
+      id: funFeatureId(id), title, note, available: on, barHidden: () => !on(),
       bar: { icon: "dot", key }, isActive: active, start: () => {}, stop: () => {}, press: () => {},
     });
   };

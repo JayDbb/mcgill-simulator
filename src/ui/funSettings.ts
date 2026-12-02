@@ -16,6 +16,11 @@ export const FUN_ABILITY_IDS = [
 
 export type FunAbilityId = (typeof FUN_ABILITY_IDS)[number];
 
+/** The quick-menu feature id of an ability: the registry only takes lowercase kebab ids (webSwing -> fun-web-swing). */
+export function funFeatureId(id: FunAbilityId): string {
+  return `fun-${id.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
+}
+
 export interface FunSettings {
   /** Master switch; when false every ability is off regardless of toggles. */
   enabled: boolean;
