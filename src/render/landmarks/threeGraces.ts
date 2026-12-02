@@ -31,7 +31,7 @@ export const threeGraces: Landmark = {
     const pool = ngon(CX, CZ, 2.55, 22);
     const poolInner = ngon(CX, CZ, 2.05, 22);
     kit.prism(pool, 0.02, 0.5, MARBLE, TRIM, MARBLE);
-    kit.floor(pool, 0.5);
+    kit.solid(pool, 0.02, 0.5);
     kit.prism(poolInner, 0.12, 0.4, WATER, WATER, WATER);
     // Central stem under the basin.
     kit.prism(ngon(CX, CZ, 0.35, 12), 0.45, 2.35, MARBLE, TRIM, MARBLE);
