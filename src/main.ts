@@ -1485,12 +1485,43 @@ async function start(): Promise<void> {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) ambientAudio.ride(null);
   });
-  input.onPress("dash", () => {
-    if (!title.isPlaying() || transitionT !== null || panelOpen() || !featureAllowed("dash", world_build.isDone())) return;
+  // One short hint on the first Play in snow: gone after the first throw or 15 s, remembered so it never repeats.
+  const SNOW_HINT_KEY = "mcgill.hint.snowball.v1";
+  let snowHintDone = false;
+  try { snowHintDone = localStorage.getItem(SNOW_HINT_KEY) !== null; } catch { /* private mode: show it once per visit */ }
+  let snowHintSince: number | null = null;
+  const snowHintVisible = (): boolean => {
+    if (snowHintDone || !title.isPlaying() || !world_build.isDone() || !activities.snowOffered()) return false;
+    const now = performance.now();
+    snowHintSince ??= now;
+    if (activities.snowState().hand !== "empty" || activities.snowState().balls.length > 0 || now - snowHintSince > 15000) {
+      snowHintDone = true;
+      try { localStorage.setItem(SNOW_HINT_KEY, "1"); } catch { /* ignore */ }
+      return false;
+    }
+    return true;
+  };
+  const beginDash = (): void => {
+    if (!title.isPlaying() || transitionT !== null || !featureAllowed("dash", world_build.isDone())) return;
     if (dash.phase === "running" || activities.riding) return;
     dash = startDash(dash, "regular");
     dashRecorded = false;
     // Tag uses T; dash uses H — leave KeyT for FEAT-305 via raw listener below.
+  };
+  input.onPress("dash", () => {
+    if (panelOpen()) return;
+    beginDash();
+  });
+  // Secondary, like the campus tour: a quick-menu entry (the menu is a panel; it closes on choosing) and the H key; no permanent prompt.
+  registry.register({
+    id: "campus-dash",
+    title: { en: "Campus Dash (timed run)", fr: "Course du campus (chrono)" },
+    note: { en: "Race through 5 checkpoints", fr: "Cinq points de passage à la course" },
+    action: "dash",
+    where: { onFoot: true },
+    isActive: () => dash.phase === "running",
+    start: () => beginDash(),
+    stop: () => {},
   });
   input.onPress("cycleView", () => {
     if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
@@ -1973,18 +2004,19 @@ async function start(): Promise<void> {
     steamView.sync(steam);
     const featurePrompt = emotes.prompt() ?? registry.prompt();
     if (featurePrompt !== null) gameHud.setPrompt(featurePrompt);
-    else if (dash.phase === "idle" && world_build.isDone()) gameHud.setPrompt(locale.t("dashStartPrompt"));
+    else if (snowHintVisible()) gameHud.setPrompt(locale.t("snowHint"));
     else gameHud.setPrompt("");
     bikeHud.update(current.ride?.speed ?? null, document.body.classList.contains("touch-hud"));
     touchControls.setRiding(current.mounted);
     if (dash.phase === "running") {
       const nearest = nearestOpenCheckpoint(dash, dashPoints, feet.x, feet.z);
       const near = nearest ? ` · ${nearest.point.name} ${nearest.distance.toFixed(0)} m` : "";
+      // The chip stays slim: the abandon hint shows only while H is held .
       const abandon = dash.abandonHold > 0
         ? `${locale.t("dashAbandoning")} ${locale.timer(dash.abandonHold)}/${locale.timer(DASH_ABANDON_HOLD)}`
-        : locale.t("dashHoldAbandon");
+        : "";
       const dashLabel = dash.mode === "fun" ? locale.t("dashNameFun") : locale.t("dashName");
-      gameHud.setDash(`${dashLabel} ${locale.timer(dash.elapsed)} s · ${dash.captured.length}/${dashPoints.length}${near} · ${abandon}`);
+      gameHud.setDash(`${dashLabel} ${locale.timer(dash.elapsed)} s · ${dash.captured.length}/${dashPoints.length}${near}${abandon ? ` · ${abandon}` : ""}`);
     } else if (dash.phase === "finished") {
       // FEAT-402.1: local boards stay partitioned by DashMode (online Fun board needs server).
       const history = loadDashHistory().filter((e) => e.mode === dash.mode);
