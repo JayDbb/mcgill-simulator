@@ -4,6 +4,8 @@ Status: spec. Implemented now: the opt-in flag (`fight`) and a visual-only `thro
 
 Rules shared with the offline game live in `src/snowfight/rules.ts` (`FIGHT`, `applyHit`, `respawnPoint`, `damageForSize`); the server imports them, so client and server agree. Authority: the server owns health, protection and respawn; a client only predicts. Every message is JSON under 1 KB (`MAX_WS_MESSAGE_BYTES`); these are under 130 bytes. Same room, same `PROTOCOL_VERSION 1`: new `t` values only, so old clients ignore what they do not know. Angles are radians, lengths metres, rounded by the sender (x, y, z to 0.1; yaw, pitch, p to 0.01).
 
+Capabilities: `welcome` carries `caps`, which lists `fight` and `throw` only while the server flag is on (and `activity` always). The client sends `fight` (from its Snow fight setting) and `throw` (when a ball leaves the hand) only for advertised caps and draws a relayed `throw` only then, so nothing shows with the flag off and an old server, whose welcome has no `caps`, is never sent an unknown message. Deploy the server before the client.
+
 ## Client to server
 
 | Message | Meaning | Server checks |
