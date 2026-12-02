@@ -470,3 +470,4 @@ none after this commit
 - 2026-12-02T08:35Z FEAT-215.6: Purvis Hall hand-built (Commons CC BY-SA 3.0); pose `am`. Recognition reviewer pending.
 - 2026-12-02T08:40Z FEAT-215.6: Purvis recognition APPROVE → [Q]. Next: Commons-backed generic outside swarm list, or hero .2.
 - 2026-12-02T08:45Z FEAT-215.6: Wilson Hall hand-built (Commons CC BY-SA 3.0); pose `an`. Recognition reviewer pending.
+- 2026-12-02T08:50Z FEAT-215.6: Wilson REJECT (wrong face / flat eave) → remove roof lid, exaggerate twin gables + bay, head-on pose; re-review pending.

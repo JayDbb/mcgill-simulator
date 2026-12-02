@@ -64,41 +64,44 @@ export const wilson: Landmark = {
       }
       kit.slab(wall, 0, wall.length, eave - 0.35, eave + 0.15, 0.25, TRIM);
     });
-    // Twin street gables — Commons cue.
-    for (const t of [0.28, 0.72] as const) {
+    // Twin street gables — Commons cue (no AABB roof lid; that hid the peaks).
+    for (const t of [0.25, 0.75] as const) {
       const u = FRONT.length * t;
       const gable = ccw([
-        onWall(FRONT, u - 4.2, -0.1),
-        onWall(FRONT, u + 4.2, -0.1),
-        onWall(FRONT, u + 3.6, 3.2),
-        onWall(FRONT, u - 3.6, 3.2),
+        onWall(FRONT, u - 5.0, -0.1),
+        onWall(FRONT, u + 5.0, -0.1),
+        onWall(FRONT, u + 4.2, 4.0),
+        onWall(FRONT, u - 4.2, 4.0),
       ]);
-      kit.prism(gable, eave - 0.2, eave + 0.4, BRICK, SLATE, BRICK);
-      kit.pediment(FRONT, u - 4.0, u + 4.0, eave + 0.35, 3.8, 0.25, BRICK, SLATE, 0.35);
-      opening(kit, FRONT, u, eave + 0.6, eave + 3.2, 1.1, { lit: 0.3, frame: FRAME, surround: null });
+      kit.prism(gable, eave - 0.3, eave + 0.55, BRICK, SLATE, BRICK);
+      kit.solid(gable, eave - 0.3, eave + 0.55);
+      kit.pediment(FRONT, u - 4.8, u + 4.8, eave + 0.5, 5.2, 0.35, BRICK, SLATE, 0.4);
+      opening(kit, FRONT, u, eave + 0.8, eave + 4.2, 1.25, { lit: 0.3, frame: FRAME, surround: null });
     }
     // Projecting bay window on the street face.
-    const bayU = FRONT.length * 0.42;
+    const bayU = FRONT.length * 0.48;
     const bay = ccw([
-      onWall(FRONT, bayU - 2.2, -0.05),
-      onWall(FRONT, bayU + 2.2, -0.05),
-      onWall(FRONT, bayU + 1.9, 2.4),
-      onWall(FRONT, bayU - 1.9, 2.4),
+      onWall(FRONT, bayU - 2.6, -0.05),
+      onWall(FRONT, bayU + 2.6, -0.05),
+      onWall(FRONT, bayU + 2.2, 3.2),
+      onWall(FRONT, bayU - 2.2, 3.2),
     ]);
-    kit.prism(bay, lobby + 0.2, lobby + storey * 2 - 0.3, BRICK, TRIM, BRICK);
-    kit.solid(bay, lobby + 0.2, lobby + storey * 2 - 0.3);
-    const bayFace: Wall = { ...FRONT, origin: onWall(FRONT, 0, 2.2) };
+    kit.prism(bay, lobby + 0.15, lobby + storey * 2 + 0.2, BRICK, TRIM, BRICK);
+    kit.solid(bay, lobby + 0.15, lobby + storey * 2 + 0.2);
+    const bayFace: Wall = { ...FRONT, origin: onWall(FRONT, 0, 3.0) };
     for (let k = 0; k < 2; k++) {
       const y0 = lobby + k * storey + 0.5;
-      opening(kit, bayFace, bayU, y0, y0 + storey - 0.9, 2.8, { lit: 0.4, frame: FRAME, surround: null });
+      opening(kit, bayFace, bayU, y0, y0 + storey - 0.85, 3.2, { lit: 0.4, frame: FRAME, surround: null });
     }
     // Stone stoop under the door.
-    const doorU = FRONT.length * 0.55;
-    kit.slab(FRONT, doorU - 1.6, doorU + 1.6, 0.05, 0.55, 2.8, TRIM);
-    // Simple hip lid for the rest of the roof.
+    const doorU = FRONT.length * 0.58;
+    kit.slab(FRONT, doorU - 1.8, doorU + 1.8, 0.05, 0.7, 3.2, TRIM);
+    kit.slab(FRONT, doorU - 1.2, doorU + 1.2, 0.7, 1.15, 2.6, TRIM);
+    // Low rear roof mass only (keeps gable silhouette clear on the street face).
+    void ridge;
     kit.box(
-      centre[0]! - 18, centre[0]! + 18, centre[1]! - 14, centre[1]! + 14,
-      eave, ridge, SLATE, SLATE,
+      centre[0]! - 12, centre[0]! + 8, centre[1]! - 6, centre[1]! + 12,
+      eave, eave + 2.8, SLATE, SLATE,
     );
   },
 };

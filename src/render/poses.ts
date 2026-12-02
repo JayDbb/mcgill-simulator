@@ -109,6 +109,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   al: { eye: { x: -108, z: 175, height: 8 }, target: { x: -80, z: 150, height: 13 } },
   /** Purvis Hall: street front — five bays, arched ground openings, cornice balustrade. */
   am: { eye: { x: -430, z: -105, height: 6 }, target: { x: -453, z: -90, height: 8 } },
-  /** Wilson Hall: University Street twin gables and bay window. */
-  an: { eye: { x: -70, z: -320, height: 8 }, target: { x: -100, z: -298, height: 10 } },
+  /** Wilson Hall: elevated head-on — twin gables clear of street trees. */
+  an: { eye: { x: -86, z: -322, height: 14 }, target: { x: -100.4, z: -298.3, height: 13 } },
 };
