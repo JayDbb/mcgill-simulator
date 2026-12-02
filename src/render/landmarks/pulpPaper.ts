@@ -7,7 +7,6 @@
  * (docs/provenance/landmark-references.json) shows the University corner; other sides and
  * heights are guesses.
  */
-import { KIND } from "../facades/geometry.ts";
 import { edgeWall, type Paint, type Wall } from "./kit.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
