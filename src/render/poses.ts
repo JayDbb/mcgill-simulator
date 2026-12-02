@@ -151,4 +151,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   bg: { eye: { x: -487.6, z: -18.1, height: 9 }, target: { x: -484.0, z: -5.8, height: 7 } },
   /** FACE / Montreal High School: University Street courtyard — colonnade and pediment. (Eye moved clear of the neighbouring prisms, with the line of sight to the target open.) */
   bh: { eye: { x: -12.2, z: -306.6, height: 6 }, target: { x: 25.5, z: -290.9, height: 10 } },
+  /** 1140 Pine: street front — oriel bay, arched window, gable and chimney. */
+  bi: { eye: { x: -592.1, z: -261.0, height: 6.5 }, target: { x: -568.8, z: -255.2, height: 8 } },
 };

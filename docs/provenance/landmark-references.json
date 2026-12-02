@@ -675,6 +675,16 @@
       "date": "1989",
       "retrievedAt": "2026-12-02",
       "note": "Wing façades and banding; no signs modelled"
+    },
+    {
+      "landmark": "pine-1140",
+      "title": "File:McGill University downtown campus 27.JPG",
+      "page": "https://commons.wikimedia.org/wiki/File:McGill_University_downtown_campus_27.JPG",
+      "author": "Jeangagnon",
+      "license": "CC BY-SA 3.0",
+      "date": "2013-03-31",
+      "retrievedAt": "2026-12-02",
+      "note": "1140 Avenue des Pins; OSM relation/19015291; oriel, arch, gable, chimney; no signs/crests modelled"
     }
   ]
 }
