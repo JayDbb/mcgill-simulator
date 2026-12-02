@@ -35,7 +35,7 @@ Dedicated Overpass pull 2026-12-02 (not in the campus building extract). Candida
 | Queen Victoria | way/143873202 → `src/render/landmarks/victoria.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Give Peace a Chance | node/4515421356 | Artwork |
 | Monument à Simon McTavish | node/6022681412 | Monument |
-| The Falcon | node/11837836601 | Statue |
+| The Falcon | node/11837836601 → `src/render/landmarks/falcon.ts` | Winged bronze on pedestal; awaiting recognition reviewer |
 | Square Forms and Circles | node/11837836602 | Sculpture |
 | Exaltation | node/11837836603 | Sculpture |
 | Polypède | node/11837836616 | Sculpture |
@@ -58,7 +58,7 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Macdonald-Harrington | `src/render/landmarks/harrington.ts` | [Q] recognition APPROVE |
 | Birks Building | `src/render/landmarks/birks.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Brown Student Services | `src/render/landmarks/brown.ts` | [Q] recognition APPROVE (FEAT-215) |
-| Elizabeth Wirth Music | `src/render/landmarks/wirth.ts` | Tall grey tower + glass wing; awaiting recognition reviewer |
+| Elizabeth Wirth Music | `src/render/landmarks/wirth.ts` | [Q] recognition APPROVE (FEAT-215) |
 
 Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next after Wirth: sculptures (James McGill / Falcon) or remaining generics without Commons stay generic. No Commons yet for Stewart Biology / Ferrier.
 

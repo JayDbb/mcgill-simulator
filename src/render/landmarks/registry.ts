@@ -4,6 +4,7 @@ import { birks } from "./birks.ts";
 import { brown } from "./brown.ts";
 import { burnside } from "./burnside.ts";
 import { duff } from "./duff.ts";
+import { falcon } from "./falcon.ts";
 import { gates } from "./gates.ts";
 import { harrington } from "./harrington.ts";
 import { james } from "./james.ts";
@@ -46,6 +47,7 @@ export const LANDMARKS: readonly Landmark[] = [
   wong,
   mcconnell,
   victoria,
+  falcon,
   duff,
   trottier,
   ottoMaass,
