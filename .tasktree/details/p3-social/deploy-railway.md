@@ -46,7 +46,7 @@ Public presence is guest poses on the same origin. An account is not required to
 ## How a person attaches Railway Postgres later
 
 1. Create a Railway project and add a **Postgres** plugin (`OPS-900.9`). Do not paste the connection string into the repo.
-2. Add a **web service** from this repository. Build: `npm ci && npm run build`. Start: `npm run server:start`.
+2. Add a **web service** from this repository and connect it to `main`. `railway.toml` is what that autodeploy builds and starts: `npm run build`, then `npm run start` (serves `dist/` and the API on Railway's port). `.github/workflows/ci.yml` already runs on every push to `main`; turn on **Wait for CI** in the service settings so a red check is not deployed. Do not put tokens or a connection string in the repo.
 3. Set variables on the service (names only; leave secrets in Railway). Leave `SERVER_PORT` empty so the process uses Railway's `PORT`:
    - `SERVER_PUBLIC_HOST=`
    - `SERVER_SOCIAL_ENABLED=`

@@ -1,0 +1,13 @@
+# GitHub pushes to the connected branch deploy this service.
+# CI is .github/workflows/ci.yml. In the Railway service settings, turn on
+# "Wait for CI" so a failed check does not go live.
+# Variable values stay in the Railway dashboard.
+
+[build]
+buildCommand = "npm run build"
+
+[deploy]
+startCommand = "npm run start"
+healthcheckPath = "/api/mp/status"
+healthcheckTimeout = 120
+restartPolicyType = "ON_FAILURE"

@@ -121,6 +121,19 @@ describe("INF-306 host readiness", () => {
     expect(await guest.next()).toMatchObject({ t: "welcome", room: "campus" });
   });
 
+  it("checks in the Railway autodeploy build and start, with no secrets", () => {
+    const text = readFileSync(new URL("../railway.toml", import.meta.url), "utf8");
+    expect(text).toMatch(/buildCommand\s*=\s*"npm run build"/);
+    expect(text).toMatch(/startCommand\s*=\s*"npm run start"/);
+    expect(text).toMatch(/healthcheckPath\s*=\s*"\/api\/mp\/status"/);
+    expect(text).not.toMatch(/postgres(ql)?:\/\//i);
+    expect(text).not.toMatch(/SECRET|TOKEN|PASSWORD/i);
+    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
+      scripts: { start: string };
+    };
+    expect(pkg.scripts.start).toBe("SERVER_STATIC_ROOT=dist node server/main.ts");
+  });
+
   it("keeps the env example empty of secrets and connection strings", () => {
     const text = readFileSync(new URL("../server/env.example", import.meta.url), "utf8");
     expect(existsSync(new URL("../server/env.example", import.meta.url))).toBe(true);
