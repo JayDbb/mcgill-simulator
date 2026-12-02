@@ -7,6 +7,7 @@
  * and bare patches where people gather; no logos or lettering are drawn.
  */
 import { KIND } from "../facades/geometry.ts";
+import { LEAF_KIND, leafPaint } from "../facades/season.ts";
 import { ccw, edgeWall, ngon, onWall, type Kit, type P2, type Paint } from "./kit.ts";
 import type { Landmark } from "./landmark.ts";
 import { stone } from "./weather.ts";
@@ -27,7 +28,8 @@ const LAWN: readonly P2[] = [
 ];
 
 const CURB: Paint = stone("smooth", "#c4beb2");
-const HEDGE: Paint = { surface: "flat", color: "#3a5c34", kind: KIND.bare };
+/** A clipped evergreen hedge: it darkens and takes a snow dusting in winter, but keeps its leaves. */
+const HEDGE: Paint = leafPaint("#3a5c34", LEAF_KIND.evergreen);
 const DIRT: Paint = { surface: "flat", color: "#7a6a52", kind: KIND.bare };
 const DIRT_DARK: Paint = { surface: "flat", color: "#5e5240", kind: KIND.bare };
 

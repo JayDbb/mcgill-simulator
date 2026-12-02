@@ -1,10 +1,12 @@
 /** Day / dusk / night lighting presets (FEAT-106.1–.2, SPEC §9.2). */
 import * as THREE from "three";
 import { toLocal } from "../core/coords.ts";
-import type { TimePreset, WeatherPreset } from "../ui/hud.ts";
+import type { HudPreferences, TimePreset, WeatherPreset } from "../ui/hud.ts";
 import { HAZE, skyDirection, SUN } from "./layers/sky.ts";
 import { NIGHT_RIM } from "./nightRim.ts";
 import { WINDOW_LIGHT, windowLightFor } from "./windowLight.ts";
+import { BASE_PREFERENCES, environmentFor } from "./environment.ts";
+import { FOLIAGE_SEASON, foliageSeasonFor } from "./facades/season.ts";
 import { LIGHT, PALETTE } from "./tokens.ts";
 
 export interface LightingPreset {
@@ -164,6 +166,8 @@ export function applyLighting(
   NIGHT_RIM.value = scene.userData.timePreset === "night" ? 1 : 0;
   const chosen = scene.userData.environment as { weather: WeatherPreset } | undefined;
   WINDOW_LIGHT.value = windowLightFor((scene.userData.timePreset as TimePreset | undefined) ?? "dusk", chosen?.weather ?? "snow");
+  const { season, snowCover } = environmentFor((scene.userData.environment as HudPreferences | undefined) ?? BASE_PREFERENCES);
+  FOLIAGE_SEASON.value = foliageSeasonFor(season, snowCover);
   renderer.toneMapping = lighting.toneMapping;
   renderer.toneMappingExposure = lighting.exposure;
 }

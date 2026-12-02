@@ -13,6 +13,7 @@
  * blocks, not as letters. Signs, the air-conditioning units and the lower-right bench are left out.
  */
 import { KIND } from "../facades/geometry.ts";
+import { LEAF_KIND, leafPaint } from "../facades/season.ts";
 import { unit } from "../facades/hash.ts";
 import { clipBox, clipHalf } from "./clip.ts";
 import { MOLSON_AXIS, MOLSON_CENTRE } from "./athleticsFrame.ts";
@@ -32,8 +33,9 @@ const WHITE_ROOF: Paint = { surface: "smooth", color: "#8e939c" };
 const STONE: Paint = { surface: "smooth", color: "#b5afa0" };
 const DARK: Paint = { surface: "smooth", color: "#35302c", kind: KIND.bare };
 const LETTER: Paint = { surface: "smooth", color: "#cfc8b8", kind: KIND.bare };
-const GREEN: Paint = { surface: "smooth", color: "#4a6f3a", kind: KIND.bare };
-const IVY: Paint = { surface: "smooth", color: "#37552f", kind: KIND.bare };
+/** Ivy patches follow the season (facades/season.ts); `roll` gives each its own autumn hue and winter fate. */
+const GREEN = (roll: number): Paint => leafPaint("#4a6f3a", LEAF_KIND.ivy, roll);
+const IVY = (roll: number): Paint => leafPaint("#37552f", LEAF_KIND.ivy, roll);
 const IRON: Paint = { surface: "smooth", color: "#22252b", kind: KIND.bare };
 const FRAME = "#4a4741";
 
@@ -88,9 +90,9 @@ function ivy(kit: Kit, wall: Wall & { length: number }, seed: number): void {
     const base = kit.ground(onWall(wall, u));
     const width = 0.7 + unit(seed, `ivy w ${u.toFixed(1)}`) * 0.9;
     const right = Math.min(wall.length - 0.2, u + width);
-    kit.panel(wall, u, right, base - 0.3, base + reach, 0.12, roll > 0.55 ? IVY : GREEN);
+    kit.panel(wall, u, right, base - 0.3, base + reach, 0.12, roll > 0.55 ? IVY(roll) : GREEN(roll));
     // Sprigs above the thick part, never quite reaching the top row.
-    if (roll > 0.5) kit.panel(wall, u + width * 0.2, u + width * 0.7, base + reach - 0.2, base + reach + 0.9 + roll, 0.16, roll > 0.75 ? GREEN : IVY);
+    if (roll > 0.5) kit.panel(wall, u + width * 0.2, u + width * 0.7, base + reach - 0.2, base + reach + 0.9 + roll, 0.16, roll > 0.75 ? GREEN(roll * 3) : IVY(roll * 3));
   }
 }
 

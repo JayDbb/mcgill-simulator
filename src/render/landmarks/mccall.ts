@@ -16,6 +16,7 @@
  * russet and brown ones, which reads as ivy under snow and in summer alike.
  */
 import { KIND } from "../facades/geometry.ts";
+import { LEAF_KIND, leafPaint } from "../facades/season.ts";
 import { unit } from "../facades/hash.ts";
 import { ccw, edgeWall, frontWall, onWall, rect, type At, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
 import { stone } from "./weather.ts";
@@ -48,8 +49,9 @@ const WHITE: Paint = { surface: "smooth", color: "#f1f3f7", kind: KIND.bare };
 const STEEL: Paint = { surface: "smooth", color: "#c8ccd4", kind: KIND.bare };
 const GLASS: Paint = stone("smooth", "#6d7c8e", 0.3);
 const SOIL: Paint = { surface: "smooth", color: "#33291f", kind: KIND.bare };
-const LEAF: Paint = { surface: "smooth", color: "#3f6a34", kind: KIND.bare };
-const PINK: Paint = { surface: "smooth", color: "#e0577e", kind: KIND.bare };
+/** Planter foliage and flowers follow the season (facades/season.ts); `roll` gives each its own fate. */
+const LEAF = (roll: number): Paint => leafPaint("#3f6a34", LEAF_KIND.plant, roll);
+const PINK = (roll: number): Paint => leafPaint("#e0577e", LEAF_KIND.plant, roll);
 const LAMP: Paint = { surface: "smooth", color: "#ffe2ad", kind: KIND.lit, lit: 1.8 };
 const IRON: Paint = { surface: "smooth", color: "#1c1f27", kind: KIND.bare };
 const FRAME = "#cfd2cc";
@@ -77,7 +79,7 @@ function ivy(kit: Kit, wall: Wall & { length: number }, label: string, y0: numbe
   const seed = 0x5eed;
   const roll = (name: string, a: number, b: number): number => unit(seed, `${label} ${name} ${a} ${b}`);
   const toward: At = [wall.out[0], 0.15, wall.out[1]];
-  const paint = (color: string): Paint => ({ surface: "smooth", color, kind: KIND.bare });
+  const paint = (color: string, tint: number): Paint => leafPaint(color, LEAF_KIND.ivy, tint);
   for (let j = 0; y0 + j * step < y1; j++) {
     for (let i = 0; i * step < wall.length; i++) {
       const u = (i + 0.5 + (roll("ju", i, j) - 0.5) * 0.6) * step;
@@ -103,7 +105,7 @@ function ivy(kit: Kit, wall: Wall & { length: number }, label: string, y0: numbe
         const right = at(cv * half, -cu * half, out);
         const tone = roll(`c${k}`, i, j);
         const color = dull ? IVY_RED[Math.floor(tone * IVY_RED.length)]! : IVY[Math.floor(tone * tone * IVY.length)]!;
-        kit.triangle([left, tip, right], toward, paint(color));
+        kit.triangle([left, tip, right], toward, paint(color, roll(`j${k}`, i, j)));
       }
     }
   }
@@ -194,12 +196,12 @@ function entrance(kit: Kit, front: Wall): void {
     const arm_ = unit(11, `arm${k}`) > 0.55;
     const [fs, fd] = arm_ ? [-2.1 + unit(11, `as${k}`) * 1.4, -0.7 + unit(11, `ad${k}`) * 7.3] : [s, d];
     const r = 0.17 + unit(11, `fr${k}`) * 0.2;
-    kit.cap(ccw(rect(fs - r, fs + r, fd - r, fd + r)), top + 0.15 + unit(11, `fh${k}`) * 0.3, unit(11, `fc${k}`) > 0.2 ? PINK : LEAF);
+    kit.cap(ccw(rect(fs - r, fs + r, fd - r, fd + r)), top + 0.15 + unit(11, `fh${k}`) * 0.3, unit(11, `fc${k}`) > 0.2 ? PINK(unit(11, `fv${k}`)) : LEAF(unit(11, `fv${k}`)));
   }
   // Canna leaves: wide dark-green fans behind the flowers.
   for (const [s, d, h] of [[0.9, -1.4, 1.5], [1.8, -1.6, 1.25], [-1.3, 0.8, 1.2], [-1.4, 2.4, 1.0]] as const) {
-    kit.prism(rect(s - 0.5, s + 0.5, d - 0.4, d + 0.4), top + 0.1, top + h, LEAF, LEAF, null);
-    kit.prism(rect(s - 0.3, s + 0.3, d - 0.25, d + 0.25), top + h, top + h + 0.5, LEAF, LEAF, null);
+    kit.prism(rect(s - 0.5, s + 0.5, d - 0.4, d + 0.4), top + 0.1, top + h, LEAF(s * 0.37), LEAF(s * 0.37), null);
+    kit.prism(rect(s - 0.3, s + 0.3, d - 0.25, d + 0.25), top + h, top + h + 0.5, LEAF(s * 0.37), LEAF(s * 0.37), null);
   }
   // The sign: a navy panel on a granite plinth, angled across the bed's street corner so that it faces both
   // Sherbrooke and the avenue (as in the photographs); a plain white ring and three bars, no lettering.
