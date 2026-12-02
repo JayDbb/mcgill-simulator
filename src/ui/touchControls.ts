@@ -127,28 +127,18 @@ export class TouchControls {
     };
     holdFun("webSwing", this.swing);
     holdFun("glider", this.glider);
-    let callTimer: number | null = null;
+    // One press does what the bike key does: call, ride or dismount.
     let called = false;
     this.cancelBikeHold = () => {
-      if (callTimer !== null) window.clearTimeout(callTimer);
-      callTimer = null;
       called = true;
     };
     bike.addEventListener("pointerdown", (event) => {
       event.preventDefault();
       called = false;
-      callTimer = window.setTimeout(() => {
-        this.input.triggerPress("callBike");
-        called = true;
-        callTimer = null;
-      }, 450);
     });
     const endBike = (): void => {
-      if (callTimer !== null) {
-        window.clearTimeout(callTimer);
-        callTimer = null;
-      }
-      if (!called) this.input.triggerPress("interact");
+      if (!called) this.input.triggerPress("bike");
+      called = true;
     };
     bike.addEventListener("pointerup", endBike);
     bike.addEventListener("pointercancel", endBike);

@@ -150,7 +150,7 @@ export class Snowmen {
     this.say("wfPlaced", { n: String(snowman.balls.length) });
   }
 
-  /** The E key: roll, or set the ball down. */
+  /** The F key: roll, or set the ball down. */
   press(): void {
     if (this.radius === null) this.start();
     else this.place();

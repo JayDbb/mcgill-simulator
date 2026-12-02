@@ -4,7 +4,7 @@ import { ACTIONS, CONTEXT_SPLIT_OVERLAPS, DEFAULT_BINDINGS, Input } from "../src
 import { DEFAULT_FUN_SETTINGS, funWinnerApplies } from "../src/ui/funSettings.ts";
 
 const memory = new Map<string, string>();
-function installStorage(saved?: Record<string, string[]>): void {
+function installStorage(saved?: Record<string, unknown>): void {
   memory.clear();
   if (saved) memory.set("mcgill.bindings.v1", JSON.stringify(saved));
   Object.defineProperty(globalThis, "localStorage", {
@@ -75,6 +75,63 @@ describe("saved profiles", () => {
     const bindings = make().input.getBindings();
     expect(bindings.fly).toEqual(["KeyX", "Digit5"]);
     expect(bindings.snowball).toEqual(["KeyJ"]);
+  });
+});
+
+/** What a pre-version-2 build saved with every default untouched: E interact (bike and context), B call bike, F view, V first person. */
+const OLD_DEFAULT_PROFILE: Record<string, string[]> = {
+  ...Object.fromEntries(ACTIONS.filter((a) => a !== "bike" && a !== "camera").map((a) => [a, [...DEFAULT_BINDINGS[a]]])),
+  interact: ["KeyE"], callBike: ["KeyB"], cycleView: ["KeyF"], firstPerson: ["KeyV"],
+};
+
+describe("one key per action (bindings version 2)", () => {
+  it("fresh profile: E bike (B hidden alternate), F use, V camera, Q shoulder, no key for the old view cycle", () => {
+    installStorage();
+    const bindings = make().input.getBindings();
+    expect(bindings.bike).toEqual(["KeyE", "KeyB"]);
+    expect(bindings.interact).toEqual(["KeyF"]);
+    expect(bindings.camera).toEqual(["KeyV"]);
+    expect(bindings.swapShoulder).toEqual(["KeyQ"]);
+    expect(bindings.cycleView).toEqual([]);
+  });
+
+  it("saved old defaults move to the new defaults", () => {
+    installStorage(OLD_DEFAULT_PROFILE);
+    const bindings = make().input.getBindings();
+    expect(bindings.bike).toEqual(["KeyE", "KeyB"]);
+    expect(bindings.interact).toEqual(["KeyF"]);
+    expect(bindings.camera).toEqual(["KeyV"]);
+    expect(bindings.cycleView).toEqual([]);
+  });
+
+  it("customised actions keep their key", () => {
+    installStorage({ ...OLD_DEFAULT_PROFILE, interact: ["KeyR"], cycleView: ["KeyU"], firstPerson: ["KeyC"], callBike: ["Digit9"] });
+    const bindings = make().input.getBindings();
+    expect(bindings.interact).toEqual(["KeyR"]);
+    expect(bindings.cycleView).toEqual(["KeyU"]);
+    expect(bindings.camera).toEqual(["KeyC"]);
+    expect(bindings.bike).toEqual(["KeyE", "Digit9"]);
+  });
+
+  it("a saved version-2 map is taken as is, even with E on something else", () => {
+    const saved = fullMap();
+    delete saved.bike;
+    installStorage({ ...saved, __version: 2, sled: ["KeyE"] });
+    const bindings = make().input.getBindings();
+    expect(bindings.sled).toEqual(["KeyE"]);
+    expect(bindings.bike).toEqual(["KeyB"]);
+  });
+
+  it("E acts only on the bike and F only on the context action", () => {
+    installStorage();
+    const { input, win } = make();
+    const fired: string[] = [];
+    input.onPress("bike", () => fired.push("bike"));
+    input.onPress("interact", () => fired.push("use"));
+    press(win, "KeyE");
+    press(win, "KeyB");
+    press(win, "KeyF");
+    expect(fired).toEqual(["bike", "bike", "use"]);
   });
 });
 

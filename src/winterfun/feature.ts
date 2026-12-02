@@ -9,7 +9,7 @@ import { winterEnglish, winterFrench } from "./strings.ts";
 
 const title = (key: "wfSnowman" | "wfDress" | "wfKnock" | "wfTour"): { en: string; fr: string } => ({ en: winterEnglish[key], fr: winterFrench[key] });
 
-/** Roll and stack with the context action (E); dress and knock down from the menu or the touch button. Winter, on foot. */
+/** Roll and stack with the context action (F); dress and knock down from the menu or the touch button. Winter, on foot. */
 export function snowmanFeatures(snowmen: Snowmen): Feature[] {
   const here = (): boolean => snowmen.nearPlayer() !== null;
   return [
@@ -27,7 +27,7 @@ export function snowmanFeatures(snowmen: Snowmen): Feature[] {
       update: (dt, ctx) => snowmen.update(dt, ctx),
     },
     {
-      // The context key (E) goes to the snowman only while a ball is rolling or an unfinished snowman is right here; bike, snowball, sled, ski and tennis outrank it.
+      // The context key (F) goes to the snowman only while a ball is rolling or an unfinished snowman is right here; snowball, sled, ski and tennis outrank it.
       id: "snowman-context",
       title: title("wfSnowman"),
       where: { season: ["winter"], onFoot: true },

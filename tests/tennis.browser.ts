@@ -96,7 +96,7 @@ async function check(width: number, height: number, touch: boolean): Promise<voi
   }
 
   if (touch) await page.locator(".touch-tennis").tap();
-  else await page.keyboard.press("KeyE");
+  else await page.keyboard.press("KeyF");
   const started = await until(page, "game started", (s) => s.tennis !== null);
   assert.equal(started.tennis!.mode, "match");
   assert.ok(started.tennis!.player.z > 5, `the player stands at their own end (z ${started.tennis!.player.z})`);
@@ -140,7 +140,7 @@ async function check(width: number, height: number, touch: boolean): Promise<voi
 
   if (!touch) {
     // Enter is not the swing key: held during a practice rally it does not wind up the racket.
-    await page.keyboard.press("KeyE");
+    await page.keyboard.press("KeyF");
     await until(page, "second game started", (s) => s.tennis !== null);
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.waitForTimeout(400);

@@ -33,7 +33,7 @@ import { Emotes } from "./emotes/emotes.ts";
 import { imprintStoreOf } from "./emotes/imprints.ts";
 import { addEmoteButtons } from "./emotes/touch.ts";
 import { createPhotoMode } from "./photo/photoMode.ts";
-import { EXPLORE, OrbitCamera } from "./camera/orbit.ts";
+import { EXPLORE, OrbitCamera, VIEW_PRESETS } from "./camera/orbit.ts";
 import { createRideCamera, rideFovScale, stepRideCamera } from "./camera/rideCamera.ts";
 import {
   effectiveSensitivity,
@@ -1333,13 +1333,13 @@ async function start(): Promise<void> {
   registry.register(sledFeature(activities));
   registry.register(skiFeature(activities));
   registry.register(snowballFeature(activities, () => tennis.active));
-  // Camera entries of the quick menu: the same press as the V and F keys (their guards apply there).
-  const cameraEntry = (id: string, action: "firstPerson" | "cycleView", title: Bilingual, note: Bilingual, on: () => boolean): void => {
+  // Camera entries of the quick menu: the same press as the V key (their guards apply there).
+  const cameraEntry = (id: string, action: "camera" | "cycleView", title: Bilingual, note: Bilingual, on: () => boolean): void => {
     const run = (): void => input.triggerPress(action);
     registry.register({ id, title, note, action, isActive: on, start: run, stop: run, press: run });
   };
   cameraEntry(
-    "camera-first", "firstPerson",
+    "camera-first", "camera",
     { en: "First person", fr: "Vue subjective" },
     { en: "See through the player's eyes; press again to step back out.", fr: "Voir par les yeux du joueur; appuyez de nouveau pour reculer." },
     () => orbit.firstPerson,
@@ -1475,10 +1475,15 @@ async function start(): Promise<void> {
       else jumpQueued = true;
     }
   });
-  // The context action: rides or leaves a bike, sits on or leaves a sled; more features join through the registry.
+  // The context action (F): sits on or leaves a sled, skis, tennis, the snowman; more features join through the registry.
   input.onPress("interact", () => registry.contextAction());
-  input.onPress("callBike", () => {
-    if (!title.isPlaying() || transitionT !== null || panelOpen() || current.mounted || activities.riding) return;
+  // The bike key (E): rides or leaves a bike within reach, and calls the bike when none is near.
+  input.onPress("bike", () => {
+    if (!title.isPlaying() || transitionT !== null || panelOpen() || activities.riding) return;
+    if (current.mounted || registry.isAvailable(registry.get("bike")!)) {
+      registry.toggle("bike");
+      return;
+    }
     bike = callBike(current, bike, collision);
   });
   input.onPress("bell", () => {
@@ -1536,10 +1541,18 @@ async function start(): Promise<void> {
     if (!title.isPlaying() || transitionT !== null || panelOpen() || orbit.firstPerson) return;
     orbit.swapShoulder();
   });
-  input.onPress("firstPerson", () => {
+  input.onPress("camera", () => {
     if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
     // The frame hides the body in first person and shows it again in third (see `character.showBody`).
-    orbit.toggleFirstPerson();
+    // First person steps out to third; in third each press takes the next view distance, and the last goes back in.
+    if (orbit.firstPerson || orbit.presetIndex === VIEW_PRESETS.length - 1) {
+      if (!orbit.firstPerson) orbit.setPreset(VIEW_PRESETS[0]!.id);
+      orbit.toggleFirstPerson();
+    } else {
+      orbit.cyclePreset();
+    }
+    camera.fov = orbit.fov(camera.aspect);
+    camera.updateProjectionMatrix();
   });
   window.addEventListener("keydown", (event) => {
     if (!title.isPlaying() || transitionT !== null || panelOpen() || event.defaultPrevented) return;

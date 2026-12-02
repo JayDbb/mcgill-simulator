@@ -102,7 +102,7 @@ describe("skiing in the game", () => {
     key(g.keys, "keyup", "KeyW");
     expect(g.activities.skiState()!.speed).toBeGreaterThan(SKI.standSpeed);
     // Asked to stop at speed: it brakes first, and does not let the player out mid-run.
-    g.press("KeyE");
+    g.press("KeyF");
     g.press("Digit6");
     expect(g.activities.riding).toBe(true);
     expect(g.activities.prompt()).toBe("Stopping…");

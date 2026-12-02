@@ -1,6 +1,6 @@
 /**
  * Tennis as registered features (FEAT-221): a match and a practice rally, both offered on a court.
- * The context action (E) and the quick menu start and leave them; the swing key is its own action.
+ * The context action (F) and the quick menu start and leave them; the swing key is its own action.
  */
 import type { Feature } from "../../features/registry.ts";
 import { blockLayout, courtAt } from "./court.ts";

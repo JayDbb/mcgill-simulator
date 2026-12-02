@@ -1,5 +1,5 @@
 /**
- * The bike as a registered feature (FEAT-220): the "interact" key rides a bike within reach (the player's
+ * The bike as a registered feature (FEAT-220): the bike key (E) calls, rides a bike within reach (the player's
  * own, or one from a rack) and gets off again. main.ts keeps the bike state; this holds the rules.
  */
 import type { Feature } from "../features/registry.ts";
@@ -31,9 +31,7 @@ export function bikeFeature(host: BikeFeatureHost): Feature {
   return {
     id: "bike",
     title: { en: "Bike", fr: "Vélo" },
-    action: "interact",
-    contextPriority: 20,
-    bar: { icon: "bike", hint: { en: "Stand beside a bike", fr: "Place-toi près d'un vélo" } },
+    action: "bike",
     where: { onFoot: true },
     available: () => host.player().rideAvailable || host.offeredRack() !== null,
     isActive: () => host.player().mounted,

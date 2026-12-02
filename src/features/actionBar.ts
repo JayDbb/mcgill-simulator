@@ -81,14 +81,19 @@ export function mountActionBar(host: ActionBarHost): ActionBar {
         });
         for (const type of ["pointerup", "pointercancel", "pointerleave"]) button.addEventListener(type, () => input.setVirtualDown("jump", false));
         return;
+      case "bike":
+        button.addEventListener("click", (event) => {
+          input.triggerPress("bike");
+          release(event, button);
+        });
+        return;
       case "interact":
         button.addEventListener("click", (event) => {
           registry.contextAction();
           release(event, button);
         });
         return;
-      case "firstPerson":
-      case "cycleView":
+      case "camera":
       case "swapShoulder":
         // The same press the key makes, so the game's own guards (playing, no panel) apply.
         button.title = slot.full ?? slot.label;

@@ -3,7 +3,7 @@ import type { Feature } from "../features/registry.ts";
 import type { Activities } from "./activities.ts";
 import { activityEnglish, activityFrench } from "./strings.ts";
 
-/** Sit on the sled at a spot, stand up again. The context action key (E) does the same. */
+/** Sit on the sled at a spot, stand up again. The context action key (F) does the same. */
 export function sledFeature(activities: Activities): Feature {
   return {
     id: "sled",
@@ -23,7 +23,7 @@ export function sledFeature(activities: Activities): Feature {
   };
 }
 
-/** Put the skis on at a ski spot (downhill or cross-country), take them off again. E does the same; the key is 6 by default. */
+/** Put the skis on at a ski spot (downhill or cross-country), take them off again. F does the same; the key is 6 by default. */
 export function skiFeature(activities: Activities): Feature {
   return {
     id: "ski",

@@ -104,16 +104,16 @@ async function desktop(): Promise<void> {
   assert.equal(await visible(page, "#features-menu"), false);
   step("desktop: the Menu button and a click start the sled");
 
-  // The context action (E) stands up from the sled, the same as L would.
-  await page.keyboard.press("KeyE");
+  // The context action (F) stands up from the sled, the same as L would.
+  await page.keyboard.press("KeyF");
   await until(page, "stood up", async () => (await snapshot(page)).activity.sled === null);
-  step("desktop: the context key (E) stands up from the sled");
+  step("desktop: the context key (F) stands up from the sled");
   await goToSpot(page);
-  await page.keyboard.press("KeyE");
-  await until(page, "seated by E", async () => (await snapshot(page)).activity.sled !== null);
+  await page.keyboard.press("KeyF");
+  await until(page, "seated by F", async () => (await snapshot(page)).activity.sled !== null);
   await page.keyboard.press("KeyL");
   await until(page, "stood up by L", async () => (await snapshot(page)).activity.sled === null);
-  step("desktop: E sits on the sled at a spot; L still works");
+  step("desktop: F sits on the sled at a spot; L still works");
 
   // Where on campus, from the menu by keyboard; Escape closes its dialog and control returns.
   await page.keyboard.press("KeyZ");

@@ -138,8 +138,8 @@ async function snowmanDesktop(page: Page): Promise<number> {
   assert.equal(before.winterFun.snowmen, 0);
   assert.ok(!(await page.locator(".touch-snowman").isVisible()), "no touch button on desktop");
 
-  // Roll a first ball: E, then walk forward (W) so it grows, E again to set it down.
-  await page.keyboard.press("KeyE");
+  // Roll a first ball: F, then walk forward (W) so it grows, F again to set it down.
+  await page.keyboard.press("KeyF");
   const rolling = await until(page, "rolling", (s) => s.winterFun.rolling !== null);
   assert.ok(rolling.winterFun.rolling! < 0.3);
   await promptShows(page, /Rolling snow/);
@@ -149,18 +149,18 @@ async function snowmanDesktop(page: Page): Promise<number> {
   const grown = await snapshot(page);
   assert.ok(grown.winterFun.rolling! > rolling.winterFun.rolling! + 0.1, `the ball grew (${grown.winterFun.rolling})`);
   await shot(page, "desktop-1-rolling");
-  await page.keyboard.press("KeyE");
+  await page.keyboard.press("KeyF");
   await until(page, "first ball set down", (s) => s.winterFun.snowmen === 1 && s.winterFun.rolling === null);
   await promptShows(page, /Ball 1 of 3/);
 
   // Two more balls: roll a little, walk back toward the snowman (S), set it down.
   for (let n = 2; n <= 3; n++) {
-    await page.keyboard.press("KeyE");
+    await page.keyboard.press("KeyF");
     await until(page, "rolling again", (s) => s.winterFun.rolling !== null);
     await page.keyboard.down("KeyS");
     await page.waitForTimeout(500);
     await page.keyboard.up("KeyS");
-    await page.keyboard.press("KeyE");
+    await page.keyboard.press("KeyF");
     await until(page, `ball ${n}`, (s) => s.winterFun.rolling === null);
     const saved = (await stored(page, "mcgill.snowmen.v1")) as { snowmen: { balls: number[] }[] };
     assert.equal(saved.snowmen.length, 1, "balls stack on the same snowman");
@@ -228,7 +228,7 @@ async function tourDesktop(page: Page): Promise<void> {
   await page.waitForTimeout(400);
   assert.equal(await page.locator("#tour:not([hidden])").count(), 0, "no card before the tour is started");
   await promptShows(page, /campus tour|read about/i);
-  await page.keyboard.press("KeyE");
+  await page.keyboard.press("KeyF");
   await page.locator("#tour:not([hidden])").waitFor();
   assert.equal(await page.locator("#tour-title").innerText(), "Campus tour");
   assert.equal((await snapshot(page)).winterFun.tourOpen, true);
@@ -273,7 +273,7 @@ async function tourDesktop(page: Page): Promise<void> {
   await blur(page);
   await goNear(page, "gates");
   await blur(page);
-  await page.keyboard.press("KeyE");
+  await page.keyboard.press("KeyF");
   await page.locator("#tour:not([hidden])").waitFor();
   assert.equal(await page.locator("#tour-title").innerText(), "Roddick Gates");
   assert.match(await page.locator("#tour-progress").innerText(), /Étape 1 sur 12/);
@@ -282,7 +282,7 @@ async function tourDesktop(page: Page): Promise<void> {
   await page.keyboard.press("Escape");
   await page.selectOption("#language", "en");
   await blur(page);
-  step("desktop: a visited stop's card is read again with E, in French too");
+  step("desktop: a visited stop's card is read again with F, in French too");
 }
 
 async function tourAllStops(page: Page): Promise<void> {

@@ -2,7 +2,7 @@
  * The bottom action bar without a DOM: which slots it shows and in what order, from the registry state.
  * Unit tested (tests/action-bar.test.ts); actionBar.ts draws it.
  *
- * Core slots are always there: Move, Sprint, Jump, Interact (E, the context action), Menu (Z). Context slots are
+ * Core slots are always there: Move, Sprint, Jump, Bike (E), Use (F, the context action), Menu (Z). Context slots are
  * the features that declare `bar`: shown while available or running, in contextPriority order (highest first),
  * at most `maxContext`; spare room is filled with relevant features that do not work here, dimmed with the reason.
  */
@@ -18,11 +18,11 @@ export function keyCap(code: string | undefined, language: Language): string | n
 }
 import type { BarIcon, Bilingual, Feature, FeatureContext, FeatureRegistry, Language } from "./registry.ts";
 
-export type BarIconId = BarIcon | "move" | "sprint" | "jump" | "interact" | "menu" | "help" | "camera" | "view" | "shoulder";
+export type BarIconId = BarIcon | "move" | "sprint" | "jump" | "interact" | "bike" | "menu" | "help" | "camera" | "view" | "shoulder";
 export type SlotState = "ready" | "active" | "unavailable";
 
 export interface BarSlot {
-  /** "move", "sprint", "jump", "interact", "menu", or the feature id. */
+  /** "move", "sprint", "jump", "bike", "interact", "menu", or the feature id. */
   id: string;
   kind: "core" | "context";
   icon: BarIconId;
@@ -42,31 +42,30 @@ const CORE_TEXT = {
   move: { en: "Move", fr: "Bouger" },
   sprint: { en: "Sprint", fr: "Courir" },
   jump: { en: "Jump", fr: "Sauter" },
+  bike: { en: "Bike", fr: "Vélo" },
   interact: { en: "Use", fr: "Agir" },
   menu: { en: "Menu", fr: "Menu" },
 } satisfies Record<string, Bilingual>;
 
 /** The camera slots, highest priority first: the narrowest bars keep only the first ones (see cameraSlotCount). */
-export const CAMERA_PRIORITY = ["firstPerson", "cycleView", "swapShoulder"] as const satisfies readonly Action[];
+export const CAMERA_PRIORITY = ["camera", "swapShoulder"] as const satisfies readonly Action[];
 export type CameraAction = (typeof CAMERA_PRIORITY)[number];
 
 /** How many camera slots (from CAMERA_PRIORITY) the bar shows at a window width; 0 would hide them all. */
 export function cameraSlotCount(width: number): number {
-  return width >= 1500 ? 3 : 2;
+  return width >= 1200 ? 2 : 1;
 }
 
 /** Short bar labels that fit a slot; the full name goes to the tooltip and the aria-label. */
 const CAMERA_SHORT = {
-  firstPerson: { en: "1st person", fr: "1re pers." },
-  thirdPerson: { en: "3rd person", fr: "3e pers." },
-  cycleView: { en: "View", fr: "Vue" },
+  firstPerson: { en: "Camera", fr: "Caméra" },
+  thirdPerson: { en: "Camera", fr: "Caméra" },
   swapShoulder: { en: "Shoulder", fr: "Épaule" },
 } satisfies Record<string, Bilingual>;
 
 const CAMERA_TEXT = {
   firstPerson: { en: "First person", fr: "Vue subjective" },
   thirdPerson: { en: "Third person", fr: "Vue externe" },
-  cycleView: { en: "Camera view", fr: "Vue caméra" },
   swapShoulder: { en: "Shoulder", fr: "Épaule" },
 } satisfies Record<string, Bilingual>;
 
@@ -126,10 +125,20 @@ export function barSlots(registry: FeatureRegistry, bindings: Bindings, options:
     state: target ? (target.stopping ? "active" : "ready") : "unavailable",
     ...(target ? {} : { reason: text(language, REASONS.nothing) }),
   };
+  const bikeFeature = registry.get("bike");
+  const bike: BarSlot = {
+    id: "bike",
+    kind: "core",
+    icon: "bike",
+    key: key("bike"),
+    label: text(language, CORE_TEXT.bike),
+    state: bikeFeature?.isActive() ? "active" : "ready",
+  };
   const core: BarSlot[] = [
     { id: "move", kind: "core", icon: "move", key: "WASD", label: text(language, CORE_TEXT.move), state: "ready" },
     { id: "sprint", kind: "core", icon: "sprint", key: key("sprint"), label: text(language, CORE_TEXT.sprint), state: "ready" },
     { id: "jump", kind: "core", icon: "jump", key: key("jump"), label: text(language, CORE_TEXT.jump), state: "ready" },
+    bike,
     interact,
     { id: "menu", kind: "core", icon: "menu", key: key("menu"), label: text(language, CORE_TEXT.menu), state: "ready" },
   ];
@@ -160,23 +169,18 @@ export function barSlots(registry: FeatureRegistry, bindings: Bindings, options:
   const menu = core.pop()!;
   const camera: BarSlot[] = CAMERA_PRIORITY.slice(0, options.cameraSlots ?? 0).map((action) => {
     const first = Boolean(options.firstPerson);
-    const label =
-      action === "firstPerson" ? text(language, first ? CAMERA_TEXT.thirdPerson : CAMERA_TEXT.firstPerson)
-      : action === "cycleView" ? text(language, CAMERA_TEXT.cycleView)
-      : text(language, CAMERA_TEXT.swapShoulder);
+    const label = action === "camera" ? text(language, first ? CAMERA_TEXT.thirdPerson : CAMERA_TEXT.firstPerson) : text(language, CAMERA_TEXT.swapShoulder);
     return {
       id: action,
       kind: "core" as const,
-      icon: action === "firstPerson" ? "camera" : action === "cycleView" ? "view" : "shoulder",
+      icon: action === "camera" ? "camera" : "shoulder",
       key: key(action),
       label: text(
         language,
-        action === "firstPerson" ? (first ? CAMERA_SHORT.thirdPerson : CAMERA_SHORT.firstPerson)
-        : action === "cycleView" ? CAMERA_SHORT.cycleView
-        : CAMERA_SHORT.swapShoulder,
+        action === "camera" ? (first ? CAMERA_SHORT.thirdPerson : CAMERA_SHORT.firstPerson) : CAMERA_SHORT.swapShoulder,
       ),
       full: label,
-      state: action === "firstPerson" && first ? "active" : "ready",
+      state: action === "camera" && first ? "active" : "ready",
     };
   });
   return [...core, ...context, ...camera, menu];

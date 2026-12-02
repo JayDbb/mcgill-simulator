@@ -56,13 +56,13 @@ async function session(width: number, height: number, touch: boolean): Promise<v
   const page = await context.newPage();
   await play(page);
   const toggle = async (): Promise<void> => {
-    // Entry and exit by the touch button on a phone, by the context action (E) on a keyboard.
+    // Entry and exit by the touch button on a phone, by the context action (F) on a keyboard.
     // A tapped button keeps focus, and keys are ignored while a button has it, so the test lets go of it.
     if (touch) {
       await page.locator(".touch-ski").tap();
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     }
-    else await page.keyboard.press("KeyE");
+    else await page.keyboard.press("KeyF");
   };
 
   // Downhill: the mountain run, with a fall at the bottom of a steered line.

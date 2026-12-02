@@ -12,13 +12,11 @@ On foot you walk at 4 m/s (`PLAYER.walkSpeed`) and sprint at 7 m/s (`PLAYER.spri
 | Sprint | Left Shift |
 | Jump | Space |
 | Look | Click the view (pointer lock), then move the mouse; Esc releases it. Without pointer lock, drag with the left button |
-| Cycle camera preset ("Camera view" in the action bar and the quick menu; clickable) | F |
-| Cycle camera preset | F |
-| Swap shoulder (action bar slot on wide screens, 1500 px and up; lowest priority) | Q |
-| First person (action bar slot "First person", reads "Third person" and lights up while on; also in the quick menu) | V |
-| Context action: ride a bike nearby or get off; sit on or leave the sled at a spot, start or leave tennis on a court, roll snow and set the ball down for a snowman (winter), read about the campus tour stop you stand at (the HUD prompt says which) | E |
+| Camera (action bar slot "Camera", clickable, also in the quick menu): first person, then in third person each press takes the next view distance (Explore, Cinematic, Poster, Ultrawide), and the last goes back to first person. No default key for the old "Camera view" action; it can still be bound in Settings | V |
+| Swap shoulder (action bar slot on windows 1200 px and wider; lowest priority) | Q |
+| Bike: calls your bike when none is near, rides the bike or rack bike within reach, gets off when riding (action bar slot "Bike"; B is a hidden alternate) | E |
+| Use (the context action; action bar slot "Use" names what it will do, dimmed when nothing is available): sit on or leave the sled at a spot, put skis on or take them off, start or leave tennis on a court, roll snow and set the ball down for a snowman (winter); the HUD prompt says which | F |
 | Quick menu: every feature available here, with its key | Z |
-| Call your bike | B |
 | Bell (on a bike) | G |
 | Campus Dash: start, retry; hold to abandon | H |
 | Map (click to place a marker, arrows pan, + and - zoom, Enter teleports, Esc closes) | M |
@@ -33,17 +31,17 @@ On foot you walk at 4 m/s (`PLAYER.walkSpeed`) and sprint at 7 m/s (`PLAYER.spri
 | Sled: sit down, stand up (winter, at a sled spot) | L |
 | Snowball: pack, then throw (winter) | Left mouse click (or J) |
 | Tennis swing: hold to wind up (power), release to hit; aim with the camera (on a court, any season) | 7 |
-| Skis: put on, take off (winter, at a ski spot; E and the quick menu do the same) | 6 |
+| Skis: put on, take off (winter, at a ski spot; F and the quick menu do the same) | 6 |
 | Debug overlay | Backquote (`) |
 | Settings | Esc |
 
 In photo mode: arrows or W A S D orbit, Q and E change height, + and - change distance, Enter saves, Escape leaves (Y also leaves). The mouse drags to orbit and the wheel moves closer.
 
-On skis, downhill: W (held) pushes off and tucks for speed, A and D steer (hard turns cost speed), S is the snowplough brake, Space taps a pole, E or 6 takes the skis off (braking to a stop first if fast). A fast crash is a fall; you get up facing away and carry on. On skis, cross-country: tap W or Space in a steady beat for alternate pole pushes (holding W pushes for you), A and D steer, S brakes. The camera follows the skis unless reduced motion is on.
+On skis, downhill: W (held) pushes off and tucks for speed, A and D steer (hard turns cost speed), S is the snowplough brake, Space taps a pole, F or 6 takes the skis off (braking to a stop first if fast). A fast crash is a fall; you get up facing away and carry on. On skis, cross-country: tap W or Space in a steady beat for alternate pole pushes (holding W pushes for you), A and D steer, S brakes. The camera follows the skis unless reduced motion is on.
 
 On a bike: W pedals, S brakes (hold to back up), A and D steer, Shift sprints, Space hops, G rings the bell. On a sled: forward or Space pushes off, A and D steer, S brakes, L stands up.
 
-On a tennis court (beside Forbes Field) E starts a match and the quick menu (Z) also offers a practice rally; E or Esc leaves. Hold 7 to wind up, release to swing; walk with W A S D to reach the ball.
+On a tennis court (beside Forbes Field) F starts a match and the quick menu (Z) also offers a practice rally; F or Esc leaves. Hold 7 to wind up, release to swing; walk with W A S D to reach the ball.
 
 ### Free flight (always available; start with X, the quick menu or the Fly touch button)
 
@@ -55,7 +53,7 @@ You run up and lift off. The craft always moves and turns toward where the camer
 
 ### Snowman and campus tour (FEAT-225)
 
-Snowman (winter, on foot, away from the tour stops): E starts rolling a snowball, walk to make it bigger, E sets it down; a second and third ball stack on the nearest unfinished snowman (within 6 m), each smaller than the one below. Beside a snowman, the quick menu (Z) offers "Dress the snowman" (carrot, scarf, buttons, hat in turn; once all are on, the next press takes them off) and "Knock down the snowman". Up to five snowmen are kept in this browser; they melt away outside winter. On touch: Snowman (roll, then set down) and Dress buttons.
+Snowman (winter, on foot, away from the tour stops): F starts rolling a snowball, walk to make it bigger, F sets it down; a second and third ball stack on the nearest unfinished snowman (within 6 m), each smaller than the one below. Beside a snowman, the quick menu (Z) offers "Dress the snowman" (carrot, scarf, buttons, hat in turn; once all are on, the next press takes them off) and "Knock down the snowman". Up to five snowmen are kept in this browser; they melt away outside winter. On touch: Snowman (roll, then set down) and Dress buttons.
 
 Campus tour (any season): Z, Campus tour opens the stops and your progress; Start puts the wayfinding marker on the next stop and a short card opens when you get close. The card's button sets the marker on the one after; Escape or Close dismisses it. E at a stop reads its card again. On touch: the Tour button.
 
