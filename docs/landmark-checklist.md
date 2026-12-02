@@ -1,5 +1,7 @@
 # Landmark checklist
 
+**Before you push a landmark, run `npm run landmarks:ready`.** It runs tsc, eslint, and the landmark tests (`landmarks`, `landmark-weather`, `triangle-budget`, `camera-fuzz`, `world-fuzz`, `barriers-routes`, `golden`) in order and stops at the first failure with the fix to make. `npm run landmarks:ready -- --fix` first regenerates the goldens and prints what changed; commit `tests/golden/` with the landmark. CI runs the same steps first in a 'Landmark checks' step.
+
 Before you push a hand-built landmark (or a change to one):
 
 1. Every collision prism has a drawn surface at its lid (`kit.cap` or a roof), and every low prism that is not a wall is a `kit.floor`; a prism that hangs above the ground on a slope is skipped by the game, so use `"ground"` as its base.
