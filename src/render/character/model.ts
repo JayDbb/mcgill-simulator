@@ -50,6 +50,11 @@ export interface Part {
   outline: boolean;
 }
 
+/** The coat sleeve and its cuff: the first-person hand wears the same ones (src/render/viewmodel). */
+export function armColors(outfit: Outfit, look: LookOptions): { sleeve: string; cuff: string; mitts: string } {
+  return { sleeve: look.top === "vest" ? outfit.trim : outfit.coat, cuff: outfit.coatShade, mitts: outfit.mitts };
+}
+
 export function figureParts(outfit: Outfit, look: LookOptions = DEFAULT_LOOK): Part[] {
   const list: Part[] = [];
   type Shape = Partial<Pick<Part, "taper" | "round">>;
@@ -66,8 +71,7 @@ export function figureParts(outfit: Outfit, look: LookOptions = DEFAULT_LOOK): P
   const fat = (size: Point): Point => [size[0] * g, size[1], size[2] * g];
   const trousers = look.pants === DEFAULT_LOOK.pants ? outfit.trousers : PANTS_HEX[look.pants];
   const hair = HAIR_COLOR_HEX[look.hairColor];
-  const sleeve = look.top === "vest" ? outfit.trim : outfit.coat;
-  const cuff = outfit.coatShade;
+  const { sleeve, cuff } = armColors(outfit, look);
 
   if (look.top === "jacket") {
     // A waist-length padded jacket: a straight hem, a high collar and no hood.
@@ -167,7 +171,7 @@ function hairParts(hair: string, look: LookOptions, add: Adder, flat: Adder): vo
   }
 }
 
-function partGeometry(part: Part, grow: number, color: THREE.Color): THREE.BufferGeometry {
+export function partGeometry(part: Part, grow: number, color: THREE.Color): THREE.BufferGeometry {
   const sides = part.round ? 8 : 4;
   // A prism turned so that opposite flat sides are exactly one unit apart.
   const unit = 1 / (2 * Math.cos(Math.PI / sides));
@@ -229,7 +233,7 @@ export function characterGeometry(outfit: Outfit, look: LookOptions = DEFAULT_LO
  * no light reaches it, and a pale cold rim separates its edges from dark walls.
  * The outline ignores light, so it stays dark against the snow.
  */
-function characterMaterial(): THREE.MeshLambertMaterial {
+export function characterMaterial(): THREE.MeshLambertMaterial {
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = `attribute float ink;\nvarying float vInk;\n${shader.vertexShader}`

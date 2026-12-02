@@ -30,11 +30,17 @@ export interface Look {
 export function createLook(context: LookContext, factories: readonly (LayerFactory | AsyncLayerFactory)[] = LAYERS): Look {
   const layers: Layer[] = [];
   const drawers: Layer[] = [];
+  const overlays: Layer[] = [];
+  // One closure, made once: the frame passes it to the drawer without allocating.
+  const drawOverlays = (): void => {
+    for (const layer of overlays) layer.overlay!();
+  };
   let size: [number, number, number | undefined] | null = null;
   let quality: QualityProfile | null = null;
   const register = (layer: Layer): void => {
     if (layer.render && drawers.push(layer) > 1) throw new Error("Only one layer may take over drawing");
     layers.push(layer);
+    if (layer.overlay) overlays.push(layer);
     if (quality) layer.setQuality?.(quality);
     if (size) layer.resize?.(...size);
   };
@@ -65,8 +71,11 @@ export function createLook(context: LookContext, factories: readonly (LayerFacto
     },
     render() {
       const drawer = drawers[0];
-      if (drawer) drawer.render!();
-      else context.renderer.render(context.scene, context.camera);
+      if (drawer) drawer.render!(drawOverlays);
+      else {
+        context.renderer.render(context.scene, context.camera);
+        drawOverlays();
+      }
     },
     ownsFrame() {
       return drawers[0]?.active?.() ?? drawers.length > 0;

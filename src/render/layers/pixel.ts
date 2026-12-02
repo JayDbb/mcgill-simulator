@@ -172,16 +172,19 @@ export const pixel: LayerFactory = ({ renderer, scene, camera }) => {
       nativeRatio = pixelRatio ?? nativeRatio;
       apply();
     },
-    render() {
+    render(overlay) {
       // Moving to a screen with another pixel density does not always fire a resize.
       if (window.devicePixelRatio !== ratio) apply();
       if (!enabled) {
         renderer.render(scene, camera);
+        overlay?.();
         return;
       }
       renderer.info.reset();
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
+      // The first-person hand: into the same low-resolution target, so it is pixelated and graded with the world.
+      overlay?.();
       renderer.setRenderTarget(null);
       renderer.render(quad, quadCamera);
     },

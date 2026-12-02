@@ -29,8 +29,16 @@ export interface FrameInfo {
 
 export interface Layer {
   update?(frame: FrameInfo): void;
-  /** At most one layer may take over drawing, such as the pixel pipeline. */
-  render?(): void;
+  /**
+   * At most one layer may take over drawing, such as the pixel pipeline. It calls `overlay` (the layers'
+   * `overlay`s, in order) after the world and before the frame is finished, into the same target.
+   */
+  render?(overlay?: () => void): void;
+  /**
+   * Draws on top of the world with the depth cleared, such as the first-person hand. Called by the layer
+   * that owns the frame, so it goes through the pixel look; it must not clear the colour.
+   */
+  overlay?(): void;
   /** Ground contacts as [x, z, strength, ...]; see `Look.setTreadSamples`. */
   setTreadSamples?(samples: Float32Array): void;
   /** For the layer with `render`: compiles the shaders for the targets it draws into. */

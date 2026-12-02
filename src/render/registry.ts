@@ -18,6 +18,7 @@ import { sky } from "./layers/sky.ts";
 import { snowbanks } from "./layers/snowbanks.ts";
 import { snowfall } from "./layers/snowfall.ts";
 import { sportsSnow } from "./layers/sportsSnow.ts";
+import { viewmodel } from "./viewmodel/viewmodel.ts";
 import { water } from "./layers/water.ts";
 
 export const LAYERS: readonly (LayerFactory | AsyncLayerFactory)[] = [
@@ -43,6 +44,8 @@ export const LAYERS: readonly (LayerFactory | AsyncLayerFactory)[] = [
   bikeTracks,
   snowAngels,
   snowRollTrail,
+  // The first-person hand: drawn over the world by the pixel pass (it has an `overlay`, not a `render`).
+  viewmodel,
   // Takes over drawing, so it comes after everything it has to draw.
   pixel,
 ];
