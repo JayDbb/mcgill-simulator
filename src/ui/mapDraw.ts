@@ -24,6 +24,7 @@ export const GROUND_STYLE: MapStyle = {
   },
 };
 
+/** Working minimap disk (kept plain; ART-119.6). */
 export const MAP_STYLE: MapStyle = {
   background: "#23272f",
   green: "#3c5a41",
@@ -36,6 +37,23 @@ export const MAP_STYLE: MapStyle = {
     steps: { color: "#e8b15c", width: 1.6 },
   },
 };
+
+/** Illustrated full-map parchment (ART-119.6). Drawn for this project; not a historical facsimile. */
+export const COLLEGIATE_MAP_STYLE: MapStyle = {
+  background: "#f3ebdd",
+  green: "#465746",
+  pitch: "#3d4f3e",
+  building: "#b9b1a3",
+  buildingEdge: "#8f877c",
+  ways: {
+    road: { color: "#30383e", width: 5.5 },
+    path: { color: "#7a7368", width: 1.5 },
+    steps: { color: "#c4a46c", width: 1.5 },
+  },
+};
+
+/** Burgundy marker ink for the full map only (not the 3D world accent). */
+export const COLLEGIATE_MARKER = "#821e32";
 
 export interface MapFrame {
   /** World metres at the canvas's top-left corner. +z is down, so north is up. */

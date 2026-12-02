@@ -28,7 +28,17 @@ const english = {
   ...flightEnglish,
   title: "McGill Simulator (prototype)",
   productTitle: "McGill Simulator",
-  play: "Play",
+  wordmarkPlace: "Montréal · Québec",
+  wordmarkName: "McGill",
+  wordmarkProduct: "Simulator",
+  wordmarkTag: "Walk the downtown campus in every season",
+  play: "Enter Campus",
+  titleCharacter: "Character",
+  titleExplore: "Explore",
+  mapOpen: "Map",
+  chatEntry: "Chat",
+  helpToggle: "Controls",
+  envSettingsNote: "Time, weather and season",
   view: "3D campus view",
   loading: "Loading campus data…",
   building: "Building the campus",
@@ -268,7 +278,17 @@ const french: Record<Message, string> = {
   ...flightFrench,
   title: "Simulateur McGill (prototype)",
   productTitle: "Simulateur McGill",
-  play: "Jouer",
+  wordmarkPlace: "Montréal · Québec",
+  wordmarkName: "McGill",
+  wordmarkProduct: "Simulateur",
+  wordmarkTag: "Parcourir le campus du centre-ville en toute saison",
+  play: "Entrer sur le campus",
+  titleCharacter: "Personnage",
+  titleExplore: "Explorer",
+  mapOpen: "Carte",
+  chatEntry: "Discussion",
+  helpToggle: "Commandes",
+  envSettingsNote: "Heure, météo et saison",
   view: "Vue 3D du campus",
   loading: "Chargement des données du campus…",
   building: "Construction du campus",
@@ -515,18 +535,23 @@ function selectedLanguage(): Language {
 
 export class Locale {
   private language = selectedLanguage();
+  private readonly selects: HTMLSelectElement[];
 
-  constructor(select: HTMLSelectElement) {
-    select.value = this.language;
-    select.addEventListener("change", () => {
-      this.language = select.value === "fr" ? "fr" : "en";
-      try {
-        localStorage.setItem(STORAGE_KEY, this.language);
-      } catch {
-        // The current page can still switch languages.
-      }
-      this.apply();
-    });
+  constructor(select: HTMLSelectElement, ...extras: HTMLSelectElement[]) {
+    this.selects = [select, ...extras];
+    for (const control of this.selects) {
+      control.value = this.language;
+      control.addEventListener("change", () => {
+        this.language = control.value === "fr" ? "fr" : "en";
+        for (const other of this.selects) other.value = this.language;
+        try {
+          localStorage.setItem(STORAGE_KEY, this.language);
+        } catch {
+          // The current page can still switch languages.
+        }
+        this.apply();
+      });
+    }
     this.apply();
   }
 

@@ -554,3 +554,5 @@ none after this commit
 - 2026-12-02T11:58Z FEAT-215.7/.8/.9 reviewer APPROVE → [Q] (Y-plaza cart, goalpost removed, Roddick Gates spawn).
 
 - 2026-12-02T12:08Z UX-203 [x]: ArrowLeft strafes; button focus no longer blocks Input; full map still pans.
+
+- 2026-12-02T12:20Z ART-119.1–.6 [x]: Montréal Collegiate UI shipped; fresh reviewers APPROVE each child; world tokens untouched.

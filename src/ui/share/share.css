@@ -1,14 +1,15 @@
 /* "Share this place". Panels reuse the HUD tokens in ../style.css. */
 #share {
   position: fixed;
-  right: var(--edge-right);
-  bottom: calc(var(--edge-bottom) + 6.5rem);
-  z-index: 9;
+  /* Left of the Controls toggle so the quiet HUD keeps Controls at the corner (ART-119.3). */
+  right: calc(var(--edge-right) + 7.5rem);
+  bottom: calc(var(--edge-bottom) + var(--credits-clearance));
+  z-index: 5;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 0.5rem;
-  width: min(22rem, calc(100vw - var(--edge-left) - var(--edge-right)));
+  width: min(22rem, calc(100vw - var(--edge-left) - var(--edge-right) - 8rem));
   pointer-events: none;
 }
 #share > * { pointer-events: auto; position: static; }

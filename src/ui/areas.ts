@@ -19,21 +19,33 @@ export function areasAt(world: WorldData, x: number, z: number): AreaHit[] {
   return hits;
 }
 
-/** Transient area-enter banner below the minimap (SPEC §7.2). */
+/** Place under the minimap plus a short discovery toast (SPEC §7.2 / ART-119.3). */
 export class AreaBanner {
   private readonly element: HTMLElement;
+  private readonly place: HTMLElement | null;
   private readonly world: WorldData;
   private currentId: string | null = null;
   private hideAt = 0;
 
-  constructor(element: HTMLElement, world: WorldData) {
+  constructor(element: HTMLElement, world: WorldData, place: HTMLElement | null = null) {
     this.element = element;
+    this.place = place;
     this.world = world;
     this.element.hidden = true;
+    if (this.place) this.place.hidden = true;
   }
 
   update(x: number, z: number, nowMs: number): void {
     const [hit] = areasAt(this.world, x, z);
+    if (this.place) {
+      if (hit) {
+        this.place.hidden = false;
+        this.place.textContent = hit.name;
+      } else {
+        this.place.hidden = true;
+        this.place.textContent = "";
+      }
+    }
     if (hit && hit.id !== this.currentId) {
       this.currentId = hit.id;
       this.element.hidden = false;

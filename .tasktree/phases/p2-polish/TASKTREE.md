@@ -75,13 +75,13 @@ p2-polish/
 ├── [ ] FEAT-224 Minimal character presets: skin tone, presets, randomise -> ../../details/p2-polish/character-presets.md {owner:brik}
 ├── [Q] FEAT-225 More winter fun: build a snowman, campus tour with our own texts -> ../../details/p2-polish/winter-fun.md {owner:brik-swarm}
 ├── [I] ART-118 The avatar's foot hides in the ground while walking -> ../../details/p2-polish/foot-clipping.md {owner:brik}
-├── [I] ART-119 Montréal Collegiate interface -> ../../details/p2-polish/montreal-collegiate.md {owner:justin-cursor}
-│   ├── [ ] ART-119.1 Interface colour and type tokens, self-hosted {owner:justin-cursor}
-│   ├── [ ] ART-119.2 Title: Enter Campus, captions, bottom actions {owner:justin-cursor}
-│   ├── [ ] ART-119.3 Quiet HUD: minimap, clock, chat, prompt, controls on demand {owner:justin-cursor}
-│   ├── [ ] ART-119.4 Panels, buttons, and the discovery toast {owner:justin-cursor}
-│   ├── [ ] ART-119.5 Passport as a cream page of stamps {owner:justin-cursor}
-│   └── [ ] ART-119.6 Illustrated full map, plain round minimap {owner:justin-cursor}
+├── [x] ART-119 Montréal Collegiate interface -> ../../details/p2-polish/montreal-collegiate.md {owner:justin-cursor}
+│   ├── [x] ART-119.1 Interface colour and type tokens, self-hosted {owner:justin-cursor}
+│   ├── [x] ART-119.2 Title: Enter Campus, captions, bottom actions {owner:justin-cursor}
+│   ├── [x] ART-119.3 Quiet HUD: minimap, clock, chat, prompt, controls on demand {owner:justin-cursor}
+│   ├── [x] ART-119.4 Panels, buttons, and the discovery toast {owner:justin-cursor}
+│   ├── [x] ART-119.5 Passport as a cream page of stamps {owner:justin-cursor}
+│   └── [x] ART-119.6 Illustrated full map, plain round minimap {owner:justin-cursor}
 ├── [x] UX-203 Left arrow does not strafe -> ../../details/p2-polish/left-arrow.md {owner:justin-cursor}
 ├── [ ] PERF-502 Draw only what the player can see: finer culling, occlusion, levels of detail -> ../../details/p2-polish/visibility-culling.md {owner:brik}
 ├── [ ] PERF-503 Triangle budget for landmarks and the whole scene, with a test that fails past it -> ../../details/p2-polish/triangle-budget.md {owner:brik}
