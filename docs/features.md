@@ -13,7 +13,7 @@ What is built and reachable in the running game, where it lives, and how to try 
 | `?coat=red\|mustard\|teal\|violet\|slate\|forest` | Starts with that coat colour and remembers it | `src/ui/characterSettings.ts` |
 | `?pixel=on\|off`, `?dither=1` | Pixel look on or off, dither | `src/render/layers/pixel.ts` |
 | `?cull=0` | Measurement only (PERF-501.2): turns the distance culling of world chunks off (default on); three's frustum test stays | `src/main.ts` |
-| `?cell=N` | Measurement only (PERF-501.2): side of a world cell in metres, 64-4096 (default 384) | `src/render/chunks.ts` |
+| `?cell=N`, `?cell=name:N,name:N` | Measurement only (PERF-501.2): side of a world cell in metres, 64-4096 (default 384), for all meshes or per mesh (`buildings`, `terrain`, `roof-snow`, `ground-details`) | `src/render/chunks.ts` |
 | `?lines=N`, `?samples=N` | Measurement only (PERF-501.3): replace the quality level's internal line count (60-2160) and multisample count (0, 1, 2 or 4) | `src/render/layers/pixelMath.ts` |
 | `?view=directory` | A map and search list of the named campus places, without the game | `src/ui/campusDirectory.ts` |
 | `/viewer.html` | The map data drawn from the pack | `src/viewer.ts` |

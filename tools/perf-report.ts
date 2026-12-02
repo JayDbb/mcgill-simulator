@@ -29,8 +29,8 @@ const SIZES = list("SIZES", "1280x720,1920x1080").map((size) => size.split("x").
 const LOOKS = list("LOOKS", "on,off");
 /** PERF-501.2: CULLS=on,off measures distance culling on and off (`?cull=0`). */
 const CULLS = list("CULLS", "on");
-/** PERF-501.2: CELLS=192,384,768 measures other world cell sizes (`?cell=N`); 0 is the default. */
-const CELLS = list("CELLS", "0").map(Number);
+/** PERF-501.2: CELLS="192;384;buildings:192,terrain:768" (separated by ;) measures other cell sizes (`?cell=`); 0 is the default. */
+const CELLS = (process.env.CELLS ?? "0").split(";").filter(Boolean);
 const QUALITIES = list("QUALITIES", "high,medium,low");
 const ROUNDS = Number(process.env.ROUNDS ?? 1);
 const FRAMES = Number(process.env.FRAMES ?? 240);
@@ -170,7 +170,7 @@ async function viewsPart(machine: Machine) {
         // Alternate the order so that drift hits both settings alike.
         for (const look of round % 2 ? [...LOOKS].reverse() : LOOKS) for (const cull of round % 2 ? [...CULLS].reverse() : CULLS) for (const cell of round % 2 ? [...CELLS].reverse() : CELLS) {
           const { context, page, problems } = await newPage(machine, width, height, display(quality));
-          await play(page, `${machine.url}?pixel=${look}${cull === "off" ? "&cull=0" : ""}${cell ? `&cell=${cell}` : ""}`);
+          await play(page, `${machine.url}?pixel=${look}${cull === "off" ? "&cull=0" : ""}${cell !== "0" ? `&cell=${cell}` : ""}`);
           renderer = await page.evaluate(() => window.__perf.renderer());
           assertRealGpu(renderer);
           for (const view of VIEWS) {
@@ -314,7 +314,7 @@ if (views) {
   console.log("\n| View | Size | Quality | Look | Cull | Cell | Canvas | Frame p95 | GPU median / p95 | Draws | Triangles | Cells shown | Intel MHz | Others on Intel GPU, % | Load |");
   console.log("|---|---|---|---|---|---|---|---:|---|---:|---:|---|---:|---:|---:|");
   for (const r of views.rows) {
-    console.log(`| ${r.view} | ${r.size} | ${r.quality} | ${r.look} | ${r.cull} | ${r.cell || 384} | ${r.canvas} | ${r.frameMs!.p95} | ${r.gpuMs?.median ?? "n/a"} / ${r.gpuMs?.p95 ?? "n/a"} | ${r.drawCalls} | ${r.triangles} | ${r.chunks.near}/${r.chunks.total} | ${r.intelMhz} | ${r.otherGpu} | ${r.load} |`);
+    console.log(`| ${r.view} | ${r.size} | ${r.quality} | ${r.look} | ${r.cull} | ${r.cell === "0" ? 384 : r.cell} | ${r.canvas} | ${r.frameMs!.p95} | ${r.gpuMs?.median ?? "n/a"} / ${r.gpuMs?.p95 ?? "n/a"} | ${r.drawCalls} | ${r.triangles} | ${r.chunks.near}/${r.chunks.total} | ${r.intelMhz} | ${r.otherGpu} | ${r.load} |`);
   }
 }
 const routes = report.route as Awaited<ReturnType<typeof routePart>> | undefined;
