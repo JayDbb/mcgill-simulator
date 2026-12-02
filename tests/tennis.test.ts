@@ -355,3 +355,32 @@ describe("a game", () => {
     expect(game.score.points[1]).toBe(1);
   });
 });
+
+describe("tennis features", () => {
+  it("are offered on a court and not elsewhere, and E starts the match", async () => {
+    const { FeatureRegistry } = await import("../src/features/registry.ts");
+    const { tennisFeatures } = await import("../src/activities/tennis/feature.ts");
+    const place = courtPlaces(blockLayout())[0]!;
+    let started: string | null = null;
+    const fakeTennis = {
+      offered: () => true,
+      active: false,
+      prompt: () => null,
+      state: () => null,
+      start: (mode: string) => { started = mode; },
+      stop: () => {},
+    };
+    const state = { x: place.x, z: place.z };
+    const registry = new FeatureRegistry({
+      language: () => "en",
+      context: () => ({ inGame: true, playing: true, onFoot: true, season: "autumn", x: state.x, z: state.z, now: 0 }),
+    });
+    for (const feature of tennisFeatures(fakeTennis as never)) registry.register(feature);
+    expect(registry.listed().map((f) => f.id)).toEqual(["tennis", "tennis-practice"]);
+    expect(registry.contextAction()).toBe(true);
+    expect(started).toBe("match");
+    state.x += 200;
+    expect(registry.listed()).toEqual([]);
+    expect(registry.contextAction()).toBe(false);
+  });
+});

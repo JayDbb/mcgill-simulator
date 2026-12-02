@@ -30,6 +30,9 @@ const SHOTS: Record<string, Pose> = {
   "morrice-front": { eye: p(-138, -18, 5), target: p(-165, -30, 11) },
   "morrice-34": { eye: p(-130, -50, 6), target: p(-163, -28, 12) },
   "morrice-aerial": { eye: p(-120, -60, 40), target: p(-165, -26, 6) },
+  "quad-side": { eye: p(-150, 62, 3), target: p(-118, 27, 14) },
+  "quad-side-34": { eye: p(-160, 45, 14), target: p(-115, 20, 14) },
+  "quad-far": { eye: p(-135, 85, 25), target: p(-100, 20, 10) },
   "top-down": { eye: p(-140, 0.01, 150), target: p(-140, 0, 0) },
   "all-aerial": { eye: p(-60, -60, 55), target: p(-145, -35, 6) },
 };

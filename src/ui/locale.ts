@@ -1,7 +1,9 @@
 import { activityEnglish, activityFrench } from "../activities/strings.ts";
+import { tennisEnglish, tennisFrench } from "../activities/tennis/strings.ts";
 import { emoteEnglish, emoteFrench } from "../emotes/strings.ts";
 import { photoEnglish, photoFrench } from "../photo/strings.ts";
 import { featEnglish, featFrench } from "../features/strings.ts";
+import { flightEnglish, flightFrench } from "../player/flightStrings.ts";
 import { socialEnglish, socialFrench } from "./social/strings.ts";
 import { wayfindEnglish, wayfindFrench } from "./wayfinding/strings.ts";
 import { passportEnglish, passportFrench } from "./passport/strings.ts";
@@ -13,6 +15,7 @@ const STORAGE_KEY = "mcgill.language";
 const english = {
   ...socialEnglish,
   ...activityEnglish,
+  ...tennisEnglish,
   ...wayfindEnglish,
   ...passportEnglish,
   ...shareEnglish,
@@ -20,6 +23,7 @@ const english = {
   ...emoteEnglish,
   ...photoEnglish,
   ...featEnglish,
+  ...flightEnglish,
   title: "McGill Simulator (prototype)",
   productTitle: "McGill Simulator",
   play: "Play",
@@ -249,6 +253,7 @@ export type Message = keyof typeof english;
 const french: Record<Message, string> = {
   ...socialFrench,
   ...activityFrench,
+  ...tennisFrench,
   ...wayfindFrench,
   ...passportFrench,
   ...shareFrench,
@@ -256,6 +261,7 @@ const french: Record<Message, string> = {
   ...emoteFrench,
   ...photoFrench,
   ...featFrench,
+  ...flightFrench,
   title: "Simulateur McGill (prototype)",
   productTitle: "Simulateur McGill",
   play: "Jouer",

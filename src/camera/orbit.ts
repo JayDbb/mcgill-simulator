@@ -41,7 +41,7 @@ const MIN_PROBE_Y = 0.15;
 const GROUND_CLEARANCE = 0.15;
 const SHOULDER_OFFSET = 0.55;
 const FIRST_PERSON_FORWARD = 0.12;
-const EXPLORE_PITCH = 0.25;
+export const EXPLORE_PITCH = 0.25;
 
 function clearDistance(
   collision: WorldCollision,
@@ -79,6 +79,11 @@ export class OrbitCamera {
   /** Radians above the horizon. */
   pitch = EXPLORE_PITCH;
   zoom = 1;
+  /** Flight (FEAT-223) pulls the camera back and widens the view with speed; 1 and 1 otherwise. The wheel's `zoom` is kept apart. */
+  extraZoom = 1;
+  fovScale = 1;
+  /** Radians the view rolls with a flying bank; 0 otherwise. Applied by the caller after `lookAt`. */
+  roll = 0;
   /** Index into VIEW_PRESETS. */
   presetIndex = 0;
   /** 0 centered (default Explore), +1 right shoulder, -1 left (FEAT-203.2). */
@@ -140,7 +145,7 @@ export class OrbitCamera {
   }
 
   fov(aspect: number): number {
-    return presetFovVertical(this.preset(), aspect);
+    return presetFovVertical(this.preset(), aspect) * this.fovScale;
   }
 
   /** Camera position and look target, pulled in when a wall or the ground is in the way. */
@@ -179,7 +184,7 @@ export class OrbitCamera {
       [-nearHalfWidth, -nearHalfHeight], [-nearHalfWidth, nearHalfHeight],
       [nearHalfWidth, -nearHalfHeight], [nearHalfWidth, nearHalfHeight],
     ] as const;
-    const wanted = preset.distance * this.zoom;
+    const wanted = preset.distance * this.zoom * this.extraZoom;
     const distance = clearDistance(collision, target, back, right, up, probes, wanted);
     const lateral = SHOULDER_OFFSET * this.shoulder;
     // Keep eye–target distance equal to the preset by shortening the back axis.

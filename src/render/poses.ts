@@ -105,4 +105,10 @@ export const REVIEW_POSES: Record<string, Pose> = {
   aj: { eye: { x: 42, z: -255, height: 14 }, target: { x: 12, z: -221, height: 11 } },
   /** James McGill statue: side view — stride, coat, cane and hat fill the frame. */
   ak: { eye: { x: 29.5, z: -46.6, height: 3.5 }, target: { x: 21.1, z: -46.6, height: 4.0 } },
+  /** Bronfman / Desautels: along garden flank so pier depth reads (no branded gateway). */
+  al: { eye: { x: -108, z: 175, height: 8 }, target: { x: -80, z: 150, height: 13 } },
+  /** Purvis Hall: street front — five bays, arched ground openings, cornice balustrade. */
+  am: { eye: { x: -430, z: -105, height: 6 }, target: { x: -453, z: -90, height: 8 } },
+  /** Wilson Hall: University Street twin gables and bay window. */
+  an: { eye: { x: -70, z: -320, height: 8 }, target: { x: -100, z: -298, height: 10 } },
 };

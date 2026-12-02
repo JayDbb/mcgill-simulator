@@ -33,6 +33,27 @@ export function rideVoice(ride: RideSound | null): { gain: number; frequency: nu
   };
 }
 
+/** What the air sounds like in flight (FEAT-223): metres per second of speed, or null on foot, paused or muted. */
+export interface FlySound { speed: number }
+
+/** How loud the rushing wind is and where its noise sits in Hz: silent at a standstill, loud and bright at top speed. */
+export function flyVoice(sound: FlySound | null): { gain: number; frequency: number } {
+  if (!sound || sound.speed < 2) return { gain: 0, frequency: 300 };
+  const share = Math.min(1, sound.speed / 40);
+  return { gain: 0.02 + 0.2 * share ** 1.5, frequency: 350 + share * 1500 };
+}
+
+/** A one-shot sound: a pitched tone or a burst of filtered noise (tennis uses it, FEAT-221). */
+export interface Voice {
+  kind: "tone" | "noise";
+  /** Pitch of a tone, or the centre of the noise band, in Hz. */
+  frequency: number;
+  /** For a tone: where the pitch ends up, in Hz. */
+  sweepTo?: number;
+  seconds: number;
+  gain: number;
+}
+
 export interface AmbientAudio {
   /**
    * Makes the audio context now, silent, if sound is on. Call from the first user gesture on the
@@ -47,8 +68,12 @@ export interface AmbientAudio {
   footstep(surface: FootSurface): void;
   /** Rings the bicycle bell. False when muted, not yet unlocked or still ringing. */
   bell(): boolean;
+  /** Plays a one-shot sound. False when muted or not yet unlocked. */
+  play(voice: Voice): boolean;
   /** Call every frame with what the bike is doing, or null off the bike or while paused. */
   ride(sound: RideSound | null): void;
+  /** Call every frame while flying with the speed, or null: the wind's rush rises with speed. Respects mute. */
+  fly(sound: FlySound | null): void;
   dispose(): void;
   provenance: typeof AUDIO_PROVENANCE;
 }
@@ -72,6 +97,7 @@ export function createAmbientAudio(target: typeof globalThis = globalThis): Ambi
   let lastBell = -Infinity;
   let lastTick = 0;
   let rolling: { gain: GainNode; filter: BiquadFilterNode } | null = null;
+  let rushing: { gain: GainNode; filter: BiquadFilterNode } | null = null;
   const audible = (): boolean => unlocked && !settings.muted && settings.volume > 0;
 
   const ensure = (): void => {
@@ -175,6 +201,35 @@ export function createAmbientAudio(target: typeof globalThis = globalThis): Ambi
       }
       return true;
     },
+    play(voice) {
+      if (!audible() || !ctx || !master) return false;
+      const now = ctx.currentTime;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(voice.gain, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + voice.seconds);
+      gain.connect(master);
+      if (voice.kind === "tone") {
+        const tone = ctx.createOscillator();
+        tone.type = "triangle";
+        tone.frequency.setValueAtTime(voice.frequency, now);
+        tone.frequency.exponentialRampToValueAtTime(Math.max(20, voice.sweepTo ?? voice.frequency), now + voice.seconds);
+        tone.connect(gain);
+        tone.start(now);
+        tone.stop(now + voice.seconds + 0.02);
+      } else {
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuffer(ctx, voice.seconds);
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = voice.frequency;
+        filter.Q.value = 0.9;
+        src.connect(filter);
+        filter.connect(gain);
+        src.start(now);
+        src.stop(now + voice.seconds + 0.02);
+      }
+      return true;
+    },
     ride(sound) {
       if (!unlocked || !ctx || !master) return;
       const voice = rideVoice(audible() ? sound : null);
@@ -210,6 +265,29 @@ export function createAmbientAudio(target: typeof globalThis = globalThis): Ambi
       click.start(now);
       click.stop(now + 0.02);
     },
+    fly(sound) {
+      if (!unlocked || !ctx || !master) return;
+      const voice = flyVoice(audible() ? sound : null);
+      if (!rushing) {
+        if (voice.gain === 0) return;
+        const source = ctx.createBufferSource();
+        source.buffer = noiseBuffer(ctx, 2);
+        source.loop = true;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.Q.value = 0.5;
+        const gain = ctx.createGain();
+        gain.gain.value = 0;
+        source.connect(filter);
+        filter.connect(gain);
+        gain.connect(master);
+        source.start();
+        rushing = { gain, filter };
+      }
+      const now = ctx.currentTime;
+      rushing.gain.gain.setTargetAtTime(voice.gain, now, 0.15);
+      rushing.filter.frequency.setTargetAtTime(voice.frequency, now, 0.15);
+    },
     dispose() {
       void ctx?.close();
       ctx = null;
@@ -217,6 +295,7 @@ export function createAmbientAudio(target: typeof globalThis = globalThis): Ambi
       windGain = null;
       cityGain = null;
       rolling = null;
+      rushing = null;
       lastBell = -Infinity;
       lastTick = 0;
       unlocked = false;

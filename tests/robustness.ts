@@ -99,7 +99,8 @@ export function gameCampus(
   const overrides = { ...built, treads: stairTreads(world, built.solids) };
   const tops = new Map<string, number>();
   const grounded = overrides.solids.flatMap((solid, i): Building[] => {
-    if (solid.floor) return [];
+    // A barrier (a fence or net) is not a building: it blocks walking but a teleport may land beside it.
+    if (solid.floor || solid.barrier) return [];
     const ring = solid.rings[0]!;
     const points = Array.from({ length: ring.length / 2 }, (_, k) => [ring[k * 2]!, ring[k * 2 + 1]!] as const);
     const centre = [0, 1].map((axis) => points.reduce((sum, p) => sum + p[axis]!, 0) / points.length) as [number, number];

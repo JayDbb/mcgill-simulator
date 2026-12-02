@@ -8,6 +8,7 @@
  */
 import type { AnimClip, PlayerState } from "../../player/controller.ts";
 import { BIKE_SEAT, gripAt, PEDAL, pedalAt, SLED_FIT } from "./bikeFit.ts";
+import { applyRacket, type RacketAction } from "./racketPose.ts";
 
 /** Leg segment lengths in metres. They add up to the hip height of the standing figure. */
 export const LEG = { thigh: 0.4, shin: 0.36, ankle: 0.1 } as const;
@@ -44,7 +45,9 @@ export type SnowAction =
   /** A packed ball in the right mitt. `time` is seconds since it was finished. */
   | { kind: "hold"; time: number }
   /** `wind` is 0..1 up to the release, which is at 1; `follow` is 0..1 after it. */
-  | { kind: "throw"; wind: number; follow: number };
+  | { kind: "throw"; wind: number; follow: number }
+  /** A tennis stroke (racketPose.ts). */
+  | RacketAction;
 
 /** Where the throwing mitt lets go of the ball, relative to the feet, facing -z. */
 export const RELEASE = { x: 0.3, y: 1.45, z: -0.3 } as const;
@@ -148,6 +151,20 @@ function reachLeg(pose: Pose, side: "L" | "R", y: number, z: number): void {
   leg(pose, side, thigh, shin - thigh, 1);
 }
 
+/**
+ * Raises one boot by `rise` metres without moving it along the figure, keeping the sole's tilt.
+ * The leg bends to do it; past its reach it stops short.
+ */
+export function raiseFoot(pose: Pose, side: "L" | "R", rise: number): void {
+  const thigh = pose.joints[`leg${side}`][0];
+  const shin = thigh + pose.joints[`knee${side}`][0];
+  const tilt = shin + pose.joints[`foot${side}`][0];
+  const y = HIP_HEIGHT + pose.lift - LEG.thigh * Math.cos(thigh) - LEG.shin * Math.cos(shin);
+  const z = -(LEG.thigh * Math.sin(thigh) + LEG.shin * Math.sin(shin));
+  reachLeg(pose, side, y + rise, z);
+  pose.joints[`foot${side}`][0] = tilt - (pose.joints[`leg${side}`][0] + pose.joints[`knee${side}`][0]);
+}
+
 /** Turns (a, b) by `angle`, the way a positive rotation about the third axis does. */
 function turn(a: number, b: number, angle: number): [number, number] {
   return [a * Math.cos(angle) - b * Math.sin(angle), a * Math.sin(angle) + b * Math.cos(angle)];
@@ -208,6 +225,10 @@ const FOLLOWED: Vec = [-0.02, 0.9, -0.36];
 export function withSnowAction(base: Pose, action: SnowAction | undefined): Pose {
   if (!action) return base;
   const pose = mixPose(base, base, 0);
+  if (action.kind === "racket") {
+    applyRacket(pose, action, reachArm);
+    return pose;
+  }
   const j = pose.joints;
   if (action.kind === "pack") {
     const w = smooth(action.time / 0.15);
