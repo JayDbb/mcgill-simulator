@@ -14,7 +14,7 @@ The keys below are the defaults in `DEFAULT_BINDINGS` (`src/player/input.ts`). T
 | Cycle camera preset | F |
 | Swap shoulder | Q |
 | First person | V |
-| Context action: ride a bike nearby or get off; sit on or leave the sled at a spot (the HUD prompt says which) | E |
+| Context action: ride a bike nearby or get off; sit on or leave the sled at a spot, start or leave tennis on a court (the HUD prompt says which) | E |
 | Quick menu: every feature available here, with its key | Z |
 | Call your bike | B |
 | Bell (on a bike) | G |
@@ -30,12 +30,15 @@ The keys below are the defaults in `DEFAULT_BINDINGS` (`src/player/input.ts`). T
 | Fly: take off, glide down and land (a second press, or Escape, sets you down at once) | 5 |
 | Sled: sit down, stand up (winter, at a sled spot) | L |
 | Snowball: pack, then throw (winter) | J |
+| Tennis swing: hold to wind up (power), release to hit; aim with the camera (on a court, any season) | Enter |
 | Debug overlay | Backquote (`) |
 | Settings | Esc |
 
 In photo mode: arrows or W A S D orbit, Q and E change height, + and - change distance, Enter saves, Escape leaves (Y also leaves). The mouse drags to orbit and the wheel moves closer.
 
 On a bike: W pedals, S brakes (hold to back up), A and D steer, Shift sprints, Space hops, G rings the bell. On a sled: forward or Space pushes off, A and D steer, S brakes, L stands up.
+
+On a tennis court (beside Forbes Field) E starts a match and the quick menu (Z) also offers a practice rally; E or Esc leaves. Hold Enter to wind up, release to swing; walk with W A S D to reach the ball.
 
 ### Free flight (always available; start with 5, the quick menu or the Fly touch button)
 
