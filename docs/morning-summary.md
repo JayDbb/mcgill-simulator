@@ -52,7 +52,7 @@ Same five fixed poses (`src/render/poses.ts`), 1280x720. Before is the first gra
 - `npm run check` passes on the commit that carries this file.
 - Screenshots at the five poses were produced from the production build on a real GPU (not a software renderer) and are in the repository.
 - Frame times at 1080p were measured on both GPUs (below).
-- The earlier blind review matched the Arts Building from a screenshot (see the signature-vista record). A second blind set for ART-114.2 has been prepared but **not yet judged**.
+- The earlier blind review matched the Arts Building from a screenshot (see the signature-vista record). A second blind set (10 renders, 10 openly licensed photos) was judged by a reviewer who saw only anonymised files: all 10 renders were matched to their photos, but only among 10 candidates and by elimination for the weakest, so it is a weak test. Naming the building from the render alone was right 4 times in 10 (James Administration, Arts, Roddick Gates, Redpath Museum), wrong 3 times and unknown 3 times. The libraries and Macdonald Engineering are the weakest. Strathcona and McIntyre are not in the set yet.
 
 ## What is unverified or open
 
@@ -61,7 +61,7 @@ Same five fixed poses (`src/render/poses.ts`), 1280x720. Before is the first gra
 - **The McGill name is not cleared** (`SEC-001`).
 - **The flag is the owner's decision**, not McGill's permission.
 - **No public deployment**; the policies are drafts and online features are local only.
-- Blind landmark recognition (ART-114.2) is pending a different reviewer, and the look gate has no reviewer approval yet.
+- The look gate was approved by a fresh independent reviewer on 2026-12-01 against `docs/art-direction.md`, with open items: stone is flat in tone and lacks carved ornament and weathering, foreground snow is featureless, the Roddick Gates asphalt looks grainy, the downtown tower windows look random, and bare-tree twigs flicker in motion (ART-102.2 stays open). Not verified: motion stability, a real 60 Hz display, summer and autumn, Low and Medium looks, phones, on-site accuracy and the flag detail.
 - Performance on integrated graphics at 1080p (below). Long tasks, the walking route and a real 60 Hz display were not re-measured in this run.
 - The full smoke test was not run for this change.
 

@@ -79,8 +79,10 @@ p1v-look/
 │   ├── [-] ART-113.3 Merge split or shared model objects per building
 │   ├── [-] ART-113.4 Simplify, apply project materials and build collision
 │   └── [-] ART-113.5 Attribution and provenance
-└── [I] ART-114 Look gate -> ../../details/p1v-look/look-gate.md {owner:brik}
-    ├── [R] ART-114.1 After screenshots at the five poses
-    ├── [R] ART-114.2 Blind landmark recognition
-    ├── [R] ART-114.3 Frame times at 1080p, recorded honestly
-    └── [R] ART-114.4 Morning summary with before and after pairs
+└── [x] ART-114 Look gate -> ../../details/p1v-look/look-gate.md
+    ├── [x] ART-114.1 After screenshots at the five poses
+    ├── [x] ART-114.2 Blind landmark recognition
+    ├── [x] ART-114.3 Frame times at 1080p, recorded honestly
+    └── [x] ART-114.4 Morning summary with before and after pairs
+├── [I] ART-115 Landmark detail pass: stone variation, carved ornament, library and Macdonald Engineering massing -> ../../details/p1v-look/detail-pass.md {owner:brik}
+└── [I] ART-116 Ground and skyline detail: foreground snow, road surface, downtown windows -> ../../details/p1v-look/ground-skyline.md {owner:brik}
