@@ -21,7 +21,6 @@ import { ccw, edgeWall, frontWall, onWall, rect, type At, type Kit, type P2, typ
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening } from "./stonework.ts";
-import { dentils } from "./ornament.ts";
 
 /** World direction of +s: along Sherbrooke, south-west to north-east. */
 export const MCCALL_AXIS: P2 = [0.597, -0.8023];
@@ -73,7 +72,7 @@ type Hole = readonly [number, number, number, number];
  */
 function ivy(kit: Kit, wall: Wall & { length: number }, label: string, y0: number, y1: number, holes: readonly Hole[],
   cover: (u: number, y: number) => number): void {
-  const step = 1.15;
+  const step = 1.3;
   const seed = 0x5eed;
   const roll = (name: string, a: number, b: number): number => unit(seed, `${label} ${name} ${a} ${b}`);
   for (let j = 0; y0 + j * step < y1; j++) {
@@ -91,17 +90,17 @@ function ivy(kit: Kit, wall: Wall & { length: number }, label: string, y0: numbe
         return [s, y + dy + jit(k + "y"), d];
       };
       const corners = [pt(-h, -h, "a"), pt(h, -h, "b"), pt(h, h, "c"), pt(-h, h, "d")] as const;
-      const mid = pt(0, 0, "m", out + 0.1 + roll("bulge", i, j) * 0.14);
+      // Two triangles folded along a diagonal: one lighter, one darker, the far corners pushed out.
+      const ridge = out + 0.1 + roll("bulge", i, j) * 0.14;
+      const [b, d] = [pt(h, -h, "b", ridge), pt(-h, h, "d", ridge)];
       const pick = roll("tone", i, j);
       const dull = pick > 0.975;
       const base = dull ? IVY_RED[Math.floor(roll("red", i, j) * IVY_RED.length)]! : IVY[Math.floor(pick * IVY.length * 1.07) % IVY.length]!;
       const lighter = dull ? base : IVY[(IVY.indexOf(base as (typeof IVY)[number]) + 2) % IVY.length]!;
       const paint = (color: string): Paint => ({ surface: "smooth", color, kind: KIND.bare });
       const toward: At = [wall.out[0], 0.15, wall.out[1]];
-      kit.triangle([corners[0], corners[1], mid], toward, paint(base));
-      kit.triangle([corners[1], corners[2], mid], toward, paint(roll("side", i, j) > 0.5 ? base : lighter));
-      kit.triangle([corners[2], corners[3], mid], toward, paint(lighter));
-      kit.triangle([corners[3], corners[0], mid], toward, paint(roll("side2", i, j) > 0.5 ? base : lighter));
+      kit.triangle([corners[0], b, corners[2]], toward, paint(base));
+      kit.triangle([corners[0], corners[2], d], toward, paint(lighter));
     }
   }
 }
@@ -130,7 +129,7 @@ function rod(kit: Kit, a: At, b: At, r: number, paint: Paint): void {
 }
 
 /** A ring of rods: centre, radius, and the two unit axes spanning its plane. */
-function ring(kit: Kit, c: At, radius: number, e1: At, e2: At, paint: Paint, segments = 14): void {
+function ring(kit: Kit, c: At, radius: number, e1: At, e2: At, paint: Paint, segments = 10): void {
   const pt = (k: number): At => {
     const a = (k / segments) * Math.PI * 2;
     return [c[0] + (e1[0] * Math.cos(a) + e2[0] * Math.sin(a)) * radius,
@@ -178,13 +177,13 @@ function entrance(kit: Kit, front: Wall): void {
   const sod = (s0: number, s1: number, d0: number, d1: number): void => kit.cap(ccw(rect(s0, s1, d0, d1)), top + 0.12, SOIL);
   sod(-2.15, 3.05, -2.05, -0.75);
   sod(-2.15, -0.55, -0.75, 6.75);
-  for (let k = 0; k < 46; k++) {
+  for (let k = 0; k < 40; k++) {
     const s = -2.1 + unit(11, `fs${k}`) * 4.9;
     const d = -2 + unit(11, `fd${k}`) * 1.2;
     const arm_ = unit(11, `arm${k}`) > 0.55;
     const [fs, fd] = arm_ ? [-2.1 + unit(11, `as${k}`) * 1.4, -0.7 + unit(11, `ad${k}`) * 7.3] : [s, d];
     const r = 0.17 + unit(11, `fr${k}`) * 0.2;
-    kit.prism(rect(fs - r, fs + r, fd - r, fd + r), top + 0.1, top + 0.38 + unit(11, `fh${k}`) * 0.25, unit(11, `fc${k}`) > 0.2 ? PINK : LEAF, PINK, null);
+    kit.cap(ccw(rect(fs - r, fs + r, fd - r, fd + r)), top + 0.15 + unit(11, `fh${k}`) * 0.3, unit(11, `fc${k}`) > 0.2 ? PINK : LEAF);
   }
   // Canna leaves: wide dark-green fans behind the flowers.
   for (const [s, d, h] of [[0.9, -1.4, 1.5], [1.8, -1.6, 1.25], [-1.3, 0.8, 1.2], [-1.4, 2.4, 1.0]] as const) {
@@ -235,13 +234,10 @@ function house(kit: Kit): void {
   const front = edgeWall([0, 0], [HOUSE.s, 0]);
   const avenue = edgeWall([0, HOUSE.d], [0, 0]);
   const back = edgeWall([HOUSE.s, HOUSE.d], [0, HOUSE.d]);
-  for (const wall of [front, avenue, back]) {
+  for (const wall of [front, avenue]) {
     kit.slab(wall, 0, wall.length, belt - 0.15, belt + 0.25, 0.3, TRIM);
-    kit.slab(wall, 0, wall.length, 9.7, 9.95, 0.15, TRIM);
-    kit.slab(wall, 0, wall.length, 14.1, 14.35, 0.15, TRIM);
     kit.slab(wall, 0, wall.length, top - 1.5, top - 0.9, 0.5, TRIM);
     kit.slab(wall, 0, wall.length, top - 0.3, top + 0.15, 0.3, TRIM);
-    if (wall.length > 3) dentils(kit, wall, 0.3, wall.length - 0.3, top - 1.9, TRIM, 0.6, 0.35, 0.35);
   }
   const rows = [[6.5, 9.1], [10.9, 13.5], [15.3, 17.5]] as const;
   const holes: Hole[] = [];
@@ -313,7 +309,6 @@ function neighbour(kit: Kit): void {
   eachWall(plan, (wall) => {
     kit.slab(wall, 0, wall.length, 3.2, 3.6, 0.22, TRIM);
     kit.slab(wall, 0, wall.length, eave - 0.9, eave + 0.1, 0.55, TRIM);
-    if (wall.length > 3) dentils(kit, wall, 0.3, wall.length - 0.3, eave - 1.3, TRIM, 0.55, 0.3, 0.3);
     if (wall.out[1] > -0.9 && wall.length < 9) return;
     if (wall.out[1] > -0.9) return;
     // The front: pairs of tall windows in stone surrounds, every 3.6 m.
@@ -321,7 +316,7 @@ function neighbour(kit: Kit): void {
     for (let i = 0; i < count; i++) {
       const u = 2.2 + i * 3.7;
       for (const [y0, y1] of [[0.9, 3.2], [4.4, 7.2], [8.1, 10.7]] as const) {
-        opening(kit, wall, u, y0, y1, 1.45, { lit: 0.5, frame: FRAME, surround: "#bdbab2", hood: y0 > 4 ? "flat" : undefined });
+        opening(kit, wall, u, y0, y1, 1.45, { lit: 0.5, frame: FRAME, surround: y0 > 4 && y0 < 5 ? "#bdbab2" : null });
       }
     }
   });
@@ -356,8 +351,8 @@ function rear(kit: Kit): void {
     const b = plan[(i + 1) % plan.length]!;
     const seam = (a[0] === b[0] && (a[0] === 16.3 || a[0] === 26.1)) || (a[1] === b[1] && [12, 17.8, 30.6].includes(a[1]));
     if (seam || wall.length < 3) return;
-    for (let u = 1.6; u < wall.length - 0.8; u += 3.2) {
-      for (const [y0, y1] of [[1.5, 4.3], [5.6, 8.4], [9.6, 12.4]] as const) opening(kit, wall, u, y0, y1, 1.7, { lit: 0.3, frame: "#59606c" });
+    for (let u = 1.6; u < wall.length - 0.8; u += 4.2) {
+      for (const [y0, y1] of [[1.5, 4.3], [6.6, 9.4]] as const) opening(kit, wall, u, y0, y1, 1.7, { lit: 0.3, frame: "#59606c" });
     }
   });
 }
