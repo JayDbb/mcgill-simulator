@@ -20,8 +20,9 @@ import { roundWindow } from "./hallwork.ts";
 
 export const HALL_HEIGHT = { eave: 12.5, ridge: 20.5, tower: 27, apex: 41 } as const;
 
-const WALL: Paint = stone("greystone", "#f4ded8");
-const BASE: Paint = stone("rusticated", "#e6d0c8");
+// Pink-grey rock-faced ashlar (photograph): lifted above the tile's mid grey with a wide tone spread, as arts.ts does.
+const WALL: Paint = stone("greystone", "#eedcd8", 1.4, 1.6);
+const BASE: Paint = stone("rusticated", "#e4cbc6", 1.3, 1.4);
 const TRIM: Paint = stone("smooth", "#e2d4c4");
 const SLATE: Paint = { surface: "slate", color: "#b8bcc6" };
 const BAND: Paint = { surface: "smooth", color: "#b98473", kind: KIND.bare };
@@ -48,10 +49,10 @@ function tower(kit: Kit): void {
     kit.slab(wall, 0, wall.length, top - 6.6, top - 6.3, 0.3, TRIM);
     // Narrow lancets up the shaft and a trio of round arches either side of the belfry.
     for (const [y0, y1] of [[eave + 1.4, eave + 4], [eave + 6, top - 7.6]] as const) {
-      if (y1 > y0 + 0.8) roundWindow(kit, wall, wall.length / 2, y0, y1, 0.8, TRIM, false, 4);
+      if (y1 > y0 + 0.8) roundWindow(kit, wall, wall.length / 2, y0, y1, 0.8, TRIM, false, 3);
     }
     for (const du of [-1.9, 0, 1.9]) {
-      roundWindow(kit, wall, wall.length / 2 + du, top - 5.3, top - 2.9, 1.15, TRIM, false, 6);
+      roundWindow(kit, wall, wall.length / 2 + du, top - 5.3, top - 2.9, 1.15, TRIM, false, 4);
     }
     kit.slab(wall, 0, wall.length, top - 0.6, top, 0.55, TRIM);
   });
@@ -82,7 +83,7 @@ function side(kit: Kit, wall: Wall & { length: number }, bump: boolean): void {
     const t = t0 + u * slope;
     if (Math.abs(slope) > 0.9 && across(wall.origin) < -128 && t > 81 && t < 91) continue;
     // Tall round-headed windows on the ground floor, paired upper lights and small attic lights.
-    roundWindow(kit, wall, u, 0.8, 3.9, bump ? 1.7 : 1.45, TRIM, false, 8);
+    roundWindow(kit, wall, u, 0.8, 3.9, bump ? 1.7 : 1.45, TRIM, false, 5);
     for (const du of [-0.55, 0.55]) kit.window(wall, u + du, 5.8, 8.3, 0.8, { lit: 0.5, surround: null, frame: FRAME });
     if (L < 15) kit.window(wall, u, 9.9, 11.5, 0.9, { lit: 0.35, surround: null, frame: FRAME });
   }
@@ -98,10 +99,10 @@ function gableFace(kit: Kit, wall: Wall & { length: number }, rise: number, entr
     // The street front: five tall arched lights, the middle one tallest, and four round-headed lights below.
     kit.slab(wall, u0, u1, 4.3, 4.6, 0.28, TRIM);
     kit.slab(wall, u0, u1, eave - 0.9, eave + 0.1, 0.55, TRIM);
-    for (const du of [-5.9, -2.6, 2.6, 5.9]) roundWindow(kit, wall, mid + du, 0.8, 3.9, 1.45, TRIM, false, 6);
+    for (const du of [-5.9, -2.6, 2.6, 5.9]) roundWindow(kit, wall, mid + du, 0.8, 3.9, 1.45, TRIM, false, 5);
     const k = L / 16.4;
     for (const [du, spring] of [[-6.4, 12.4], [-3.2, 14.8], [0, 17.2], [3.2, 14.8], [6.4, 12.4]] as const) {
-      roundWindow(kit, wall, mid + du * k, 5.2, spring + (rise - 7.4) * 0.2, 2, TRIM, true, 8);
+      roundWindow(kit, wall, mid + du * k, 5.2, spring + (rise - 7.4) * 0.2, 2, TRIM, true, 7);
     }
     kit.slab(wall, mid - 7 * k, mid + 7 * k, 4.9, 5.1, 0.3, TRIM);
     kit.pediment(wall, u0 - 0.2, u1 + 0.2, eave + 0.1, rise, 0.05, WALL, TRIM, 0.45);
@@ -110,11 +111,11 @@ function gableFace(kit: Kit, wall: Wall & { length: number }, rise: number, entr
   kit.slab(wall, 0, L, 4.3, 4.6, 0.28, TRIM);
   kit.slab(wall, 0, L, eave - 0.9, eave + 0.1, 0.55, TRIM);
   for (const du of entrance ? [-6.4, -3.6, 3.6, 6.4] : [-7.6, -3.8, 3.8, 7.6]) {
-    roundWindow(kit, wall, mid + du, 0.8, 3.9, 1.45, TRIM, false, 6);
+    roundWindow(kit, wall, mid + du, 0.8, 3.9, 1.45, TRIM, false, 5);
   }
   const k = L / 17.5;
   for (const [du, spring] of [[-5.1, 13.9], [-1.7, 16.6], [1.7, 16.6], [5.1, 13.9]] as const) {
-    roundWindow(kit, wall, mid + du * k, 5.2, spring + (rise - 7.9) * 0.2, 2, TRIM, true, 8);
+    roundWindow(kit, wall, mid + du * k, 5.2, spring + (rise - 7.9) * 0.2, 2, TRIM, true, 7);
   }
   kit.slab(wall, mid - 7 * k, mid + 7 * k, 4.9, 5.1, 0.3, TRIM);
   kit.pediment(wall, -0.2, L + 0.2, eave + 0.1, rise, 0.05, WALL, TRIM, 0.45);
@@ -172,10 +173,21 @@ export const hall: Landmark = {
     gableAlong(kit, 52.4, 90, -124.2, -107.8, eave, ridge - 0.6 - eave);
     shed(kit, 69, 90, -130.3, -124.2, eave, 2);
 
-    // The rounded corner bay: a cone over the bump of short edges at the west end.
-    const bay: P2[] = [[-158.2, 3], [-157.9, 6.6], [-154.8, 8.9], [-151.3, 7.3], [-151.4, 3.4]];
-    kit.prism(ccw(bay), eave, eave + 0.45, TRIM, TRIM, null);
-    spire(kit, ngon(-154.4, 5.6, 4.7, 10), eave + 0.45, eave + 7.2, SLATE);
+    // The rounded corner bay (photograph: a large drum under a cone beside the tower): a nine-sided drum that stands
+    // a metre proud of the outline's bump of short edges, with three arched lights low and a cone over a corbel ring.
+    const [bx, bz] = [-154.8, 5.9];
+    const drumBay = ngon(bx, bz, 4.7, 9);
+    kit.prism(drumBay, "ground", eave, WALL, null, BASE);
+    kit.solid(drumBay, "ground", eave);
+    for (let k = 0; k < 9; k++) {
+      const a = edgeWall(drumBay[k]!, drumBay[(k + 1) % 9]!);
+      // Only the sides that face the street (south-west) and the lawn (west) are worth windows.
+      if (a.out[0] * -0.6 + a.out[1] * 0.8 < -0.25) continue;
+      roundWindow(kit, a, a.length / 2, 0.9, 4.2, 1.55, TRIM, false, 5);
+      kit.window(a, a.length / 2, 6.6, 9.4, 1.1, { lit: 0.4, surround: null, frame: FRAME });
+    }
+    kit.prism(ngon(bx, bz, 5.1, 9), eave - 0.8, eave + 0.2, TRIM, TRIM, null);
+    spire(kit, ngon(bx, bz, 5.5, 9), eave + 0.2, eave + 7.8, SLATE);
 
     // The drum turret at the north corner, with its own cone.
     const [tx, tz] = pt(54.1, -122.5);
@@ -185,7 +197,7 @@ export const hall: Landmark = {
     for (const [y0, y1] of [[1, 4.2], [6, 9.2]] as const) {
       for (let k = 0; k < 12; k += y0 > 2 ? 6 : 3) {
         const a = edgeWall(drum[k]!, drum[(k + 1) % 12]!);
-        roundWindow(kit, a, a.length / 2, y0, y1, 1, TRIM, false, 5);
+        roundWindow(kit, a, a.length / 2, y0, y1, 1, TRIM, false, 4);
       }
     }
     spire(kit, ngon(tx, tz, 2.75, 12), eave + 2.5, eave + 9.5, SLATE);
