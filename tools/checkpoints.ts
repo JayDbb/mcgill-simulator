@@ -4,6 +4,7 @@
  * No file or network access, so tests/checkpoints.test.ts can run it on synthetic terrain.
  * The runner is tools/check-checkpoints.ts. Method and reasoning: docs/provenance/height-checkpoints.md.
  */
+import { createHash } from "node:crypto";
 import { toLocal, type LatLon } from "../src/core/coords.ts";
 import { sampleTerrain } from "../src/world/terrain.ts";
 import type { TerrainGrid } from "../src/world/types.ts";
@@ -34,8 +35,10 @@ export interface Checkpoint {
 }
 
 export interface Plan {
-  /** Measuring is refused unless this starts with "approved". */
+  /** Measuring is refused unless this starts with "approved" and approvedHash matches planHash(plan). */
   status: string;
+  /** SHA-256 (hex) of the points and limits as they were approved; see planHash. */
+  approvedHash?: string;
   /** Multiple of the combined one-sigma used for each point's tolerance. */
   toleranceFactor: number;
   medianToleranceMetres: number;
@@ -51,9 +54,33 @@ export function toleranceFor(p: Checkpoint, factor: number): number {
   return Math.ceil(factor * sigma * 10 - 1e-9) / 10;
 }
 
+/**
+ * SHA-256 of what a reviewer approves: each point's id, source, date, height, position, radius, grid and
+ * uncertainties, plus the tolerance factor and the median limit. Free text (notes, accuracy) is not hashed.
+ */
+export function planHash(plan: Plan): string {
+  const points = plan.points.map((p) => ({
+    id: p.id, sourceUrl: p.sourceUrl, retrievedAt: p.retrievedAt, publishedHeight: p.publishedHeight,
+    lat: p.position.lat, lon: p.position.lon, radiusMetres: p.radiusMetres, grid: p.grid,
+    markAboveGround: p.markAboveGround, markAboveGroundSigma: p.markAboveGroundSigma,
+    heightSigma: p.heightSigma, gridSigma: p.gridSigma,
+  }));
+  const canonical = JSON.stringify({ toleranceFactor: plan.toleranceFactor, medianToleranceMetres: plan.medianToleranceMetres, points });
+  return createHash("sha256").update(canonical).digest("hex");
+}
+
+/** Reasons the plan may not be measured; empty when it is approved and unchanged since approval. */
+export function approvalProblems(plan: Plan): string[] {
+  const problems: string[] = [];
+  if (!plan.status.startsWith("approved")) problems.push('status does not start with "approved"');
+  if (!plan.approvedHash) problems.push("approvedHash is missing");
+  else if (plan.approvedHash !== planHash(plan)) problems.push("the points or limits changed after approval (approvedHash does not match)");
+  return problems;
+}
+
 export function validatePlan(plan: Plan): string[] {
   const errors: string[] = [];
-  if (plan.points.length !== 5) errors.push("exactly five checkpoints are required");
+  if (plan.points.length !== 6) errors.push("exactly six checkpoints are required");
   if (new Set(plan.points.map((p) => p.id)).size !== plan.points.length) errors.push("checkpoint ids must be unique");
   if (!(plan.toleranceFactor > 0)) errors.push("toleranceFactor must be positive");
   if (!(plan.medianToleranceMetres > 0)) errors.push("medianToleranceMetres must be positive");
@@ -110,15 +137,16 @@ export interface PointResult {
   min: number;
   median: number;
   max: number;
-  /** Smallest absolute error over the disc: is the reference consistent with some place the mark may be? */
+  /** Smallest absolute error over the disc: information only, not used for the verdict. */
   closest: number;
+  grid: "inner" | "outer";
   pass: boolean;
 }
 
 /**
- * A point passes when some place inside its disc has terrain within the tolerance of the expected ground:
- * the position is only known to the radius, so the mark may be anywhere in it. The median signed error
- * (the centre-of-disc estimate) feeds the overall median test.
+ * A point passes when the median signed error over its disc is within its tolerance. The disc is the
+ * placement uncertainty; the median is the central estimate. The smallest absolute error ("closest")
+ * is reported for information only: it is lenient on slopes and does not decide the verdict.
  */
 export function evaluatePoint(p: Checkpoint, elevations: number[], factor: number): PointResult {
   if (!elevations.length) throw new Error(`${p.id}: no samples inside the disc`);
@@ -126,14 +154,17 @@ export function evaluatePoint(p: Checkpoint, elevations: number[], factor: numbe
   const errors = elevations.map((h) => h - expected).sort((a, b) => a - b);
   const closest = Math.min(...errors.map(Math.abs));
   const tolerance = toleranceFor(p, factor);
+  const mid = median(errors);
   return {
     id: p.id, expected, tolerance, samples: errors.length,
-    min: errors[0]!, median: median(errors), max: errors[errors.length - 1]!,
-    closest, pass: closest <= tolerance,
+    min: errors[0]!, median: mid, max: errors[errors.length - 1]!,
+    closest, grid: p.grid, pass: Math.abs(mid) <= tolerance,
   };
 }
 
 export interface Verdict {
+  /** Median signed error of the fine-grid (inner, 4 m) points: information only, no limit. */
+  fineGridMedian: number | null;
   medianOfMedians: number;
   medianPass: boolean;
   allPointsPass: boolean;
@@ -144,5 +175,6 @@ export function judgePlan(results: PointResult[], medianTolerance: number): Verd
   const medianOfMedians = median(results.map((r) => r.median).sort((a, b) => a - b));
   const medianPass = Math.abs(medianOfMedians) <= medianTolerance;
   const allPointsPass = results.every((r) => r.pass);
-  return { medianOfMedians, medianPass, allPointsPass, pass: medianPass && allPointsPass };
+  const fine = results.filter((r) => r.grid === "inner").map((r) => r.median).sort((a, b) => a - b);
+  return { fineGridMedian: fine.length ? median(fine) : null, medianOfMedians, medianPass, allPointsPass, pass: medianPass && allPointsPass };
 }

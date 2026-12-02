@@ -1,14 +1,15 @@
 {
-  "status": "proposed, awaiting reviewer approval; not measured",
+  "status": "approved by independent reviewer 2026-12-02 with the six changes",
+  "approvedHash": "e4cbd080ee4ed79734436146e557f55185c25fbc2d03f0fd5a10827378fcb062",
   "task": "DATA-002.2",
   "sourceName": "Natural Resources Canada, Canadian Geodetic Survey, passive control station reports",
-  "license": "Open Government Licence - Canada 2.0 (each report states: Use of Canadian Geodetic Survey products and data is subject to the Open Government Licence - Canada). Attribution: Contains information licensed under the Open Government Licence - Canada. The owner decided on 2026-12-02 (OPS-900.7) that published reference heights may be used; that is the owner's decision, not a confirmation of any licence. NRCan's Terms and Conditions page was not read. Eleven of the 14 marks read, and two of the five used (70L1284, 70L1240), were established by the City of Montreal, and whether the statement covers them is unconfirmed.",
+  "license": "Open Government Licence - Canada 2.0 (each report states: Use of Canadian Geodetic Survey products and data is subject to the Open Government Licence - Canada). Attribution: Contains information licensed under the Open Government Licence - Canada. The owner decided on 2026-12-02 (OPS-900.7) that published reference heights may be used; that is the owner's decision, not a confirmation of any licence. NRCan's Terms and Conditions page was not read. Eleven of the 14 marks read, and three of the six used (70L1284, 70L1240, 70L1304), were established by the City of Montreal, and whether the statement covers them is unconfirmed.",
   "usage": "Verification of the terrain only. These heights are never an input of the terrain model and must not be used to correct, fit or tune it. Only the station identifier, one height per mark and a citation are recorded; station sheets are not copied.",
   "referenceDatum": "CGVD2013 (2010.0), levelled and approximate: each page says the CGVD2013 height is calculated from historical levelling, not from GNSS and a geoid model.",
   "terrainDatum": "CGVD2013, from docs/provenance/hrdem.json (HRDEM 1 m DTM, EPSG:3979, CGVD2013, positions projected with no datum shift) and docs/provenance/hrdem-outer.json. Pack heights are relative to the origin; elevation is height plus the pack's originElevation.",
   "toleranceFactor": 2,
-  "medianToleranceMetres": 1.0,
-  "toleranceRule": "Per point: toleranceFactor times hypot(heightSigma, markAboveGroundSigma, gridSigma), rounded up to 0.1 m. A point passes if some place inside its radius has terrain within that tolerance of the expected ground. Overall: the median over the five points of each point's in-radius median signed error (terrain minus expected) must be within medianToleranceMetres, and all five points must pass.",
+  "medianToleranceMetres": 1,
+  "toleranceRule": "Per point: toleranceFactor times hypot(heightSigma, markAboveGroundSigma, gridSigma), rounded up to 0.1 m. A point passes if the median signed error (terrain minus expected ground) over its radius is within that tolerance; the smallest absolute error in the radius is reported for information only. Overall: the median over the six points of those point medians must be within medianToleranceMetres, and all six points must pass. The median of the two fine-grid (inner 4 m) points, 27L548A and 70L1284, is reported separately with no limit.",
   "points": [
     {
       "id": "27L548A",
@@ -16,7 +17,10 @@
       "retrievedAt": "2026-12-02",
       "publishedHeight": 46.753,
       "accuracy": "Order 1st levelling, CGVD2013 published 2013 (project H13ML1311), status Good, inspected 1927, established by the Canadian Geodetic Survey; no numeric accuracy is stated; page modified 2024-08-06",
-      "position": { "lat": 45.505347, "lon": -73.576801 },
+      "position": {
+        "lat": 45.505347,
+        "lon": -73.576801
+      },
       "radiusMetres": 12,
       "grid": "inner",
       "markAboveGround": 0.6,
@@ -32,7 +36,10 @@
       "retrievedAt": "2026-12-02",
       "publishedHeight": 44.924,
       "accuracy": "Order 1st levelling, CGVD2013 published 2013 (project H13ML1311), status Good, inspected 1970, established by the City of Montreal; no numeric accuracy is stated; page modified 2024-08-06",
-      "position": { "lat": 45.50637, "lon": -73.576512 },
+      "position": {
+        "lat": 45.50637,
+        "lon": -73.576512
+      },
       "radiusMetres": 15,
       "grid": "inner",
       "markAboveGround": -1.5,
@@ -48,13 +55,16 @@
       "retrievedAt": "2026-12-02",
       "publishedHeight": 32.702,
       "accuracy": "Order 1st levelling, CGVD2013 published 2013 (project H13ML1311), status Good, inspected 1970, established by the City of Montreal; no numeric accuracy is stated; page modified 2024-08-06",
-      "position": { "lat": 45.508363, "lon": -73.568882 },
+      "position": {
+        "lat": 45.508363,
+        "lon": -73.568882
+      },
       "radiusMetres": 25,
       "grid": "outer",
       "markAboveGround": -1.5,
       "markAboveGroundSigma": 0.8,
       "heightSigma": 0.1,
-      "gridSigma": 1.0,
+      "gridSigma": 1,
       "area": "east of campus, Jeanne-Mance Street at Avenue du President-Kennedy, about 800 m from the campus centre",
       "notes": "Concrete pier in a manhole at the north-west corner of Jeanne-Mance and Avenue du President-Kennedy, tablet in top. Placed 12 m grid-north-west of the junction node of those two OSM streets. Outside the 4 m campus grid, so sampled on the 16 m outer grid (8 m block averages of the 1 m DTM), which is not drawn in the game. Manhole depth unstated: the 1.5 m is an assumption, unverified. The page text for this mark is partly garbled (a second description fragment is cut off), so the corner reading is less certain. Dense streets and buildings: the DTM here may be interpolated under buildings."
     },
@@ -64,13 +74,16 @@
       "retrievedAt": "2026-12-02",
       "publishedHeight": 37.754,
       "accuracy": "Order 1st levelling, CGVD2013 published 2013 (project H13ML1311), status Good, inspected 1917, established by the Canadian Geodetic Survey; no numeric accuracy is stated; page modified 2024-08-06",
-      "position": { "lat": 45.497602, "lon": -73.569885 },
+      "position": {
+        "lat": 45.497602,
+        "lon": -73.569885
+      },
       "radiusMetres": 20,
       "grid": "outer",
       "markAboveGround": 0.6,
       "markAboveGroundSigma": 0.5,
       "heightSigma": 0.1,
-      "gridSigma": 1.0,
+      "gridSigma": 1,
       "area": "lower town, Dominion Square, west transept of the cathedral, about 960 m from the campus centre",
       "notes": "Bolt in the west (Cathedral Street) transept, in the semicircular wall, 6.70 m from the vestibule of the small entrance at the north side of the transept, in the first stone course below the water-table. Placed 3 m outside the west end of the church footprint (OSM way 21336481, assumed to be Mary Queen of the World Cathedral, formerly St James; the way has no name tag), towards the north end of that transept. Sampled on the outer grid. Height above ground unstated: 0.6 m assumed, unverified. West and north are read in grid terms as for 27L548A. Published scaled position is 40 to 60 m from the placement."
     },
@@ -80,26 +93,79 @@
       "retrievedAt": "2026-12-02",
       "publishedHeight": 33.798,
       "accuracy": "Order 1st levelling, CGVD2013 published 2013 (project H13ML1311), status Good, inspected 1917, established by the Canadian Geodetic Survey; no numeric accuracy is stated; page modified 2024-08-06",
-      "position": { "lat": 45.497175, "lon": -73.569448 },
+      "position": {
+        "lat": 45.497175,
+        "lon": -73.569448
+      },
       "radiusMetres": 25,
       "grid": "outer",
       "markAboveGround": 0.67,
       "markAboveGroundSigma": 0.15,
       "heightSigma": 0.1,
-      "gridSigma": 1.0,
+      "gridSigma": 1,
       "area": "lower town, Windsor Station north wall at Stanley Street, about 1140 m from the campus centre",
       "notes": "Bolt in the north (Osborne Street) wall of Windsor Station, 7.9 m west of the westerly line of Stanley Street and 67 cm above the sidewalk (the only mark whose height above ground is stated). Placed 13 m grid-west of the southern end of Rue Stanley as drawn in OSM; the station's footprint was not identified in OSM, so this uses the street end only. Ground is the sidewalk beside the wall. Sampled on the outer grid. Old Osborne Street may no longer exist. Published scaled position is within about 60 m."
+    },
+    {
+      "id": "70L1304",
+      "sourceUrl": "https://webapp.csrs-scrs.nrcan-rncan.gc.ca/geod/data-donnees/station/report-rapport.php?id=70L1304&locale=en",
+      "retrievedAt": "2026-12-02",
+      "publishedHeight": 35.607,
+      "accuracy": "Order 1st levelling, CGVD2013 published 2013 (project H13ML1311), status Good, inspected 1970, established by the City of Montreal; no numeric accuracy is stated; page modified 2024-08-06",
+      "position": {
+        "lat": 45.499347,
+        "lon": -73.569508
+      },
+      "radiusMetres": 30,
+      "grid": "outer",
+      "markAboveGround": -1.5,
+      "markAboveGroundSigma": 0.8,
+      "heightSigma": 0.1,
+      "gridSigma": 1,
+      "area": "lower town, Rue de la Cathedrale at Boulevard Rene-Levesque (Dorchester), about 770 m from the campus centre",
+      "notes": "Concrete pier in a manhole at the south-east corner of Cathedral and Dorchester, 13.3 m west of a hydrant on the south side of Dorchester and 9.9 m north-west of a hydrant on the east side of Cathedral, tablet in top. Placed 12 m grid-south-east of the north end of Rue de la Cathedrale in OSM, where it meets the boulevard. The published scaled position (45.5000, -73.5700) is about 75 m north of this placement, more than the 0.001 degree rounding explains, so the junction reading is less certain and the radius is 30 m. The boulevard is drawn as separate carriageways. Manhole depth unstated: the 1.5 m is an assumption, unverified. Sampled on the outer grid."
     }
   ],
   "readButNotUsed": [
-    { "id": "70L1244", "reason": "status Destroyed (inspected 2018) although the NRCan map layer showed Good" },
-    { "id": "70L1304", "reason": "manhole pier, 770 m, same kind as the two used; kept in reserve" },
-    { "id": "70L1247", "reason": "manhole pier in the Dorchester median, 1050 m; kept in reserve" },
-    { "id": "70L1208", "reason": "manhole pier in the Dorchester median, 1140 m; kept in reserve" },
-    { "id": "70L1232", "reason": "manhole pier in the Dorchester median, 1340 m; kept in reserve" },
-    { "id": "69L1022", "reason": "manhole pier, about 1.4 km away, too far" },
-    { "id": "69L1025", "reason": "manhole pier at Saint-Denis and Sherbrooke, about 1.4 km away, too far" },
-    { "id": "70L1303", "reason": "manhole pier, about 1.4 km away, too far" },
-    { "id": "70L1305", "reason": "manhole pier, about 1.4 km away, too far" }
+    {
+      "id": "70L1244",
+      "reason": "status Destroyed (inspected 2018) although the NRCan map layer showed Good"
+    },
+    {
+      "id": "70L1299",
+      "reason": "status Destroyed in its report (read in the earlier research on 2026-12-01)"
+    },
+    {
+      "id": "69L558",
+      "reason": "status Destroyed in its report (read in the earlier research on 2026-12-01)"
+    },
+    {
+      "id": "70L1247",
+      "reason": "manhole pier in the Dorchester median, 1050 m; kept in reserve"
+    },
+    {
+      "id": "70L1208",
+      "reason": "manhole pier in the Dorchester median, 1140 m; kept in reserve"
+    },
+    {
+      "id": "70L1232",
+      "reason": "manhole pier in the Dorchester median, 1340 m; kept in reserve"
+    },
+    {
+      "id": "69L1022",
+      "reason": "manhole pier, about 1.4 km away, too far"
+    },
+    {
+      "id": "69L1025",
+      "reason": "manhole pier at Saint-Denis and Sherbrooke, about 1.4 km away, too far"
+    },
+    {
+      "id": "70L1303",
+      "reason": "manhole pier, about 1.4 km away, too far"
+    },
+    {
+      "id": "70L1305",
+      "reason": "manhole pier, about 1.4 km away, too far"
+    }
   ]
 }
