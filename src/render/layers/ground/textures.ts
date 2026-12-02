@@ -62,6 +62,27 @@ export function driftTexture(): THREE.DataTexture {
   return texture;
 }
 
+/** Long thin streaks along x: smooth along the row, independent between pairs of rows. Tiles. */
+function streak(x: number, y: number, seed: number): number {
+  const gx = x / 32, x0 = Math.floor(gx);
+  const t = gx - x0, ease = t * t * (3 - 2 * t);
+  const row = y >> 1;
+  const a = hash(x0 % 2, row, seed), b = hash((x0 + 1) % 2, row, seed);
+  return a + (b - a) * ease;
+}
+
+/** Wind ripples (sastrugi) in four hard-edged grey levels: stripes along x, bent by noise. Tiles. */
+export function rippleTexture(): THREE.DataTexture {
+  const texture = paint((x, y) => {
+    const bend = noise(x, y, 16, 141) * 0.9 + noise(x, y, 8, 142) * 0.3;
+    const wave = Math.sin(((y / TEXTURE_SIZE) * 4 + bend) * Math.PI * 2);
+    const v = Math.round(((wave + 1) / 2) * 3) * 85;
+    return `#${v.toString(16).padStart(2, "0").repeat(3)}`;
+  });
+  texture.colorSpace = THREE.NoColorSpace;
+  return texture;
+}
+
 export const TEXTURES = {
   /** Untouched snow on lawns: soft drifts and rare sparkles. */
   snow: () => paint((x, y, grain) => {
@@ -94,10 +115,16 @@ export const TEXTURES = {
   }),
   /** Ploughed asphalt: dark, wet, with thin slush. */
   asphalt: () => paint((x, y, grain) => {
-    if (grain > 0.985) return "#8b93a8";
-    if (noise(x, y, 8, 83) > 0.74 && grain > 0.45) return "#5d6376";
-    const v = band(x, y, 81) + (grain - 0.5) * 0.4;
-    return v < 0.45 ? "#33353f" : v < 0.62 ? "#3a3c47" : "#42444f";
+    const lane = y % 32;
+    const track = lane >= 6 && lane < 17;
+    const middle = lane >= 20 && lane < 30;
+    const tone = band(x, y, 81);
+    if (track && (lane === 9 || lane === 10) && streak(x, y, 84) > 0.55) return "#41465a";
+    if (streak(x, y, 85) > 0.8 && (middle || tone > 0.5)) return "#4d5164";
+    if (middle) return tone < 0.4 ? "#484c5f" : tone < 0.6 ? "#4d5164" : "#545a6d";
+    if (track) return tone < 0.5 ? "#32353f" : "#363944";
+    if (grain > 0.992) return "#6c7186";
+    return tone < 0.4 ? "#363944" : tone < 0.6 ? "#3b3e4a" : "#424554";
   }),
   /** Boards 16 texels wide. */
   wood: () => paint((x, y, grain) => {
@@ -143,7 +170,7 @@ export const TEXTURES = {
 /** The snow caught in each walking surface's texture, and what lies there without it. */
 export const SNOW_SPECKS: Record<string, string> = {
   "#d5dcea": "#aba29a", "#b4b5c2": "#a69a93", "#c3ccdf": "#8a7d77", [PALETTE.snowLight]: "#97928c",
-  "#8b93a8": "#55575f", "#5d6376": "#3a3c47",
+  "#8b93a8": "#55575f", "#5d6376": "#3a3c47", "#6c7186": "#4a4c55", "#4d5164": "#3c3e49", "#41465a": "#2f323d",
 };
 
 /** A copy of a texture with every snow speck painted out. */

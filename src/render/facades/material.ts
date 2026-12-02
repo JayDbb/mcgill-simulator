@@ -11,6 +11,8 @@ import { KIND } from "./geometry.ts";
 const BOUNCE = [0.24, 0.18, 0.14] as const;
 /** Height of the rough base course above the ground, in metres. */
 const PLINTH = 0.7;
+/** Buildings with this many storeys or more are lit by floor and bay, not window by window. */
+const TOWER_STOREYS = 8;
 
 export function facadeAtlas(anisotropy: number): THREE.DataArrayTexture {
   const atlas = new THREE.DataArrayTexture(paintAtlas(), TILE_PIXELS, TILE_PIXELS, LAYER_COUNT);
@@ -127,13 +129,38 @@ float facadeWash = 0.0;
           uint hash = windowHash(uint(vInfo.w + 0.5), int(index.x), int(index.y));
           float share = isShop ? max(vExtra.z, 0.7) : vExtra.z;
           float on = float(float(hash & 0xffffu) < share * 65536.0);
+          float level = share;
+          if (vBay.w >= ${TOWER_STOREYS.toFixed(1)} && !isShop) {
+            // Towers are lit by floor and bay: a floor still at work, one office (a run of bays),
+            // or dark; plus a lift lobby column that stays lit. Not a per-window coin toss.
+            uint seed = uint(vInfo.w + 0.5);
+            uint floorHash = windowHash(seed, 4093, int(index.y));
+            float roll = float(floorHash & 0xffffu) / 65536.0;
+            float bays = max(vBay.x, 1.0);
+            on = 0.0;
+            level = 0.0;
+            if (roll < share * 0.3) {
+              on = float(float(hash & 0xffffu) < 0.92 * 65536.0);
+              level = 0.92;
+            } else if (roll < share * 1.2) {
+              float run = min(2.0 + float((floorHash >> 16u) % 3u), bays);
+              float first = floor(float((floorHash >> 20u) & 255u) / 256.0 * (bays - run + 1.0));
+              on = float(index.x >= first && index.x < first + run);
+              level = run / bays;
+            }
+            float lobby = floor(float(windowHash(seed, 4091, 0) & 0xffffu) / 65536.0 * bays);
+            if (abs(index.x - lobby) < 0.5 && ((floorHash >> 8u) & 255u) < 140u) {
+              on = 1.0;
+              level = max(level, 1.0 / bays);
+            }
+          }
           float strength = 0.55 + 0.65 * float((hash >> 16u) & 255u) / 255.0;
           // Curtains and blinds: some rooms are paler, and the lower half is a little dimmer.
           vec3 hue = ((hash >> 24u) & 7u) == 0u ? vec3(0.95, 0.82, 0.66) : uWarm;
           float falloff = 0.78 + 0.22 * smoothstep(0.2, 0.7, fract(cell.y));
           // When a window is smaller than a pixel, show the average so nothing sparkles.
           float distant = smoothstep(0.35, 0.9, footprint);
-          facadeGlow = mix(hue * on * strength * falloff, uWarm * share * 0.85, distant) * glass;
+          facadeGlow = mix(hue * on * strength * falloff, uWarm * level * 0.85, distant) * glass;
           colour *= 1.0 - 0.6 * min(1.0, dot(facadeGlow, vec3(0.5)));
         }
       }

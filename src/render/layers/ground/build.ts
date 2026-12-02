@@ -53,7 +53,10 @@ export function* surfaceSteps(world: WorldData, context: EdgeContext): Steps<Map
     if (!entry) {
       out.set(key, (entry = { surface: ribbon.surface, lift: surfaceLift(ribbon.role, ribbon.surface), mesh: new MeshBuilder() }));
     }
-    const uv = planarUv(TILE[ribbon.surface], ribbon.surface === "asphalt" ? 0 : GRID_ANGLE);
+    // Asphalt wear runs along each road, so its texture is turned to follow the way's chord.
+    const p = ribbon.points;
+    const along = Math.atan2(p[p.length - 1]! - p[1]!, p[p.length - 2]! - p[0]!);
+    const uv = planarUv(TILE[ribbon.surface], ribbon.surface === "asphalt" ? along : GRID_ANGLE);
     for (const polygon of ribbonPolygons(ribbon.points, ribbon.halfWidth)) {
       drape(entry.mesh, world.terrain, polygon, entry.lift, uv, context.landmarks);
     }

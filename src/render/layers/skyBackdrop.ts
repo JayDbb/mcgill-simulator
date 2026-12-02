@@ -301,8 +301,11 @@ export interface Tower {
   depth: number;
   /** Roof height above the origin. */
   top: number;
-  style: "flat" | "setback" | "pyramid" | "mast" | "slant";
+  style: "flat" | "setback" | "pyramid" | "mast" | "slant" | "stepped" | "crown" | "needle" | "twin";
 }
+
+/** The tallest towers in the core are given one of these outlines each, so they can be told apart. */
+const LANDMARK_STYLES = ["crown", "needle", "stepped", "twin", "crown", "stepped"] as const;
 
 const TOWER_BASE = -35;
 
@@ -331,9 +334,45 @@ export function towers(rect: Rect, seed = BACKDROP_SEED): Tower[] {
   for (let z = -230; z < rect.maxZ + 80; z += 48) {
     add(rect.maxX + 100 + random() * 130, z + (random() - 0.5) * 20, 0.55 + 0.45 * smooth((z + 230) / 450));
   }
+  // The tallest few, spread apart, become the recognisable ones. Generic shapes, not any real building.
+  const tall = out.map((t, i) => [t.top, i] as const).sort((a, b) => b[0] - a[0]);
+  const picked: Tower[] = [];
+  for (const [, i] of tall) {
+    const t = out[i]!;
+    if (picked.length >= LANDMARK_STYLES.length) break;
+    if (picked.some((o) => Math.hypot(o.x - t.x, o.z - t.z) < 110)) continue;
+    t.style = LANDMARK_STYLES[picked.length]!;
+    picked.push(t);
+  }
   return out;
 }
 
+/** Floors of windows lit across a facade: `plan[floor][bay]`. */
+export function litPlan(floors: number, bays: number, random: () => number, share: number): boolean[][] {
+  const core = Math.floor(random() * bays);
+  const plan: boolean[][] = [];
+  for (let f = 0; f < floors; f++) {
+    const row = new Array<boolean>(bays).fill(false);
+    const roll = random();
+    if (roll < share * 0.3) {
+      // A whole floor still at work.
+      for (let b = 0; b < bays; b++) row[b] = random() < 0.92;
+    } else if (roll < share * 1.2) {
+      // One office or suite: a run of neighbouring bays.
+      const length = Math.min(bays, 2 + Math.floor(random() * 3));
+      const start = Math.floor(random() * (bays - length + 1));
+      for (let b = start; b < start + length; b++) row[b] = true;
+    }
+    // A stairwell or lift lobby that stays lit up the building.
+    if (bays >= 4 && random() < 0.5) row[core] = true;
+    plan.push(row);
+  }
+  return plan;
+}
+
+/** Metres between floors, and across one bay of windows. */
+const FLOOR = 4;
+const BAY = 4;
 const WINDOW_LIGHT = [PALETTE.warmLight, PALETTE.warmLight, "#ffb35c", "#ffe2ac", "#bcd4ff"] as const;
 /** Windows sit this far in front of their wall: more than the depth buffer's error out there. */
 export const WINDOW_STANDOFF = 1.8;
@@ -346,12 +385,12 @@ function skyline(build: Builder, rect: Rect, random: () => number): void {
     // North and west faces look at campus; the west one is shaded a little darker.
     const north = (h: number): THREE.Color => hazed(wall, haze + h);
     const west = (h: number): THREE.Color => hazed("#1f2742", haze + h);
-    const litShare = 0.18 + random() * 0.3;
+    const litShare = 0.12 + random() * 0.22;
     const tint = WINDOW_LIGHT[Math.floor(random() * WINDOW_LIGHT.length)]!;
 
-    const block = (width: number, depth: number, low: number, high: number): void => {
-      const x0 = tower.x - width / 2;
-      const x1 = tower.x + width / 2;
+    const block = (width: number, depth: number, low: number, high: number, dx = 0): void => {
+      const x0 = tower.x + dx - width / 2;
+      const x1 = tower.x + dx + width / 2;
       const z0 = tower.z - depth / 2;
       const z1 = tower.z + depth / 2;
       const ground = low === TOWER_BASE;
@@ -370,28 +409,62 @@ function skyline(build: Builder, rect: Rect, random: () => number): void {
       wallFace([x1, z1], [x0, z1], north);
       build.quad([x0, high, z0], [x1, high, z0], [x1, high, z1], [x0, high, z1], north(0.05));
 
-      // Window grids on the two faces towards campus, some floors busier than others.
+      // Windows in floors and bays on the two faces towards campus. A dim glass band marks each
+      // floor, and only a few floors have lights on, in runs of neighbouring bays.
       const windows = (span: number, place: (offset: number, y: number) => Point): void => {
-        const columns = Math.floor((span - 3) / 7);
-        const margin = (span - columns * 7) / 2;
-        for (let y = Math.max(low + 4, 10); y + 4 < high; y += 7.5) {
-          const share = litShare * (random() > 0.8 ? 2.1 : 0.75);
-          for (let c = 0; c < columns; c++) {
-            if (random() >= share) continue;
-            const offset = margin + c * 7 + 1.5;
-            const color = hazed(random() > 0.85 ? WINDOW_LIGHT[4] : tint, haze * 0.3 + random() * 0.18);
-            build.quad(place(offset, y), place(offset + 4, y), place(offset + 4, y + 3.2), place(offset, y + 3.2), color);
+        const bays = Math.max(1, Math.floor((span - 2) / BAY));
+        const margin = (span - bays * BAY) / 2;
+        const floors: number[] = [];
+        for (let y = Math.max(low + 4, 10); y + FLOOR < high; y += FLOOR) floors.push(y);
+        const plan = litPlan(floors.length, bays, random, litShare);
+        const glass = hazed("#1a2038", haze * 0.5);
+        floors.forEach((y, f) => {
+          const a = margin + 0.5, z = margin + bays * BAY - 0.5;
+          build.quad(place(a, y), place(z, y), place(z, y + 2), place(a, y + 2), glass);
+          for (let c = 0; c < bays; c++) {
+            if (!plan[f]![c]) continue;
+            const offset = margin + c * BAY + 0.6;
+            const color = hazed(random() > 0.9 ? WINDOW_LIGHT[4] : tint, haze * 0.3 + random() * 0.1);
+            build.quad(place(offset, y), place(offset + BAY - 1.2, y), place(offset + BAY - 1.2, y + 2), place(offset, y + 2), color);
           }
-        }
+        });
       };
       windows(width, (o, y) => [x0 + o, y, z0 - WINDOW_STANDOFF]);
       windows(depth, (o, y) => [x0 - WINDOW_STANDOFF, y, z0 + o]);
     };
 
     const { width, depth, top, style, x, z } = tower;
-    const shoulder = style === "setback" ? top * 0.72 : top;
-    block(width, depth, TOWER_BASE, shoulder);
+    const shoulder = style === "setback" ? top * 0.72 : style === "twin" ? top * 0.78 : top;
+    if (style === "stepped") {
+      // Three tiers narrowing upward, like an old skyscraper.
+      block(width, depth, TOWER_BASE, top * 0.58);
+      block(width * 0.76, depth * 0.76, top * 0.58, top * 0.82);
+      block(width * 0.5, depth * 0.5, top * 0.82, top);
+    } else if (style === "needle") {
+      // A slim slab that rises well above its neighbours.
+      block(width * 0.55, depth * 0.55, TOWER_BASE, top * 1.2);
+    } else if (style === "twin") {
+      // One base, then two prongs with a sky gap between.
+      block(width, depth, TOWER_BASE, shoulder);
+      block(width * 0.36, depth, shoulder, top, -width * 0.32);
+      block(width * 0.36, depth, shoulder, top, width * 0.32);
+    } else block(width, depth, TOWER_BASE, shoulder);
     if (style === "setback") block(width * 0.62, depth * 0.62, shoulder, top);
+    if (style === "crown") {
+      // A lit pavilion and a pointed cap on the roof, with a glowing band under it.
+      const pw = width * 0.66, pd = depth * 0.66;
+      block(pw, pd, top, top + 9);
+      const cap = hazed(PALETTE.warmLight, 0.22);
+      const px = x - pw / 2, pz = pd / 2;
+      build.quad([px, top + 4, z - pz - WINDOW_STANDOFF], [px + pw, top + 4, z - pz - WINDOW_STANDOFF],
+        [px + pw, top + 7, z - pz - WINDOW_STANDOFF], [px, top + 7, z - pz - WINDOW_STANDOFF], cap);
+      const apex: Point = [x, top + 9 + width * 0.6, z];
+      const lx = x - pw / 2, rx = x + pw / 2, nz = z - pd / 2, fz = z + pd / 2;
+      build.triangle([lx, top + 9, nz], [rx, top + 9, nz], apex, north(0));
+      build.triangle([lx, top + 9, fz], [lx, top + 9, nz], apex, west(0));
+      build.triangle([rx, top + 9, nz], [rx, top + 9, fz], apex, west(0));
+      build.triangle([rx, top + 9, fz], [lx, top + 9, fz], apex, north(0));
+    }
     const x0 = x - width / 2;
     const x1 = x + width / 2;
     const z0 = z - depth / 2;
