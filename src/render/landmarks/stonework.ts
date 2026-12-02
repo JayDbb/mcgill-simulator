@@ -27,7 +27,7 @@ export function roundArch(
   if (!opening(kit, wall, u, y0, spring, width, spec)) return;
   kit.halfDisc(wall, u, spring, width / 2 + 0.28, 0.1, trim);
   kit.halfDisc(wall, u, spring, width / 2, 0.15, glassHead((spec.lit ?? 0.5) > 0.5));
-  kit.slab(wall, u - width / 2 - 0.2, u + width / 2 + 0.2, y0 - 0.18, y0, 0.26, trim);
+  kit.sill(wall, u - width / 2 - 0.2, u + width / 2 + 0.2, y0 - 0.18, y0, 0.26, trim);
 }
 
 /** A window with a pointed head under a gabled hood mould. */
@@ -46,7 +46,7 @@ export function pointedArch(
   };
   head(0.3, 0.1, trim);
   head(0, 0.15, glassHead((spec.lit ?? 0.5) > 0.5));
-  kit.slab(wall, u - half - 0.2, u + half + 0.2, y0 - 0.18, y0, 0.26, trim);
+  kit.sill(wall, u - half - 0.2, u + half + 0.2, y0 - 0.18, y0, 0.26, trim);
 }
 
 /** A pyramid or cone over an outline, such as a tower roof. */

@@ -345,6 +345,19 @@ export class Kit {
     if (snowy) this.ledge(wall, u0, u1, y1, depth, back);
   }
 
+  /**
+   * PERF-503: a window sill or hood as a front face and a top, 4 triangles. Its ends are 20 to 28 cm deep and its
+   * underside is never seen, so the full slab (8 to 10 triangles) bought nothing at 15 m or more.
+   */
+  sill(wall: Wall, u0: number, u1: number, y0: number, y1: number, depth: number, paint: Paint): void {
+    const at = (u: number, y: number, out: number): At => {
+      const [s, d] = onWall(wall, u, out);
+      return [s, y, d];
+    };
+    this.quad([at(u0, y0, depth), at(u1, y0, depth), at(u1, y1, depth), at(u0, y1, depth)], [wall.out[0], 0, wall.out[1]], paint);
+    this.quad([at(u0, y1, 0), at(u1, y1, 0), at(u1, y1, depth), at(u0, y1, depth)], [0, 1, 0], paint);
+  }
+
   /** A strip of snow lying on top of a cornice, string course or sill. */
   ledge(wall: Wall, u0: number, u1: number, y: number, depth: number, back = 0): void {
     const at = (u: number, out: number): At => {
@@ -361,9 +374,9 @@ export class Kit {
     if (surround) {
       const stone: Paint = { surface: "smooth", color: surround, kind: KIND.bare };
       this.panel(wall, u - half - 0.14, u + half + 0.14, y0 - 0.06, y1 + 0.18, 0.07, stone);
-      this.slab(wall, u - half - 0.2, u + half + 0.2, y0 - 0.18, y0, 0.24, { surface: "smooth", color: surround });
+      this.sill(wall, u - half - 0.2, u + half + 0.2, y0 - 0.18, y0, 0.24, { surface: "smooth", color: surround });
       if (spec.hood) {
-        this.slab(wall, u - half - 0.35, u + half + 0.35, y1 + 0.38, y1 + 0.58, 0.28, { surface: "smooth", color: surround });
+        this.sill(wall, u - half - 0.35, u + half + 0.35, y1 + 0.38, y1 + 0.58, 0.28, { surface: "smooth", color: surround });
       }
       if (spec.hood === "pediment") this.pediment(wall, u - half - 0.35, u + half + 0.35, y1 + 0.58, 0.4, 0.22, stone, stone, 0.1);
     }
