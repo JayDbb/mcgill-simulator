@@ -5,6 +5,11 @@ import { resolveStaticRoot } from "./static.ts";
 export interface Config {
   /** Off unless SERVER_SOCIAL_ENABLED is exactly "true". */
   socialEnabled: boolean;
+  /**
+   * When exactly "true", listen on 0.0.0.0 for a public host (INF-306.7).
+   * Requires social on, a secret, DATABASE_URL, and an https SERVER_PUBLIC_URL.
+   */
+  publicHost: boolean;
   host: string;
   port: number;
   dbPath: string;
@@ -42,39 +47,89 @@ function integer(env: NodeJS.ProcessEnv, name: string, fallback: number, min: nu
   return value;
 }
 
+/** SERVER_PORT when set; otherwise Railway's PORT on a public host; else 8787. */
+function listenPort(env: NodeJS.ProcessEnv, publicHost: boolean): number {
+  const serverPort = env.SERVER_PORT;
+  if (serverPort !== undefined && serverPort !== "") {
+    return integer(env, "SERVER_PORT", 8787, 0, 65535);
+  }
+  if (publicHost) {
+    const railway = env.PORT;
+    if (railway !== undefined && railway !== "") {
+      return integer({ PORT: railway }, "PORT", 8787, 0, 65535);
+    }
+  }
+  return 8787;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const flag = env.SERVER_SOCIAL_ENABLED ?? "";
   if (!["", "true", "false"].includes(flag)) throw new Error('SERVER_SOCIAL_ENABLED must be "true" or "false"');
   const socialEnabled = flag === "true";
-  const host = env.SERVER_HOST || "127.0.0.1";
+
+  const publicFlag = env.SERVER_PUBLIC_HOST ?? "";
+  if (!["", "true", "false"].includes(publicFlag)) throw new Error('SERVER_PUBLIC_HOST must be "true" or "false"');
+  const publicHost = publicFlag === "true";
+
   const secret = env.SERVER_SECRET ?? "";
-  const publicUrl = env.SERVER_PUBLIC_URL || "http://localhost:5173";
-  if (socialEnabled) {
-    if (secret.length < MIN_SECRET_LENGTH) {
-      throw new Error(`SERVER_SECRET (at least ${MIN_SECRET_LENGTH} characters) is required with social features on`);
+  const databaseUrl = (env.DATABASE_URL ?? "").trim();
+  const publicUrlRaw = env.SERVER_PUBLIC_URL || (publicHost ? "" : "http://localhost:5173");
+
+  let host: string;
+  if (publicHost) {
+    if (!socialEnabled) {
+      throw new Error("SERVER_PUBLIC_HOST=true requires SERVER_SOCIAL_ENABLED=true");
     }
-    // The only mailer prints sign-in links to this terminal, and a public launch is a human decision (OPS-900).
-    if (!LOOPBACK.has(host)) {
-      throw new Error("Social features run on a loopback SERVER_HOST only: there is no real mailer or launch approval");
+    if (secret.length < MIN_SECRET_LENGTH) {
+      throw new Error(`SERVER_PUBLIC_HOST=true requires SERVER_SECRET of at least ${MIN_SECRET_LENGTH} characters`);
+    }
+    if (!databaseUrl) {
+      throw new Error("SERVER_PUBLIC_HOST=true requires DATABASE_URL");
+    }
+    if (!publicUrlRaw) {
+      throw new Error("SERVER_PUBLIC_HOST=true requires SERVER_PUBLIC_URL");
+    }
+    let publicParsed: URL;
+    try {
+      publicParsed = new URL(publicUrlRaw);
+    } catch {
+      throw new Error("SERVER_PUBLIC_URL must be a valid URL");
+    }
+    if (publicParsed.protocol !== "https:") {
+      throw new Error("SERVER_PUBLIC_URL must be https when SERVER_PUBLIC_HOST=true");
+    }
+    host = "0.0.0.0";
+  } else {
+    host = env.SERVER_HOST || "127.0.0.1";
+    if (socialEnabled) {
+      if (secret.length < MIN_SECRET_LENGTH) {
+        throw new Error(`SERVER_SECRET (at least ${MIN_SECRET_LENGTH} characters) is required with social features on`);
+      }
+      // The only mailer prints sign-in links to this terminal, and a public launch is a human decision (OPS-900).
+      if (!LOOPBACK.has(host)) {
+        throw new Error("Social features run on a loopback SERVER_HOST only: there is no real mailer or launch approval");
+      }
     }
   }
+
+  const publicUrl = new URL(publicUrlRaw || "http://localhost:5173").origin;
   const metricsToken = env.SERVER_METRICS_TOKEN ?? "";
   if (metricsToken && metricsToken.length < MIN_SECRET_LENGTH) {
     throw new Error(`SERVER_METRICS_TOKEN must have at least ${MIN_SECRET_LENGTH} characters`);
   }
-  const databaseUrl = (env.DATABASE_URL ?? "").trim();
   // Static serving is opt-in (SERVER_STATIC_ROOT=dist). API-only remains the local default.
   const staticEnv = env.SERVER_STATIC_ROOT;
   return {
     socialEnabled,
+    publicHost,
     host,
-    port: integer(env, "SERVER_PORT", 8787, 0, 65535),
+    port: listenPort(env, publicHost),
     dbPath: resolve(env.SERVER_DB_PATH || "server/data/social.db"),
     databaseUrl,
     backupDir: resolve(env.SERVER_BACKUP_DIR || "server/data/backups"),
     staticRoot: staticEnv === undefined || staticEnv === "" ? undefined : resolveStaticRoot(staticEnv),
     secret,
-    publicUrl: new URL(publicUrl).origin,
+    publicUrl,
     allowedOrigins: (env.SERVER_ALLOWED_ORIGINS || publicUrl)
       .split(",")
       .map((o) => o.trim())

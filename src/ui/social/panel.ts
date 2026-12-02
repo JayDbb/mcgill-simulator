@@ -5,7 +5,7 @@
 import { LIMITS, REPORT_REASONS, type ReportReason } from "../../net/protocol.ts";
 import { FocusTrap } from "../focusTrap.ts";
 import type { Locale } from "../locale.ts";
-import { isLoopbackHost } from "./config.ts";
+import { isLoopbackHost, pagePresenceOrigin } from "./config.ts";
 import { SocialController, type ListedUser, type SocialState } from "./controller.ts";
 import { Roster, type RosterPlayer } from "./roster.ts";
 import type { SocialMessage } from "./strings.ts";
@@ -37,9 +37,9 @@ export interface SocialPanel {
   isOpen(): boolean;
   /** Live session token when signed in; used by FEAT-301 presence. */
   sessionToken(): string | null;
-  /** Loopback origin while online features are enabled. */
+  /** Loopback origin on localhost, or this page's origin on a hosted copy (INF-306.8). */
   serverUrl(): string;
-  /** True when the signed-in account opted into room presence. */
+  /** True when the signed-in account opted into room presence. Hide-me still applies to accounts. */
   presenceOptIn(): boolean;
   onSessionChange(listener: () => void): void;
 }
@@ -53,13 +53,14 @@ export interface SocialPanelOptions {
 
 export function mountSocial(options: SocialPanelOptions): SocialPanel {
   const fragment = takeSignInFragment(location, history);
-  // The server runs on loopback only, so a hosted copy of the game offers nothing here.
+  // Hosted copy: join this origin as a guest. No server URL field; sign-in stays local-only (no mailer).
   if (!isLoopbackHost(location.hostname)) {
     options.trigger.hidden = true;
+    const origin = pagePresenceOrigin(location.hostname, location.origin, "") ?? "";
     return {
       isOpen: () => false,
       sessionToken: () => null,
-      serverUrl: () => "",
+      serverUrl: () => origin,
       presenceOptIn: () => false,
       onSessionChange: () => {},
     };

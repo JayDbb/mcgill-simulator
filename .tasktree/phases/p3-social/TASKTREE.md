@@ -17,9 +17,9 @@ p3-social/
 │   ├── [Q] INF-306.4 One process serves dist/ and the WebSocket on the same origin {owner:justin-cursor}
 │   ├── [Q] INF-306.5 Env example with empty values, and the Railway attach notes {owner:justin-cursor}
 │   ├── [Q] INF-306.6 Launch checklist; social stays off; no live deploy {owner:justin-cursor}
-│   ├── [I] INF-306.7 Public host listens on Railway's port only when flagged {owner:justin-cursor}
-│   ├── [I] INF-306.8 Hosted page joins its own origin as a guest {owner:justin-cursor}
-│   └── [I] INF-306.9 Railway variable list for the owner; no deploy, no secrets in git {owner:justin-cursor}
+│   ├── [Q] INF-306.7 Public host listens on Railway's port only when flagged {owner:justin-cursor}
+│   ├── [Q] INF-306.8 Hosted page joins its own origin as a guest {owner:justin-cursor}
+│   └── [Q] INF-306.9 Railway variable list for the owner; no deploy, no secrets in git {owner:justin-cursor}
 ├── [Q] INF-301 Server foundation -> ../../details/p3-social/server.md
 │   ├── [Q] INF-301.1 Shared protocol types
 │   ├── [Q] INF-301.2 HTTP API and PostgreSQL schema

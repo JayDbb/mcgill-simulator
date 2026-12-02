@@ -1,7 +1,7 @@
 # INF-306 Ready for a public host
 
 Status: [Q]  # {owner:justin-cursor}
-Updated: 2026-12-01
+Updated: 2026-12-02
 Tasktree path: phases/p3-social/TASKTREE.md
 Spec: SPEC.md §8, §13
 
@@ -68,6 +68,9 @@ Public presence is guest poses on the same origin. An account is not required to
 - A start command serves the built site and the server on one port. A checked-in env example lists the variable names and leaves the values empty.
 - Docs say how a person will attach Railway Postgres later. They do not contain a connection string.
 - Offline play is unchanged with the server stopped.
+- `SERVER_PUBLIC_HOST=true` is the only public listen path; missing requirements refuse boot (`INF-306.7`).
+- A non-localhost page joins its own origin as a guest; localhost keeps the loopback field (`INF-306.8`).
+- Env example and attach notes list the Railway variables with empty values (`INF-306.9`). No deploy and no secrets in git.
 
 ## Reverse
 

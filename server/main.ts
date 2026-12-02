@@ -26,5 +26,7 @@ const port = await started;
 const site = config.staticRoot ? `; static ${config.staticRoot}` : "";
 const db = config.databaseUrl ? "postgres" : "sqlite";
 console.log(
-  `server listening on ${config.host}:${port}; social features ${config.socialEnabled ? "ON (local only)" : "OFF"}; storage ${db}${site}`,
+  `server listening on ${config.host}:${port}; social features ${
+    config.socialEnabled ? (config.publicHost ? "ON (public host)" : "ON (local only)") : "OFF"
+  }; storage ${db}${site}`,
 );

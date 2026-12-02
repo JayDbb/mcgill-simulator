@@ -249,6 +249,8 @@ export function createApi(deps: ApiDeps) {
     if (method === "GET" && path === "/api/notes") return notes.route(request, url, null);
 
     if (method === "POST" && path === "/api/auth/start") {
+      // Console mailer only: a public host must not mint magic links (INF-306.7).
+      if (config.publicHost) throw new HttpError(503, "sign-in-unavailable");
       limit(limits.startIp, ip);
       const body = v.record(await readJson(request), ["email", "ageAtLeast14", "policyVersion"]);
       const email = v.email(body.email);
@@ -260,6 +262,7 @@ export function createApi(deps: ApiDeps) {
       return ok({ ok: true }, 202);
     }
     if (method === "POST" && path === "/api/auth/verify") {
+      if (config.publicHost) throw new HttpError(503, "sign-in-unavailable");
       limit(limits.verify, ip);
       const body = v.record(await readJson(request), ["token"]);
       const result = await finishSignIn(deps, v.secretToken(body.token));

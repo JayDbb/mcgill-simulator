@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createRequest } from "../src/ui/social/api.ts";
-import { loadSocialConfig, loopbackOrigin, saveSocialConfig } from "../src/ui/social/config.ts";
+import { loadSocialConfig, loopbackOrigin, pagePresenceOrigin, saveSocialConfig } from "../src/ui/social/config.ts";
 import { SocialController, signInToken } from "../src/ui/social/controller.ts";
 import { takeSignInFragment } from "../src/ui/social/panel.ts";
 import { errorMessage, socialEnglish, socialFrench } from "../src/ui/social/strings.ts";
@@ -73,6 +73,20 @@ describe("only a server on this computer", () => {
     "http://127.0.0.1:8787/#x",
   ])("refuses %s", (url) => {
     expect(loopbackOrigin(url)).toBeNull();
+  });
+
+  it("uses only the page origin on a hosted copy (INF-306.8)", () => {
+    expect(pagePresenceOrigin("campus.example", "https://campus.example", "http://127.0.0.1:8787")).toBe(
+      "https://campus.example",
+    );
+    expect(pagePresenceOrigin("campus.example", "https://campus.example", "https://evil.example")).toBe(
+      "https://campus.example",
+    );
+    expect(pagePresenceOrigin("localhost", "http://localhost:5173", "http://127.0.0.1:8787")).toBe(
+      "http://127.0.0.1:8787",
+    );
+    expect(pagePresenceOrigin("localhost", "http://localhost:5173", "https://evil.example")).toBeNull();
+    expect(pagePresenceOrigin("campus.example", "https://other.example", "")).toBeNull();
   });
 
   it("sends requests without cookies, referrer or redirects, with the token only in a header", async () => {

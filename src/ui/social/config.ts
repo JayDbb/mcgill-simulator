@@ -27,6 +27,28 @@ export function loopbackOrigin(raw: string): string | null {
   return url.origin;
 }
 
+/**
+ * INF-306.8: presence origin for this page.
+ * Hosted pages use only their own origin. Localhost keeps the loopback field.
+ * Any other configured URL is refused.
+ */
+export function pagePresenceOrigin(
+  hostname: string,
+  pageOrigin: string,
+  configuredUrl: string,
+): string | null {
+  if (isLoopbackHost(hostname)) return loopbackOrigin(configuredUrl);
+  let url: URL;
+  try {
+    url = new URL(pageOrigin);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  if (url.hostname !== hostname) return null;
+  return url.origin;
+}
+
 export function loadSocialConfig(): SocialConfig {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") as Partial<SocialConfig> | null;

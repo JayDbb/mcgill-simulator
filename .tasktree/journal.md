@@ -6,6 +6,7 @@
 - (justin-cursor) FEAT-306.1–.3 and FEAT-215.7–.9 [Q]: McGill chat eligibility + guest presence; Y-plaza hot-dog cart; Lower Field goalpost removed; Roddick Gates spawn. Reviewer APPROVE. No deploy.
 - (justin-cursor) UX-203 [x]: Left Arrow strafes during play (button focus no longer blocks Input); full map still pans. ART-119.1–.6 [x]: Montréal Collegiate UI (tokens/type, Enter Campus title, quiet HUD, panels/toast, passport stamps, parchment full map). World palette untouched. Fresh reviewers APPROVE. No deploy.
 - (justin to brik) The owner deployed the repo on Railway and wants other players visible there (`INF-306.7` to `.9`). Justin is doing the code. Do not take it. Do not deploy, and do not create the database. Guest poses only; McGill chat still needs an account, and there is no mailer.
+- (justin-cursor) INF-306.7–.9 [Q]: `SERVER_PUBLIC_HOST` public listen gates; hosted page joins own origin as guest; env.example + Railway attach notes. Fresh reviewer APPROVE. No deploy, no secrets in git.
 
 
 ## 2026-11-30

@@ -93,6 +93,7 @@ export const socialEnglish = {
   socialErrorListFull: "That list is full. Remove someone first.",
   socialErrorNoUser: "That account no longer exists.",
   socialErrorServer: "The server had a problem. Try again later.",
+  socialErrorSignInUnavailable: "Sign-in is not available on this host. Play as a guest, or use a local server.",
   socialErrorGeneric: "The request did not work.",
   socialRoomLost: "The room connection ended.",
   socialRoomUnauthorized: "The room refused this sign-in.",
@@ -196,6 +197,7 @@ export const socialFrench: Record<SocialMessage, string> = {
   socialErrorListFull: "Cette liste est pleine. Retirez d’abord quelqu’un.",
   socialErrorNoUser: "Ce compte n’existe plus.",
   socialErrorServer: "Le serveur a eu un problème. Réessayez plus tard.",
+  socialErrorSignInUnavailable: "La connexion n’est pas offerte sur cet hôte. Jouez en invité, ou utilisez un serveur local.",
   socialErrorGeneric: "La demande n’a pas abouti.",
   socialRoomLost: "La connexion à la salle est terminée.",
   socialRoomUnauthorized: "La salle a refusé cette connexion.",
@@ -223,6 +225,7 @@ const ERRORS: Readonly<Record<string, SocialMessage>> = {
   "list-full": "socialErrorListFull",
   "no-such-user": "socialErrorNoUser",
   "server-error": "socialErrorServer",
+  "sign-in-unavailable": "socialErrorSignInUnavailable",
   unauthorized: "socialSessionEnded",
 };
 

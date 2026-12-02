@@ -259,7 +259,7 @@ describe("offline play does not depend on the server", () => {
       `${join("src", "main.ts")}: import { nearestTagTarget } from "./ui/social/tagClient.ts";`,
       `${join("src", "net", "notesClient.ts")}: import type { NoteMarker } from "../ui/social/notesView.ts";`,
       `${join("src", "ui", "locale.ts")}: import { socialEnglish, socialFrench } from "./social/strings.ts";`,
-      `${join("src", "ui", "titleOnline.ts")}: import { loadSocialConfig, loopbackOrigin } from "./social/config.ts";`,
+      `${join("src", "ui", "titleOnline.ts")}: import { isLoopbackHost, loadSocialConfig, loopbackOrigin, pagePresenceOrigin } from "./social/config.ts";`,
     ].sort());
   });
 
