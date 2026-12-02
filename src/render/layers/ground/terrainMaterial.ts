@@ -356,6 +356,13 @@ float tread = step(0.85, maskAt.g);
 float heaped = step(0.2, maskAt.g) * step(maskAt.g, 0.6);
 surface = mix(surface, trodden * 1.06, tread * 0.62);
 surface = surface * (1.0 + heaped * 0.05);
+// Large-scale lawn tone (two or three greens by day, a faint warm and cool lean under snow): broad
+// blotches of 50 to 90 m and a finer one of about 20 m, on lawn only, so a field is not one flat colour.
+float toneA = texture2D(driftMap, vGround / 83.0 + 0.19).g;
+float toneB = texture2D(driftMap, vGround.yx / 52.0 + 0.53).g;
+float toneC = texture2D(driftMap, vGround / 21.0 + 0.81).g;
+float onLawn = lawn.r * (1.0 - step(0.5, lawn.g));
+surface *= mix(vec3(1.0), mix(vec3(0.975, 0.99, 1.02), vec3(1.015, 1.0, 0.975), smoothstep(0.38, 0.62, toneA)), onLawn * 0.9 * snowCover);
 // The Lower Field rink (rink.ts), worked out from the position, not read from the mask: the mask is
 // antialiased, and its edge values (the swept paths) used to land in the rink's codes and show as
 // stray red dashes. Only under full snow cover. Ice, a white kickboard line, a pale grey rail on top.
@@ -369,7 +376,10 @@ float rinkW = max(fwidth(rinkD), 0.02);
 float ice = (1.0 - smoothstep(-0.55 - rinkW, -0.55 + rinkW, rinkD)) * rinkOn;
 float kick = smoothstep(-0.55 - rinkW, -0.55 + rinkW, rinkD) * (1.0 - smoothstep(-0.15 - rinkW, -0.15 + rinkW, rinkD)) * rinkOn;
 float rail = smoothstep(-0.15 - rinkW, -0.15 + rinkW, rinkD) * (1.0 - smoothstep(0.5 - rinkW, 0.5 + rinkW, rinkD)) * rinkOn;
-surface = mix(surface, vec3(0.66, 0.8, 0.94) * (1.0 + ripple * 0.04), ice * 0.92);
+surface = mix(surface, vec3(0.58, 0.76, 0.95) * (1.0 + ripple * 0.04) * (1.0 - 0.1 * smoothstep(-1.4, -0.55, rinkD)), ice * 0.94);
+// A faint grey shadow line where the boards stand on the snow outside, so the white boards read against it.
+float shade = smoothstep(0.5 - rinkW, 0.5 + rinkW, rinkD) * (1.0 - smoothstep(0.95 - rinkW, 0.95 + rinkW, rinkD)) * rinkOn;
+surface = mix(surface, surface * vec3(0.8, 0.84, 0.92), shade * 0.7);
 surface = mix(surface, vec3(0.97, 0.98, 1.0), kick);
 surface = mix(surface, vec3(0.62, 0.67, 0.76), rail);
 // The swept loop round the boards: a wide, darker packed ring with crisp edges.
@@ -379,6 +389,14 @@ if (snowCover < 1.0) {
   vec3 grass = texture2D(grassMap, vGround / 4.0).rgb;
   vec3 turf = grass * mix(vec3(1.0), vec3(0.88, 1.06, 0.9), step(0.5, lawn.g));
   vec3 hard = mix(texture2D(soilMap, vGround / 4.0).rgb, texture2D(pavedMap, vGround / 4.0).rgb, step(0.5, lawn.g));
+  // Three greens: a dry yellow-green, the base, and a cool deep green, in broad blotches, plus a fine mottling.
+  vec3 dry = vec3(1.13, 1.04, 0.78), deep = vec3(0.82, 0.97, 0.9);
+  vec3 tone = mix(mix(vec3(1.0), dry, smoothstep(0.42, 0.62, toneA)), deep, smoothstep(0.45, 0.65, toneB) * 0.9);
+  turf *= tone * (0.94 + 0.12 * toneC);
+  // Worn ground: where the mask marks a trodden track (desire lines, trails by paths) the turf thins to soil.
+  float wornN = 0.55 + 0.45 * texture2D(driftMap, vGround / 2.6).g;
+  vec3 soilWorn = texture2D(soilMap, vGround / 4.0).rgb * 1.08;
+  turf = mix(turf, soilWorn, tread * onLawn * 0.5 * wornN);
   vec3 bare = mix(hard, turf, step(0.5, lawn.r));
   // A dusting lies in patches a few metres across and thins on open ground.
   float patches = texture2D(driftMap, vGround / 11.0).g * 0.65 + texture2D(driftMap, vGround / 3.3).g * 0.35;

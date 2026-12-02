@@ -49,7 +49,7 @@ function twig({ kit, color, thicken, snow, tips }: Grow, from: Point, to: Point,
 function maple(grow: Grow, near: boolean): void {
   const { kit, random, color } = grow;
   const fork: Point = [0, 4.2, 0];
-  kit.limb([0, -0.3, 0], fork, 0.25, 0.17, near ? 6 : 4, color);
+  kit.limb([0, -0.3, 0], fork, 0.17, 0.11, near ? 6 : 4, color);
   const top: Point = [(random() - 0.5) * 0.6, 7.6, (random() - 0.5) * 0.6];
   twig(grow, fork, top, 0.15, near ? 5 : 3);
   const limbs = near ? 6 : 5;
@@ -80,7 +80,7 @@ function maple(grow: Grow, near: boolean): void {
 function elm(grow: Grow, near: boolean): void {
   const { kit, random, color } = grow;
   const fork: Point = [0, 4.3, 0];
-  kit.limb([0, -0.3, 0], fork, 0.33, 0.24, near ? 6 : 4, color);
+  kit.limb([0, -0.3, 0], fork, 0.22, 0.15, near ? 6 : 4, color);
   const limbs = near ? 5 : 4;
   for (let i = 0; i < limbs; i++) {
     const azimuth = (i / limbs) * Math.PI * 2 + random() * 0.8;
@@ -104,7 +104,7 @@ function elm(grow: Grow, near: boolean): void {
 function oak(grow: Grow, near: boolean): void {
   const { kit, random, color } = grow;
   const fork: Point = [0, 4.2, 0];
-  kit.limb([0, -0.3, 0], fork, 0.4, 0.28, near ? 7 : 4, color);
+  kit.limb([0, -0.3, 0], fork, 0.27, 0.18, near ? 7 : 4, color);
   const limbs = near ? 5 : 4;
   for (let i = 0; i < limbs; i++) {
     const azimuth = (i / limbs) * Math.PI * 2 + random() * 0.6;
@@ -163,7 +163,9 @@ const CROWN_FLARE = 2.6;
  * A soft dome: a flat, narrow base, one wide shoulder ring, a smaller upper ring and the apex.
  * Five sides near, four far; the rim is irregular so a crown reads as a lumpy mass, not a gem.
  */
-function clump(kit: Kit, random: () => number, [x, y, z]: Point, radius: number, color: string, sides: number): void {
+function clump(
+  kit: Kit, random: () => number, [x, y, z]: Point, radius: number, color: string, sides: number, aspect = 1,
+): void {
   const floor = Math.max(y - radius * 0.3, CROWN_BASE);
   // The crown is narrow where it leaves the branches and fills out above.
   const r = radius * (0.55 + 0.45 * Math.min(1, (floor - CROWN_BASE) / CROWN_FLARE));
@@ -171,11 +173,21 @@ function clump(kit: Kit, random: () => number, [x, y, z]: Point, radius: number,
   const ring = (lift: number, scale: number): Point[] => Array.from({ length: sides }, (_, i): Point => {
     const angle = turn + (i / sides) * Math.PI * 2;
     const d = r * scale * (0.82 + random() * 0.36);
-    return [x + Math.cos(angle) * d, floor + r * lift + (random() - 0.5) * r * 0.12, z + Math.sin(angle) * d];
+    return [x + Math.cos(angle) * d, floor + r * lift * aspect + (random() - 0.5) * r * 0.12, z + Math.sin(angle) * d];
   });
   const shoulder = ring(0.05, 1);
+  // Each clump leans: its upper layer slides sideways and one flank of the shoulder sits higher, so the
+  // layers do not stack as concentric discs. Lifts only (never below the crown base), same triangles.
+  const lean = random() * Math.PI * 2, slide = r * (0.12 + random() * 0.2), tilt = r * (0.08 + random() * 0.14) * aspect;
+  const [sx, sz] = [Math.cos(lean) * slide, Math.sin(lean) * slide];
+  for (const p of shoulder) p[1] += tilt * (1 + Math.cos(Math.atan2(p[2] - z, p[0] - x) - lean)) * 0.5;
   const upper = ring(0.7, 0.62);
-  const apex: Point = [x, floor + r * (0.98 + random() * 0.14), z];
+  for (const p of upper) {
+    p[0] += sx;
+    p[2] += sz;
+    p[1] += tilt * 0.6;
+  }
+  const apex: Point = [x + sx * 1.3, floor + r * (0.98 + random() * 0.14) * aspect + tilt * 0.8, z + sz * 1.3];
   const under = `#${new Color(color).multiplyScalar(1.5).getHexString()}`;
   const lit = `#${new Color(color).multiplyScalar(1.12).getHexString()}`;
   const centre: Point = [x, floor - r * 0.08, z];
@@ -193,9 +205,11 @@ function foliage(grow: Grow, kind: Broadleaf, season: "summer" | "autumn", detai
   const random = seeded(seed * 31 + (season === "autumn" ? 7 : 3));
   const { count, radius } = FOLIAGE[detail][kind];
   const stride = Math.max(1, grow.tips.length / count);
+  // Crowns differ in proportion tree to tree: tall and narrow to low and broad.
+  const aspect = 0.78 + random() * 0.6;
   for (let i = 0; i < Math.min(count, grow.tips.length); i++) {
     const tip = grow.tips[Math.floor(i * stride)]!;
-    clump(grow.kit, random, tip, radius, LEAVES[season][kind][Math.floor(random() * 3)]!, detail === "near" ? 5 : 4);
+    clump(grow.kit, random, tip, radius, LEAVES[season][kind][Math.floor(random() * 3)]!, detail === "near" ? 5 : 4, aspect);
   }
 }
 
