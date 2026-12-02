@@ -20,6 +20,10 @@ import { createTennisHud } from "./activities/tennis/hud.ts";
 import { Tennis, type TennisSnapshot } from "./activities/tennis/tennis.ts";
 import { createTennisView } from "./activities/tennis/view.ts";
 import { snowmanFeatures, tourFeatures } from "./winterfun/feature.ts";
+import { SnowFight } from "./snowfight/fight.ts";
+import { snowFightFeatures } from "./snowfight/feature.ts";
+import { createSnowFightHud } from "./snowfight/hud.ts";
+import { createFightView } from "./snowfight/view.ts";
 import { rollTrailOf } from "./winterfun/rollTrail.ts";
 import { Snowmen } from "./winterfun/snowman.ts";
 import { createSnowmanView } from "./winterfun/snowmanView.ts";
@@ -249,6 +253,19 @@ export interface SimSnapshot {
   photo: boolean;
   /** Snow angels left in the snow. */
   imprints: number;
+  /** The Snow fight (FEAT-226): mode, health, score and the opponents' positions. */
+  fight: {
+    on: boolean;
+    aimPitch: number;
+    hp: number;
+    snowedUnder: boolean;
+    grace: number;
+    hits: number;
+    snowedCount: number;
+    bestStreak: number;
+    events: string[];
+    opponents: Array<{ x: number; z: number; mode: string; hp: number; snow: number }>;
+  };
 }
 
 /** What browser tests may change. Both change only what a player could see or do. */
@@ -468,6 +485,12 @@ async function start(): Promise<void> {
     ambientAudio.prepare();
   };
   for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, prepareAudio, true);
+  /** The Snow fight (src/snowfight/), built later; its recruited students are drawn by the fight, not as strollers. */
+  let snowFight: SnowFight | null = null;
+  const syncAmbient = (): void => {
+    const hidden = snowFight?.isOn() ? snowFight.recruited() : null;
+    ambientView.sync(hidden && hidden.size > 0 ? { ...ambient, walkers: ambient.walkers.filter((_, i) => !hidden.has(i)) } : ambient);
+  };
   let ambient: AmbientState = createAmbientState(
     ambientPaths,
     "off",
@@ -961,7 +984,7 @@ async function start(): Promise<void> {
       ? "off"
       : resolveAmbientDensity(display.lifeDensity, resolvedQuality, display.reducedMotion);
     ambient = createAmbientState(ambientPaths, density, (x, z) => collision.terrainHeight(x, z));
-    ambientView.sync(ambient);
+    syncAmbient();
     steam = createSteamState(steamSites, density);
     steamView.sync(steam);
   };
@@ -1194,7 +1217,7 @@ async function start(): Promise<void> {
       previous = state;
       mp.sendTeleport();
     },
-    canAct: (): boolean => title.isPlaying() && transitionT === null && !panelOpen() && !tennis.active,
+    canAct: (): boolean => title.isPlaying() && transitionT === null && !panelOpen() && !tennis.active && !snowFight?.snowedUnder(),
     winter: () => environmentOf(scene).season === "winter",
     reducedMotion: () => display.reducedMotion,
     sledBlocked: () => dash.phase === "running",
@@ -1209,7 +1232,9 @@ async function start(): Promise<void> {
     },
     bodies: () => {
       const out: Body[] = [];
-      for (const walker of ambient.walkers) {
+      const fighting = snowFight?.isOn() ? snowFight.recruited() : null;
+      for (const [index, walker] of ambient.walkers.entries()) {
+        if (fighting?.has(index)) continue;
         if (walker.kind === "car") {
           out.push({ x: walker.x, y: walker.y, z: walker.z, radius: 1.1, height: 1.35 });
           continue;
@@ -1217,6 +1242,8 @@ async function start(): Promise<void> {
         const squirrel = walker.kind === "squirrel";
         out.push({ x: walker.x, y: walker.y, z: walker.z, radius: squirrel ? 0.15 : PLAYER.radius, height: squirrel ? 0.3 : PLAYER.height });
       }
+      // Snow fight opponents (only while the mode is on) can be hit by the player's balls.
+      if (snowFight?.isOn()) out.push(...snowFight.bodies());
       // The "hide players" setting empties this list, so hidden players are not solid either.
       for (const view of remotes.views(current.position, performance.now(), online.hidePlayers)) {
         out.push({ x: view.state.position.x, y: view.state.position.y, z: view.state.position.z, radius: PLAYER.radius, height: PLAYER.height });
@@ -1359,6 +1386,39 @@ async function start(): Promise<void> {
       settings.show("controls");
     },
   });
+
+  // Snow fight (src/snowfight/): off until switched on; students throw back, snowballs lower the health bar.
+  const fight = new SnowFight({
+    collision,
+    bounds: playBounds,
+    player: () => current,
+    setPlayer: (state) => {
+      current = state;
+      previous = state;
+    },
+    running: () => title.isPlaying() && transitionT === null && !panelOpen() && !current.mounted && !activities.riding && !flight.active() && !photo.active,
+    students: () => ambient.walkers.flatMap((w, index) => (w.kind === "student" ? [{ index, x: w.x, z: w.z }] : [])),
+    playerSnow: () => activities.snowState(),
+    dropHand: () => activities.dropHand(),
+    cameraYaw: () => orbit.yaw,
+    sound: (kind) => {
+      // Soft and short, cartoon: ambientAudio.play stays silent while muted.
+      const voices = {
+        throw: { kind: "noise", frequency: 900, seconds: 0.15, gain: 0.03 },
+        hit: { kind: "noise", frequency: 450, seconds: 0.28, gain: 0.09 },
+        splat: { kind: "noise", frequency: 1200, seconds: 0.2, gain: 0.06 },
+        knockout: { kind: "tone", frequency: 420, sweepTo: 120, seconds: 0.6, gain: 0.07 },
+        respawn: { kind: "tone", frequency: 330, sweepTo: 660, seconds: 0.4, gain: 0.05 },
+      } as const;
+      ambientAudio.play(voices[kind]);
+    },
+    storage: (() => { try { return window.localStorage; } catch { return null; } })(),
+  });
+  snowFight = fight;
+  const fightView = createFightView();
+  scene.add(fightView.root);
+  const fightHud = createSnowFightHud(document.getElementById("toast-stack") ?? document.body);
+  for (const feature of snowFightFeatures(fight, () => activities.snowAvailable())) registry.register(feature);
   window.addEventListener("keydown", (event) => {
     if (event.code !== "Escape" || event.defaultPrevented || !title.isPlaying()) return;
     if (fullMap.isOpen() || settings.isOpen()) return;
@@ -1491,11 +1551,13 @@ async function start(): Promise<void> {
       riding = { speed: bike.speed, drive };
       hopQueued = false;
     } else {
+      // Snowed under: sitting in the snow pile, nothing works for a moment.
+      const snowed = fight.snowedUnder();
       current = stepPlayer(current, {
-        forward: input.axis("forward", "back"),
-        right: input.axis("right", "left"),
-        sprint: input.isDown("sprint"),
-        jump: jumpQueued || input.isDown("jump"),
+        forward: snowed ? 0 : input.axis("forward", "back"),
+        right: snowed ? 0 : input.axis("right", "left"),
+        sprint: !snowed && input.isDown("sprint"),
+        jump: !snowed && (jumpQueued || input.isDown("jump")),
         chargeJump: input.isDown("chargeJump"),
         webSwing: input.isDown("webSwing"),
         glider: input.isDown("glider"),
@@ -1507,6 +1569,7 @@ async function start(): Promise<void> {
       current = withRideAvailability(current, bike);
     }
     activities.stepSnow(current, FIXED_DT);
+    fight.step(FIXED_DT);
     tennis.step(current, FIXED_DT);
     emotes.step(current, FIXED_DT);
     const priorPhase = dash.phase;
@@ -1552,7 +1615,7 @@ async function start(): Promise<void> {
         ambientAudio.footstep(footSurface(current.mode, current.anim, environmentOf(scene).snowCover));
       }
     }
-    character.step(current, FIXED_DT, riding, activities.snowAction() ?? tennis.action(), emotes.action(), flight.avatar(), activities.skiAction());
+    character.step(current, FIXED_DT, riding, activities.snowAction() ?? tennis.action(), fight.snowedUnder() ? { kind: "sit", time: 0, weight: 1, still: true } : emotes.action(), flight.avatar(), activities.skiAction());
     // FEAT-301.1/.2: upload quantized poses at ~12 Hz while joined.
     poseUploadAccum += FIXED_DT;
     if (mp.status === "joined" && !flight.active() && poseUploadAccum >= 1 / 12) {
@@ -1572,7 +1635,7 @@ async function start(): Promise<void> {
     avatar.visible = true;
     bikeMesh.visible = true;
     syncBikeMesh(bikeMesh, bike);
-    ambientView.sync(ambient);
+    syncAmbient();
     steamView.sync(steam);
     ambientAudio.unlock();
     touchControls.start();
@@ -1718,6 +1781,18 @@ async function start(): Promise<void> {
         emote: emotes.kind(),
         photo: photo.isOpen(),
         imprints: imprintStoreOf(scene).items.length,
+        fight: {
+          on: fight.isOn(),
+          aimPitch: orbit.pitch,
+          hp: fight.hud().hp,
+          snowedUnder: fight.snowedUnder(),
+          grace: fight.hud().grace,
+          hits: fight.rules.score.hits,
+          snowedCount: fight.rules.score.snowedUnder,
+          bestStreak: fight.rules.score.bestStreak,
+          events: fight.rules.log.events.map((e) => e.type),
+          opponents: fight.fighters().map((o) => ({ x: o.x, z: o.z, mode: o.mode, hp: o.fighter.hp, snow: o.snow })),
+        },
       };
     },
   };
@@ -1850,7 +1925,7 @@ async function start(): Promise<void> {
     }
     notesView.sync(noteMarkers, feet);
     dashView.sync(dash, (x, z) => collision.terrainHeight(x, z));
-    ambientView.sync(ambient);
+    syncAmbient();
     steamView.sync(steam);
     const featurePrompt = emotes.prompt() ?? registry.prompt();
     if (featurePrompt !== null) gameHud.setPrompt(featurePrompt);
@@ -1991,6 +2066,14 @@ async function start(): Promise<void> {
       display.reducedMotion,
     ));
     tennisHud.sync();
+    fightView.sync({
+      opponents: fight.isOn() ? fight.fighters() : [],
+      enemy: fight.enemySnow(),
+      playerPile: fight.snowedUnder() ? feet : null,
+      reducedMotion: display.reducedMotion,
+      time: now / 1000,
+    });
+    fightHud.sync(fight.hud(), locale.lang());
     emoteButtons.sync();
     look.setTreadSamples(activities.treadSamples() ?? grassTreadUniform(current, current.mounted ? bike : null));
     look.update(drawnSeconds, feet);

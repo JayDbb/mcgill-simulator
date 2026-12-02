@@ -1,0 +1,68 @@
+/* Snow fight HUD (FEAT-226). The bar lives in #toast-stack (the band for transient lines); the splat and the arc are full-screen layers that take no clicks. */
+#snowfight-hud {
+  position: static;
+  order: -2;
+  display: grid;
+  gap: 2px;
+  padding: 0.35rem 0.6rem;
+  color: var(--ui-text);
+  font: 600 0.8rem/1.2 var(--display-font);
+  letter-spacing: 0.03em;
+  background: rgb(28 34 38 / 88%);
+  border-left: 3px solid #bfdcff;
+  border-radius: 0 var(--panel-radius) var(--panel-radius) 0;
+  pointer-events: none;
+}
+#snowfight-hud[hidden] { display: none; }
+#snowfight-hud .sf-row { display: flex; align-items: center; gap: 0.5rem; }
+#snowfight-hud .sf-bar {
+  position: relative;
+  flex: 1;
+  min-width: 6rem;
+  height: 0.7rem;
+  background: rgb(10 14 24 / 70%);
+  border: 1px solid rgb(191 220 255 / 60%);
+  border-radius: 0.4rem;
+  overflow: hidden;
+}
+#snowfight-hud .sf-fill { height: 100%; width: 100%; background: #9fd0ff; }
+#snowfight-hud.sf-low .sf-fill { background: #ffb36b; }
+#snowfight-hud .sf-value { min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
+#snowfight-hud .sf-hits { opacity: 0.85; white-space: nowrap; }
+#snowfight-hud .sf-status { min-height: 0; font-size: 0.74rem; opacity: 0.9; }
+#snowfight-hud .sf-status:empty { display: none; }
+#snowfight-hud.sf-down { border-left-color: #ffffff; }
+
+/* A soft white splat: blobs near the edges, clear in the middle so the view stays readable. */
+.sf-splat {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  opacity: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 22% 28% at 12% 18%, rgb(240 247 255 / 85%), transparent 70%),
+    radial-gradient(ellipse 26% 22% at 88% 24%, rgb(240 247 255 / 80%), transparent 70%),
+    radial-gradient(ellipse 30% 24% at 78% 88%, rgb(240 247 255 / 80%), transparent 70%),
+    radial-gradient(ellipse 24% 30% at 8% 80%, rgb(240 247 255 / 75%), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 50% 50%, rgb(240 247 255 / 18%), transparent 80%);
+}
+/* Reduced motion: a short, flat, even tint instead of the splat. */
+.reduced-motion .sf-splat { background: rgb(235 243 255 / 38%); }
+
+/* The direction of the hit: a thin arc on a ring round the middle of the view; rotated by the script, 0 = ahead. */
+.sf-arc {
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  top: 50%;
+  width: min(34vmin, 14rem);
+  height: min(34vmin, 14rem);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 0 solid transparent;
+  border-top: 4px solid rgb(200 225 255 / 90%);
+  clip-path: polygon(30% 0, 70% 0, 70% 28%, 30% 28%);
+}

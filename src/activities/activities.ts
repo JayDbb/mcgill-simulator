@@ -133,6 +133,12 @@ export class Activities {
     return this.sled;
   }
 
+  /** Empties the hand (the Snow fight knocked the player out); balls already in flight keep flying. */
+  dropHand(): void {
+    this.snow = { ...this.snow, hand: "empty", packed: 0, held: false, swing: null };
+    this.holdSource = null;
+  }
+
   snowState(): SnowballState {
     return this.snow;
   }
