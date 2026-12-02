@@ -67,9 +67,14 @@ export function mountFeatureMenu(host: FeatureMenuHost): FeatureMenu {
         const item = make("li");
         const button = make("button", { type: "button", className: "features-item" });
         button.dataset.feature = entry.id;
+        if (entry.waiting) {
+          button.disabled = true;
+          button.setAttribute("aria-disabled", "true");
+        }
         const name = make("span", { className: "features-name", textContent: entry.title });
         button.append(name);
         if (entry.active) button.append(make("span", { className: "features-state", textContent: locale.t("menuRunning") }));
+        if (entry.waiting) button.append(make("span", { className: "features-state", textContent: locale.t("menuLoading") }));
         button.append(make("kbd", { className: "features-key", textContent: entry.key ?? locale.t("menuNoKey") }));
         button.addEventListener("click", () => choose(entry.id));
         item.append(button);

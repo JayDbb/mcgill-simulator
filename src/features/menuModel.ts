@@ -1,6 +1,6 @@
 /** The quick menu without a DOM: what it lists and how its keys move. Unit tested; menu.ts draws it. */
 import type { Action } from "../player/input.ts";
-import type { FeatureRegistry } from "./registry.ts";
+import type { Feature, FeatureRegistry } from "./registry.ts";
 
 export interface MenuEntry {
   id: string;
@@ -8,6 +8,8 @@ export interface MenuEntry {
   /** The direct key as the player has bound it, for example "L"; null when it has none. */
   key: string | null;
   active: boolean;
+  /** Listed but not startable: why (the campus is still loading). */
+  waiting?: boolean;
 }
 
 /** "KeyL" reads as "L", "ArrowUp" as "Up", "ShiftLeft" as "Shift". */
@@ -18,12 +20,14 @@ export function keyLabel(code: string | undefined): string | null {
 
 /** The entries for the features available now, in registration order. */
 export function menuEntries(registry: FeatureRegistry, bindings: Readonly<Record<Action, readonly string[]>>): MenuEntry[] {
-  return registry.listed().map((feature) => ({
+  const entry = (feature: Feature, waiting: boolean): MenuEntry => ({
     id: feature.id,
     title: registry.text(feature.title),
     key: feature.action ? keyLabel(bindings[feature.action][0]) : null,
     active: feature.isActive(),
-  }));
+    ...(waiting ? { waiting: true } : {}),
+  });
+  return [...registry.listed().map((feature) => entry(feature, false)), ...registry.waiting().map((feature) => entry(feature, true))];
 }
 
 export type MenuKey = { kind: "focus"; index: number } | { kind: "close" } | { kind: "none" };

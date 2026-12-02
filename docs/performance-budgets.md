@@ -85,3 +85,15 @@ landmark pays for itself first by trimming one of the same tier.
   18 review views differ by a mean of 0.03-0.26 of 255, the same as two runs of one build (0.14-0.19).
   The one view that differs (pose `w`) stands inside the Otto Maass footprint and used to show the backs of its slabs.
 - 2026-12-02: `neurological-institute` is in the medium tier (4,032 triangles): a multipolygon with a courtyard hole and three wings whose inside walls need windows, so it cannot go under the 2,700 minor ceiling without losing the courtyard. The other new buildings of the swarm (downtown towers, Genome, Cours Mont-Royal, residence hall, pavilions) fit the minor tier.
+
+## Load: play-ready (PERF-506)
+
+| Measure | Budget | Measured (Intel iGPU, headless, `data/reports/performance.md`) |
+|---|---|---|
+| Play-ready, warm | 8 s budget, 6 s target, 5 s goal | 3.7-3.8 s (base 8.4-8.7 s) |
+| Play-ready, cold (GPU process starting) | 8 s budget | 5.5-5.7 s; 3.8 s if the GPU process already runs |
+| Whole campus built after Play | none; the player is kept inside the built part and the note shows | 13-16 s warm, 16-26 s cold |
+| Tasks over 100 ms after Play | none | none (longest 70-98 ms); 2-3 remain before Play (first canvas size, first use of big shaders) |
+| Frame p95 while it builds | the same as idle | 33.3-50 ms, equal to the idle p95 of the same run (60 Hz pacing floor 33.4) |
+
+Rule: what a first Play needs is the 150 m round the spawn (ring 0); anything added to the load goes in a later ring or after Play, never in front of Play, and the ring test (`tests/progressive-*.test.ts`) must still show the rings together equal the whole.

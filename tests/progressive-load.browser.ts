@@ -100,6 +100,38 @@ try {
     await page.context().close();
   }
 
+  // 2b. A landmark worker that dies without a sound: Play still comes, and the campus has the same triangles.
+  {
+    const triangles: number[] = [];
+    for (const kill of [false, true]) {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+      await context.addInitScript((killSecond) => {
+        (globalThis as { __landmarkTimeoutMs?: number }).__landmarkTimeoutMs = 3000;
+        if (!killSecond) return;
+        const Original = Worker;
+        let made = 0;
+        // The second worker of the load is ended as soon as it exists: no error event, no answer.
+        (globalThis as { Worker: unknown }).Worker = class extends Original {
+          constructor(...args: ConstructorParameters<typeof Worker>) {
+            super(...args);
+            if (++made === 2) this.terminate();
+          }
+        };
+      }, kill);
+      await context.addInitScript(() => localStorage.setItem("mcgill.display.v1", JSON.stringify({
+        quality: "auto", frameCap: 60, reducedMotion: true, showFps: false, highContrast: false, lifeDensity: "auto",
+      })));
+      const page = await context.newPage();
+      page.setDefaultTimeout(180_000);
+      await page.goto(`${url}?pose=vista&load=progressive`);
+      await page.locator("body[data-pose-ready]").waitFor({ state: "attached" });
+      triangles.push((await snapshot(page)).triangles);
+      await context.close();
+    }
+    assert.equal(triangles[1], triangles[0], `a killed worker changed the campus: ${triangles.join(" vs ")} triangles`);
+    step(`a killed landmark worker still reaches the same campus (${triangles[0]} triangles)`);
+  }
+
   // 3. The world ends up the same: each fixed pose, from a progressive load and from a full one.
   const meanDifference = async (page: Page, a: Buffer, b: Buffer): Promise<number> =>
     page.evaluate(async ([first, second]) => {

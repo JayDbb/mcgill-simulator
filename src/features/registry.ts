@@ -115,9 +115,17 @@ export class FeatureRegistry {
 
   /** Whether the feature's conditions hold here (whether or not it already runs). */
   isAvailable(feature: Feature, ctx: FeatureContext = this.host.context()): boolean {
+    return this.isWaiting(feature, ctx) ? false : this.conditionsHold(feature, ctx);
+  }
+
+  /** True when only the unfinished campus (PERF-506) keeps the feature from starting here. */
+  isWaiting(feature: Feature, ctx: FeatureContext = this.host.context()): boolean {
+    return !featureAllowed(feature.id, this.host.worldBuilt?.() ?? true) && this.conditionsHold(feature, ctx);
+  }
+
+  private conditionsHold(feature: Feature, ctx: FeatureContext): boolean {
     const where = feature.where;
     if (!ctx.playing) return false;
-    if (!featureAllowed(feature.id, this.host.worldBuilt?.() ?? true)) return false;
     if (where?.season && !where.season.includes(ctx.season)) return false;
     if (where?.onFoot && !ctx.onFoot) return false;
     if (where?.near && !where.near(ctx)) return false;
@@ -127,6 +135,11 @@ export class FeatureRegistry {
   /** What the quick menu lists: running features (so they can be stopped) and available ones. */
   listed(ctx: FeatureContext = this.host.context()): Feature[] {
     return this.features.filter((feature) => !feature.unlisted && (feature.isActive() || this.isAvailable(feature, ctx)));
+  }
+
+  /** What the quick menu lists as unavailable until the campus is built. */
+  waiting(ctx: FeatureContext = this.host.context()): Feature[] {
+    return this.features.filter((feature) => !feature.unlisted && !feature.isActive() && this.isWaiting(feature, ctx));
   }
 
   /** Presses a feature: starts it, or stops it when it runs. False when it is not available. */
