@@ -13,6 +13,7 @@
  */
 import { KIND } from "../facades/geometry.ts";
 import { ccw, edgeWall, onWall, type Paint, type Wall } from "./kit.ts";
+import { baseCourse, footed } from "./footings.ts";
 import { frontGable } from "./houseRoofs.ts";
 import { brick, stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
@@ -56,7 +57,7 @@ export const davis: Landmark = {
     // Pale stone basement — Commons cue.
     eachWall(outline, (wall) => {
       if (wall.length < 2) return;
-      kit.panel(wall, 0.05, wall.length - 0.05, -0.2, basement, 0.1, BASE);
+      baseCourse(kit, wall, 0.05, wall.length - 0.05, basement, 0.1, BASE);
     });
     outlineQuoins(kit, outline, basement, eave, TRIM, 0.5);
     eachWall(outline, (wall) => {
@@ -91,7 +92,7 @@ export const davis: Landmark = {
       onWall(FRONT, bayU + 2.8, 2.4),
       onWall(FRONT, bayU - 2.8, 2.4),
     ]);
-    kit.prism(bay, basement, lobby + storey * storeys - 0.3, WALL, TRIM, TRIM);
+    kit.prism(bay, footed(kit, bay, basement), lobby + storey * storeys - 0.3, WALL, TRIM, TRIM);
     const bayFace: Wall = { ...FRONT, origin: onWall(FRONT, 0, 2.35) };
     for (const du of [-1.7, 0, 1.7] as const) {
       opening(kit, bayFace, bayU + du, basement + 0.5, lobby - 0.45, 1.35, {
@@ -113,7 +114,7 @@ export const davis: Landmark = {
       onWall(FRONT, porchU + 3.2, 3.6),
       onWall(FRONT, porchU - 3.2, 3.6),
     ]);
-    kit.prism(porch, basement + 0.15, basement + 0.45, TRIM, TRIM, TRIM);
+    kit.prism(porch, footed(kit, porch, basement + 0.15), basement + 0.45, TRIM, TRIM, TRIM);
     kit.prism(porch, lobby - 0.25, lobby + 0.35, TRIM, TRIM, TRIM);
     for (const side of [-1, 1, -0.35, 0.35] as const) {
       const u = porchU + side * 2.4;

@@ -14,6 +14,7 @@
 import { KIND } from "../facades/geometry.ts";
 import { simplifyRing } from "./campusShared.ts";
 import { ccw, edgeWall, onWall, type Paint, type Wall } from "./kit.ts";
+import { baseCourse } from "./footings.ts";
 import { brick, stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening } from "./stonework.ts";
@@ -51,7 +52,7 @@ export const pine1140: Landmark = {
       if (wall.length < 3) return;
       // Rusticated base only where the wall stands near the datum (the front and its returns), not up a rear wall.
       const foot = kit.ground(onWall(wall, wall.length / 2));
-      if (foot > -2.5) kit.panel(wall, 0.05, wall.length - 0.05, Math.min(0, foot) - 0.3, base, 0.1, BASE);
+      if (foot > -2.5) baseCourse(kit, wall, 0.05, wall.length - 0.05, base, 0.1, BASE);
       const south = wall.out[1]! < -0.7 && wall.length > 20;
       const bays = Math.max(2, Math.floor(wall.length / (south ? 4.2 : 6.6)));
       const bayW = wall.length / bays;

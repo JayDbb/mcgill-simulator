@@ -8,6 +8,7 @@
  * are guesses.
  */
 import { ccw, edgeWall, onWall, type Paint, type Wall } from "./kit.ts";
+import { baseCourse, footed } from "./footings.ts";
 import { brick, stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { dentils } from "./ornament.ts";
@@ -49,7 +50,7 @@ export const rabinovitch: Landmark = {
     kit.mass(outline, eave, WALL, DECK);
     eachWall(outline, (wall) => {
       if (wall.length < 2) return;
-      kit.panel(wall, 0.05, wall.length - 0.05, -0.15, basement, 0.1, BASE);
+      baseCourse(kit, wall, 0.05, wall.length - 0.05, basement, 0.1, BASE);
       // Small basement openings.
       if (wall.length > 4) {
         for (const t of [0.25, 0.5, 0.75] as const) {
@@ -89,7 +90,7 @@ export const rabinovitch: Landmark = {
       onWall(FRONT, mid - 1.4, 5.6),
       onWall(FRONT, mid - 3.8, 4.4),
     ]);
-    kit.prism(bay, basement - 0.05, eave - 0.15, WALL, TRIM, TRIM);
+    kit.prism(bay, footed(kit, bay, basement - 0.05), eave - 0.15, WALL, TRIM, TRIM);
     // Pale stone bay corners so the bow silhouette reads under the pixel look.
     for (const u of [mid - 4.4, mid + 4.4] as const) {
       kit.slab(FRONT, u - 0.22, u + 0.22, basement, eave - 0.2, 5.4, TRIM);

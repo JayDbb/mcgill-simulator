@@ -13,6 +13,7 @@
  */
 import { KIND } from "../facades/geometry.ts";
 import { ccw, edgeWall, onWall, type Paint, type Wall } from "./kit.ts";
+import { footed } from "./footings.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening } from "./stonework.ts";
@@ -88,7 +89,7 @@ export const aliceGraham: Landmark = {
       onWall(FRONT, L - 1.0, 2.6),
       onWall(FRONT, L - 5.6, 2.6),
     ]);
-    kit.prism(leftWing, 0.05, eave + 0.05, WALL, DECK, WALL);
+    kit.prism(leftWing, footed(kit, leftWing, 0.05), eave + 0.05, WALL, DECK, WALL);
     const wingFace: Wall = { ...FRONT, origin: onWall(FRONT, 0, 2.6) };
     frontGable(kit, wingFace, L - 6.0, L - 0.6, eave + 0.05, 4.2, 8.0, WALL, RED_ROOF);
     opening(kit, wingFace, L - 3.3, eave + 0.6, eave + 2.6, 1.1, { lit: 0.25, frame: FRAME, surround: null });
@@ -115,7 +116,7 @@ export const aliceGraham: Landmark = {
       onWall(FRONT, 7.0, 4.4),
       onWall(FRONT, 5.6, 3.4),
     ]);
-    kit.prism(bay, 0.05, eave - 0.15, WALL, TRIM, WALL);
+    kit.prism(bay, footed(kit, bay, 0.05), eave - 0.15, WALL, TRIM, WALL);
     for (const [u, depth] of [[6.8, 3.8], [8.3, 4.3], [9.8, 3.8]] as const) {
       const face: Wall = { ...FRONT, origin: onWall(FRONT, 0, depth) };
       opening(kit, face, u, 0.6, lobby - 0.35, 1.15, {

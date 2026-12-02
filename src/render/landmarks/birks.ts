@@ -9,6 +9,7 @@
  */
 import { KIND } from "../facades/geometry.ts";
 import { ccw, edgeWall, onWall, type Kit, type Paint, type P2, type Wall } from "./kit.ts";
+import { footed } from "./footings.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening, roundArch } from "./stonework.ts";
@@ -66,7 +67,7 @@ function porch(kit: Kit): void {
     onWall(wall, mid + 3.8, depth),
     onWall(wall, mid - 3.8, depth),
   ]);
-  kit.prism(porchPlan, 0.1, BIRKS_HEIGHT.porch, WALL, TRIM, SHADE);
+  kit.prism(porchPlan, footed(kit, porchPlan, 0.1), BIRKS_HEIGHT.porch, WALL, TRIM, SHADE);
   kit.solid(porchPlan, 0.1, BIRKS_HEIGHT.porch);
   const face: Wall = { ...wall, origin: onWall(wall, 0, depth - 0.05) };
   roundArch(kit, face, mid, 0.4, 4.8, 2.6, SHADE, { lit: 0.95, opening: "portal" });
