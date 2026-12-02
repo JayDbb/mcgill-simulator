@@ -16,10 +16,26 @@ export const CHUNKING = {
   detailDistance: 420,
 } as const;
 
-/** `?cell=N` (measurement only, PERF-501.2): a cell side in metres from 64 to 4096, else the default. */
-export function cellFromQuery(value: string | null): number {
+/** A cell side for every mesh, or by mesh name (or the name of its group) with the default for the rest. */
+export type CellSizes = number | Readonly<Record<string, number>>;
+
+const validCell = (n: number): boolean => Number.isFinite(n) && n >= 64 && n <= 4096;
+
+/**
+ * `?cell=N` (measurement only, PERF-501.2): a cell side in metres from 64 to 4096, else the default.
+ * `?cell=buildings:192,terrain:768` sets it per mesh; entries that are not valid are left out.
+ */
+export function cellFromQuery(value: string | null): CellSizes {
+  if (value !== null && value.includes(":")) {
+    const sizes: Record<string, number> = {};
+    for (const entry of value.split(",")) {
+      const [name, size] = entry.split(":");
+      if (name && size !== undefined && size.trim() !== "" && validCell(Number(size))) sizes[name] = Number(size);
+    }
+    return sizes;
+  }
   const n = value === null || value.trim() === "" ? NaN : Number(value);
-  return Number.isFinite(n) && n >= 64 && n <= 4096 ? n : CHUNKING.cell;
+  return validCell(n) ? n : CHUNKING.cell;
 }
 
 /** The static meshes by name; a group name stands for the meshes in it. */
@@ -224,12 +240,12 @@ function* chunkMeshSteps(mesh: THREE.Mesh, cell: number): Steps<ChunkedMesh> {
 }
 
 /** Splits every large mesh listed in `CHUNKED_NAMES`. Call once, after the layers. */
-export function chunkScene(scene: THREE.Scene, cell: number = CHUNKING.cell): ChunkedMesh[] {
+export function chunkScene(scene: THREE.Scene, cell: CellSizes = CHUNKING.cell): ChunkedMesh[] {
   return finish(chunkSteps(scene, cell));
 }
 
 /** The same split in steps, one per mesh, for `sliced`. */
-export function* chunkSteps(scene: THREE.Scene, cell: number = CHUNKING.cell): Steps<ChunkedMesh[]> {
+export function* chunkSteps(scene: THREE.Scene, cell: CellSizes = CHUNKING.cell): Steps<ChunkedMesh[]> {
   const meshes: THREE.Mesh[] = [];
   for (const name of CHUNKED_NAMES) {
     const found = scene.getObjectByName(name);
@@ -241,7 +257,7 @@ export function* chunkSteps(scene: THREE.Scene, cell: number = CHUNKING.cell): S
   }
   const split: ChunkedMesh[] = [];
   for (const mesh of meshes) {
-    split.push(yield* chunkMeshSteps(mesh, cell));
+    split.push(yield* chunkMeshSteps(mesh, typeof cell === "number" ? cell : (cell[mesh.name] ?? (mesh.parent ? cell[mesh.parent.name] : undefined) ?? CHUNKING.cell)));
     yield;
   }
   return split;

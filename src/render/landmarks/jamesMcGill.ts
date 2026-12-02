@@ -22,6 +22,7 @@ const CZ = -46.57;
 export const jamesMcGill: Landmark = {
   name: "james-mcgill",
   replaces: [],
+  needs: ["way/143798969"],
   build(kit) {
     kit.frame("james-mcgill");
     kit.datum = kit.ground([CX, CZ]);

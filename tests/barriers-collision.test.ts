@@ -111,6 +111,13 @@ describe("walking into barriers", () => {
     expect(collision.solidAt(10, 1, 0)).toBe(false);
   });
 
+  it("returns no hit, instead of marching for ever, for a ray without a finite reach", () => {
+    const collision = new FootprintCollision(world());
+    const ahead = { x: 1, y: 0, z: 0 };
+    expect(collision.raycast({ x: 0, y: 1, z: 0 }, ahead, Infinity)).toBeNull();
+    expect(collision.raycast({ x: 0, y: 1, z: 0 }, ahead, NaN)).toBeNull();
+  }, 5_000);
+
   it("can be stood on at wall height after a jump over a low wall, and never traps the player", () => {
     const w = world(wall("wall", [10, -20, 10, 20], 0.5));
     const collision = new FootprintCollision(w);

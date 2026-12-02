@@ -131,6 +131,21 @@ describe("cells", () => {
     expect(chunkScene(fine, 192)[0]!.chunks.length).toBeGreaterThan(coarse!.chunks.length);
   });
 
+  it("take a size per mesh from ?cell=name:N,name:N, the default for the others", () => {
+    expect(cellFromQuery("buildings:192,terrain:768")).toEqual({ buildings: 192, terrain: 768 });
+    expect(cellFromQuery("roof-snow:192,bogus:5,buildings:x")).toEqual({ "roof-snow": 192 });
+    const scene = new THREE.Scene();
+    const material = new THREE.MeshLambertMaterial();
+    for (const name of ["buildings", "terrain"]) {
+      const large = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000, 100, 100).rotateX(-Math.PI / 2), material);
+      large.name = name;
+      scene.add(large);
+    }
+    const split = chunkScene(scene, { buildings: 192 });
+    const count = (name: string): number => split.find((s) => s.name === name)!.chunks.length;
+    expect(count("buildings")).toBeGreaterThan(count("terrain"));
+  });
+
   it("are hidden only when wholly past the fog, measured as fog is, and details sooner", () => {
     const cell = (x: number, z: number, detail = false): Chunk =>
       ({ mesh: new THREE.Mesh(), sphere: new THREE.Sphere(new THREE.Vector3(x, 0, z), 50), detail });

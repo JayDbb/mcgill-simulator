@@ -13,7 +13,7 @@ What is built and reachable in the running game, where it lives, and how to try 
 | `?coat=red\|mustard\|teal\|violet\|slate\|forest` | Starts with that coat colour and remembers it | `src/ui/characterSettings.ts` |
 | `?pixel=on\|off`, `?dither=1` | Pixel look on or off, dither | `src/render/layers/pixel.ts` |
 | `?cull=0` | Measurement only (PERF-501.2): turns the distance culling of world chunks off (default on); three's frustum test stays | `src/main.ts` |
-| `?cell=N` | Measurement only (PERF-501.2): side of a world cell in metres, 64-4096 (default 384) | `src/render/chunks.ts` |
+| `?cell=N`, `?cell=name:N,name:N` | Measurement only (PERF-501.2): side of a world cell in metres, 64-4096 (default 384), for all meshes or per mesh (`buildings`, `terrain`, `roof-snow`, `ground-details`) | `src/render/chunks.ts` |
 | `?lines=N`, `?samples=N` | Measurement only (PERF-501.3): replace the quality level's internal line count (60-2160) and multisample count (0, 1, 2 or 4) | `src/render/layers/pixelMath.ts` |
 | `?view=directory` | A map and search list of the named campus places, without the game | `src/ui/campusDirectory.ts` |
 | `/viewer.html` | The map data drawn from the pack | `src/viewer.ts` |
@@ -78,7 +78,7 @@ What is built and reachable in the running game, where it lives, and how to try 
 |---|---|---|
 | Title screen with loading progress; Settings (Controls with remapping, Character, Fun Mode, Display, Online); English and French; credits; reduced motion, high contrast, quality presets, frame cap, FPS display | `src/ui/title.ts`, `settings.ts`, `locale.ts`, `displaySettings.ts`, `credits.ts` | Play, then Esc |
 | Character tab: name, coat, body, top, hair and colour, trousers and headwear on the one skinned avatar, a live 3D preview (second small renderer, drawn only while the tab shows), reset, and a compact look code that old codes still read; FEAT-224: six skin tones, five one-click presets, Randomise (seeded, contrast-checked), Undo, "More options" fold, and a "Customise your look" link on the title screen | `src/render/character/look.ts`, `src/ui/characterSettings.ts`, `characterPreview.ts`, `characterQuick.ts`, `render/character/presets.ts` | Esc, Character |
-| Touch controls | `src/ui/touchControls.ts`, `src/emotes/touch.ts`, touch buttons a feature declares (`src/features/menu.ts`) | Emulate a phone in browser devtools |
+| Touch controls: one dock (`src/ui/touchDock.ts`) holds every round button in a grid at the bottom right, at most 4 high and 3 wide, thumb buttons first (Bike, Jump, Menu, then running features, then the rest); what does not fit collapses into the quick menu; the HUD layout test collects every fixed or absolute box | `src/ui/touchControls.ts`, `touchDock.ts`, `src/emotes/touch.ts`, touch buttons a feature declares (`src/features/menu.ts`) | Emulate a phone in browser devtools; `node tests/hud-layout.browser.ts` |
 | Developer overlay | `src/ui/overlay.ts`, `src/core/perf.ts` | Backquote |
 
 ## Optional online features (off by default, local only)
@@ -96,7 +96,7 @@ A feature is one object registered with the registry in `src/features/registry.t
 1. Write your feature's code in its own folder (for example `src/activities/tennis.ts`). Keep it free of main.ts state; take what it needs through a small host interface.
 2. Next to it, write `feature.ts` with `export function tennisFeature(...): Feature`. Give it an `id` (lower case), `title: { en, fr }`, `isActive()`, `start()` and `stop()`.
 3. Say where it works with `where: { season, onFoot, near }` and `available(ctx)` for anything else. The menu lists it only there (and while it runs).
-4. Optional: `prompt(ctx)` (the HUD line, `{ en, fr }`), `update(dt, ctx)` (called once per frame with the feet position and the clock), `touch: { label: { en, fr } }` (a touch button, shown when available), `blocksMovement: true` for a panel or dialog, `press()` when your key is not a plain start and stop.
+4. Optional: `prompt(ctx)` (the HUD line, `{ en, fr }`), `update(dt, ctx)` (called once per frame with the feet position and the clock), `touch: { label: { en, fr } }` (a touch button, shown when available; it joins the touch dock, which collapses buttons beyond its capacity into the quick menu, so never position it yourself), `blocksMovement: true` for a panel or dialog, `press()` when your key is not a plain start and stop.
 5. Optional: `contextPriority: n` to take part in the context action (E); the highest available wins, and a running one is stopped first. Bike is 20 and sled 10.
 6. For a direct key, add an action in `src/player/input.ts` (`Action`, `ACTIONS`, `LATER_ACTIONS`, `DEFAULT_BINDINGS`), a row in `src/ui/bindingRows.ts` and its label in your strings; set `action` on the feature so the menu shows the player's own key. Keys left unbound by default are fine: the menu and E need none. Taken: all 26 letters (N and T are the online keys; Z is the menu), 1 to 5 (5 is Fly), Backquote, Esc. Free: Tab, 6 to 9. Prefer the menu and E over a new key.
 7. Register it in main.ts with one line: `registry.register(tennisFeature(...));`.

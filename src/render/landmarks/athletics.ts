@@ -11,6 +11,7 @@ import { buildTennisCourts } from "./tennis.ts";
 export const athletics: Landmark = {
   name: "athletics-fields",
   replaces: [],
+  needs: ["way/28994378"],
   build(kit) {
     buildForbesField(kit);
     buildTennisCourts(kit);

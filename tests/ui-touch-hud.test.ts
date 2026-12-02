@@ -12,7 +12,7 @@ describe("FEAT-206.3 mobile HUD", () => {
 
   it("anchors touch controls with safe-area edges", () => {
     expect(css).toMatch(/\.touch-stick[\s\S]*?var\(--edge-left\)/);
-    expect(css).toMatch(/\.touch-btn[\s\S]*?var\(--edge-right\)/);
-    expect(css).toMatch(/\.touch-jump[\s\S]*?var\(--edge-bottom\)/);
+    expect(css).toMatch(/#touch-dock[\s\S]*?var\(--edge-right\)/);
+    expect(css).toMatch(/--touch-bike-bottom: calc\(var\(--edge-bottom\)/);
   });
 });

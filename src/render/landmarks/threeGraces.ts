@@ -23,6 +23,7 @@ const CZ = -108.92;
 export const threeGraces: Landmark = {
   name: "three-graces",
   replaces: [],
+  needs: ["way/20168831"],
   build(kit) {
     kit.frame("three-graces");
     kit.datum = kit.ground([CX, CZ]);

@@ -230,6 +230,7 @@ export const molson: Landmark = {
   name: "molson-stadium",
   // No generic building stands for it: the stadium is mapped as an area only (way/165265805).
   replaces: [],
+  needs: ["relation/15982217"],
   build(kit) {
     if (!kit.world.areas.some((area) => area.id === "way/165265805")) return;
     kit.frame("molson-stadium", MOLSON_AXIS);

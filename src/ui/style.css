@@ -339,7 +339,6 @@ html, body {
   padding: 0.3rem 0.6rem;
   cursor: pointer;
 }
-.touch-chat { bottom: calc(var(--touch-bike-bottom) + 16.5rem); right: var(--edge-right); }
 #title-caption {
   margin: 0;
   color: var(--ui-notice);
@@ -768,9 +767,22 @@ html.high-contrast a {
   background: rgb(223 230 242 / 75%);
   transform: translate(-50%, -50%);
 }
-.touch-btn {
+/* The dock (src/ui/touchDock.ts) places the round buttons in a grid, bottom right; it sets the rows and columns. */
+#touch-dock {
+  /* Kept clear under the top of the screen: the top-right buttons, the prompt line and the bike hint. */
+  --dock-top: calc(var(--edge-top) + 23.5rem);
   position: absolute;
   right: max(0.75rem, var(--edge-right));
+  bottom: var(--touch-bike-bottom);
+  display: grid;
+  grid-template-columns: repeat(var(--dock-cols, 1), 3.6rem);
+  grid-template-rows: repeat(var(--dock-rows, 1), 3.6rem);
+  gap: 0.7rem;
+  pointer-events: none;
+}
+.touch-btn[data-collapsed], .touch-btn[hidden] { display: none; }
+.touch-btn {
+  position: static;
   width: 3.6rem;
   height: 3.6rem;
   border-radius: 50%;
@@ -783,13 +795,6 @@ html.high-contrast a {
   pointer-events: auto;
   touch-action: manipulation;
 }
-.touch-jump { bottom: calc(var(--touch-bike-bottom) + 4.3rem); }
-.touch-bike { bottom: var(--touch-bike-bottom); }
-.touch-swing { bottom: calc(var(--touch-bike-bottom) + 8.6rem); }
-.touch-glider { bottom: calc(var(--touch-bike-bottom) + 12.9rem); }
-/* Beside the jump button, shown only while riding. */
-.touch-bell { bottom: calc(var(--touch-bike-bottom) + 4.3rem); right: calc(max(0.75rem, var(--edge-right)) + 4.3rem); }
-.touch-bell[hidden] { display: none; }
 /* On a phone the hint sits under the dash line, clear of the thumbs. */
 body.touch-hud #hud-bike {
   /* Below the where-is, wayfinding and passport buttons (to 16.5rem) and the prompt line. */
@@ -800,18 +805,10 @@ body.touch-hud #hud-bike {
   transform: none;
   max-width: min(18rem, calc(100vw - 9rem));
 }
-/* On its side the middle of the bottom edge is free (stick left, buttons right). */
+/* On its side the middle of the bottom edge is free (stick left, buttons right); the top-right buttons are one row. */
 @media (max-height: 500px) {
+  #touch-dock { --dock-top: calc(var(--edge-top) + 6.6rem); }
   body.touch-hud #hud-bike { top: auto; bottom: var(--edge-bottom); left: 50%; transform: translateX(-50%); }
-}
-/* Winter activities sit in a second column, left of the first. The bell shows only on the bike, they only on foot. */
-.touch-sled, .touch-snow { right: calc(max(0.75rem, var(--edge-right)) + 4.3rem); }
-.touch-snow { bottom: var(--touch-bike-bottom); }
-.touch-sled { bottom: calc(var(--touch-bike-bottom) + 4.3rem); }
-.touch-sled[hidden], .touch-snow[hidden] { display: none; }
-/* Landscape phones: the tall right column would run into the top-right buttons, so the glider takes the free slot above the second column. */
-@media (max-height: 500px) {
-  .touch-glider { right: calc(max(0.75rem, var(--edge-right)) + 4.3rem); bottom: calc(var(--touch-bike-bottom) + 8.6rem); }
 }
 /* SPEC §6.3: mobile minimap 108–132 px (desktop 160–180). */
 body.touch-hud #minimap {

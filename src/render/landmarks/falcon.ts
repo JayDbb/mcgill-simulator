@@ -22,6 +22,7 @@ const CZ = 8;
 export const falcon: Landmark = {
   name: "the-falcon",
   replaces: [],
+  needs: ["way/19912993"],
   build(kit) {
     kit.frame("the-falcon");
     kit.datum = kit.ground([CX, CZ]);

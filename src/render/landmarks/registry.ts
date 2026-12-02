@@ -1,5 +1,6 @@
 /** One line per hand-built landmark. */
 import { adams } from "./adams.ts";
+import { aliceGraham } from "./aliceGraham.ts";
 import { arts } from "./arts.ts";
 import { birks } from "./birks.ts";
 import { bishopMountain } from "./bishopMountain.ts";
@@ -37,6 +38,7 @@ import { morrice } from "./morrice.ts";
 import { ottoMaass } from "./ottoMaass.ts";
 import { pulpPaper } from "./pulpPaper.ts";
 import { purvis } from "./purvis.ts";
+import { rabinovitch } from "./rabinovitch.ts";
 import { schulich } from "./schulich.ts";
 import { strathcona } from "./strathcona.ts";
 import { strathconaMusic } from "./strathconaMusic.ts";
@@ -109,6 +111,8 @@ export const LANDMARKS: readonly Landmark[] = [
   meredith,
   davis,
   duggan,
+  rabinovitch,
+  aliceGraham,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];

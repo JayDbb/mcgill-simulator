@@ -1,12 +1,8 @@
-/* Touch buttons for photo mode and the emotes: a third column, left of the winter activities'. */
-.touch-photo, .touch-emote { right: calc(max(0.75rem, var(--edge-right)) + 8.6rem); }
-.touch-photo { bottom: var(--touch-bike-bottom); }
-.touch-emote { bottom: calc(var(--touch-bike-bottom) + 4.3rem); }
-.touch-photo[hidden], .touch-emote[hidden] { display: none; }
+/* The Emote and Photo buttons live in the touch dock (src/ui/touchDock.ts). The emote list opens to the dock's left. */
 .touch-emote-menu {
   position: absolute;
-  right: calc(max(0.75rem, var(--edge-right)) + 8.6rem);
-  bottom: calc(var(--touch-bike-bottom) + 8.6rem);
+  right: calc(100% + 0.7rem);
+  bottom: 0;
   display: grid;
   gap: 0.4rem;
   pointer-events: auto;

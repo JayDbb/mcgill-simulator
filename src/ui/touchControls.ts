@@ -2,6 +2,7 @@
 import type { OrbitCamera } from "../camera/orbit.ts";
 import type { Action, Input } from "../player/input.ts";
 import type { Locale } from "./locale.ts";
+import { createTouchDock, type TouchDock } from "./touchDock.ts";
 
 const STICK_RADIUS = 48;
 
@@ -11,6 +12,9 @@ function coarsePointer(): boolean {
 
 export class TouchControls {
   readonly root: HTMLElement;
+  /** Where every round touch button goes: one grid, see touchDock.ts. */
+  readonly dock: HTMLElement;
+  private readonly dockLayout: TouchDock;
   private readonly stick: HTMLElement;
   private readonly knob: HTMLElement;
   private readonly swing: HTMLButtonElement;
@@ -41,10 +45,12 @@ export class TouchControls {
     const jump = document.createElement("button");
     jump.type = "button";
     jump.className = "touch-btn touch-jump";
+    jump.dataset.dockPrimary = "1";
     locale.setText(jump, "touchJump");
     const bike = document.createElement("button");
     bike.type = "button";
     bike.className = "touch-btn touch-bike";
+    bike.dataset.dockPrimary = "1";
     locale.setText(bike, "touchBike");
     locale.setLabel(bike, "touchBikeLabel");
     this.swing = document.createElement("button");
@@ -66,8 +72,11 @@ export class TouchControls {
       event.preventDefault();
       this.input.triggerPress("bell");
     });
-    this.root.append(this.stick, jump, bike, this.swing, this.glider, this.bell);
+    this.root.append(this.stick);
     this.host.append(this.root);
+    this.dockLayout = createTouchDock(this.root, this.stick);
+    this.dock = this.dockLayout.element;
+    this.dock.append(bike, jump, this.bell, this.swing, this.glider);
 
     this.stick.addEventListener("pointerdown", (event) => {
       if (this.stickId !== null) return;
@@ -150,6 +159,7 @@ export class TouchControls {
     this.active = coarsePointer();
     this.root.hidden = !this.active;
     document.body.classList.toggle("touch-hud", this.active);
+    this.dockLayout.layout();
   }
 
   stop(): void {

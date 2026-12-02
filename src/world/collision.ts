@@ -413,6 +413,8 @@ export class FootprintCollision implements WorldCollision {
 
   /** Nearest hit against walls, roofs and terrain. */
   raycast(origin: Vec3, direction: Vec3, maxDistance: number): RayHit | null {
+    // An unbounded or undefined reach would march the height field for ever.
+    if (!Number.isFinite(maxDistance)) return null;
     let best = Infinity;
     const midX = origin.x + (direction.x * maxDistance) / 2;
     const midZ = origin.z + (direction.z * maxDistance) / 2;

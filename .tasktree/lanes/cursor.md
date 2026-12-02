@@ -498,3 +498,9 @@ none after this commit
 - 2026-12-02T10:55Z FEAT-215.6: Davis House recognition APPROVE → [Q]. Next: Duggan House (Commons).
 
 - 2026-12-02T11:00Z FEAT-215.6: Duggan House hand-built (Commons CC BY-SA 3.0); pose `av` recognition pending.
+- 2026-12-02T11:05Z FEAT-215.6: Duggan House recognition APPROVE → [Q]. Hand-building Rabinovitch House (pose `aw`).
+
+- 2026-12-02T11:15Z FEAT-215.6: Rabinovitch REJECT (flat façade) → deeper bowed bay + oblique FRONT.out pose; re-review.
+- 2026-12-02T11:20Z FEAT-215.6: Rabinovitch recognition APPROVE → [Q]. Next: Alice Graham / Hugessen / Rexford.
+- 2026-12-02T11:40Z FEAT-215.6: Alice Graham House hand-built (Commons CC BY-SA 3.0; OSM way/340259952); pose `ax`. REJECT×2 (floating roof / mirrored bay) → rotated frame + solid copper attic + screen-aware bay layout.
+- 2026-12-02T11:45Z FEAT-215.6: Alice Graham recognition APPROVE → [Q]. Next: Lady Meredith (Ardvarna) Commons.
