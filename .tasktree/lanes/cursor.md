@@ -489,3 +489,6 @@ none after this commit
 - 2026-12-02T10:20Z FEAT-215.6: Faculty Club recognition APPROVE → [Q]. Hand-building Pulp & Paper Research Centre (Commons CC BY-SA 4.0; pose `as`).
 
 - 2026-12-02T10:30Z FEAT-215.6: Pulp & Paper REJECT (rect ground openings) → fat arched ground floor; re-review pose `as`.
+- 2026-12-02T10:35Z FEAT-215.6: Pulp & Paper recognition APPROVE → [Q]. Next: Charles Meredith House (Commons).
+
+- 2026-12-02T10:40Z FEAT-215.6: Charles Meredith House hand-built (Commons CC BY-SA 3.0); pose `at` recognition pending.

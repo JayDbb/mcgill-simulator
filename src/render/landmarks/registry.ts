@@ -25,6 +25,7 @@ import { lowerField } from "./lowerField.ts";
 import { mccall } from "./mccall.ts";
 import { mccord } from "./mccord.ts";
 import { macdonald } from "./macdonald.ts";
+import { meredith } from "./meredith.ts";
 import { mcconnell } from "./mcconnell.ts";
 import { mcintyre } from "./mcintyre.ts";
 import { molson } from "./molson.ts";
@@ -103,6 +104,7 @@ export const LANDMARKS: readonly Landmark[] = [
   facultyClub,
   universityCentre,
   pulpPaper,
+  meredith,
   // Last: its walls give way to anything already standing.
   ...stairWalls,
 ];
