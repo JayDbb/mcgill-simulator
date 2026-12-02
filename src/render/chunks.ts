@@ -37,12 +37,24 @@ export interface Chunk {
 export const triangleCount = (geometry: THREE.BufferGeometry): number =>
   (geometry.index ?? geometry.getAttribute("position")).count / 3;
 
+/** Triangles (or corners, for the copies) done before `orderByCellSteps` gives the browser a turn. */
+const TURN = 4096;
+
 /**
  * A copy of the geometry with its triangles sorted by the cell their centre lies in, and the range
  * of each cell. The same input always gives the same order, which rebuilding released data relies on.
  * An indexed geometry keeps its vertex attributes and gets a new index.
  */
 export function orderByCell(geometry: THREE.BufferGeometry, cell: number): { geometry: THREE.BufferGeometry; ranges: Range[] } {
+  return finish(orderByCellSteps(geometry, cell));
+}
+
+/**
+ * The same in steps of a few thousand triangles, for `sliced`: the largest mesh of the campus has
+ * over a million triangles and ordering it in one go is a task of 150 ms and more. Cells are counted
+ * and filled into typed arrays, so no list per cell is left for the garbage collector.
+ */
+export function* orderByCellSteps(geometry: THREE.BufferGeometry, cell: number): Steps<{ geometry: THREE.BufferGeometry; ranges: Range[] }> {
   const position = geometry.getAttribute("position");
   const index = geometry.getIndex();
   const vertex = (corner: number): number => (index ? index.getX(corner) : corner);
@@ -52,7 +64,10 @@ export function orderByCell(geometry: THREE.BufferGeometry, cell: number): { geo
   const xs = position.array;
   const stride = position.itemSize;
   const indices = index?.array;
-  const cells = new Map<number, number[]>();
+  // Cells are numbered in the order their first triangle appears.
+  const cellIds = new Map<number, number>();
+  const cellOf = new Int32Array(triangles);
+  const counts: number[] = [];
   for (let t = 0; t < triangles; t++) {
     let x = 0;
     let z = 0;
@@ -68,48 +83,73 @@ export function orderByCell(geometry: THREE.BufferGeometry, cell: number): { geo
     }
     // Two cell numbers in one key: cells are kilometres across at most, far inside 16 bits.
     const key = (Math.floor(x / cell) + 32768) * 65536 + (Math.floor(z / cell) + 32768);
-    const found = cells.get(key);
-    if (found) found.push(t);
-    else cells.set(key, [t]);
+    let id = cellIds.get(key);
+    if (id === undefined) {
+      cellIds.set(key, (id = counts.length));
+      counts.push(0);
+    }
+    cellOf[t] = id;
+    counts[id]!++;
+    if (t % TURN === TURN - 1) yield;
   }
 
   /** For each new corner, the old one. */
-  const order = new Uint32Array(triangleCount(geometry) * 3);
+  const order = new Uint32Array(triangles * 3);
+  const fill = new Int32Array(counts.length);
+  let total = 0;
+  const first = counts.map((n) => {
+    const start = total;
+    total += n * 3;
+    return start;
+  });
+  for (let t = 0; t < triangles; t++) {
+    const c = cellOf[t]!;
+    const at = first[c]! + fill[c]!;
+    fill[c]! += 3;
+    order[at] = t * 3;
+    order[at + 1] = t * 3 + 1;
+    order[at + 2] = t * 3 + 2;
+    if (t % (TURN * 4) === TURN * 4 - 1) yield;
+  }
+
   const ranges: Range[] = [];
   const point = new THREE.Vector3();
-  let start = 0;
-  for (const triangles of cells.values()) {
-    let at = start;
+  let turn = 0;
+  for (const [id, n] of counts.entries()) {
+    const start = first[id]!;
+    const end = start + n * 3;
     const box = new THREE.Box3();
-    for (const t of triangles) {
-      for (let k = 0; k < 3; k++) {
-        order[at++] = t * 3 + k;
-        box.expandByPoint(point.fromBufferAttribute(position, vertex(t * 3 + k)));
-      }
+    for (let i = start; i < end; i++) {
+      box.expandByPoint(point.fromBufferAttribute(position, vertex(order[i]!)));
+      if (++turn % (TURN * 3) === 0) yield;
     }
     const sphere = new THREE.Sphere(box.getCenter(new THREE.Vector3()), 0);
-    for (let i = start; i < at; i++) {
+    for (let i = start; i < end; i++) {
       point.fromBufferAttribute(position, vertex(order[i]!));
       sphere.radius = Math.max(sphere.radius, sphere.center.distanceTo(point));
+      if (++turn % (TURN * 3) === 0) yield;
     }
-    ranges.push({ start, count: at - start, box, sphere });
-    start = at;
+    ranges.push({ start, count: end - start, box, sphere });
   }
 
   const out = new THREE.BufferGeometry();
   if (index) {
     for (const [name, attribute] of Object.entries(geometry.attributes)) out.setAttribute(name, attribute);
     const sorted = new Uint32Array(order.length);
-    order.forEach((old, i) => { sorted[i] = index.getX(old); });
+    for (let i = 0; i < order.length; i++) {
+      sorted[i] = index.getX(order[i]!);
+      if (i % (TURN * 8) === TURN * 8 - 1) yield;
+    }
     out.setIndex(new THREE.BufferAttribute(sorted, 1));
   } else {
     for (const [name, attribute] of Object.entries(geometry.attributes)) {
       const source = attribute as THREE.BufferAttribute;
       const { itemSize } = source;
       const array = new (source.array.constructor as Float32ArrayConstructor)(order.length * itemSize);
-      order.forEach((old, i) => {
-        for (let k = 0; k < itemSize; k++) array[i * itemSize + k] = source.array[old * itemSize + k]!;
-      });
+      for (let i = 0; i < order.length; i++) {
+        for (let k = 0; k < itemSize; k++) array[i * itemSize + k] = source.array[order[i]! * itemSize + k]!;
+        if (i % (TURN * 4) === TURN * 4 - 1) yield;
+      }
       out.setAttribute(name, new THREE.BufferAttribute(array, itemSize, source.normalized));
     }
   }
@@ -139,9 +179,13 @@ export interface ChunkedMesh {
 
 /** Puts a group with the mesh's name in its place, holding one mesh per cell. */
 export function chunkMesh(mesh: THREE.Mesh, cell: number = CHUNKING.cell): ChunkedMesh {
+  return finish(chunkMeshSteps(mesh, cell));
+}
+
+function* chunkMeshSteps(mesh: THREE.Mesh, cell: number): Steps<ChunkedMesh> {
   const source = mesh.geometry;
   const again = source.userData.rebuild as (() => THREE.BufferGeometry) | undefined;
-  const { geometry: whole, ranges } = orderByCell(source, cell);
+  const { geometry: whole, ranges } = yield* orderByCellSteps(source, cell);
   // Frees any GPU buffers made while the title scene drew the unsplit mesh.
   source.dispose();
   const group = new THREE.Group();
@@ -181,7 +225,7 @@ export function* chunkSteps(scene: THREE.Scene): Steps<ChunkedMesh[]> {
   }
   const split: ChunkedMesh[] = [];
   for (const mesh of meshes) {
-    split.push(chunkMesh(mesh));
+    split.push(yield* chunkMeshSteps(mesh, CHUNKING.cell));
     yield;
   }
   return split;

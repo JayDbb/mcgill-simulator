@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { compileShaders } from "../src/render/compile.ts";
-import { CHUNKING, chunkScene, cullByDistance, orderByCell, triangleCount, type Chunk } from "../src/render/chunks.ts";
+import { CHUNKING, chunkScene, cullByDistance, orderByCell, orderByCellSteps, triangleCount, type Chunk } from "../src/render/chunks.ts";
 import type { LookContext } from "../src/render/layer.ts";
 import { createLook } from "../src/render/look.ts";
 import { campusBuildingsGeometry } from "../src/render/layers/facades.ts";
@@ -35,6 +35,24 @@ const copyOf = (geometry: THREE.BufferGeometry): number[][] =>
     .filter((a) => a !== null).map((a) => Array.from((a as THREE.BufferAttribute).array));
 
 describe("cells", () => {
+  it("are ordered in small steps that give the very result of the one-go call (PERF-101.5)", () => {
+    const source = new THREE.PlaneGeometry(3000, 3000, 220, 220).rotateX(-Math.PI / 2);
+    const whole = orderByCell(source, CHUNKING.cell);
+    const steps = orderByCellSteps(source, CHUNKING.cell);
+    let turns = 0;
+    for (;;) {
+      const next = steps.next();
+      if (next.done) {
+        expect(next.value.ranges).toEqual(whole.ranges);
+        expect(Array.from(next.value.geometry.getIndex()!.array)).toEqual(Array.from(whole.geometry.getIndex()!.array));
+        break;
+      }
+      turns++;
+    }
+    // 96,800 triangles: no turn may be more than about 6,000 of them, or the largest mesh of the campus is one long task.
+    expect(turns).toBeGreaterThanOrEqual(Math.floor(triangleCount(source) / 6000));
+  });
+
   it("keep every triangle of the real terrain and buildings, inside bounds that hold it", async () => {
     const world = await loadRealWorld();
     for (const source of [terrainGeometry(world.terrain), campusBuildingsGeometry(world)]) {
