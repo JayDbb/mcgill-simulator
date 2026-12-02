@@ -10,7 +10,7 @@ Updated: 2026-12-02. Openly licensed references live in `docs/provenance/landmar
 | Arts Building | `src/render/landmarks/arts.ts` | 5 | [Q] recognition APPROVE (FEAT-215) |
 | Redpath Museum | `src/render/landmarks/museum.ts` | 2 | [Q] recognition APPROVE (FEAT-215) |
 | Libraries | `src/render/landmarks/libraries.ts` | 2 | [Q] recognition APPROVE (FEAT-215; McLennan pose `g`) |
-| Leacock | `src/render/landmarks/leacock.ts` | 2 | Hero; FEAT-215 recognition review pending (pose `f`) |
+| Leacock | `src/render/landmarks/leacock.ts` | 2 | [Q] recognition APPROVE (FEAT-215) |
 | Burnside | `src/render/landmarks/burnside.ts` | 1 | [Q] recognition APPROVE (FEAT-215) |
 | Schulich | `src/render/landmarks/schulich.ts` | 1 | [Q] recognition APPROVE (FEAT-215) |
 | Macdonald Engineering | `src/render/landmarks/macdonald.ts` | 2 | Phase 2 |
@@ -70,8 +70,9 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | Chancellor Day Hall | `src/render/landmarks/chancellorDay.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Hosmer House | `src/render/landmarks/hosmer.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Thomson House | `src/render/landmarks/thomson.ts` | [Q] recognition APPROVE (FEAT-215) |
+| Faculty Club (Baumgarten) | `src/render/landmarks/facultyClub.ts` | Remodel from Commons mansard/portico/brick flank; recognition pending (pose `ar`) |
 
-Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next: heroes (.2). No Commons yet for Stewart Biology / Ferrier. Avoid swarm-claimed places listed in `.tasktree/journal.md`.
+Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next: Faculty Club, then Pulp and Paper if Commons holds. No Commons yet for Stewart Biology / Ferrier. Avoid swarm-claimed places listed in `.tasktree/journal.md`.
 
 ## Rules (from fidelity.md)
 

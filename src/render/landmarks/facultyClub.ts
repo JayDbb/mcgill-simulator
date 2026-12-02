@@ -1,73 +1,117 @@
 /**
- * Faculty Club (the Baumgarten House, 3450 McTavish Street, 1886-87, neo-Gothic), modelled by
- * hand: rough grey stone with pointed windows, two gabled wings round a recessed entrance court
- * that faces McTavish, a stair tower with a stone spire at the back of the court, steep slate
- * hip roofs and chimneys.
+ * Faculty Club (the Baumgarten House, 3450 McTavish Street), modelled by hand: pale
+ * greystone street front with a paired-column portico, rectangular windows, a dark mansard
+ * with dormers, and a red-brick right flank. Lettering is left out.
  *
- * Plan: the OSM outline of way/21342091 (verified): a main block with two wings and a court
- * cut into its McTavish side (-s in the frame below). The neo-Gothic style and the date are
- * public record; no photograph was available, so every height, the roof pitch, the tower and
- * the door position are APPROXIMATE.
+ * Plan: the OSM outline of way/21342091. Openly licensed photograph
+ * (docs/provenance/landmark-references.json) shows the McTavish façade and brick side;
+ * the recessed court in OSM, rear elevations and heights are guesses.
  */
-import type { Kit, Paint } from "./kit.ts";
-import { rect, sideWall } from "./kit.ts";
-import { stone } from "./weather.ts";
+import { KIND } from "../facades/geometry.ts";
+import { ccw, edgeWall, onWall, type Paint, type Wall } from "./kit.ts";
+import { brick, stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
-import { eachWall, pointedArch, spire } from "./stonework.ts";
-import { dentils } from "./ornament.ts";
+import { eachWall, opening } from "./stonework.ts";
 
-export const FACULTY_CLUB_AXIS = [0.8192, 0.5736] as const;
-export const FACULTY_CLUB_HEIGHT = { eave: 10.6, ridge: 17.2, tower: 15.5, spire: 25 } as const;
+export const FACULTY_CLUB_HEIGHT = { lobby: 4.4, storey: 3.6, storeys: 2, eave: 11.8, mansard: 16.4 } as const;
 
-const WALL: Paint = stone("greystone", "#e0d6c3");
-const TRIM: Paint = stone("smooth", "#e6dcc6");
-const ROOF: Paint = { surface: "slate", color: "#c5bfc4" };
-const DECK: Paint = { surface: "flat" };
-const FRAME = "#4a443b";
+/** McTavish street span (Commons façade + brick flank junction). */
+const FRONT = edgeWall([-134.45, 81.46], [-156.95, 66.16]);
+
+const WALL: Paint = stone("greystone", "#d8d2c6");
+const TRIM: Paint = stone("smooth", "#cfc6b8");
+const BRICK: Paint = brick("#9a5a48");
+const MANSARD: Paint = { surface: "smooth", color: "#3a4048", kind: KIND.bare };
+const DECK: Paint = { surface: "flat", color: "#9a968e" };
+const FRAME = "#2e2c28";
+const IRON: Paint = { surface: "smooth", color: "#1c1f27", kind: KIND.bare };
+
+type LongWall = Wall & { length: number };
+
+/** The Commons street face is the ~27 m SW edge; the long NE edge is the brick flank. */
+function isFront(wall: LongWall): boolean {
+  return wall.length > 24 && wall.length < 30;
+}
+
+function isBrickFlank(wall: LongWall): boolean {
+  return wall.length > 30;
+}
 
 export const facultyClub: Landmark = {
   name: "faculty-club",
   replaces: ["way/21342091"],
-  build(kit: Kit) {
-    kit.frame("faculty-club", FACULTY_CLUB_AXIS);
+  build(kit) {
+    kit.frame("faculty-club");
     const building = kit.world.buildings.find((b) => b.id === "way/21342091");
     if (!building) return;
     const outline = kit.outline(building);
-    kit.datum = kit.ground([-92, 133]);
-    const { eave, ridge, tower, spire: apex } = FACULTY_CLUB_HEIGHT;
+    const centre = outline.reduce(
+      (s, p) => [s[0] + p[0] / outline.length, s[1] + p[1] / outline.length] as const,
+      [0, 0] as const,
+    );
+    kit.datum = kit.ground(centre);
+    const { lobby, storey, storeys, eave, mansard } = FACULTY_CLUB_HEIGHT;
     kit.mass(outline, eave, WALL, DECK);
     eachWall(outline, (wall) => {
       if (wall.length < 2.5) return;
-      kit.slab(wall, 0, wall.length, -1.5, 0.8, 0.2, TRIM);
-      kit.slab(wall, 0, wall.length, 4.3, 4.6, 0.2, TRIM);
-      kit.slab(wall, 0, wall.length, eave - 0.45, eave + 0.2, 0.45, TRIM);
-      if (wall.length > 5) dentils(kit, wall, 0.3, wall.length - 0.3, eave - 0.85, TRIM, 0.5, 0.28, 0.25);
-      const count = Math.max(1, Math.floor(wall.length / 3.6));
-      for (let i = 0; i < count; i++) {
-        const u = ((i + 0.5) * wall.length) / count;
-        const w = Math.min(1.5, wall.length / count - 1.2);
-        pointedArch(kit, wall, u, 0.9, 3.3, w, TRIM, { lit: 0.5, frame: FRAME });
-        pointedArch(kit, wall, u, 5.2, 8.0, w, TRIM, { lit: 0.55, frame: FRAME });
-        if (i > 0) kit.slab(wall, (i * wall.length) / count - 0.2, (i * wall.length) / count + 0.2, 0.8, eave - 0.45, 0.28, WALL);
+      const front = isFront(wall);
+      const flank = isBrickFlank(wall);
+      if (flank) {
+        // Commons: red-brick right side under the same mansard.
+        kit.panel(wall, 0.05, wall.length - 0.05, 0.1, eave - 0.15, 0.08, BRICK);
+      }
+      const bays = front ? 5 : Math.max(2, Math.floor(wall.length / 4.8));
+      const bayW = wall.length / bays;
+      for (let i = 0; i < bays; i++) {
+        const u = (i + 0.5) * bayW;
+        const door = front && i === 2;
+        if (door) {
+          opening(kit, wall, u, 0.35, lobby - 0.2, Math.min(2.6, bayW - 0.7), {
+            lit: 0.85, frame: FRAME, opening: "portal", surround: "#d2ccc0",
+          });
+        } else {
+          opening(kit, wall, u, 0.7, lobby - 0.35, Math.min(1.55, bayW - 0.85), {
+            lit: 0.45, frame: FRAME, surround: "#d2ccc0", hood: "flat",
+          });
+        }
+        for (let k = 0; k < storeys; k++) {
+          const y0 = lobby + k * storey + 0.4;
+          const y1 = lobby + (k + 1) * storey - 0.45;
+          opening(kit, wall, u, y0, y1, Math.min(door ? 1.9 : 1.45, bayW - 0.9), {
+            lit: 0.35, frame: FRAME, surround: "#d2ccc0", hood: "flat",
+          });
+        }
+      }
+      kit.slab(wall, 0, wall.length, eave - 0.35, eave + 0.2, 0.35, TRIM);
+      // Iron balcony cue on an upper bay (Commons left).
+      if (front) {
+        const u = bayW * 0.5;
+        kit.slab(wall, u - 1.1, u + 1.1, lobby + storey - 0.15, lobby + storey + 0.05, 0.55, IRON);
       }
     });
-    // The two wings on McTavish and the main block each get a steep hip roof; the wings also
-    // carry a stone gable on the street face.
-    kit.hipRoof(-92.9, -83.8, 121.5, 130.1, eave + 0.2, ridge - eave - 1.5, ROOF);
-    kit.hipRoof(-92.9, -83.8, 137.3, 144.4, eave + 0.2, ridge - eave - 1.5, ROOF);
-    kit.hipRoof(-84.2, -60.3, 120.0, 144.0, eave + 0.2, ridge - eave, ROOF);
-    for (const [d0, d1] of [[121.7, 129.9], [137.5, 144.2]] as const) {
-      kit.pediment(sideWall(-92.7, -1), d0 + 0.6, d1 - 0.6, eave + 0.2, 3.0, 0.15, WALL, TRIM, 0.28);
+    // Paired-column portico — Commons cue.
+    const mid = FRONT.length / 2;
+    const porch = ccw([
+      onWall(FRONT, mid - 4.8, -0.1),
+      onWall(FRONT, mid + 4.8, -0.1),
+      onWall(FRONT, mid + 4.2, 3.8),
+      onWall(FRONT, mid - 4.2, 3.8),
+    ]);
+    kit.prism(porch, lobby - 0.15, lobby + 0.4, TRIM, TRIM, TRIM);
+    for (const side of [-1, 1] as const) {
+      for (const pair of [0.55, 1.55] as const) {
+        const u = mid + side * pair * 1.7;
+        kit.slab(FRONT, u - 0.22, u + 0.22, 0.1, lobby - 0.15, 3.5, TRIM);
+      }
     }
-    // The stair tower at the back of the court, with the front door, under a stone spire.
-    const square = rect(-87.6, -84, 130.6, 136.4);
-    kit.mass(square, tower, WALL, DECK);
-    kit.slab(sideWall(-87.6, -1), 130.6, 136.4, tower - 0.5, tower + 0.2, 0.4, TRIM);
-    const face = sideWall(-87.6, -1);
-    pointedArch(kit, face, 133.5, 0.3, 3.6, 2.4, TRIM, { lit: 0.85, opening: "portal", frame: FRAME });
-    pointedArch(kit, face, 133.5, 6.0, 9.0, 1.1, TRIM, { lit: 0.5, frame: FRAME });
-    pointedArch(kit, face, 133.5, 11.0, 13.4, 1.1, TRIM, { lit: 0.5, frame: FRAME });
-    spire(kit, rect(-87.4, -84.2, 130.8, 136.2), tower + 0.2, apex, ROOF);
-    for (const [s, d] of [[-75, 129], [-68, 135]] as const) kit.box(s - 0.6, s + 0.6, d - 0.6, d + 0.6, ridge - 2.5, ridge + 1.8, WALL);
+    kit.slab(FRONT, mid - 2.6, mid + 2.6, 0.05, 0.45, 3.2, TRIM);
+    // Dark mansard with dormers.
+    kit.prism(outline, eave, mansard - 1.1, MANSARD, MANSARD, MANSARD);
+    kit.box(centre[0]! - 9, centre[0]! + 9, centre[1]! - 7, centre[1]! + 7, mansard - 1.1, mansard, MANSARD, MANSARD);
+    for (const t of [0.2, 0.4, 0.6, 0.8] as const) {
+      const u = FRONT.length * t;
+      kit.pediment(FRONT, u - 1.35, u + 1.35, eave + 0.15, 2.2, 1.0, WALL, MANSARD, 0.22);
+      opening(kit, FRONT, u, eave + 0.35, eave + 1.85, 1.05, { lit: 0.28, frame: FRAME, surround: null });
+    }
   },
 };
