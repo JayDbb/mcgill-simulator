@@ -77,11 +77,23 @@ async function check(width: number, height: number, touch: boolean): Promise<voi
       await page.waitForTimeout(ms);
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     } else {
-      await page.keyboard.down("Enter");
+      await page.keyboard.down("Digit7");
       await page.waitForTimeout(ms);
-      await page.keyboard.up("Enter");
+      await page.keyboard.up("Digit7");
     }
   };
+
+  if (!touch) {
+    // Enter from the page body opens the campus chat (the swing key is not Enter), and Escape closes it.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press("Enter");
+    await page.locator("#chat-panel:not([hidden])").waitFor({ timeout: 5000 });
+    // Escape in the text field is the field's own; leave the field, then Escape closes the panel.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press("Escape");
+    await page.locator("#chat-panel[hidden]").waitFor({ state: "attached", timeout: 5000 });
+    step(`${label}: Enter from the body opens the chat`);
+  }
 
   if (touch) await page.locator(".touch-tennis").tap();
   else await page.keyboard.press("KeyE");
@@ -125,6 +137,20 @@ async function check(width: number, height: number, touch: boolean): Promise<voi
   if (!touch) assert.equal(await page.locator("#settings:not([hidden])").count(), 0, "Escape left tennis without opening settings");
   await shot(page, `${label}-6-left`);
   step(`${label}: left the game`);
+
+  if (!touch) {
+    // Enter is not the swing key: held during a practice rally it does not wind up the racket.
+    await page.keyboard.press("KeyE");
+    await until(page, "second game started", (s) => s.tennis !== null);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.waitForTimeout(400);
+    await page.keyboard.down("Enter");
+    await page.waitForTimeout(500);
+    const during = await snapshot(page);
+    await page.keyboard.up("Enter");
+    assert.equal(during.tennis!.swing, "idle", "Enter does not swing");
+    step(`${label}: Enter does not swing during a rally`);
+  }
   await context.close();
 }
 

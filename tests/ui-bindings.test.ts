@@ -128,3 +128,38 @@ describe("campus passport key", () => {
     expect(passportFrench.bindCampusPassport).not.toBe(passportEnglish.bindCampusPassport);
   });
 });
+
+describe("keys owned by raw listeners", () => {
+  const RAW = ["Enter", "Slash", "KeyN", "KeyT"];
+  const fresh = (): Input => {
+    installStorage();
+    return new Input(fakeWindow());
+  };
+
+  it("lists Enter, Slash, N and T as reserved", async () => {
+    const { RESERVED_KEYS } = await import("../src/player/input.ts");
+    expect([...RESERVED_KEYS].sort()).toEqual([...RAW].sort());
+  });
+
+  it("gives no default action a reserved key", () => {
+    for (const action of ACTIONS) for (const code of RAW) expect(DEFAULT_BINDINGS[action]).not.toContain(code);
+  });
+
+  it("refuses to bind a reserved key, with a Key taken message in both languages", async () => {
+    const { messages } = await import("../src/ui/locale.ts");
+    for (const code of RAW) {
+      const input = fresh();
+      const before = input.getBindings();
+      expect(input.setBinding("jump", 0, code)).toEqual({ ok: false, reason: "reserved" });
+      expect(input.getBindings()).toEqual(before);
+    }
+    expect(messages.en.bindReserved).toMatch(/^Key taken/);
+    expect(messages.fr.bindReserved).toMatch(/^Touche prise/);
+  });
+
+  it("drops a reserved key saved by an older version", () => {
+    installStorage();
+    memory.set("mcgill.bindings.v1", JSON.stringify({ tennis: ["Enter"] }));
+    expect(new Input(fakeWindow()).getBindings().tennis).toEqual(DEFAULT_BINDINGS.tennis);
+  });
+});

@@ -86,9 +86,12 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   snowAngel: ["Digit4"],
   menu: ["KeyZ"],
   fly: ["Digit5"],
-  /** The racket: hold to wind up, let go to swing. Starting tennis is the context action (E) or the menu (Z). */
-  tennis: ["Enter"],
-  /** Skis on and off at a ski spot (FEAT-222). Free: Tab and 7 to 9. */
+  /**
+   * The racket: hold to wind up, let go to swing. Starting tennis is the context action (E) or the menu (Z).
+   * Not Enter (it opens the campus chat) and not Space (it jumps).
+   */
+  tennis: ["Digit7"],
+  /** Skis on and off at a ski spot (FEAT-222). Free: Tab, 8 and 9. */
   ski: ["Digit6"],
 };
 
@@ -99,6 +102,12 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
 export const ALLOWED_OVERLAPS: ReadonlyArray<readonly [Action, Action]> = [
   ["chargeJump", "releaseLedge"],
 ];
+
+/**
+ * Keys that raw listeners outside this table own: Enter (campus chat), Slash (nearby chat), N (notes), T (tag).
+ * No action may be bound to them, so a remap can never collide with those listeners.
+ */
+export const RESERVED_KEYS: readonly string[] = ["Enter", "Slash", "KeyN", "KeyT"];
 
 const STORAGE_KEY = "mcgill.bindings.v1";
 
@@ -125,7 +134,7 @@ function loadBindings(): BindingMap {
     for (const action of ACTIONS) {
       const value = parsed[action];
       if (!Array.isArray(value)) continue;
-      const codes = value.filter((code): code is string => typeof code === "string" && code.length > 0);
+      const codes = value.filter((code): code is string => typeof code === "string" && code.length > 0 && !RESERVED_KEYS.includes(code));
       if (codes.length === 0) continue;
       defaults[action] = codes.slice(0, 2);
       stored.push(action);
@@ -252,6 +261,7 @@ export class Input {
   setBinding(action: Action, slot: number, code: string): { ok: true; displaced?: Action[] } | { ok: false; reason: string } {
     if (slot < 0 || slot > 1) return { ok: false, reason: "slot" };
     if (!code) return { ok: false, reason: "empty" };
+    if (RESERVED_KEYS.includes(code)) return { ok: false, reason: "reserved" };
 
     const displaced: Action[] = [];
     for (const other of ACTIONS) {

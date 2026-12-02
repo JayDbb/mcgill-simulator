@@ -30,7 +30,7 @@ The keys below are the defaults in `DEFAULT_BINDINGS` (`src/player/input.ts`). T
 | Fly: take off, glide down and land (a second press, or Escape, sets you down at once) | 5 |
 | Sled: sit down, stand up (winter, at a sled spot) | L |
 | Snowball: pack, then throw (winter) | J |
-| Tennis swing: hold to wind up (power), release to hit; aim with the camera (on a court, any season) | Enter |
+| Tennis swing: hold to wind up (power), release to hit; aim with the camera (on a court, any season) | 7 |
 | Skis: put on, take off (winter, at a ski spot; E and the quick menu do the same) | 6 |
 | Debug overlay | Backquote (`) |
 | Settings | Esc |
@@ -41,7 +41,7 @@ On skis, downhill: W (held) pushes off and tucks for speed, A and D steer (hard 
 
 On a bike: W pedals, S brakes (hold to back up), A and D steer, Shift sprints, Space hops, G rings the bell. On a sled: forward or Space pushes off, A and D steer, S brakes, L stands up.
 
-On a tennis court (beside Forbes Field) E starts a match and the quick menu (Z) also offers a practice rally; E or Esc leaves. Hold Enter to wind up, release to swing; walk with W A S D to reach the ball.
+On a tennis court (beside Forbes Field) E starts a match and the quick menu (Z) also offers a practice rally; E or Esc leaves. Hold 7 to wind up, release to swing; walk with W A S D to reach the ball.
 
 ### Free flight (always available; start with 5, the quick menu or the Fly touch button)
 

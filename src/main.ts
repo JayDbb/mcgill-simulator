@@ -635,7 +635,7 @@ async function start(): Promise<void> {
         keyBindingStatus.hidden = true;
       }
     } else {
-      locale.setText(keyBindingStatus, result.reason === "empty" ? "bindRefusedEmpty" : result.reason === "slot" ? "bindRefusedSlot" : "bindRefusedOther");
+      locale.setText(keyBindingStatus, result.reason === "empty" ? "bindRefusedEmpty" : result.reason === "reserved" ? "bindReserved" : result.reason === "slot" ? "bindRefusedSlot" : "bindRefusedOther");
       keyBindingStatus.hidden = false;
     }
     refreshFunBindings();
