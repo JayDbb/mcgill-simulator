@@ -19,4 +19,5 @@ human-only/
     ├── [H] OPS-900.4 Deploy or publish anything outside the local machine
     ├── [H] OPS-900.5 Ask Quebec's geodesy service whether CC-BY covers station sheet heights, or provide openly licensed survey checkpoints
     ├── [x] OPS-900.6 Decide on AI-made McGill landmarks and the public repository: McGill's visual identity guide restricts AI representations of its buildings and landmarks
-    └── [H] OPS-900.7 Decide whether the NRCan geodetic station reports may be used as the independent height reference: read NRCan's terms and confirm the Open Government Licence - Canada covers the City of Montreal marks (docs/provenance/height-reference-candidates.md)
+    ├── [H] OPS-900.7 Decide whether the NRCan geodetic station reports may be used as the independent height reference: read NRCan's terms and confirm the Open Government Licence - Canada covers the City of Montreal marks (docs/provenance/height-reference-candidates.md)
+    └── [H] OPS-900.8 Decide the frame-rate budget for integrated GPUs: the Intel iGPU measures 33 ms median and 67 ms p95 at 1080p High (and the SPEC Medium target is 45 fps); either keep the budget and fund optimisation, or lower the target or the supported hardware list (docs/gate-p2-evidence.md, data/reports/performance.md)
