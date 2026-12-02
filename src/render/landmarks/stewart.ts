@@ -7,7 +7,8 @@
  * VERIFIED: the plan is the OSM outline of way/19913855 (a 21 m wide main block about 80 m long
  * and a cross wing about 55 m long), the 37 m height (OSM `height`), and the entrance position
  * (the start of footpath way/1218406659, which begins against that wall).
- * APPROXIMATED: the storey count, bay rhythm, brick and concrete colours, canopy and penthouse.
+ * APPROXIMATED: the storey count, bay rhythm, brick and concrete colours, canopy, penthouse and the
+ * brick stair tower with its stone cap on the roof (its spot is a guess).
  * No photograph of the building was available.
  */
 import type { Kit, Paint, Wall } from "./kit.ts";
@@ -15,6 +16,7 @@ import { onWall } from "./kit.ts";
 import { brick, stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening } from "./stonework.ts";
+import { penthouse } from "./campusBlock.ts";
 
 /** Direction of the main block (verified: OSM edge from (-436.7, 74.5) to (-468.4, 121.2)). */
 export const STEWART_AXIS = [-0.562, 0.828] as const;
@@ -23,6 +25,8 @@ export const STEWART_HEIGHT = { ground: 5, storey: 3.85, storeys: 8, roof: 37 } 
 const DOOR_WORLD = [-449, 97] as const;
 /** A point inside the main block, for the penthouse (middle of its two long sides). */
 const PENTHOUSE_WORLD = [-452, 88] as const;
+/** A second roof point inside the main block, 22 m further along its axis (approximate). */
+const TOWER_WORLD = [-465, 106] as const;
 
 const WALL: Paint = brick("#a86e55", 0.8, 0.8);
 const PIER: Paint = stone("concrete", "#cfc9bc");
@@ -53,7 +57,7 @@ export const stewart: Landmark = {
       const gap = Math.hypot(s - door[0], d - door[1]);
       if (!found.hit || gap < found.hit.gap) found.hit = { wall, u, gap };
       kit.slab(wall, 0, wall.length, roof - 1.2, roof + 0.8, 0.4, BAND);
-      const bays = Math.max(1, Math.round(wall.length / 4));
+      const bays = Math.max(1, Math.round(wall.length / 4.4));
       const bay = wall.length / bays;
       for (let k = 0; k < storeys; k++) {
         const y0 = ground + k * storey;
@@ -83,5 +87,11 @@ export const stewart: Landmark = {
     }
     const [ps, pd] = kit.toFrame([PENTHOUSE_WORLD[0], PENTHOUSE_WORLD[1]]);
     kit.box(ps - 7, ps + 7, pd - 4, pd + 4, roof + 0.1, roof + 4, BAND, DECK);
+    // Roofline: a taller brick stair/lift tower with an overhanging stone cap, towards the south end of the main block.
+    // Its spot is a guess (the pack has no roof detail); `penthouse` shrinks or drops it if it would hang over a wall.
+    const tower = kit.toFrame([TOWER_WORLD[0], TOWER_WORLD[1]]);
+    if (penthouse(kit, outline, roof, 10, [3.2, 3.2], WALL, PIER, tower)) {
+      kit.box(tower[0] - 3.8, tower[0] + 3.8, tower[1] - 3.8, tower[1] + 3.8, roof + 10, roof + 10.6, BAND, BAND);
+    }
   },
 };
