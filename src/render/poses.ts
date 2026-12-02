@@ -55,18 +55,18 @@ export const REVIEW_POSES: Record<string, Pose> = {
   k: { eye: { x: -75, z: -140, height: 4 }, target: { x: -95, z: -190, height: 10 } },
   /** James Administration: the front. */
   l: { eye: { x: -128, z: -227, height: 8 }, target: { x: -146, z: -255, height: 11 } },
-  /** Morrice Hall: the tower and wing. */
-  m: { eye: { x: -138, z: -18, height: 5 }, target: { x: -165, z: -30, height: 11 } },
+  /** Morrice Hall: the tower and wing. (Eye moved clear of the neighbouring prisms, with the line of sight to the target open.) */
+  m: { eye: { x: -142, z: -24, height: 5 }, target: { x: -165, z: -30, height: 11 } },
   /** Strathcona Anatomy and Dentistry: the doorway. */
   n: { eye: { x: -280, z: -370, height: 16 }, target: { x: -335, z: -400, height: 10 } },
-  /** McIntyre Medical: curved tower from the south-east, reading piers and canopy. */
-  o: { eye: { x: -475, z: 155, height: 14 }, target: { x: -535, z: 85, height: 30 } },
+  /** McIntyre Medical: curved tower from above the south-east, reading piers and canopy. (Eye moved up and out: it stood inside a brick tower's prism, so that tower's cornice hung in the sky; at street level the tower still fills the frame.) */
+  o: { eye: { x: -440, z: 190, height: 70 }, target: { x: -535, z: 85, height: 30 } },
   /** McIntyre Medical: the whole curved tower from the south, over Pine Avenue. */
   s: { eye: { x: -535, z: 185, height: 28 }, target: { x: -535, z: 80, height: 30 } },
   /** The Y-intersection, looking toward the Arts Building. */
   p: { eye: { x: -55, z: -70, height: 14 }, target: { x: -95, z: -115, height: 0 } },
-  /** The long mapped retaining wall below the Lower Field. */
-  r: { eye: { x: -62, z: 26, height: 3 }, target: { x: -46, z: 12, height: 2 } },
+  /** The long mapped retaining wall below the Lower Field. (Eye moved 6 m: it was inside a McLennan Library solid.) */
+  r: { eye: { x: -58, z: 22, height: 3 }, target: { x: -46, z: 12, height: 2 } },
   /** The mapped fence that runs across the Lower Field toward the gates. */
   t: { eye: { x: 46, z: 40, height: 2.2 }, target: { x: 30, z: 26, height: 1.5 } },
   /** The stairs on the Lower Field side of the Arts Building. */
@@ -75,12 +75,12 @@ export const REVIEW_POSES: Record<string, Pose> = {
   u: { eye: { x: -470, z: -740, height: 28 }, target: { x: -410, z: -700, height: 2 } },
   /** Percival Molson Stadium: from the east stands toward the mountain-side bleachers. */
   v: { eye: { x: -350, z: -700, height: 22 }, target: { x: -430, z: -710, height: 6 } },
-  /** Strathcona Music / RVC: Sherbrooke south front and crenellated portico. */
-  w: { eye: { x: 99, z: -118, height: 7 }, target: { x: 131, z: -164, height: 10 } },
-  /** M. H. Wong Building: standing in the L notch under the plaza canopy. */
-  x: { eye: { x: -225, z: -355, height: 6 }, target: { x: -245, z: -335, height: 7 } },
-  /** McConnell Engineering: from James square. */
-  y: { eye: { x: -20, z: -220, height: 5 }, target: { x: -55, z: -250, height: 18 } },
+  /** Strathcona Music: the crenellated four-arch arcade, from the court between it and Royal Victoria College. (The old eye and target were on the RVC wing and the eye was inside a landmark solid.) */
+  w: { eye: { x: 140, z: -203, height: 4 }, target: { x: 134, z: -218, height: 9 } },
+  /** M. H. Wong Building: standing in the L notch under the plaza canopy. (Eye moved clear of the neighbouring prisms, with the line of sight to the target open.) */
+  x: { eye: { x: -225, z: -335, height: 6 }, target: { x: -245, z: -335, height: 7 } },
+  /** McConnell Engineering: from James square. (Eye moved clear of the neighbouring prisms, with the line of sight to the target open.) */
+  y: { eye: { x: -24, z: -214, height: 5 }, target: { x: -55, z: -250, height: 18 } },
   /** Queen Victoria statue — close elevated; plaza railings omitted in barrierPieces. */
   z: { eye: { x: 184, z: -222, height: 5 }, target: { x: 179, z: -216, height: 3.3 } },
   /** Duff Medical: SE pullback — greystone, copper hip, crow-steps and turret in one frame. */
@@ -91,8 +91,8 @@ export const REVIEW_POSES: Record<string, Pose> = {
   ac: { eye: { x: 95, z: -40, height: 6 }, target: { x: 95, z: -100, height: 12 } },
   /** Macdonald-Harrington Building from Sherbrooke. */
   ad: { eye: { x: -15, z: -120, height: 5 }, target: { x: -30, z: -160, height: 10 } },
-  /** Birks Building: head-on to the projecting porch and steep hip. */
-  ae: { eye: { x: -106, z: -284, height: 7 }, target: { x: -133, z: -302, height: 9 } },
+  /** Birks Building: head-on to the projecting porch and steep hip. (Eye moved clear of the neighbouring prisms, with the line of sight to the target open.) */
+  ae: { eye: { x: -90, z: -300, height: 7 }, target: { x: -133, z: -302, height: 9 } },
   /** Brown Student Services: SE outside the footprint toward the clinic canopy face. */
   af: { eye: { x: -205, z: -45, height: 14 }, target: { x: -257, z: 15, height: 8 } },
   /** Elizabeth Wirth: east of the tower (avoids Strathcona) toward canopy + blue glass wing. */
@@ -105,30 +105,30 @@ export const REVIEW_POSES: Record<string, Pose> = {
   aj: { eye: { x: 42, z: -255, height: 14 }, target: { x: 12, z: -221, height: 11 } },
   /** James McGill statue: side view — stride, coat, cane and hat fill the frame. */
   ak: { eye: { x: 29.5, z: -46.6, height: 3.5 }, target: { x: 21.1, z: -46.6, height: 4.0 } },
-  /** Bronfman / Desautels: along garden flank so pier depth reads (no branded gateway). */
-  al: { eye: { x: -108, z: 175, height: 8 }, target: { x: -80, z: 150, height: 13 } },
+  /** Bronfman / Desautels: along garden flank so pier depth reads (no branded gateway). (Eye moved clear of the neighbouring prisms, with the line of sight to the target open.) */
+  al: { eye: { x: -108, z: 185, height: 8 }, target: { x: -80, z: 150, height: 13 } },
   /** Purvis Hall: street front — five bays, arched ground openings, cornice balustrade. */
   am: { eye: { x: -430, z: -105, height: 6 }, target: { x: -453, z: -90, height: 8 } },
-  /** Wilson Hall: elevated head-on — twin gables clear of street trees. */
-  an: { eye: { x: -86, z: -322, height: 14 }, target: { x: -100.4, z: -298.3, height: 13 } },
+  /** Wilson Hall: elevated head-on — twin gables clear of street trees. (Eye moved clear of the neighbouring prisms, with the line of sight to the target open.) */
+  an: { eye: { x: -86, z: -320, height: 15 }, target: { x: -100.4, z: -298.3, height: 13 } },
   /** Chancellor Day Hall: pullback stair front — twin turrets, arches, steps. */
   ao: { eye: { x: -372, z: 120, height: 12 }, target: { x: -401.5, z: 97.9, height: 12 } },
   /** Hosmer House: street front — porch columns and mansard dormers. */
   ap: { eye: { x: -492, z: 222, height: 8 }, target: { x: -512.2, z: 206.5, height: 9 } },
-  /** Thomson House: close McTavish front — central stoop and door fill the frame. */
-  aq: { eye: { x: -345, z: -72, height: 5 }, target: { x: -332.3, z: -60.6, height: 4.5 } },
+  /** Thomson House: close McTavish front — central stoop and door fill the frame. (Eye moved clear of the neighbouring prisms, with the line of sight to the target open.) */
+  aq: { eye: { x: -333, z: -72, height: 5 }, target: { x: -332.3, z: -60.6, height: 4.5 } },
   /** Faculty Club / Baumgarten: elevated McTavish — portico, mansard dormers and brick corner. */
   ar: { eye: { x: -165, z: 100, height: 12 }, target: { x: -140, z: 68, height: 8 } },
-  /** Pulp & Paper: University front — fat arched ground openings must read. */
-  as: { eye: { x: 88, z: -205, height: 5 }, target: { x: 68, z: -182, height: 3.5 } },
+  /** Pulp & Paper: University front — fat arched ground openings must read. (Eye moved clear of the neighbouring prisms, with the line of sight to the target open.) */
+  as: { eye: { x: 80, z: -197, height: 5 }, target: { x: 68, z: -182, height: 3.5 } },
   /** Charles Meredith House: elevated courtyard — brick, quoins, arched stone entry. */
   at: { eye: { x: -488.9, z: 1.28, height: 12 }, target: { x: -509.15, z: -11.58, height: 5 } },
-  /** Davis House: elevated street — bay, columned porch and brick/stone massing. */
-  au: { eye: { x: -598.85, z: 142.35, height: 9 }, target: { x: -577.85, z: 157.66, height: 7 } },
+  /** Davis House: elevated street — bay, columned porch and brick/stone massing. (Eye moved clear of the neighbouring prisms, with the line of sight to the target open.) */
+  au: { eye: { x: -616.85, z: 152.35, height: 9 }, target: { x: -577.85, z: 157.66, height: 7 } },
   /** Duggan House: hillside — greystone mass and dark corner turret. */
   av: { eye: { x: -410, z: -160, height: 14 }, target: { x: -431.5, z: -141.5, height: 12 } },
-  /** Rabinovitch House: oblique from FRONT.out — deep bowed bay and stone fins. */
-  aw: { eye: { x: -579.92, z: 253.15, height: 7 }, target: { x: -572.63, z: 267.53, height: 7 } },
+  /** Rabinovitch House: oblique from FRONT.out — deep bowed bay and stone fins. (Eye moved clear of the neighbouring prisms, with the line of sight to the target open.) */
+  aw: { eye: { x: -571.92, z: 245.15, height: 7 }, target: { x: -572.63, z: 267.53, height: 7 } },
   /** Alice Graham House: courtyard face — bay, copper/red roof and chimneys. */
   ax: { eye: { x: -540.5, z: 225.0, height: 11 }, target: { x: -518.6, z: 242.9, height: 9 } },
   /** Lady Meredith House: courtyard face — red brick, slate roof, bay and chimneys. */
@@ -137,18 +137,18 @@ export const REVIEW_POSES: Record<string, Pose> = {
   az: { eye: { x: -364.0, z: 12.6, height: 11 }, target: { x: -351.6, z: -5.5, height: 8 } },
   /** McConnell Arena: SE flank — brick mass, copper vault and glass atrium. */
   ba: { eye: { x: -501.5, z: -998.3, height: 40 }, target: { x: -545.5, z: -931.5, height: 34 } },
-  /** Angus–McIntyre Houses: Peel front — brownstone, bay, porch and conical turret. */
-  bb: { eye: { x: -402.5, z: -48.0, height: 11 }, target: { x: -377.5, z: -36.5, height: 10 } },
+  /** Angus–McIntyre Houses: Peel front — brownstone, bay, porch and conical turret. (Eye moved clear of the neighbouring prisms, with the line of sight to the target open.) */
+  bb: { eye: { x: -406.5, z: -28, height: 11 }, target: { x: -377.5, z: -36.5, height: 10 } },
   /** Sherbrooke 680: street corner looking up the glass curtain prow. */
   bc: { eye: { x: 150.0, z: -140.0, height: 8 }, target: { x: 175.0, z: -110.0, height: 35 } },
-  /** Maison James-Reid-Wilson: Sherbrooke front — pink mansard and arched porch. */
-  bd: { eye: { x: -230.0, z: 370.0, height: 6 }, target: { x: -205.0, z: 340.0, height: 12 } },
-  /** Maison Louis-Joseph-Forget: Sherbrooke front — slate mansard, bay and portal. */
-  be: { eye: { x: -225.0, z: 360.0, height: 9 }, target: { x: -202.0, z: 328.0, height: 11 } },
-  /** Beatty Hall: Avenue des Pins front — central porch bay and attic colonnade. */
-  bf: { eye: { x: -667.4, z: 221.7, height: 6 }, target: { x: -655.3, z: 203.5, height: 9 } },
+  /** Maison James-Reid-Wilson: Sherbrooke front — pink mansard and arched porch. (Eye moved clear of the neighbouring prisms, with the line of sight to the target open.) */
+  bd: { eye: { x: -212, z: 384, height: 6 }, target: { x: -205.0, z: 340.0, height: 12 } },
+  /** Maison Louis-Joseph-Forget: Sherbrooke front — slate mansard, bay and portal. (Eye moved clear of the neighbouring prisms, with the line of sight to the target open.) */
+  be: { eye: { x: -221, z: 354, height: 9 }, target: { x: -202.0, z: 328.0, height: 11 } },
+  /** Beatty Hall: Avenue des Pins front — central porch bay and attic colonnade. (Eye moved clear of the neighbouring prisms, with the line of sight to the target open.) */
+  bf: { eye: { x: -677.4, z: 211.7, height: 6 }, target: { x: -655.3, z: 203.5, height: 9 } },
   /** Meredith Stables: courtyard south front — mansard dormers left, fat gable arch right. */
   bg: { eye: { x: -487.6, z: -18.1, height: 9 }, target: { x: -484.0, z: -5.8, height: 7 } },
-  /** FACE / Montreal High School: University Street courtyard — colonnade and pediment. */
-  bh: { eye: { x: -0.2, z: -308.6, height: 6 }, target: { x: 25.5, z: -290.9, height: 10 } },
+  /** FACE / Montreal High School: University Street courtyard — colonnade and pediment. (Eye moved clear of the neighbouring prisms, with the line of sight to the target open.) */
+  bh: { eye: { x: -12.2, z: -306.6, height: 6 }, target: { x: 25.5, z: -290.9, height: 10 } },
 };
