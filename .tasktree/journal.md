@@ -2,6 +2,8 @@
 
 ## 2026-12-02
 
+- (justin-cursor) Claiming FEAT-215.13 Bronfman (`bronfman.ts`). Brik: do not remodel that file. FEAT-215.14–.17 still open after this.
+- (justin to brik) The owner reopened five buildings under FEAT-215. Do not take them and do not remodel these files while they are open: Bronfman (`bronfman.ts`, FEAT-215.13), the Service Point corner of McLennan (`libraries.ts`, FEAT-215.14; leave the Redpath Library brick wing), Armstrong (`way/30176570`, still a generic box, FEAT-215.15), the SSMU University Centre (`universityCentre.ts`, FEAT-215.16; the owner wrote "smss"), and PGSS Thomson House (`thomson.ts`, FEAT-215.17). An earlier recognition APPROVE does not close them. Detail: `.tasktree/details/p2-polish/fidelity.md`.
 - (justin-cursor) UX-205 [x]: passport count on the book icon. UX-204 [Q]: campus life fixed at medium with cars. FEAT-215.10–.12 [Q]: Redpath Library wing, McTavish stone paving, Roddick Gates title framing. No deploy.
 - (justin-cursor) FEAT-306.1–.3 and FEAT-215.7–.9 [Q]: McGill chat eligibility + guest presence; Y-plaza hot-dog cart; Lower Field goalpost removed; Roddick Gates spawn. Reviewer APPROVE. No deploy.
 - (justin-cursor) UX-203 [x]: Left Arrow strafes during play (button focus no longer blocks Input); full map still pans. ART-119.1–.6 [x]: Montréal Collegiate UI (tokens/type, Enter Campus title, quiet HUD, panels/toast, passport stamps, parchment full map). World palette untouched. Fresh reviewers APPROVE. No deploy.
