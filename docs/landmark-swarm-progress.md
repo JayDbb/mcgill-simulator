@@ -40,7 +40,7 @@ Open for whoever continues:
 | Redpath library wing: duplicate bell tower removed | `libraries.ts` | The slate pyramid tower is Redpath Hall's (`hall.ts`). Library dormers got slate cheeks. |
 | Macdonald Engineering | `macdonald.ts` | Red door, larger arched gable windows, paler mottled stone. Gables still not stepped. |
 | McCord Stewart Museum, Faculty Club, University Centre | `mccord.ts`, `facultyClub.ts`, `universityCentre.ts` | No photos exist for them; massing from public knowledge, marked approximate. |
-| Molson Hall, McConnell Hall, Bishop Mountain Hall; snow over the stadium field in winter | `molsonHall.ts` family, `residenceBlocks.ts`, `layers/stadiumSnow.ts` | Winter layer lays a pale sheet over the track and lines while snow covers the ground. |
+| Molson Hall, McConnell Hall, Bishop Mountain Hall; snow over the stadium, courts and pitches in winter | `molsonHall.ts` family, `residenceBlocks.ts`, `layers/sportsSnow.ts` | Winter layer lays a pale sheet over the track and lines while snow covers the ground. |
 | Global look: daytime window glow, snow on slate roofs, dark hillside faces near landmarks, ring glyph on carved panels | `windowLight.ts`, `lighting.ts`, `layers/roofSnow.ts`, `layers/ground/walls.ts`, `ornament.ts` | Window glow now follows the light level (was always on). Snow on slate down to about 63 degrees. |
 | McCall MacBain ivy, Leacock glazing, library dormers | `mccall.ts`, `leacock.ts`, `libraries.ts` | Leacock's black slab was a winding bug (panes faced inward and were culled). |
 

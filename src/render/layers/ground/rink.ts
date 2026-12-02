@@ -13,9 +13,11 @@
 /** Rink centre in world metres, long side `LENGTH`, turned `TURN` radians from +x. Approximate. */
 export const RINK = { x: -84, z: -42, length: 36, width: 18, turn: -0.35 } as const;
 
-/** Mask green levels (of 255): the ice sheet and the boards. Cleared paths use the trodden level. */
-export const ICE_GREEN = 160;
-export const BOARD_GREEN = 200;
+/**
+ * The ice, the kickboard line and the rail are drawn by the terrain shader from RINK (the mask is
+ * antialiased and its edge values collided with the old codes, giving stray red dashes); the mask
+ * only carries the cleared loop, at the trodden level.
+ */
 const CLEARED_GREEN = 255;
 /** Lawn red kept under the rink, so the summer and dusting looks are untouched. */
 const LAWN_RED = 255;
@@ -29,28 +31,18 @@ export function rinkCorners(grow = 0): Pt[] {
   return ([[-hl, -hw], [hl, -hw], [hl, hw], [-hl, hw]] as const).map(([u, v]) => [RINK.x + u * c - v * s, RINK.z + u * s + v * c] as const);
 }
 
-/** Draws the ice, the boards and the cleared path round them; `at` turns world metres to canvas pixels. */
+/** Paints the swept loop into the mask, at the trodden level, round the boards. */
 export function paintRink(ctx: CanvasRenderingContext2D, minX: number, minZ: number, texel: number): void {
-  const trace = (corners: readonly Pt[]): void => {
-    ctx.beginPath();
-    corners.forEach(([x, z], i) => {
-      const [px, py] = [(x - minX) / texel, (z - minZ) / texel];
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    });
-    ctx.closePath();
-  };
   ctx.globalCompositeOperation = "source-over";
   ctx.lineJoin = "round";
-  // The cleared path, just outside the boards.
-  trace(rinkCorners(3.4));
+  ctx.beginPath();
+  rinkCorners(3.6).forEach(([x, z], i) => {
+    const [px, py] = [(x - minX) / texel, (z - minZ) / texel];
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  });
+  ctx.closePath();
   ctx.strokeStyle = `rgb(${LAWN_RED},${CLEARED_GREEN},0)`;
-  ctx.lineWidth = 2.4 / texel;
-  ctx.stroke();
-  trace(rinkCorners(0));
-  ctx.fillStyle = `rgb(${LAWN_RED},${ICE_GREEN},0)`;
-  ctx.fill();
-  ctx.strokeStyle = `rgb(${LAWN_RED},${BOARD_GREEN},0)`;
-  ctx.lineWidth = 1.2 / texel;
+  ctx.lineWidth = 3 / texel;
   ctx.stroke();
 }
