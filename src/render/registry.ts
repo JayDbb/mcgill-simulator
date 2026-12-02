@@ -1,4 +1,5 @@
 /** One line per visual layer, applied in order. */
+import { snowRollTrail } from "../winterfun/rollTrailLayer.ts";
 import { snowAngels } from "../emotes/imprintLayer.ts";
 import type { AsyncLayerFactory, LayerFactory } from "./layer.ts";
 import { barriers } from "./layers/barriers.ts";
@@ -41,6 +42,7 @@ export const LAYERS: readonly (LayerFactory | AsyncLayerFactory)[] = [
   footprints,
   bikeTracks,
   snowAngels,
+  snowRollTrail,
   // Takes over drawing, so it comes after everything it has to draw.
   pixel,
 ];

@@ -8,6 +8,7 @@ import {
   ACCESSORIES, dressNext, MAX_BALLS, meltStep, newSnowman, nearestSnowman, nextId, ROLL, rollGrowth, SITE_GAP, SITE_RADIUS,
   stackBall, withSnowman, type Snowman,
 } from "./snowmanLogic.ts";
+import type { RollTrail } from "./rollTrail.ts";
 import { browserStorage, loadSnowmen, saveSnowmen } from "./store.ts";
 import { winterEnglish, winterFrench, type WinterMessage } from "./strings.ts";
 
@@ -20,6 +21,8 @@ export interface SnowmanHost {
   keys(): { interact: string; menu: string };
   reducedMotion(): boolean;
   storage?: StorageGetter;
+  /** Where a rolled ball leaves its clean strip in the snow (drawn by rollTrailLayer.ts). */
+  trail?: RollTrail;
 }
 
 /** One line in both languages, `{name}` filled from `values`. */
@@ -112,6 +115,8 @@ export class Snowmen {
     this.lastZ = ctx.z;
     this.haveLast = true;
     if (this.note && ctx.now > this.note.until) this.note = null;
+    const ball = this.rollSpot();
+    this.host.trail?.step(ball && ctx.onFoot ? { x: ball.x, z: ball.z, radius: ball.r } : null, dt);
   }
 
   start(): void {

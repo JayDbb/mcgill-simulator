@@ -19,6 +19,7 @@ import { createTennisHud } from "./activities/tennis/hud.ts";
 import { Tennis, type TennisSnapshot } from "./activities/tennis/tennis.ts";
 import { createTennisView } from "./activities/tennis/view.ts";
 import { snowmanFeatures, tourFeatures } from "./winterfun/feature.ts";
+import { rollTrailOf } from "./winterfun/rollTrail.ts";
 import { Snowmen } from "./winterfun/snowman.ts";
 import { createSnowmanView } from "./winterfun/snowmanView.ts";
 import { Tour } from "./winterfun/tour.ts";
@@ -1105,6 +1106,7 @@ async function start(): Promise<void> {
     groundAt: (x, z, y) => collision.surfaceHeight(x, z, y),
     keys: () => ({ interact: keyLabel(input.getBindings().interact[0]) ?? "E", menu: keyLabel(input.getBindings().menu[0]) ?? "Z" }),
     reducedMotion: () => display.reducedMotion,
+    trail: rollTrailOf(scene),
   });
   const snowmanView = createSnowmanView();
   scene.add(snowmanView.root);
