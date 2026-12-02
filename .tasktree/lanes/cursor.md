@@ -471,3 +471,5 @@ none after this commit
 - 2026-12-02T08:40Z FEAT-215.6: Purvis recognition APPROVE → [Q]. Next: Commons-backed generic outside swarm list, or hero .2.
 - 2026-12-02T08:45Z FEAT-215.6: Wilson Hall hand-built (Commons CC BY-SA 3.0); pose `an`. Recognition reviewer pending.
 - 2026-12-02T08:50Z FEAT-215.6: Wilson REJECT (wrong face / flat eave) → remove roof lid, exaggerate twin gables + bay, head-on pose; re-review pending.
+- 2026-12-02T08:55Z FEAT-215.6: Wilson recognition APPROVE → [Q]. Next: Chancellor Day Hall.
+- 2026-12-02T09:00Z FEAT-215.6: Chancellor Day Hall hand-built (Commons CC BY-SA); pose `ao`. Recognition reviewer pending.

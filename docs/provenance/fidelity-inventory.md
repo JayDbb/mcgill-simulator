@@ -66,9 +66,10 @@ Add one at a time with a Commons (or owner) reference before modelling. No crest
 | McGill Sports Complex / Currie Gym | `src/render/landmarks/currie.ts` | Already on main (way/28994383); do not duplicate |
 | Bronfman / Desautels | `src/render/landmarks/bronfman.ts` | [Q] recognition APPROVE (FEAT-215) |
 | Purvis Hall | `src/render/landmarks/purvis.ts` | [Q] recognition APPROVE (FEAT-215) |
-| Wilson Hall | `src/render/landmarks/wilson.ts` | Dark brick twin gables; awaiting recognition reviewer |
+| Wilson Hall | `src/render/landmarks/wilson.ts` | [Q] recognition APPROVE (FEAT-215) |
+| Chancellor Day Hall | `src/render/landmarks/chancellorDay.ts` | Sandstone + red turrets; awaiting recognition reviewer |
 
-Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next: Chancellor Day / Hosmer / heroes (.2). No Commons yet for Stewart Biology / Ferrier. Avoid swarm-claimed places listed in `.tasktree/journal.md`.
+Any other campus building not in the landmark registry remains an extruded OSM footprint (`facades` layer). Commons-backed next: Hosmer / heroes (.2). No Commons yet for Stewart Biology / Ferrier. Avoid swarm-claimed places listed in `.tasktree/journal.md`.
 
 ## Rules (from fidelity.md)
 
