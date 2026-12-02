@@ -28,8 +28,8 @@ const WALL: Paint = { ...stone("greystone", "#ebe4d2", 1.9, 2), mottle: 3.4 };
 const TAN: Paint = { ...stone("rusticated", "#e8dec6", 1.6, 1.6), mottle: 2.4 };
 const TRIM: Paint = stone("smooth", "#cbc4b2");
 const BAND: Paint = { surface: "smooth", color: "#cdbf9d" };
-/** A dark painted door, laid over the portal (the red of the photograph read as a stray colour). */
-const DOOR_PAINT: Paint = { surface: "smooth", color: "#3d3a38", kind: KIND.bare };
+/** The red-painted door of the reference photograph (`macdonald-engineering-building--photo--*`), laid over the portal. */
+const DOOR_PAINT: Paint = { surface: "smooth", color: "#8a2f2a", kind: KIND.bare };
 const SHADE: Paint = { surface: "smooth", color: "#565149", kind: KIND.bare };
 /** Dark grey slate, as in the reference photograph (an earlier version drew it as green copper). */
 const SLATE: Paint = { surface: "slate", color: "#aeb4c4" };
