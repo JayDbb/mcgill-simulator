@@ -11,7 +11,10 @@ import { flightSeat, withFlight, type FlightAction } from "../../render/characte
 import { buildFigure, type Figure } from "../../render/character/model.ts";
 import { createAnimator, stepAnimator, type Animator, type RideMotion, type SnowAction } from "../../render/character/pose.ts";
 import { skiSeat, withSki, type SkiAction } from "../../render/character/skiPose.ts";
+import { BIKE_SEAT, SLED_FIT } from "../../render/character/bikeFit.ts";
+import { mixPose } from "../../render/character/pose.ts";
 import { ACTIVITY } from "../../player/poseActivity.ts";
+import { makePeerBike, PeerGear, showPeerBike, wheelTurn } from "./peerGear.ts";
 import type { Seat } from "../../render/character/character.ts";
 import { decodeLookCode } from "../characterSettings.ts";
 
@@ -29,6 +32,13 @@ interface Slot {
   /** The activity code last drawn and the seconds spent in it, for looping animations. */
   activity: number;
   clock: number;
+  /** Metres per second last seen, from how far the peer moved. */
+  speed: number;
+  /** This peer's bike mesh, made the first time it rides; wheel turn and last place for its speed. */
+  bike: THREE.Group | null;
+  wheel: number;
+  lastX: number;
+  lastZ: number;
 }
 
 const EMOTES: Record<number, EmoteAction["kind"]> = {
@@ -45,6 +55,20 @@ interface Shown {
   snow?: SnowAction;
   over: (pose: Animator["pose"], clip: Animator["clip"]) => Animator["pose"];
   seat?: () => Seat | undefined;
+  /** The vehicle or tool drawn with the figure (peerGear.ts). */
+  gear?: "sled" | "glider" | "tennis" | "ski" | "bike";
+  ski?: SkiAction;
+  /** Racket swing progress (racketPose.ts). */
+  swing?: number;
+}
+
+/** A looping ready stance with a swing every couple of seconds: the swing itself is local, only the code is sent. */
+function tennisLoop(time: number): { progress: number; follow: boolean } {
+  const t = time % 2.6;
+  if (t < 0.3) return { progress: -0.8 * (t / 0.3), follow: false };
+  if (t < 0.45) return { progress: -0.8 + 1.8 * ((t - 0.3) / 0.15), follow: false };
+  if (t < 0.9) return { progress: 1 - (t - 0.45) / 0.45, follow: true };
+  return { progress: 0, follow: false };
 }
 
 /**
@@ -58,7 +82,15 @@ function activityPose(slot: Slot, view: RemoteView, dt: number): Shown {
     slot.clock = 0;
   } else slot.clock += dt;
   const time = slot.clock;
-  if (code === ACTIVITY.sled) return { ride: { speed: 0, drive: 0, sled: true }, over: (p) => p };
+  if (code === ACTIVITY.sled) {
+    return { ride: { speed: 0, drive: 0, sled: true }, over: (p) => p, gear: "sled", seat: () => ({ pitch: 0, roll: 0, seat: 0, back: SLED_FIT.back }) };
+  }
+  if (code === ACTIVITY.glider) return { over: (p) => p, gear: "glider" };
+  if (code === ACTIVITY.tennis) {
+    const swing = tennisLoop(time);
+    const racket: SnowAction = { kind: "racket", progress: swing.progress, follow: swing.follow };
+    return { snow: racket, over: (p) => p, gear: "tennis", swing: swing.progress };
+  }
   if (code === ACTIVITY.fly) {
     const action: FlightAction = { weight: 1, pitch: Math.max(-0.6, Math.min(0.6, view.state.verticalSpeed / 40)), bank: 0, time, speed: 20 };
     return { over: (p) => withFlight(p, action), seat: () => flightSeat(action) };
@@ -73,7 +105,7 @@ function activityPose(slot: Slot, view: RemoteView, dt: number): Shown {
       speed: 8,
       pitch: 0,
     };
-    return { over: (p, clip) => (emoteFree(clip) ? withSki(p, action) : p), seat: () => skiSeat(action) };
+    return { over: (p, clip) => (emoteFree(clip) ? withSki(p, action) : p), seat: () => skiSeat(action), gear: "ski", ski: action };
   }
   const kind = EMOTES[code];
   if (kind) {
@@ -86,6 +118,10 @@ function activityPose(slot: Slot, view: RemoteView, dt: number): Shown {
     return { snow, over: (p) => p };
   }
   if (code === ACTIVITY.packing) return { snow: { kind: "pack", time: time % PACK_SECONDS }, over: (p) => p };
+  if (view.state.mounted) {
+    const speed = slot.speed;
+    return { ride: { speed, drive: speed > 0.4 ? 1 : 0 }, over: (p) => p, gear: "bike", seat: () => ({ pitch: 0, roll: 0, ...BIKE_SEAT }) };
+  }
   return { over: (p) => p };
 }
 
@@ -110,6 +146,8 @@ export class PeerAvatarPool {
   private readonly labelHost: HTMLElement;
   private readonly camera: THREE.Camera;
   private readonly projector = new THREE.Vector3();
+  private readonly gear = new PeerGear(this.root);
+  private frame = 1;
 
   constructor(camera: THREE.Camera, labelHost: HTMLElement = document.body) {
     this.camera = camera;
@@ -120,6 +158,7 @@ export class PeerAvatarPool {
   sync(views: readonly RemoteView[], showLabels: boolean, dt = 1 / 60): void {
     const step = Math.min(0.1, Math.max(0, dt));
     for (const slot of this.slots) slot.inUse = false;
+    this.gear.begin();
     for (let i = 0; i < views.length && i < POOL; i++) {
       const view = views[i]!;
       const slot = (this.slots[i] ??= this.makeSlot());
@@ -129,6 +168,7 @@ export class PeerAvatarPool {
       slot.root.position.set(view.state.position.x, view.state.position.y, view.state.position.z);
       slot.root.rotation.y = -view.state.facing;
       this.wear(slot, view.look ?? "");
+      this.measure(slot, view, step);
       const shown = activityPose(slot, view, step);
       if (typeof view.state.mode === "string") slot.animator = stepAnimator(slot.animator, view.state, step, shown.ride, shown.snow);
       slot.figure.apply(shown.over(slot.animator.pose, slot.animator.clip));
@@ -136,6 +176,7 @@ export class PeerAvatarPool {
       const seat = shown.seat?.();
       slot.figure.mesh.rotation.set(seat?.pitch ?? 0, seat?.twist ?? 0, seat?.roll ?? 0);
       slot.figure.mesh.position.set(0, seat?.seat ?? 0, seat?.back ?? 0).applyEuler(slot.figure.mesh.rotation);
+      this.drawGear(slot, view, shown);
       slot.label.textContent = view.name;
       slot.label.hidden = !(showLabels && view.showLabel);
     }
@@ -143,6 +184,54 @@ export class PeerAvatarPool {
       if (slot.inUse) continue;
       slot.root.visible = false;
       slot.label.hidden = true;
+    }
+    this.gear.end();
+    for (const slot of this.slots) if (slot.bike && slot.bike.userData.shown !== this.frame) slot.bike.visible = false;
+    this.frame++;
+  }
+
+  /** Speed and wheel turn from the distance the peer moved since the last draw. */
+  private measure(slot: Slot, view: RemoteView, dt: number): void {
+    const dx = view.state.position.x - slot.lastX;
+    const dz = view.state.position.z - slot.lastZ;
+    const moved = Math.hypot(dx, dz);
+    const fresh = slot.lastX === Number.POSITIVE_INFINITY || moved > 5 || dt <= 0;
+    slot.speed = fresh ? 0 : slot.speed + (moved / dt - slot.speed) * 0.3;
+    slot.wheel += fresh ? 0 : wheelTurn(moved);
+    slot.lastX = view.state.position.x;
+    slot.lastZ = view.state.position.z;
+  }
+
+  /** The sled, skis, racket, canopy or bike under or in the hands of this peer, made only when first needed. */
+  private drawGear(slot: Slot, view: RemoteView, shown: Shown): void {
+    const feet = slot.root.position;
+    const facing = view.state.facing;
+    switch (shown.gear) {
+      case "sled": this.gear.addSled(feet, facing); break;
+      case "glider": this.gear.addCanopy(feet, facing); break;
+      case "tennis":
+      case "ski": {
+        slot.root.updateMatrixWorld(true);
+        const hand = (side: "L" | "R"): { x: number; y: number; z: number } =>
+          slot.figure.mesh.getObjectByName(`elbow${side}`)!.localToWorld(new THREE.Vector3(side === "L" ? -0.01 : 0.01, -0.265, -0.005));
+        if (shown.gear === "tennis") this.gear.addRacket(hand("R"), facing, shown.swing ?? 0);
+        else if (shown.ski) {
+          const seat = shown.seat?.();
+          this.gear.addSkis({
+            feet: { x: feet.x, y: feet.y, z: feet.z }, facing, pitch: seat?.pitch ?? 0, roll: seat?.roll ?? 0,
+            hands: { L: hand("L"), R: hand("R") }, action: shown.ski, pose: mixPose(slot.animator.pose, slot.animator.pose, 1),
+          });
+        }
+        break;
+      }
+      case "bike":
+        if (this.gear.takeBike()) {
+          slot.bike ??= makePeerBike(this.root);
+          showPeerBike(slot.bike, feet, facing, slot.wheel);
+          slot.bike.userData.shown = this.frame;
+        }
+        break;
+      default:
     }
   }
 
@@ -172,10 +261,18 @@ export class PeerAvatarPool {
   dispose(): void {
     for (const slot of this.slots) {
       dropFigure(slot.figure);
+      slot.bike?.traverse((child) => {
+        const mesh = child as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.geometry.dispose();
+        (mesh.material as THREE.Material).dispose();
+      });
+      slot.bike?.removeFromParent();
       slot.label.remove();
       slot.root.removeFromParent();
     }
     this.slots.length = 0;
+    this.gear.dispose();
   }
 
   private wear(slot: Slot, code: string): void {
@@ -202,6 +299,6 @@ export class PeerAvatarPool {
     label.className = "peer-label";
     label.hidden = true;
     this.labelHost.append(label);
-    return { id: 0, root, figure, animator: createAnimator(), look: "", label, inUse: false, activity: 0, clock: 0 };
+    return { id: 0, root, figure, animator: createAnimator(), look: "", label, inUse: false, activity: 0, clock: 0, speed: 0, bike: null, wheel: 0, lastX: Number.POSITIVE_INFINITY, lastZ: 0 };
   }
 }
