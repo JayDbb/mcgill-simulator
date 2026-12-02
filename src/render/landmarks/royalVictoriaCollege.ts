@@ -45,6 +45,8 @@ export const royalVictoriaCollege: Landmark = {
 
     kit.walls(outline, "ground", base, BASE);
     kit.walls(outline, base, eave, WALL);
+    // The lid: the mansard is cut from a simplified ring and leaves bits of the outline open.
+    kit.cap(outline, eave, DECK);
     kit.solid(outline, "ground", eave);
 
     // The long front: the longest wall that faces the street side (+d).
