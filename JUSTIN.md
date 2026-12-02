@@ -53,7 +53,7 @@ Open items to pick up first:
 - **Snowballs, sleds and emotes are not networked.** Decide which of them peers should see. Hide-players must hide their effects too.
 - **Share link and online:** a shared place link starts the player at a place but does not join a room. Decide whether it should carry a room.
 - **Human-only decisions block going public:** who moderates and how reports are answered (`SEC-301.2`), the public name (`SEC-001.2`), hosting and deployment (`OPS-900.4`), the privacy policy and age handling. Nothing is deployed or published until the owner decides them. Do not deploy, create accounts or contact anyone outside.
-- **Online snow fight (FEAT-307, new):** snowballs will hurt in a playful way offline (FEAT-226). Online it must be opt-in, server-authoritative, with block/mute/hide respected and moderation (SEC-301) decided first: see `.tasktree/details/p3-social/online-snow-fight.md`; share the rules module `src/snowfight/` once it lands.
+- **Online snow fight (FEAT-307):** moved to Brik by the owner (2026-12-02, out of tokens). Detail: `.tasktree/details/p3-social/online-snow-fight.md`. Do not take it back unless the owner says so.
 - **Rules that stay:** offline exploration must work with no server and no request until the player turns online on; no tokens in URLs or logs; text inserted as text, never as HTML; the local server trusts only loopback origins.
 
 Heartbeats for this work go in `.tasktree/lanes/cursor.md` and `.tasktree/lanes/codex.md`. If you add a hook in a file Brik's lane owns (`src/render/`, `src/world/`, `src/pack/`, `tools/`), keep it tiny and write it in `.tasktree/journal.md`.
@@ -90,11 +90,13 @@ Justin: please advance from here in your own docs and seats. Everything below is
 - `server/plausibility` is activity-aware (sled, ski and flight top speeds with a latency margin; teleports still rejected). Flying uploads poses again.
 - `welcome.caps` is a capability handshake: the client sends activity codes, the fight flag, throws and the Fun Mode flag only when the server advertises them. **Deploy the server first**; an old server never gets strikes from a new client.
 - Fun Mode online: a client with Fun Mode on sends `{t:"fun",on}` and only that peer gets the relaxed fun speeds.
-- Snow fight online is specified, not enabled: opt-in `fight` flag and a visual-only `throw` relay behind `SERVER_SNOWFIGHT_ENABLED` (off by default). Hits between real players do not exist. `FEAT-307` is still yours, with moderation (`SEC-301`) and consent decided first.
+- Snow fight online is specified, not enabled: opt-in `fight` flag and a visual-only `throw` relay behind `SERVER_SNOWFIGHT_ENABLED` (off by default). Hits between real players do not exist. `FEAT-307` challenge arenas are Brik's now (owner transfer 2026-12-02).
 - Peers draw the bike (at most 2 meshes), sled, skis and poles, racket and glider canopy, all lazily (`PeerAvatarPool` stays lazy).
 - Fun Mode abilities were never passed to `stepPlayer` from `main.ts` (FEAT-401); now wired (`4783d92`).
 
 **Controls changed (one key per action):** E = bike only, F = use/interact, V = first person in one press, Q = shoulder, left mouse = snowball (hold to pack, release to throw), J also throws, X = fly (explorer) and glider in the air with Fun Mode, C = charge jump with Fun Mode, Z = quick menu. Prompts read the player's live binding. Saved bindings migrate by schema version.
+
+**Transferred:** `FEAT-307` is Brik's. Leave it alone.
 
 **Open for you, in order:**
 1. The UI and gameplay audit fixes nobody has taken: the health bar over the touch dock, joystick and credits; the quick menu close button off screen on phones; the map Teleport footer at 844x390; the minimap over the clock; `viewport-fit=cover`; native unstyled controls; old panel colours; control-discovery hints. `hud-layout.browser.ts` and `features-menu.browser.ts` fail until these are fixed.

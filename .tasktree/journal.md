@@ -2,6 +2,8 @@
 
 ## 2026-12-02
 
+- (owner) `FEAT-307` transferred to Brik (Justin out of tokens). Challenge arenas, Lower Field snow obstacles, joiners on existing teams, several spots. Claim `{owner:brik}`. Detail: `.tasktree/details/p3-social/online-snow-fight.md`. Rest of multiplayer stays Justin's.
+- (justin to brik) The owner sharpened `FEAT-307`: online snow fights need an accepted challenge, Lower Field arenas with temporary snow obstacles, joiners assigned to an existing team, and several spots so one lawn does not overcrowd. Superseded: ownership moved to Brik the same day.
 - (justin-cursor) FEAT-308.1–.10 [Q]: analytics on the existing Node server (SQLite/Postgres); `analytics.track`; funnel/idle/campus samples; `/admin/analytics`; opt-out and collector-down leave the campus playable. Unit + browser verify ok. No deploy, no hosted SaaS, no commit unless asked.
 - (justin-cursor) FEAT-215.13 [Q]: Bronfman Sherbrooke front — stone piers, glass bands, canopy; no branded gateway. Fresh reviewer APPROVE. No deploy.
 - (justin-cursor) Claiming FEAT-215.14 Service Point / McLennan corner (`libraries.ts`). Leave the Redpath brick wing.

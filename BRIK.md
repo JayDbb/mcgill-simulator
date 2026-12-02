@@ -14,7 +14,7 @@ Each ID includes its subtasks. For the night run, follow the wave order in the [
 | Phase 0 | `DATA-001`, `DATA-002`, `DATA-003` |
 | Phase 1 | `DATA-101`, `FEAT-101`, `FEAT-102`, `FEAT-106`, `PERF-101` |
 | Phase 2 | `FEAT-201`, `FEAT-204` |
-| Phase 3 | Moved to Justin's lane: all multiplayer (see [JUSTIN.md](JUSTIN.md)). Brik built `SEC-302.3` and `SEC-303.1` and handed them over |
+| Phase 3 | Multiplayer stays Justin's, except **`FEAT-307`** (online snow fight challenge arenas), transferred by the owner 2026-12-02. Detail: `.tasktree/details/p3-social/online-snow-fight.md`. Brik built `SEC-302.3` and `SEC-303.1` and handed those over |
 | Phase 4 (stretch) | `FEAT-403` |
 
 ## Start with
@@ -31,9 +31,13 @@ Follow the waves in the [task index](.tasktree/TASKTREE.md).
 
 `tools/`, `src/world/`, `src/render/`, `src/pack/`, data and provenance docs. See [docs/architecture.md](docs/architecture.md) for the full layout.
 
+## Owner task right now
+
+`FEAT-307` online snow fight challenge arenas. Claim with `{owner:brik}`. Read `.tasktree/details/p3-social/online-snow-fight.md`. You may touch `server/`, `src/net/`, `src/snowfight/`, and the invite/join UI. Do not deploy. Do not take the rest of multiplayer.
+
 ## If Justin is not advancing
 
-Multiplayer is Justin's by the owner's decision (2026-12-01): do not take it over; leave it and report it. For everything else, keep the project moving: take over Justin's work using **Taking over** in `AGENT.md`. Do it when your own tasks are finished or blocked, or when a stalled task of Justin's is holding you back. Taking over includes phase gates.
+Multiplayer stays Justin's, except `FEAT-307` above. For everything else, keep the project moving: take over Justin's work using **Taking over** in `AGENT.md`. Do it when your own tasks are finished or blocked, or when a stalled task of Justin's is holding you back. Taking over includes phase gates.
 
 ## Start prompt
 
@@ -55,6 +59,6 @@ Everything is on `main`. The owner's checkout and every agent worktree have noth
 
 **Another Claude session** works on branch `art/seasonal-landmarks` (seasonal landmark fidelity); it pushes itself. Do not touch its worktree.
 
-**If Justin is advancing:** he owns multiplayer, the UI audit fixes and the CI repair. If not, take over the UI fixes (not multiplayer) per **Taking over** in `AGENT.md`.
+**If Justin is advancing:** he owns multiplayer (except `FEAT-307`), the UI audit fixes and the CI repair. You own `FEAT-307`. If Justin is not advancing, take over the UI fixes (not the rest of multiplayer) per **Taking over** in `AGENT.md`.
 
 **Play-test result (late 2026-12-02, partial; the agent was stopped):** two fixes pushed. `71fdcc3`: the game never finished loading, because the feature registry threw `bad feature id "fun-webSwing"` and Enter Campus stayed disabled (ids are now kebab-case, with a unit test). `5278507`: the V slot label was truncated at 1280x720. After the fix: six cold loads gave six different spawns with no console errors; V toggles first person in one press; mouse hold/release, quick click and J all throw. **Still broken and unfixed: the snowball climbs about 2 m over 25 m and passes over students at about 3 m, so the player's own ball never hits one** (look at the launch lift and `convergeDistance` in `src/activities/snowball.ts`). Not tested: E at a bike rack, the F label, the hand with the snowball, snowed under and respawn, non-snowball damage, items 5 to 9 of the play-test list (settings migration, tour, Fun Mode in the browser, tennis, menu without a click). Smaller: on touch the health bar overlaps the Snowman button; dark ground patches on the Lower Field. Because the load bug existed on main for part of the day, "v0 ready for deploy" must not be read as playable until CI is green and someone plays it.

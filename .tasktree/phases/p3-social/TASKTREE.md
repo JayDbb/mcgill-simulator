@@ -67,7 +67,13 @@ p3-social/
 ├── [ ] TEST-301 Load, abuse testing and gate -> ../../details/p3-social/gate-p3.md
 │   ├── [Q] TEST-301.1 Network fault and load tests {owner:justin-cursor}
 │   └── [Q] TEST-301.2 Abuse and security tests {owner:justin-cursor}
-├── [ ] FEAT-307 Online snow fight: opt-in PvP, server-authoritative hits, respawn -> ../../details/p3-social/online-snow-fight.md
+├── [ ] FEAT-307 Online snow fight: challenge arenas on the Lower Field -> ../../details/p3-social/online-snow-fight.md {owner:brik}
+│   ├── [ ] FEAT-307.1 Invite, accept, refuse and timeout; no peer damage without a match {owner:brik}
+│   ├── [ ] FEAT-307.2 Several Lower Field arenas with team pads and temporary snow obstacles {owner:brik}
+│   ├── [ ] FEAT-307.3 Accept teleports both players; joiners land on an existing team {owner:brik}
+│   ├── [ ] FEAT-307.4 Arena pick and soft capacity so one lawn does not overcrowd {owner:brik}
+│   ├── [ ] FEAT-307.5 Server-authoritative throws, hits, health and respawn inside a match only {owner:brik}
+│   └── [ ] FEAT-307.6 Block, mute, hide, leave-match and the mute-all-fights control {owner:brik}
 └── [Q] FEAT-308 Player analytics, events and admin dashboard -> ../../details/p3-social/analytics.md {owner:justin-cursor}
     ├── [Q] FEAT-308.1 Record where events are stored, on the existing server, and why {owner:justin-cursor}
     ├── [Q] FEAT-308.2 Event schema, registry and batched analytics.track {owner:justin-cursor}
