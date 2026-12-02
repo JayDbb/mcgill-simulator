@@ -102,6 +102,8 @@ export const onWall = (wall: Wall, u: number, out = 0): P2 =>
 export class Kit {
   readonly out = new Buffers();
   readonly solids: Solid[] = [];
+  /** Flat [x, z, ...] world rings of hard forecourts; the ground layer paves the lawn verge around them. */
+  readonly pavedRings: number[][] = [];
   readonly world: WorldData;
   private axis: P2 = [1, 0];
   /** World position of the frame's (0, 0); the origin unless a landmark moves it. */
@@ -292,6 +294,11 @@ export class Kit {
       if (this.markAll || (hidden && sameEdge(hidden, a, b))) this.flush.push([from, this.out.count]);
       run += wall.length;
     });
+  }
+
+  /** Marks a plaza or forecourt, so the unmapped ground round it is drawn as paving, not lawn. Adds no geometry. */
+  paved(poly: readonly P2[]): void {
+    this.pavedRings.push(poly.flatMap((p) => this.toWorld(p)));
   }
 
   cap(poly: readonly P2[], y: number, paint: Paint, up: 1 | -1 = 1): void {

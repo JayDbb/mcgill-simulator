@@ -122,6 +122,7 @@ export const mcconnell: Landmark = {
       const at = (u: number, out: number): P2 => onWall(wall, u, out);
       const pad = [at(mid - 11, 1), at(mid + 11, 1), at(mid + 11, 15), at(mid - 11, 15)];
       kit.cap(ccw(pad), 0.04, PAVING);
+      kit.paved(ccw(pad));
       const block = (u0: number, u1: number, o0: number, o1: number, top: number, side: Paint, lid: Paint): void => {
         const poly = ccw([at(u0, o0), at(u1, o0), at(u1, o1), at(u0, o1)]);
         // Street furniture below the climb height: drawn, not collided, so nothing snags the walk.
