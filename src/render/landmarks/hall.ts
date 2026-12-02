@@ -180,7 +180,7 @@ export const hall: Landmark = {
     const SIDES = 11;
     const drumBay = ngon(bx, bz, 4.9, SIDES);
     kit.prism(drumBay, "ground", eave, WALL, null, BASE);
-    kit.solid(drumBay, "ground", eave);
+    kit.solid(ngon(bx, bz, 4.7, 9), "ground", eave);
     for (let k = 0; k < SIDES; k++) {
       const a = edgeWall(drumBay[k]!, drumBay[(k + 1) % SIDES]!);
       // Only the sides that face the street (south-west) and the lawn (west) are worth windows.

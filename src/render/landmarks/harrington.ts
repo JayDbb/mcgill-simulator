@@ -29,9 +29,9 @@ const DOOR = -116;
 
 // One pale grey-white stone over the whole facade, base included (review 9: the photograph is a single tone, lifted
 // and mottled like arts.ts; the rusticated base is the same stone, not a darker grey).
-const WALL: Paint = { ...stone("smooth", "#c8cac9", 1.2, 1.45), mottle: 0.4 };
-const BASE: Paint = { ...stone("rusticated", "#c8cac9", 1.2, 1.45), mottle: 0.3 };
-const TRIM: Paint = stone("smooth", "#d2d4d3", 1, 1.35);
+const WALL: Paint = { ...stone("smooth", "#c0baad", 1.2, 1.4), mottle: 0.4 };
+const BASE: Paint = { ...stone("smooth", "#b6b0a2", 1.3, 1.4), mottle: 0.5 };
+const TRIM: Paint = stone("smooth", "#d0c8b6", 1, 1.35);
 const SHADE: Paint = { surface: "smooth", color: "#3a3631", kind: KIND.bare };
 const ROOF: Paint = { surface: "slate", color: "#aeb2c0" };
 const COPPER: Paint = { surface: "copper", color: "#c0773f", kind: KIND.bare };
