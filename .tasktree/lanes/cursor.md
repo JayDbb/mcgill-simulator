@@ -474,3 +474,5 @@ none after this commit
 - 2026-12-02T08:55Z FEAT-215.6: Wilson recognition APPROVE → [Q]. Next: Chancellor Day Hall.
 - 2026-12-02T09:00Z FEAT-215.6: Chancellor Day Hall hand-built (Commons CC BY-SA); pose `ao`. Recognition reviewer pending.
 - 2026-12-02T09:05Z FEAT-215.6: Chancellor Day REJECT (clipped pose) → corner turrets on FRONT, stairs, pullback pose; re-review pending.
+- 2026-12-02T09:10Z FEAT-215.6: Chancellor Day recognition APPROVE → [Q]. Next: Hosmer House.
+- 2026-12-02T09:15Z FEAT-215.6: Hosmer House hand-built (Commons CC BY-SA 3.0); pose `ap`. Recognition reviewer pending.

@@ -7,7 +7,7 @@ Spec: SPEC.md landmark and art-direction sections
 
 Owner: Justin's lane (`JUSTIN.md`). Brik is informed and does not take this task.
 
-Progress 2026-12-02: Recognition APPROVE → inventory `[Q]`: Molson, Lower Field, Burnside, James, Schulich, McIntyre, Music/RVC, McConnell, Otto Maass, Macdonald-Harrington, Queen Victoria, Trottier, Wong, Duff, Birks, Brown, Elizabeth Wirth, The Falcon, Three Graces, Adams, James McGill, Bronfman, Purvis, Wilson. Sports Complex already `currie.ts` on main — skipped duplicate. Next: Chancellor Day Hall (mesh + Commons; awaiting recognition). No Commons yet for Stewart/Ferrier. Commons refs in `docs/provenance/landmark-references.json`. Mark `[Q]` only after APPROVE. Do not mark `[x]` while REL-001 is blocked.
+Progress 2026-12-02: Recognition APPROVE → inventory `[Q]`: Molson, Lower Field, Burnside, James, Schulich, McIntyre, Music/RVC, McConnell, Otto Maass, Macdonald-Harrington, Queen Victoria, Trottier, Wong, Duff, Birks, Brown, Elizabeth Wirth, The Falcon, Three Graces, Adams, James McGill, Bronfman, Purvis, Wilson, Chancellor Day. Sports Complex already `currie.ts` on main — skipped duplicate. Next: Hosmer House (mesh + Commons; awaiting recognition). No Commons yet for Stewart/Ferrier. Commons refs in `docs/provenance/landmark-references.json`. Mark `[Q]` only after APPROVE. Do not mark `[x]` while REL-001 is blocked.
 
 ## Goal
 
