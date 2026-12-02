@@ -1,7 +1,7 @@
 /** Snowmen and tour progress live only in this browser's localStorage, like the passport. Nothing here touches the network. */
 import type { StorageGetter } from "../ui/passport/store.ts";
 import { parseSnowmen, serializeSnowmen, type Snowman } from "./snowmanLogic.ts";
-import { parseTour, serializeTour, type TourProgress } from "./tourLogic.ts";
+import { parseTour, serializeTour, TOUR_STOPS, type TourProgress, type TourStop } from "./tourLogic.ts";
 
 export const SNOWMEN_KEY = "mcgill.snowmen.v1";
 export const TOUR_KEY = "mcgill.campustour.v1";
@@ -29,11 +29,12 @@ export function saveSnowmen(list: readonly Snowman[], getStorage: StorageGetter 
   }
 }
 
-export function loadTour(getStorage: StorageGetter = browserStorage): TourProgress {
+/** `stops` are the ones that exist in this pack; progress is checked against exactly those. */
+export function loadTour(getStorage: StorageGetter = browserStorage, stops: readonly TourStop[] = TOUR_STOPS): TourProgress {
   try {
-    return parseTour(getStorage()?.getItem(TOUR_KEY) ?? null);
+    return parseTour(getStorage()?.getItem(TOUR_KEY) ?? null, stops);
   } catch {
-    return parseTour(null);
+    return parseTour(null, stops);
   }
 }
 

@@ -33,3 +33,10 @@
 #tour-card button:hover { border-color: var(--ui-link); }
 #tour-card button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 #tour-primary { font-weight: 600; }
+/* The touch labels are words: smaller, untracked and unpadded so SNOWMAN and the French BONHOMME and HABILLER fit the 3.6rem circle at 390 px. */
+.touch-btn.touch-snowman, .touch-btn.touch-snowman-dress, .touch-btn.touch-campus-tour {
+  font-size: 0.6rem;
+  letter-spacing: 0;
+  padding: 0;
+  overflow: hidden;
+}

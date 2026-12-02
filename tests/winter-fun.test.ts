@@ -1,8 +1,9 @@
 /** FEAT-225: the snowman rules, its persistence and controller, the tour rules and its stops on the real pack, no DOM. */
 import { describe, expect, it } from "vitest";
 import { FeatureRegistry, type FeatureContext } from "../src/features/registry.ts";
-import { snowmanFeatures } from "../src/winterfun/feature.ts";
+import { snowmanFeatures, tourFeatures } from "../src/winterfun/feature.ts";
 import { Snowmen } from "../src/winterfun/snowman.ts";
+import type { Tour } from "../src/winterfun/tour.ts";
 import {
   accessoryPlacements, ACCESSORIES, ballSpheres, dressNext, MAX_SNOWMEN, meltStep, newSnowman, parseSnowmen, ROLL, rollGrowth,
   serializeSnowmen, settledRadius, stackBall, withSnowman, type Snowman,
@@ -19,6 +20,14 @@ function memory(): { getItem(k: string): string | null; setItem(k: string, v: st
 }
 
 const built = (balls: number[], id = 1): Snowman => ({ ...newSnowman(id, 10, 2, 20, 0.5), balls });
+
+describe("strings", () => {
+  it("has the same keys in both languages and no stale start-new string", () => {
+    expect(Object.keys(winterFrench).sort()).toEqual(Object.keys(winterEnglish).sort());
+    expect(Object.keys(winterEnglish)).not.toContain("wfStartNew");
+    expect(winterFrench.tourS3B).toContain("repère modelé à la main");
+  });
+});
 
 describe("snowman rules", () => {
   it("grows a ball as it is rolled, up to a cap", () => {
@@ -116,6 +125,14 @@ describe("snowman persistence", () => {
     const parsed = parseSnowmen(JSON.stringify({ v: 1, snowmen: many }));
     expect(parsed).toHaveLength(MAX_SNOWMEN);
     expect(parsed[0]!.accessories).toEqual(["hat"]);
+  });
+
+  it("keeps one snowman per id, the first", () => {
+    const a = built([0.5, 0.4], 3);
+    const b = { ...built([0.6], 3), x: 99 };
+    const parsed = parseSnowmen(JSON.stringify({ v: 1, snowmen: [a, b, built([0.5], 4)] }));
+    expect(parsed.map((s) => s.id)).toEqual([3, 4]);
+    expect(parsed[0]!.x).toBe(a.x);
   });
 
   it("survives storage that throws or is missing", () => {
@@ -270,6 +287,31 @@ describe("campus tour rules", () => {
     expect(parseTour(JSON.stringify({ v: 1, visited: [TOUR_STOPS[0]!.id, "x", TOUR_STOPS[1]!.id] })).visited).toEqual([TOUR_STOPS[0]!.id]);
     expect(parseTour("garbage")).toEqual(freshTour());
     expect(parseTour(JSON.stringify({ v: 9, visited: [] }))).toEqual(freshTour());
+  });
+});
+
+describe("tour progress against the stops that resolve", () => {
+  it("validates stored progress against the stops it is given, not all stops", () => {
+    const resolved = [TOUR_STOPS[0]!, TOUR_STOPS[2]!];
+    const raw = JSON.stringify({ v: 1, visited: [TOUR_STOPS[0]!.id, TOUR_STOPS[2]!.id], started: true });
+    expect(parseTour(raw, resolved).visited).toEqual([TOUR_STOPS[0]!.id, TOUR_STOPS[2]!.id]);
+    expect(parseTour(raw).visited).toEqual([TOUR_STOPS[0]!.id]);
+    const storage = memory();
+    storage.setItem(TOUR_KEY, raw);
+    expect(loadTour(() => storage, resolved).visited).toHaveLength(2);
+  });
+});
+
+describe("the tour key at a stop", () => {
+  const fakeTour = { isOpen: () => false, stopNear: () => ({ stop: TOUR_STOPS[0]! }), open() {}, close() {}, openHere() {}, update() {} } as unknown as Tour;
+  const here = (rolling: boolean) => {
+    const registry = new FeatureRegistry({ language: () => "en", context: () => ({ inGame: true, playing: true, onFoot: true, season: "winter", x: 0, z: 0, now: 0 }) });
+    const [, feature] = tourFeatures(fakeTour, () => "E", () => rolling);
+    return registry.isAvailable(feature!, { inGame: true, playing: true, onFoot: true, season: "winter", x: 0, z: 0, now: 0 });
+  };
+  it("reads the stop unless a ball is being rolled; a snowman standing close does not take the key", () => {
+    expect(here(false)).toBe(true);
+    expect(here(true)).toBe(false);
   });
 });
 
