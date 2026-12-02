@@ -369,10 +369,30 @@ html, body {
   border: 2px solid rgb(255 255 255 / 55%);
   cursor: pointer;
 }
+/*
+ * The one band for transient lines (area banner, passport toast, dash line, tennis score): they stack
+ * here, in this order of arrival, and no other HUD element uses the band. On a phone the band sits between
+ * the minimap and the where-is row; on its side, between the status row and the top-right buttons.
+ */
+#toast-stack {
+  position: fixed;
+  z-index: 7;
+  top: calc(var(--edge-top) + 3rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(30rem, calc(100vw - 2rem));
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  pointer-events: none;
+}
+#toast-stack > .panel, #toast-stack > #tennis-hud, #toast-stack > #flight-hud { position: static; transform: none; top: auto; left: auto; }
+#toast-stack > #tennis-hud { order: -1; }
+#toast-stack > [hidden] { display: none; }
 #area-banner {
-  top: calc(var(--edge-top) + 12rem);
-  left: var(--edge-left);
-  max-width: min(16rem, 50vw);
+  max-width: none;
   padding: 0.45rem 0.75rem 0.45rem 0.65rem;
   font: 600 0.95rem/1.25 var(--hud-font);
   letter-spacing: 0.06em;
@@ -460,12 +480,8 @@ html, body {
 #hud-bike[hidden] { display: none; }
 #hud-bike-speed { font-size: 0.95rem; color: var(--ui-notice); white-space: nowrap; }
 #hud-dash {
-  left: 50%;
-  top: calc(var(--edge-top) + 4.25rem);
-  transform: translateX(-50%);
   text-align: center;
   pointer-events: none;
-  max-width: min(36rem, 90vw);
   font: 600 0.95rem/1.35 system-ui, sans-serif;
 }
 #debug { top: var(--edge-top); right: var(--edge-right); margin: 0; font: 12px/1.5 ui-monospace, monospace; pointer-events: none; }
@@ -808,18 +824,64 @@ body.touch-hud #hud-bike {
 /* On its side the middle of the bottom edge is free (stick left, buttons right); the top-right buttons are one row. */
 @media (max-height: 500px) {
   #touch-dock { --dock-top: calc(var(--edge-top) + 6.6rem); }
-  body.touch-hud #hud-bike { top: auto; bottom: var(--edge-bottom); left: 50%; transform: translateX(-50%); }
+  /* Between the settings button and the credits footer: it ends where the credits begin (their max width is 22rem). */
+  body.touch-hud #hud-bike {
+    top: auto;
+    bottom: var(--edge-bottom);
+    left: calc(var(--edge-left) + 8rem);
+    transform: none;
+    width: auto;
+    max-width: calc(100vw - var(--edge-left) - 8rem - 22rem - var(--edge-right) - 1rem);
+  }
 }
 /* SPEC §6.3: mobile minimap 108–132 px (desktop 160–180). */
 body.touch-hud #minimap {
-  width: 132px;
-  height: 132px;
+  width: var(--touch-minimap);
+  height: var(--touch-minimap);
 }
 body.touch-hud #hud-status {
   left: calc(var(--edge-left) + 9.5rem);
   max-width: min(14rem, calc(100vw - var(--edge-left) - var(--edge-right) - 10rem));
 }
-body.touch-hud #hud-dash { top: calc(var(--edge-top) + 9.75rem); }
+/* The transient band on a phone: under the minimap, above the where-is row, one compact line each. */
+body.touch-hud {
+  --touch-minimap: 132px;
+  --toast-line: 1.05rem;
+}
+body.touch-hud #toast-stack {
+  top: calc(var(--edge-top) + var(--touch-minimap) + 6px);
+  left: var(--edge-left);
+  right: var(--edge-right);
+  transform: none;
+  width: auto;
+  max-width: none;
+  /* Never reaches the where-is row (it starts 12.5rem under the top edge). */
+  max-height: calc(12.5rem - var(--touch-minimap) - 8px);
+  overflow: hidden;
+}
+body.touch-hud #toast-stack > * {
+  box-sizing: border-box;
+  padding: 0.1rem 0.55rem;
+  font: 600 0.78rem/1.1 var(--hud-font);
+  letter-spacing: 0.02em;
+  text-align: left;
+  text-transform: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 0.35rem;
+}
+/* On its side the band is the column between the status row and the top-right buttons. */
+@media (max-height: 500px) {
+  body.touch-hud #toast-stack {
+    top: var(--edge-top);
+    left: 28rem;
+    right: auto;
+    width: 11.5rem;
+    max-height: 10rem;
+  }
+  body.touch-hud #toast-stack > * { white-space: normal; overflow-wrap: anywhere; }
+}
 /* The keyboard hint has no use with a thumb stick and runs under it. */
 body.touch-hud #help { display: none; }
 body.touch-hud #settings-open {
@@ -830,10 +892,8 @@ body.touch-hud #settings-open {
   .touch-stick { bottom: calc(var(--edge-bottom) + var(--credits-clearance) + 3rem); }
 }
 @media (max-width: 420px) {
+  body.touch-hud { --touch-minimap: 108px; }
   body.touch-hud #minimap {
-    width: 108px;
-    height: 108px;
-  }
   body.touch-hud #hud-status {
     left: calc(var(--edge-left) + 7.75rem);
   }

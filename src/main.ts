@@ -1044,7 +1044,7 @@ async function start(): Promise<void> {
   });
   const tennisView = createTennisView();
   scene.add(tennisView.root);
-  const tennisHud = createTennisHud(document.body, touchControls.root, locale, tennis);
+  const tennisHud = createTennisHud(document.getElementById("toast-stack") ?? document.body, touchControls.root, touchControls.dock, locale, tennis);
   // Emotes (src/emotes/) and photo mode (src/photo/).
   const playing = (): boolean => title.isPlaying() && transitionT === null && !panelOpen();
   const emotes = new Emotes({

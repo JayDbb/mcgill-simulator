@@ -17,6 +17,10 @@ This lane is two seats. Each agent reads only its own file. `JUSTIN-CURSOR.md` a
 > - **`REL-001` is blocked** by `DATA-002.2`, so later-phase work stays `[Q]` for now.
 > - The contract between lanes is `src/world/types.ts`. The contract between these two seats is `MoveIntent`, `PlayerState` and `stepPlayer` in `src/player/controller.ts`.
 
+## Landmarks: run the checks before you push
+
+Before you push a landmark run `npm run landmarks:ready` (add `-- --fix` to regenerate the goldens and see the diff). It stops at the first failure and names the fix; the six-point list is in [docs/landmark-checklist.md](docs/landmark-checklist.md). A landmark that breaks main (a lid with no drawn surface, a floating solid, too many triangles) is caught there, not by the next person.
+
 ## Night run: new tasks
 
 Read the new rules in [AGENT.md](AGENT.md) first: the `ART` and `TEST-5xx` tracks are not behind the Phase 0 gate, and a feature is done only if it is reachable in the running game. Follow the wave order in the [task index](.tasktree/TASKTREE.md). Copy your row into your seat file. The split between seats is a suggestion; change it here if needed.
