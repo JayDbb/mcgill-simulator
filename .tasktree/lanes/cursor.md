@@ -512,3 +512,7 @@ none after this commit
 - 2026-12-02T13:25Z FEAT-215.6: McConnell Arena recognition APPROVE → [Q]. Next: Harrisson / Seagram or review swarm Education/Stewart.
 
 - 2026-12-02T09:05Z FEAT-215.6: Angus–McIntyre Houses recognition APPROVE → [Q]. Next: Harrisson / Seagram / Peterson if Commons.
+
+- 2026-12-02T09:10Z FEAT-215.6: Claiming Sherbrooke 680 (way/372921057) — Commons CC BY-SA 3.0; Seagram/Martlet outside pack bounds; Harrisson GPS overlaps Angus.
+
+- 2026-12-02T09:15Z FEAT-215.6: Sherbrooke 680 recognition APPROVE → [Q] (glass curtain + bronze bands; triangle budget 290k). Next: Neuro / Peoples Church / First Peoples if Commons.

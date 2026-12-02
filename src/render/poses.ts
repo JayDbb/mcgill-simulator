@@ -139,4 +139,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   ba: { eye: { x: -501.5, z: -998.3, height: 40 }, target: { x: -545.5, z: -931.5, height: 34 } },
   /** Angus–McIntyre Houses: Peel front — brownstone, bay, porch and conical turret. */
   bb: { eye: { x: -402.5, z: -48.0, height: 11 }, target: { x: -377.5, z: -36.5, height: 10 } },
+  /** Sherbrooke 680: street corner looking up the glass curtain prow. */
+  bc: { eye: { x: 150.0, z: -140.0, height: 8 }, target: { x: 175.0, z: -110.0, height: 35 } },
 };
