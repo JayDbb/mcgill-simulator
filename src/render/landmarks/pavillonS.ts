@@ -19,7 +19,7 @@ const WALL: Paint = stone("concrete", "#c9bfac", 0.5);
 const SILL: Paint = { surface: "smooth", color: "#cfc7b8" };
 const COPING: Paint = { surface: "smooth", color: "#a39d92" };
 const PLANT: Paint = { surface: "smooth", color: "#aaa59b" };
-const DECK: Paint = { surface: "flat", color: "#74726f" };
+const DECK: Paint = { surface: "flat", color: "#8d8a85" };
 
 export const pavillonS: Landmark = {
   name: "pavillon-s",
