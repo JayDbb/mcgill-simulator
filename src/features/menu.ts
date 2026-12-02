@@ -166,7 +166,10 @@ export function mountFeatureMenu(host: FeatureMenuHost): FeatureMenu {
     event.preventDefault();
     open();
   });
-  host.hud.append(desktop);
+  // Keep Map / Passport / Settings as the quiet top-right triad (ART-119.3); Menu sits with Controls.
+  const helpWrap = host.hud.querySelector<HTMLElement>("#help-wrap");
+  if (helpWrap) helpWrap.prepend(desktop);
+  else host.hud.append(desktop);
   host.touchRoot.append(touch);
   const syncKeyTitle = (): void => {
     const key = keyLabel(input.getBindings().menu[0]);

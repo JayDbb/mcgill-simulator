@@ -197,7 +197,10 @@ function element<T extends HTMLElement>(id: string): T {
   return found as T;
 }
 
-const locale = new Locale(element<HTMLSelectElement>("language"));
+const locale = new Locale(
+  element<HTMLSelectElement>("language"),
+  element<HTMLSelectElement>("title-language"),
+);
 
 /** Read-only state for browser tests and debugging. */
 export interface SimSnapshot {
@@ -420,6 +423,12 @@ async function start(): Promise<void> {
   const minimap = new Minimap(element<HTMLCanvasElement>("minimap"), world);
   const hud = element("hud");
   const gameHud = new GameHud(hud);
+  gameHud.setSeasonNamer((season) => locale.t(
+    season === "winter" ? "seasonWinter" : season === "autumn" ? "seasonAutumn" : "seasonSummer",
+  ));
+  for (const id of ["language", "title-language"] as const) {
+    element<HTMLSelectElement>(id).addEventListener("change", () => gameHud.refreshReadout());
+  }
   const bikeHud = new BikeHud(element("hud-bike"), locale);
   // The HUD presets, snowy winter dusk by default, win over the look layers (FEAT-106.1, FEAT-204).
   applyEnvironment(scene, renderer, gameHud.preferences());
@@ -427,8 +436,8 @@ async function start(): Promise<void> {
     applyEnvironment(scene, renderer, prefs);
     renderer.shadowMap.needsUpdate = true;
   });
-  const areaBanner = new AreaBanner(element("area-banner"), world);
-  const fullMap = new FullMap(element("full-map"), minimap.mapBase(), world, locale);
+  const areaBanner = new AreaBanner(element("area-banner"), world, element("hud-place"));
+  const fullMap = new FullMap(element("full-map"), world, locale);
   const settings = new SettingsSheet(element("settings"));
   const overlay = new DebugOverlay(element("debug"));
   const helpHint = new HelpHint(element("help"));
@@ -1015,7 +1024,29 @@ async function start(): Promise<void> {
   };
   input.onPress("toggleMap", openMap);
   element<HTMLCanvasElement>("minimap").addEventListener("click", openMap);
+  element<HTMLButtonElement>("map-open").addEventListener("click", openMap);
   element<HTMLButtonElement>("settings-open").addEventListener("click", openSettings);
+  element<HTMLButtonElement>("title-settings").addEventListener("click", () => {
+    if (!title.isPlayEnabled()) return;
+    openSettings();
+  });
+  element<HTMLButtonElement>("title-character").addEventListener("click", () => {
+    if (!title.isPlayEnabled()) return;
+    openSettings();
+    document.querySelector<HTMLButtonElement>('#settings-tabs [data-tab="character"]')?.click();
+  });
+  element<HTMLButtonElement>("title-explore").addEventListener("click", () => {
+    if (title.isPlayEnabled()) element<HTMLButtonElement>("play").click();
+  });
+  const helpWrap = element("help-wrap");
+  const helpToggle = element<HTMLButtonElement>("help-toggle");
+  helpToggle.addEventListener("click", () => {
+    const collapsed = helpWrap.classList.toggle("is-collapsed");
+    helpToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+  });
+  const chatEntry = element<HTMLButtonElement>("chat-entry");
+  chatEntry.hidden = false;
+  chatEntry.addEventListener("click", () => chat.open("campus"));
   fullMap.onTeleportRequest((x, z) => {
     const next = teleportPlayer(current, x, z, collision, world.bounds);
     if (next === current) return false;

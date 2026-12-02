@@ -23,15 +23,44 @@ export const STRATHCONA_HEIGHT = { eave: 17.4, parapet: 18.6, ridge: 21.6 } as c
 const FRONT = -494.75;
 const DOOR = -140.5;
 
-const WALL: Paint = { ...stone("smooth", "#8f887b"), mottle: 0.4 };
+const WALL: Paint = { ...stone("smooth", "#8e8c85", 1.3, 1.1), mottle: 0.5 };
 const PLINTH: Paint = { surface: "rusticated", color: "#a89f8d" };
-const TRIM: Paint = { surface: "smooth", color: "#a49b8a" };
+const TRIM: Paint = { surface: "smooth", color: "#a3a097" };
 const DARK: Paint = { surface: "smooth", color: "#3b3834", kind: KIND.bare };
 const SHADE: Paint = { surface: "smooth", color: "#77766f", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
 /** Green copper edging the parapet and the arched gables, bare so it stays verdigris under snow. */
 const COPPER: Paint = { surface: "copper", color: "#86c2a6", kind: KIND.bare };
 const FRAME = "#6b716b";
+const BAR: Paint = { surface: "smooth", color: "#454c48", kind: KIND.bare };
+
+/**
+ * Steel glazing bars over a bay of tall lights: three transoms across the bay (4 rows of panes) and, on the tall
+ * rows, a thin vertical bar up the middle light (3 columns x 4 rows read from the road; flat quads only).
+ */
+function mullions(kit: Kit, wall: Wall, u: number, y0: number, y1: number, lights: number, tall: boolean): void {
+  const reach = lights === 3 ? 1.4 : 0.4;
+  for (let k = 1; k < 4; k++) {
+    const y = y0 + ((y1 - y0) * k) / 4;
+    kit.panel(wall, u - reach, u + reach, y - 0.035, y + 0.035, 0.17, BAR);
+  }
+  if (!tall) return;
+  kit.panel(wall, u - 0.03, u + 0.03, y0, y1, 0.17, BAR);
+}
+
+/** A raised corner pier with a plain carved arched panel under a copper hood (no arms or lettering). */
+function cornerPier(kit: Kit, wall: Wall, end: number, dir: 1 | -1): void {
+  const { parapet } = STRATHCONA_HEIGHT;
+  const [a, b] = dir > 0 ? [end - 3.4, end] : [end, end + 3.4];
+  const mid = (a + b) / 2;
+  const top = parapet + 3;
+  kit.slab(wall, a, b, parapet, top, 0.5, WALL);
+  kit.slab(wall, a - 0.1, b + 0.1, top, top + 0.3, 0.6, COPPER);
+  kit.halfDisc(wall, mid, parapet + 1.4, 1.4, 0.56, COPPER);
+  kit.halfDisc(wall, mid, parapet + 1.4, 1.1, 0.6, WALL);
+  kit.panel(wall, mid - 0.7, mid + 0.7, parapet - 0.9, parapet + 1.4, 0.58, DARK);
+  kit.halfDisc(wall, mid, parapet + 1.4, 0.7, 0.62, DARK);
+}
 
 function facade(kit: Kit, wall: Wall, length: number, skip: (u: number) => boolean): void {
   const count = Math.max(1, Math.floor(length / 4.4));
@@ -46,6 +75,7 @@ function facade(kit: Kit, wall: Wall, length: number, skip: (u: number) => boole
         drawn = opening(kit, wall, u + du, y0, y1, 0.8, { lit: 0.2, frame: FRAME }) || drawn;
       }
       if (!drawn) continue;
+      mullions(kit, wall, u, y0, y1, width < 3 ? 1 : 3, y1 - y0 > 3);
       const reach = width < 3 ? 0.55 : 1.5;
       kit.panel(wall, u - reach, u + reach, y0 - 0.22, y0, 0.2, TRIM);
     }
@@ -70,6 +100,7 @@ function facade(kit: Kit, wall: Wall, length: number, skip: (u: number) => boole
       kit.slab(wall, u0 - 0.05, u1 + 0.05, parapet + 1.2, parapet + 1.45, 0.55, COPPER);
     }
   }
+  if (length > 9 && wall.out[0] > 0.6 && !skip(length - 2)) cornerPier(kit, wall, length - 0.2, 1);
   if (length > 9 && !skip(length / 2)) arcGable(kit, wall, length / 2, Math.min(4.2, length / 3.5));
 }
 

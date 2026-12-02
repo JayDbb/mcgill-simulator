@@ -28,6 +28,8 @@ const TRIM: Paint = stone("smooth", "#c6c1b6", 0.5);
 const SLATE: Paint = { surface: "smooth", color: "#5c646e", kind: KIND.bare };
 const DECK: Paint = { surface: "flat", color: "#8a8884" };
 
+const RIDGE: Paint = { surface: "smooth", color: "#8d97a3", kind: KIND.bare };
+const PANE: Paint = { surface: "smooth", color: "#252b33", kind: KIND.bare };
 const SKIRT_RISE = 2.6;
 const SKIRT_IN = 1.6;
 
@@ -47,6 +49,20 @@ function gablet(kit: Kit, wall: Wall, u0: number, u1: number, y: number, rise: n
   kit.quad([at(u0, y, 0.3), at(mid, y + rise, 0.3), at(mid, y + rise, -depth), at(u0, y, -depth)], [-wall.along[0], 1, -wall.along[1]], SLATE);
   kit.quad([at(u1, y, 0.3), at(mid, y + rise, 0.3), at(mid, y + rise, -depth), at(u1, y, -depth)], [wall.along[0], 1, wall.along[1]], SLATE);
   kit.triangle([at(u0, y, -depth), at(u1, y, -depth), at(mid, y + rise, -depth)], [-wall.out[0], 0, -wall.out[1]], SLATE);
+  // A pale ridge cap along the top (two thin quads in an inverted V), stone bargeboards up the front, and a dormer-like
+  // tall light in the gable face, so the gable reads as a dormer front and not as a bare tent.
+  const cap = (side: number): void => {
+    kit.quad([at(mid, y + rise + 0.14, 0.34), at(mid + side * 0.2, y + rise - 0.22, 0.34), at(mid + side * 0.2, y + rise - 0.22, -depth), at(mid, y + rise + 0.14, -depth)],
+      [side * wall.along[0], 1, side * wall.along[1]], RIDGE);
+  };
+  cap(-1);
+  cap(1);
+  for (const [a, b, side] of [[u0, mid, 1], [u1, mid, -1]] as const) {
+    kit.quad([at(a, y, 0.33), at(b, y + rise, 0.33), at(b, y + rise - 0.45, 0.33), at(a + side * 0.4, y, 0.33)], facing, TRIM);
+  }
+  const half = Math.min(0.55, (u1 - u0) * 0.14);
+  kit.panel(wall, mid - half - 0.18, mid + half + 0.18, y + 0.8, y + rise * 0.55 + 0.2, 0.27, TRIM);
+  kit.panel(wall, mid - half, mid + half, y + 1, y + rise * 0.55, 0.29, PANE);
 }
 
 /**
@@ -101,7 +117,7 @@ export const administrativePavilion: Landmark = {
           return roomBehind(outline, px, pz, -wall.out[0], -wall.out[1]);
         }));
         const depth = Math.min(5, room - 0.6);
-        if (depth >= 2.5) gablet(kit, wall, u - 3.6, u + 3.6, roof + 0.4, 5.6, depth);
+        if (depth >= 2.5) gablet(kit, wall, u - 3.4, u + 3.4, roof + 0.4, 8.2, depth);
       }
     });
     cornice(kit, outline, roof, TRIM, 0.45, 3.5);

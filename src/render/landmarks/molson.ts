@@ -195,7 +195,12 @@ function stand(kit: Kit, cs: number, cd: number, spec: Stand): { top: number; ba
       let from = d0;
       for (const d of [...flights, d1 + 1.4]) {
         const to = Math.min(d - 1.4, d1);
-        if (to - from > 0.5) kit.solid(rect(Math.min(s0, s1), Math.max(s0, s1), cd + from, cd + to), "ground", y[i]!);
+        if (to - from > 0.5) {
+          const piece = rect(Math.min(s0, s1), Math.max(s0, s1), cd + from, cd + to);
+          // Where a hill under this stretch leaves the block no more than a climb tall, it is a floor: a wall that low is walked into.
+          if (y[i]! - kit.highestGround(piece) <= 1.15) kit.floor(piece, y[i]!);
+          else kit.solid(piece, "ground", y[i]!);
+        }
         from = Math.max(from, d + 1.4);
       }
     }

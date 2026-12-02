@@ -1,7 +1,8 @@
 /* "Find a building" waypoint. Panels reuse the HUD tokens in ../style.css. */
 #wayfind {
   position: fixed;
-  top: var(--edge-top);
+  /* Under the Map / Passport / Settings strip (ART-119.3). */
+  top: calc(var(--edge-top) + 3rem);
   right: var(--edge-right);
   z-index: 5;
   display: flex;

@@ -8,7 +8,7 @@
  * public record; no photograph was available, so the storey count, bay rhythm, canopy size and
  * the colours are APPROXIMATE.
  */
-import type { Kit, Paint, Wall } from "./kit.ts";
+import { rect, type Kit, type Paint, type Wall } from "./kit.ts";
 import { onWall } from "./kit.ts";
 import { brick, stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
@@ -45,7 +45,8 @@ export const universityCentre: Landmark = {
       if (wall.length < 4) return;
       kit.slab(wall, 0, wall.length, -2, 0.7, 0.2, BAND);
       kit.slab(wall, 0, wall.length, roof - 1.3, roof + 0.7, 0.4, BAND);
-      const bays = Math.max(1, Math.floor(wall.length / 4.7));
+      // A short jog of the outline (6 to 7 m) gets two narrow bays, not one 5.6 m pane that reads as a stray beige quad.
+      const bays = Math.max(1, Math.floor(wall.length / (wall.length < 9 ? 3.2 : 4.7)));
       const bay = wall.length / bays;
       for (let k = 0; k < storeys; k++) {
         const y0 = ground + k * storey;
@@ -75,7 +76,15 @@ export const universityCentre: Landmark = {
     // Entrance canopy on the McTavish (+s) face, centred on d = 141.
     const face: Wall = { origin: [-137, 129], along: [0, 1], out: [1, 0] };
     // The forecourt under and in front of the canopy is paved (ground layer), not lawn.
-    kit.paved([onWall(face, -2, 0), onWall(face, 26, 0), onWall(face, 26, 16), onWall(face, -2, 16)]);
+    kit.paved([onWall(face, -4, 0), onWall(face, 28, 0), onWall(face, 28, 22), onWall(face, -4, 22)]);
+    // Three low concrete steps up to the glazed doors, each a walkable floor (a 0.2 m rise, under the 1.1 m climb height),
+    // 0.9 m deep, the highest against the wall.
+    for (let i = 0; i < 3; i++) {
+      const top = 0.6 - i * 0.2;
+      const step = rect(ENTRANCE.s + i * 0.9, ENTRANCE.s + 0.9 + i * 0.9, ENTRANCE.d - 8, ENTRANCE.d + 8);
+      kit.prism(step, "ground", top, BAND, BAND);
+      kit.floor(step, top);
+    }
     kit.slab(face, 0.5, 23.5, ground - 0.3, ground + 0.6, 6.4, BAND);
     for (const u of [1.6, 8.5, 15.5, 22.4]) {
       const [s, d] = onWall(face, u, 5.9);

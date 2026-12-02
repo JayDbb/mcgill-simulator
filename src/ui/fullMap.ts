@@ -2,10 +2,9 @@ import { drawWinterPin, pinLabelKey, type WinterPin } from "../activities/mapPin
 import type { WorldData } from "../world/types.ts";
 import { FocusTrap } from "./focusTrap.ts";
 import type { Locale } from "./locale.ts";
-import type { MapBaseRaster } from "./mapBase.ts";
-import { MAP_STYLE } from "./mapDraw.ts";
+import { MapBaseRaster } from "./mapBase.ts";
+import { COLLEGIATE_MAP_STYLE, COLLEGIATE_MARKER } from "./mapDraw.ts";
 import { placeNameAt } from "./placeLookup.ts";
-import { PALETTE } from "../render/tokens.ts";
 import { drawWaypointBeacon, type WaypointPin } from "./wayfinding/mapMarker.ts";
 
 const MIN_ZOOM = 1;
@@ -37,11 +36,13 @@ export class FullMap {
   private onTeleport: ((x: number, z: number) => boolean) | null = null;
   private readonly trap: FocusTrap;
 
-  constructor(root: HTMLElement, base: MapBaseRaster, world: WorldData, locale: Locale) {
+  constructor(root: HTMLElement, world: WorldData, locale: Locale) {
     this.root = root;
     this.root.setAttribute("inert", "");
     this.trap = new FocusTrap(root);
-    this.base = base;
+    // Own parchment raster so the minimap disk can stay plain (ART-119.6).
+    this.base = new MapBaseRaster(world, COLLEGIATE_MAP_STYLE);
+    void this.base.warmBitmap();
     this.world = world;
     this.locale = locale;
     this.canvas = root.querySelector("#full-map-canvas") as HTMLCanvasElement;
@@ -58,15 +59,18 @@ export class FullMap {
 
     root.querySelector("#full-map-close")?.addEventListener("click", () => this.hide());
     this.teleportButton.addEventListener("click", () => this.tryTeleport());
+    // Capture phase so pan wins over Input (registered earlier on bubble) while the map is open.
     window.addEventListener("keydown", (event) => {
       if (!this.open || event.defaultPrevented) return;
       if (event.code === "Escape") {
         event.preventDefault();
+        event.stopImmediatePropagation();
         this.hide();
         return;
       }
       if (event.code === "Enter") {
         event.preventDefault();
+        event.stopImmediatePropagation();
         this.tryTeleport();
         return;
       }
@@ -74,36 +78,42 @@ export class FullMap {
       const panStep = this.metresPerPixel() * 48;
       if (event.code === "ArrowLeft") {
         event.preventDefault();
+        event.stopImmediatePropagation();
         this.centreX -= panStep;
         this.clampCentre();
         this.draw();
       } else if (event.code === "ArrowRight") {
         event.preventDefault();
+        event.stopImmediatePropagation();
         this.centreX += panStep;
         this.clampCentre();
         this.draw();
       } else if (event.code === "ArrowUp") {
         event.preventDefault();
+        event.stopImmediatePropagation();
         this.centreZ -= panStep;
         this.clampCentre();
         this.draw();
       } else if (event.code === "ArrowDown") {
         event.preventDefault();
+        event.stopImmediatePropagation();
         this.centreZ += panStep;
         this.clampCentre();
         this.draw();
       } else if (event.code === "Equal" || event.code === "NumpadAdd") {
         event.preventDefault();
+        event.stopImmediatePropagation();
         this.zoom = FullMap.clampZoom(this.zoom * 1.15);
         this.clampCentre();
         this.draw();
       } else if (event.code === "Minus" || event.code === "NumpadSubtract") {
         event.preventDefault();
+        event.stopImmediatePropagation();
         this.zoom = FullMap.clampZoom(this.zoom / 1.15);
         this.clampCentre();
         this.draw();
       }
-    });
+    }, true);
     this.canvas.addEventListener("pointerdown", (event) => {
       this.dragging = true;
       this.moved = false;
@@ -292,7 +302,7 @@ export class FullMap {
     const sw = viewW * base.frame.pixelsPerMetre;
     const sh = viewH * base.frame.pixelsPerMetre;
 
-    ctx.fillStyle = MAP_STYLE.background;
+    ctx.fillStyle = COLLEGIATE_MAP_STYLE.background;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(base.source(), sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
 
@@ -300,11 +310,11 @@ export class FullMap {
       const x = (pin.x - left) / mpp;
       const y = (pin.z - top) / mpp;
       drawWinterPin(ctx, pin, x, y, 11);
-      ctx.font = "600 13px sans-serif";
+      ctx.font = "600 14px 'Cormorant Garamond', serif";
       ctx.textAlign = "center";
       ctx.lineWidth = 3;
-      ctx.strokeStyle = PALETTE.deepShadow;
-      ctx.fillStyle = PALETTE.snowLight;
+      ctx.strokeStyle = "#1c2226";
+      ctx.fillStyle = "#faf8f3";
       const label = this.locale.t(pinLabelKey(pin));
       ctx.strokeText(label, x, y + 25);
       ctx.fillText(label, x, y + 25);
@@ -314,11 +324,11 @@ export class FullMap {
       const wx = (this.waypoint.x - left) / mpp;
       const wy = (this.waypoint.z - top) / mpp;
       drawWaypointBeacon(ctx, wx, wy, 9);
-      ctx.font = "600 13px sans-serif";
+      ctx.font = "600 14px 'Cormorant Garamond', serif";
       ctx.textAlign = "center";
       ctx.lineWidth = 3;
-      ctx.strokeStyle = PALETTE.deepShadow;
-      ctx.fillStyle = PALETTE.snowLight;
+      ctx.strokeStyle = "#1c2226";
+      ctx.fillStyle = "#faf8f3";
       const label = this.locale.t("wayfindMapLabel").replace("{name}", this.waypoint.name);
       ctx.strokeText(label, wx, wy + 25);
       ctx.fillText(label, wx, wy + 25);
@@ -329,8 +339,8 @@ export class FullMap {
       const mz = (this.marker.z - top) / mpp;
       ctx.beginPath();
       ctx.arc(mx, mz, 7, 0, Math.PI * 2);
-      ctx.fillStyle = "#ff7e87";
-      ctx.strokeStyle = "#fff";
+      ctx.fillStyle = COLLEGIATE_MARKER;
+      ctx.strokeStyle = "#faf8f3";
       ctx.lineWidth = 2;
       ctx.fill();
       ctx.stroke();
@@ -347,8 +357,8 @@ export class FullMap {
     ctx.lineTo(0, 5);
     ctx.lineTo(-8, 10);
     ctx.closePath();
-    ctx.fillStyle = PALETTE.accent;
-    ctx.strokeStyle = "#fff";
+    ctx.fillStyle = COLLEGIATE_MARKER;
+    ctx.strokeStyle = "#faf8f3";
     ctx.lineWidth = 2;
     ctx.fill();
     ctx.stroke();
