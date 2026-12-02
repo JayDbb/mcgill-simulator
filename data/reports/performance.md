@@ -525,3 +525,14 @@ The culling costs **about 0.6-0.9 s of play-ready** (8.0 to 8.6-8.9 s), 2-4 more
 ### What was not measured here
 
 Phones and other browsers; a real display (headless 60 Hz pacing throughout); the power profiles other than power-saver; pixel look off; the route at 1080p, and at Medium or Low on Intel; an hour-long leak run; broadband loading; real GPU memory and tab working set; NVIDIA Medium and Low in motion. Intel flight configurations with fewer than 3 clean repetitions are marked in the table.
+
+## Load time after PERF-505 (build-time face culling, sliced ground mask)
+
+Method: `node tools/perf-steps.ts` (new: per-step performance measures, long tasks), Intel iGPU, headless `--use-angle=gl`, 1080p, cold cache, 2 passes of 3 loads alternating the build before (`cd18242`) and after, load average 2.2-3.3 before each (borderline, not clean). The first load of each pass includes the cold GPU process start (`getContext` 2.3 s) and is listed apart.
+
+| Build | Play-ready, warm loads | First (cold) load | Tasks over 100 ms, warm | Longest task, warm |
+|---|---|---|---|---|
+| before | 9.2-10.0 s | 12.4, 12.7 s | 9-11 | 574-646 ms |
+| after | 8.4-8.7 s | 11.2, 11.3 s | 6-7 | 228-324 ms |
+
+Ranking before (wall, warm): ground layer 2.8 s (surfaces 1.7, mask 0.8), landmark build 0.9 s and face culling 0.95 s, snowbanks 0.7, facades 0.65, warm-up 0.68 (GPU), chunks 0.53, roofSnow 0.47. The culling is now 0.2 s (`public/data/cull-cache.json`, made by `npm run build`; a landmark whose hash differs is culled at runtime). **Play-ready is still over the 6 s target and the 8 s budget is not met on this run set**; tasks over 100 ms remain (shader compile in the warm-up, `setSize`, landmark builds of 110-140 ms). Not done: building landmarks in a worker or after Play.
