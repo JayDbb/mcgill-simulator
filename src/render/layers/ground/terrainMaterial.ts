@@ -340,6 +340,12 @@ vec2 lawn = mix(
   mix(texture2D(lawnMask, maskC).rb, texture2D(lawnMask, maskC + vec2(maskStep.x, 0.0)).rb, maskF.x),
   mix(texture2D(lawnMask, maskC + vec2(0.0, maskStep.y)).rb, texture2D(lawnMask, maskC + maskStep).rb, maskF.x),
   maskF.y);
+// Trodden snow (green = 1) is blended the same way, so a swept track follows its line in soft diagonals
+// instead of showing the half-metre grid as hard dark stairs. Heaped snow (0.38) keeps its own code.
+float treadSoft = mix(
+  mix(texture2D(lawnMask, maskC).g, texture2D(lawnMask, maskC + vec2(maskStep.x, 0.0)).g, maskF.x),
+  mix(texture2D(lawnMask, maskC + vec2(0.0, maskStep.y)).g, texture2D(lawnMask, maskC + maskStep).g, maskF.x),
+  maskF.y);
 vec3 pitch = fresh * vec3(0.9, 0.94, 1.0);
 vec3 surface = mix(trodden, mix(fresh, pitch, step(0.5, lawn.g)), step(0.5, lawn.r));
 // Broad soft drifts hide the repeat.
@@ -352,7 +358,7 @@ float scour = smoothstep(0.45, 0.62, texture2D(driftMap, wind / vec2(38.0, 26.0)
 float ripple = texture2D(rippleMap, vec2(wind.x / 7.0, wind.y / 3.4)).g - 0.5;
 surface *= 1.0 + (step(0.5, lee) - 0.5) * 0.045 + crest * 0.05 + ripple * scour * 0.2;
 // Snow shovelled flat or trodden is the greyer, packed kind; heaped snow stays fresh and bright.
-float tread = step(0.85, maskAt.g);
+float tread = smoothstep(0.55, 0.95, treadSoft);
 float heaped = step(0.2, maskAt.g) * step(maskAt.g, 0.6);
 surface = mix(surface, trodden * 1.06, tread * 0.62);
 surface = surface * (1.0 + heaped * 0.05);
