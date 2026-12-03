@@ -85,8 +85,8 @@ p3-social/
 │   ├── [Q] FEAT-308.8 Moderator-only dashboard with filters and empty states {owner:justin-cursor}
 │   ├── [Q] FEAT-308.9 Privacy and abuse limits; dev and test traffic kept apart {owner:justin-cursor}
 │   └── [Q] FEAT-308.10 Docs and checks: events land, idle differs from play, strangers get 403 {owner:justin-cursor}
-└── [I] FEAT-309 Same-device online presence (one player per device across browsers) -> ../../details/p3-social/same-device-presence.md {owner:brik}
-    ├── [I] FEAT-309.1 Choose a privacy-safe device credential (no covert fingerprinting) #decision {owner:brik}
-    ├── [I] FEAT-309.2 Server maps the credential to one guest publicId; reconnect replaces, does not duplicate {owner:brik}
-    ├── [I] FEAT-309.3 Client presents the credential on join from any browser on that device {owner:brik}
-    └── [I] FEAT-309.4 Tests and docs: two browsers one body; private-window limit written honestly {owner:brik}
+└── [Q] FEAT-309 Same-device online presence (one player per device across browsers) -> ../../details/p3-social/same-device-presence.md {owner:brik}
+    ├── [Q] FEAT-309.1 Choose a privacy-safe device credential (no covert fingerprinting) #decision {owner:brik}
+    ├── [Q] FEAT-309.2 Server maps the credential to one guest publicId; reconnect replaces, does not duplicate {owner:brik}
+    ├── [Q] FEAT-309.3 Client presents the credential on join from any browser on that device {owner:brik}
+    └── [Q] FEAT-309.4 Tests and docs: two browsers one body; private-window limit written honestly {owner:brik}
