@@ -38,7 +38,10 @@ const DRAW_LIMIT = 168;
 // Libraries 167 on the CI runner (llvmpipe) on main at 8602725, then burnside 158, gates 157, mcintyre 155, leacock 151: the
 // week's tennis courts, ski spots, fences and the new landmarks and downtown towers add cells and instanced meshes in view.
 // SPEC's Medium target is 450. It was 146 (libraries) on main at 48a3486.
-const LANDMARK_DRAW_LIMIT = 167;
+// 168 (libraries; arts 136, gates 159, museum 148, leacock 153, burnside 160) on the CI runner on main at 7373993, one call
+// more than before: the snow fight's instanced meshes (src/snowfight/view.ts, arenaView.ts) are drawn when its students or
+// snowballs are in view. The one-call rise was not traced to a single mesh.
+const LANDMARK_DRAW_LIMIT = 168;
 /**
  * Where each landmark is viewed from: the ground under its review cameras, and the spot where a
  * one-off survey of a grid around it (9 to 15 m apart, eight directions) counted the most calls.

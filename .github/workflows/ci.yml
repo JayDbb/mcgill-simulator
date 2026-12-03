@@ -34,13 +34,13 @@ jobs:
   smoke:
     needs: check
     runs-on: ubuntu-latest
-    # A shard takes about a third of the old single run, which passed in 15-28 minutes before the
+    # A shard takes about a quarter to a third of the old single run (four shards since landmarksA alone ran 21 min on the runner), which passed in 15-28 minutes before the
     # suite grew and then reached the old 40 minute limit; fail instead of hanging the queue.
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: ["1/3", "2/3", "3/3"]
+        shard: ["1/4", "2/4", "3/4", "4/4"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
