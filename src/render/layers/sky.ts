@@ -11,6 +11,7 @@ import { sampleTerrain } from "../../world/terrain.ts";
 import { environmentOf, type Environment } from "../environment.ts";
 import type { AsyncLayerFactory } from "../layer.ts";
 import { PALETTE } from "../tokens.ts";
+import { LEVELS } from "./pixelMath.ts";
 import { backdropSteps, BACKDROP_PALETTES } from "./skyBackdrop.ts";
 import { CLOUD_MAP, cloudMapSteps } from "./skyClouds.ts";
 
@@ -85,6 +86,14 @@ uniform float uStars;
 uniform vec2 uStarFade;
 varying vec3 vDirection;
 
+// 4x4 Bayer threshold (0..1) for this art pixel (rows 0 8 2 10 / 12 4 14 6 / 3 11 1 9 / 15 7 13 5). It never changes over time.
+float bayer4(vec2 pixel) {
+  ivec2 p = ivec2(mod(floor(pixel), 4.0));
+  int x0 = p.x & 1, x1 = p.x >> 1, y0 = p.y & 1, y1 = p.y >> 1;
+  int v = ((x0 ^ y0) << 3) | (y0 << 2) | ((x1 ^ y1) << 1) | y1;
+  return (float(v) + 0.5) / 16.0;
+}
+
 float starHash(vec2 cell) {
   return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -117,10 +126,14 @@ void main() {
   float lift = smoothstep(0.004, 0.05, h);
   float band = lift * exp(-max(h - 0.05, 0.0) * 9.0);
   // A wide dusty-rose wash on the sunset side, and a tighter amber core around the sun.
-  color = mix(color, uEmber, band * pow(facing, 3.0) * 0.7);
+  color = mix(color, uEmber, band * (0.3 + 0.7 * pow(facing, 3.0)) * 0.7);
   float near = max(dot(d, uSun), 0.0);
   color = mix(color, uGlow, lift * (pow(near, 24.0) * 0.75 + pow(near, 240.0) * 0.2));
   color = mix(color, uSunDisc, smoothstep(0.99988, 0.99993, near) * lift);
+  // Step the smooth gradient between the same brightness bands the pixel pass uses, but dithered, so the sky
+  // reads as pixel-art shading instead of hard concentric rings. Hue is kept, as in bandColor().
+  float skyY = dot(color, vec3(0.2126, 0.7152, 0.0722));
+  color += floor(skyY * ${LEVELS - 1}.0 + bayer4(gl_FragCoord.xy)) / ${LEVELS - 1}.0 - skyY;
   // Behind the clouds, and faint where the horizon is still bright.
   if (uStars > 0.0 && d.y > 0.0) {
     color = mix(color, vec3(0.86, 0.9, 1.0), starLight(d) * uStars * smoothstep(uStarFade.x, uStarFade.y, d.y));

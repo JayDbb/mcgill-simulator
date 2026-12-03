@@ -55,7 +55,9 @@ export const GRADE = {
   shadowTint: 0.12,
   /** Cool cast in the highlights, from lit snow. */
   highlightTint: 0.15,
-  contrast: 0.08,
+  contrast: 0.12,
+  /** Pulls colours away from grey, so the violet dusk does not read muddy. */
+  saturation: 0.02,
 } as const;
 
 function hexToRgb(hex: string): Rgb {
@@ -82,15 +84,20 @@ export function gradeColor(color: Rgb): Rgb {
   const y = luma(color);
   const shadow = (1 - y) ** 2 * GRADE.shadowTint;
   const highlight = y ** 2 * GRADE.highlightTint;
+  const luma01 = y;
   const channel = (i: 0 | 1 | 2): number => {
     const v = color[i];
     // A gentle S-curve that leaves black, middle grey and white where they are.
     const curved = v + GRADE.contrast * (v * v * (3 - 2 * v) - v);
     const lifted = curved + DEEP[i] * GRADE.lift * (1 - curved);
-    return clamp01(lifted + SHADOW[i] * shadow + HIGHLIGHT[i] * highlight);
+    const toned = lifted + SHADOW[i] * shadow + HIGHLIGHT[i] * highlight;
+    return clamp01(luma01 + (toned - luma01) * (1 + GRADE.saturation));
   };
   return [channel(0), channel(1), channel(2)];
 }
+
+/** Darkening in the far corners of the picture (0..1), applied after banding in the pixel pass. */
+export const VIGNETTE = 0.14;
 
 export const LUT_SIZE = 32;
 

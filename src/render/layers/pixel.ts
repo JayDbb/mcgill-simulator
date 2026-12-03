@@ -12,7 +12,7 @@
 import * as THREE from "three";
 import { compileShaders } from "../compile.ts";
 import type { LayerFactory } from "../layer.ts";
-import { BAYER, LEVELS, LUT_SIZE, MAX_LINES, STORAGE_KEY, gradeLut, measuredProfile, pixelPreference, pixelSize } from "./pixelMath.ts";
+import { BAYER, VIGNETTE, LEVELS, LUT_SIZE, MAX_LINES, STORAGE_KEY, gradeLut, measuredProfile, pixelPreference, pixelSize } from "./pixelMath.ts";
 
 const VERTEX = /* glsl */ `
 void main() {
@@ -37,7 +37,11 @@ void main() {
   // The same rule as bandColor(): step the brightness and keep the hue.
   float y = dot(color, vec3(0.2126, 0.7152, 0.0722));
   float stepped = floor(y * ${(LEVELS - 1).toFixed(1)} + threshold) / ${(LEVELS - 1).toFixed(1)};
-  outColor = vec4(clamp(color + (stepped - y), 0.0, 1.0), 1.0);
+  vec3 banded = clamp(color + (stepped - y), 0.0, 1.0);
+  // A soft vignette keeps the eye on the middle of the picture; a few percent in the far corners.
+  vec2 edge = (gl_FragCoord.xy / vec2(textureSize(uScene, 0)) - 0.5) * 2.0;
+  float vignette = 1.0 - ${VIGNETTE.toFixed(2)} * smoothstep(0.55, 1.5, dot(edge, edge));
+  outColor = vec4(banded * vignette, 1.0);
 }
 `;
 
