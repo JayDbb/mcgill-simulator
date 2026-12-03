@@ -9,6 +9,7 @@
  */
 import { rect, type Kit, type Paint, type Wall } from "./kit.ts";
 import { onWall } from "./kit.ts";
+import { KIND } from "../facades/geometry.ts";
 import { stone } from "./weather.ts";
 import type { Landmark } from "./landmark.ts";
 import { eachWall, opening } from "./stonework.ts";
@@ -24,15 +25,16 @@ const RIB: Paint = stone("concrete", "#aca494");
 const BAND: Paint = stone("concrete", "#a39b8b");
 const DECK: Paint = { surface: "flat", color: "#8e8b84" };
 const SLOT: Paint = { surface: "flat", color: "#34322d" };
+const GLASS: Paint = { surface: "smooth", color: "#86a2b4", kind: KIND.bare };
+const BANNER: Paint = { surface: "flat", color: "#8c2a33" };
 const FRAME = "#2f3a40";
 
 /** The McTavish face's centre line (frame coordinates) and the glazed entrance bay's half-span. */
-const ENTRANCE = { s: -137, d: 141, half: 9.5 } as const;
-const STAIR_D = 154;
+const ENTRANCE = { s: -137, d: 141, half: 6 } as const;
 const zone = (wall: Wall, u: number): "stair" | "entrance" | "plain" => {
   const [s, d] = onWall(wall, u);
   if (s < ENTRANCE.s - 2 || s > ENTRANCE.s + 2) return "plain";
-  if (d > STAIR_D) return "stair";
+  if ((d > 130.5 && d < 133.5) || (d > 145.5 && d < 149)) return "stair";
   return Math.abs(d - ENTRANCE.d) < ENTRANCE.half ? "entrance" : "plain";
 };
 
@@ -56,7 +58,7 @@ export const universityCentre: Landmark = {
       for (let i = 0; i < bays; i++) {
         if (zone(wall, (i + 0.5) * bay) === "stair") continue;
         const a = i * bay, b = (i + 1) * bay;
-        kit.slab(wall, a, b, glass, roof - 1.2, 0.85, CONCRETE);
+        kit.slab(wall, a, b, glass, roof - 1.2, 2.0, CONCRETE);
         kit.slab(wall, a, b, ground - 0.5, ground + 0.2, 0.55, BAND);
         kit.slab(wall, a, b, glass - 0.9, glass, 0.7, BAND);
       }
@@ -66,18 +68,20 @@ export const universityCentre: Landmark = {
         const z = zone(wall, u);
         if (z === "stair") {
           // The full-height glass stair bay: panes between transoms.
-          for (let k = 0; k < 4; k++) {
-            const y = 0.9 + k * 4.85;
-            opening(kit, wall, u, y, y + 4.5, bay - 0.5, { lit: 0.7, frame: FRAME, surround: null });
-          }
+          // A curtain wall: one tall pane of dark glass with thin horizontal transoms and a dark reveal either side.
+          kit.panel(wall, u0 + 0.5, u0 + bay - 0.5, 0.6, roof - 1.3, 0.12, GLASS);
+          for (let y = 2.6; y < roof - 1.5; y += 2.0) kit.slab(wall, u0 + 0.4, u0 + bay - 0.4, y, y + 0.16, 0.3, BAND);
+          kit.slab(wall, u0, u0 + 0.5, 0.6, roof - 1.3, 0.35, SLOT);
+          kit.slab(wall, u0 + bay - 0.5, u0 + bay, 0.6, roof - 1.3, 0.35, SLOT);
           continue;
         }
         // Panel faces under the roof: a dark slot at the head and a shadow line at the foot of each deep panel.
-        kit.panel(wall, u0 + 0.5, u0 + bay - 0.5, roof - 2.9, roof - 1.5, 0.9, SLOT);
-        kit.panel(wall, u0 + 0.5, u0 + bay - 0.5, glass + 0.2, glass + 0.9, 0.9, SLOT);
-        kit.panel(wall, u0 + 0.5, u0 + bay - 0.5, (glass + roof) / 2 - 0.2, (glass + roof) / 2 + 0.3, 0.9, SLOT);
+        kit.panel(wall, u0 + 0.5, u0 + bay - 0.5, roof - 3.0, roof - 1.5, 2.05, SLOT);
+        kit.panel(wall, u0 + 0.5, u0 + bay - 0.5, glass + 0.2, glass + 1.0, 2.05, SLOT);
         // The glazed storey: tall panes between ribbed mullions.
-        opening(kit, wall, u, ground + 0.7, glass - 1.1, bay - 1.1, { lit: z === "entrance" ? 0.85 : 0.5, frame: FRAME, surround: null });
+        kit.panel(wall, u0 + 0.5, u0 + bay - 0.5, glass - 0.75, glass - 0.2, 0.72, SLOT);
+        kit.panel(wall, u0 + 0.5, u0 + bay - 0.5, ground + 0.3, ground + 0.8, 0.57, SLOT);
+        for (const f of [0.27, 0.73]) opening(kit, wall, u0 + bay * f, ground + 0.95, glass - 1.0, bay * 0.36, { lit: z === "entrance" ? 0.85 : 0.5, frame: FRAME, surround: null });
         // Ground storey: blind concrete with slot windows, except at the entrance where it is glazed.
         if (z === "entrance") opening(kit, wall, u, 0.9, ground - 0.7, bay - 1.0, { lit: 0.85, frame: FRAME, surround: null });
         else opening(kit, wall, u, 1.7, ground - 1.5, Math.min(1.2, bay - 2), { lit: 0.25, frame: FRAME, surround: null });
@@ -85,9 +89,9 @@ export const universityCentre: Landmark = {
       // Vertical ribs of the precast block, and mullion piers through the glazed storey.
       for (let i = 0; i <= bays; i++) {
         const u = Math.min(wall.length - 0.35, Math.max(0.35, i * bay));
-        kit.slab(wall, u - 0.35, u + 0.35, glass, roof - 1.2, 1.35, RIB);
+        kit.slab(wall, u - 0.35, u + 0.35, glass, roof - 1.2, 2.9, RIB);
         if (zone(wall, Math.min(wall.length, u + 0.1)) === "stair" && zone(wall, Math.max(0, u - 0.1)) === "stair") continue;
-        kit.slab(wall, u - 0.3, u + 0.3, ground + 0.2, glass - 0.9, 0.6, RIB);
+        kit.slab(wall, u - 0.4, u + 0.4, ground + 0.2, glass - 0.9, 0.95, RIB);
       }
     });
     // Entrance recess on the McTavish (+s) face, centred on d = 141: the glass storey and blocks overhang a shallow canopy.
@@ -102,8 +106,11 @@ export const universityCentre: Landmark = {
       kit.prism(step, "ground", top, BAND, BAND);
       kit.floor(step, top);
     }
-    kit.slab(face, 1.5, 22.5, ground - 0.5, ground + 0.2, 3.0, BAND);
+    kit.slab(face, 6, 18, ground - 0.5, ground + 0.2, 3.0, SLOT);
+    // A plain red entrance band (no lettering) on the soffit face.
+    kit.panel(face, 7, 17, ground - 1.7, ground - 0.7, 3.02, BANNER);
     // The long concrete retaining wall along the street, right of the entrance (a barrier, not a step: 3 m).
-    kit.box(ENTRANCE.s + 0.2, ENTRANCE.s + 2.6, ENTRANCE.d - 19, ENTRANCE.d - ENTRANCE.half - 1.0, "ground", 3.1, CONCRETE);
+    kit.box(ENTRANCE.s + 0.2, ENTRANCE.s + 2.6, ENTRANCE.d + ENTRANCE.half + 1.0, ENTRANCE.d + 21, "ground", 3.1, CONCRETE);
+    kit.box(ENTRANCE.s + 0.2, ENTRANCE.s + 2.6, ENTRANCE.d - 33, ENTRANCE.d - ENTRANCE.half - 1.0, "ground", 3.1, CONCRETE);
   },
 };

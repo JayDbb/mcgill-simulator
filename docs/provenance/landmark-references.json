@@ -11,14 +11,14 @@
   "files": [
     {
       "landmark": "arts",
-      "title": "File:Arts Building, McGill University, Montr\u00e9al, Southeast view 20170410 1.jpg",
+      "title": "File:Arts Building, McGill University, Montréal, Southeast view 20170410 1.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:Arts_Building,_McGill_University,_Montr%C3%A9al,_Southeast_view_20170410_1.jpg",
       "author": "DXR",
       "license": "CC BY-SA 4.0"
     },
     {
       "landmark": "arts",
-      "title": "File:Arts Building, McGill University, Montr\u00e9al, East view 20170410 1.jpg",
+      "title": "File:Arts Building, McGill University, Montréal, East view 20170410 1.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:Arts_Building,_McGill_University,_Montr%C3%A9al,_East_view_20170410_1.jpg",
       "author": "DXR",
       "license": "CC BY-SA 4.0"
@@ -183,7 +183,7 @@
     },
     {
       "landmark": "morrice",
-      "title": "File:Sala Morrice, Universidad McGill, Montreal, Canad\u00e1, 2017-08-12, DD 68.jpg",
+      "title": "File:Sala Morrice, Universidad McGill, Montreal, Canadá, 2017-08-12, DD 68.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:Sala_Morrice,_Universidad_McGill,_Montreal,_Canad%C3%A1,_2017-08-12,_DD_68.jpg",
       "author": "Diego Delso",
       "license": "CC BY-SA 4.0"
@@ -222,7 +222,7 @@
       "landmark": "lower-field",
       "title": "File:McGill University downtown campus August 2017 01.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:McGill_University_downtown_campus_August_2017_01.jpg",
-      "author": "Arild V\u00e5gen",
+      "author": "Arild Vågen",
       "license": "CC BY-SA 4.0",
       "date": "2017-08-09"
     },
@@ -284,7 +284,7 @@
     },
     {
       "landmark": "birks",
-      "title": "File:Birks Building, McGill University, Montr\u00e9al, Southwest view 20170410 1.jpg",
+      "title": "File:Birks Building, McGill University, Montréal, Southwest view 20170410 1.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:Birks_Building,_McGill_University,_Montr%C3%A9al,_Southwest_view_20170410_1.jpg",
       "author": "DXR",
       "license": "CC BY-SA 4.0",
@@ -292,7 +292,7 @@
     },
     {
       "landmark": "duff-medical",
-      "title": "File:Duff Medical Building, McGill University, Montr\u00e9al, South view 20170410 1.jpg",
+      "title": "File:Duff Medical Building, McGill University, Montréal, South view 20170410 1.jpg",
       "page": "https://commons.wikimedia.org/wiki/File:Duff_Medical_Building,_McGill_University,_Montr%C3%A9al,_South_view_20170410_1.jpg",
       "author": "DXR",
       "license": "CC BY-SA 4.0",
@@ -348,7 +348,7 @@
     },
     {
       "landmark": "molson-stadium",
-      "title": "File:Percival-Molson Memorial Stadium, Montr\u00e9al, Canada (Unsplash).jpg",
+      "title": "File:Percival-Molson Memorial Stadium, Montréal, Canada (Unsplash).jpg",
       "page": "https://commons.wikimedia.org/wiki/File:Percival-Molson_Memorial_Stadium,_Montr%C3%A9al,_Canada_(Unsplash).jpg",
       "author": "Stephen Di Donato",
       "license": "CC0",
@@ -821,6 +821,15 @@
       "date": "",
       "retrievedAt": "2026-12-03",
       "note": "FEAT-215.18: stacked flat pixel-edged human cut-outs in yellow, white, black, grey, red, blue, green on a round concrete pad east of the gates, inside the Sherbrooke fence; compared by eye, never textured or copied; no plaque or lettering"
+    },
+    {
+      "landmark": "university-centre",
+      "title": "SSMU building.png (owner-supplied photo, file name only)",
+      "page": "",
+      "author": "owner-supplied photo",
+      "license": "private reference, not in the repository; used for massing and proportion only, never as a texture",
+      "retrievedAt": "2026-12-03",
+      "note": "FEAT-215.16: precast-concrete block (ARCOP 1965): blind concrete ground storey with slot windows, one glazed storey, two storeys of deep ribbed precast panels overhanging the glass with dark head slots, full-height glass stair bays, long concrete retaining wall beside the entrance. No lettering, logos or crests modelled."
     }
   ]
 }

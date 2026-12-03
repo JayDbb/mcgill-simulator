@@ -178,4 +178,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   ne1: { eye: { x: 70, z: -45, height: 1.7 }, target: { x: 56, z: -37, height: 3.5 } },
   /** FEAT-215.18: the hot-dog stand at the Y, tables, coolers and red umbrellas. */
   ne2: { eye: { x: -62, z: -90, height: 1.6 }, target: { x: -72, z: -99, height: 1.2 } },
+  /** FEAT-215.16: University Centre (SSMU) — McTavish face: precast block over a glazed storey, glass stair bay, retaining wall. */
+  bu: { eye: { x: -166, z: 9, height: 4 }, target: { x: -194, z: 38, height: 10 } },
 };
