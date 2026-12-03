@@ -172,4 +172,6 @@ export const REVIEW_POSES: Record<string, Pose> = {
   bo: { eye: { x: -56, z: 30, height: 2 }, target: { x: -52, z: 38, height: 3.5 } },
   /** FEAT-215.10: the modern Redpath Library wing from the upper terrace (ribbon windows, entrance canopy, glazed stair box). */
   bp: { eye: { x: -48, z: -5, height: 2.5 }, target: { x: -68, z: 20, height: 7 } },
+  /** FEAT-215.15: Armstrong Building: street front across the paved McTavish plaza: four-door entrance and canopy, tall window, glass bay. */
+  br: { eye: { x: -80, z: 66, height: 1.8 }, target: { x: -102, z: 82, height: 5.5 } },
 };

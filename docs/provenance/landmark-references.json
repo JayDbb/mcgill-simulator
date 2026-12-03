@@ -801,6 +801,16 @@
       "date": "",
       "retrievedAt": "2026-12-03",
       "note": "FEAT-215.11: pale grey granite pavers in running bond with scattered dark accent pavers; viewed only, nothing copied; no lettering, signs or logos modelled"
+    },
+    {
+      "landmark": "armstrong",
+      "title": "armstring building.png (owner-supplied street photograph; the owner's own file name)",
+      "page": "",
+      "author": "owner-supplied photo, private, not in repo",
+      "license": "private reference, not redistributed, not used as a texture",
+      "date": "",
+      "retrievedAt": "2026-12-03",
+      "note": "FEAT-215.15: street front (the south edge, with the old stone row 3430 McTavish to its right): coursed pale grey ashlar, glass bay with teal spandrels at the left, four-door entrance under a flat canopy with a glazed band, tall top-storey window, two round windows, three storeys about 13 m. No sign, logo, crest or lettering; the red canopy band is modelled as plain dark steel. Other faces approximate. Also compared: owner photos of the street (student services building at the top of rue mctavish.png, view of rue mctavish from the brofnman building.png, the entrance of rue mctavish.png), for context only."
     }
   ]
 }

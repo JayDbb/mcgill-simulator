@@ -46,6 +46,7 @@ import { libraries } from "./libraries.ts";
 import { lowerField } from "./lowerField.ts";
 import { mccall } from "./mccall.ts";
 import { mccord } from "./mccord.ts";
+import { armstrong } from "./armstrong.ts";
 import { macdonald } from "./macdonald.ts";
 import { meredith } from "./meredith.ts";
 import { mcconnell } from "./mcconnell.ts";
@@ -125,6 +126,7 @@ export const LANDMARKS: readonly Landmark[] = [
   currie,
   douglas,
   mccord,
+  armstrong,
   bronfman,
   purvis,
   wilson,

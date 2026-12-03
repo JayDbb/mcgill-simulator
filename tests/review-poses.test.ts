@@ -47,6 +47,7 @@ const SUBJECT: Record<string, string | null> = {
   bn: "way/19912993", // McLennan Service Point corner
   bo: "way/19912993", // McLennan Service Point entrance from the McTavish passage
   bp: "way/20168923", // Modern Redpath Library wing from the terrace
+  br: "way/30176570", // Armstrong Building
   aj: "way/112976640", // Adams
   al: "way/20169169", // Bronfman
   am: "way/340262486", // Purvis Hall

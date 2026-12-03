@@ -73,7 +73,7 @@ p2-polish/
 │   ├── [Q] FEAT-215.12 Loading shot shows the real Roddick Gates {owner:justin-cursor}
 │   ├── [Q] FEAT-215.13 Bronfman matches the real building {owner:brik}
 │   ├── [I] FEAT-215.14 Service Point matches the real McLennan corner {owner:brik}
-│   ├── [ ] FEAT-215.15 Armstrong Building matches the real building {owner:brik}
+│   ├── [Q] FEAT-215.15 Armstrong Building matches the real building {owner:brik} (armstrong.ts, pose br, 2,337 tris; blind review: 1 REJECT then APPROVE, landmarks:ready green)
 │   ├── [ ] FEAT-215.16 SSMU University Centre matches the real building {owner:brik}
 │   ├── [ ] FEAT-215.17 PGSS Thomson House matches the real building {owner:justin-cursor}
 │   └── [ ] FEAT-215.18 Check assets/references and remodel buildings to match -> ../../details/p2-polish/reference-buildings.md {owner:brik}
