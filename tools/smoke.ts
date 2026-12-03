@@ -389,30 +389,24 @@ const sections: Record<SectionName, () => Promise<void>> = {
     // A software GPU can run below the stepper's 4 fps catch-up limit, where game time lags the
     // clock and one poll may see no frame. So allow time, and require several still polls in a row.
     let stillPolls = 0;
-    let knockouts = last.fight.snowedCount;
-    for (let i = 0; i < 200; i++) {
+    // Polls spent held at the edge of the built world do not use up the 200 that the walk itself gets (see below).
+    for (let i = 0, building = 0; i < 200 && building < 400; i++) {
       await page.waitForTimeout(500);
-      let now = await snapshot();
-      if (now.cameraInsideBuilding) insideCount++;
-      // A student's snowball that snows the player under stands them up again at the nearest safe spot (the fight's
-      // respawn), up to a dozen metres off the line. Holding forward in the old direction from there can end at a
-      // wall the straight route never meets, so the walker turns to face the Arts Building again, as a player would.
-      // Only the heading changes: a wall or fence in the way still ends the walk.
-      if (now.fight.snowedCount > knockouts && !now.fight.snowedUnder) {
-        knockouts = now.fight.snowedCount;
-        await page.evaluate(([x, z, yaw]) => window.__sim!.place(x!, z!, yaw!), [now.position.x, now.position.z,
-          Math.atan2(arts.x - now.position.x, -(arts.z - now.position.z))]);
-        now = await snapshot();
-        last = now;
-        stillPolls = 0;
-        continue;
+      const now = await snapshot();
+      if (!now.world.built) {
+        building++;
+        i--;
       }
+      if (now.cameraInsideBuilding) insideCount++;
       // A player snowed under by the snow fight's students sits still for a few seconds: that is the game, not the
       // wall or fence this walk looks for, so it does not count as having stopped.
       // Nor does a poll in which the page ran under three frames: a software GPU under load can take over a second per
       // frame, and a player standing still then is a stalled page, not a wall. Each frame moves a sprinting player
       // over a metre (the stepper's 0.25 s clamp), so a few frames at the wall still count as stopped.
-      const stopped = !now.fight.snowedUnder && now.frames - last.frames >= 3
+      // Nor does the edge of the built world: the world is built in rings and the game keeps the player inside the one
+      // that is ready (src/core/progressive.ts). A sprint can outrun a slow build, as on the CI runner at about 81 m from
+      // the start, and it stands there until the next ring is built, so that is the game, not a wall.
+      const stopped = now.world.built && !now.fight.snowedUnder && now.frames - last.frames >= 3
         && Math.hypot(now.position.x - last.position.x, now.position.z - last.position.z) < 0.3;
       last = now;
       stillPolls = stopped ? stillPolls + 1 : 0;
@@ -422,7 +416,7 @@ const sections: Record<SectionName, () => Promise<void>> = {
     await page.keyboard.up("ShiftLeft");
     const walked = Math.hypot(last.position.x, last.position.z);
     const remaining = Math.hypot(arts.x - last.position.x, arts.z - last.position.z);
-    check(walked > 150 && remaining < 60, `walked ${walked.toFixed(0)} m to ${remaining.toFixed(0)} m from the Arts Building centre (${last.frames - walkFrames} frames, ${last.drawCalls} draw calls; ended at ${last.position.x.toFixed(1)}, ${last.position.z.toFixed(1)}, snow fight ${last.fight.on ? "on" : "off"}, snowed under ${last.fight.snowedCount}x, ${last.fight.opponents.length} students)`);
+    check(walked > 150 && remaining < 60, `walked ${walked.toFixed(0)} m to ${remaining.toFixed(0)} m from the Arts Building centre (${last.frames - walkFrames} frames, ${last.drawCalls} draw calls; ended at ${last.position.x.toFixed(1)}, ${last.position.z.toFixed(1)}, world ${last.world.built ? "built" : `ring ${last.world.ring}, safe radius ${last.world.safeRadius}`}, snow fight ${last.fight.on ? "on" : "off"}, snowed under ${last.fight.snowedCount}x, ${last.fight.opponents.length} students)`);
     check(insideCount === 0, "camera was never sampled inside a building");
     const minimapAfter = await page.locator("#minimap").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
     check(minimapAfter !== minimapBefore, "minimap follows the player");
