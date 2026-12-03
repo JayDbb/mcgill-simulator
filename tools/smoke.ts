@@ -94,7 +94,9 @@ const AVATAR_PIXELS = 8000;
 // on a free port unless SMOKE_PORT is set); without it everything runs here. SMOKE_LIST=1 only prints
 // the sections this process would run. SMOKE_HEADLESS=1 runs Chrome without a window, for machines
 // that have no display; CI runs the same checks under xvfb.
-const wanted = sectionsOf(process.env.SMOKE_SHARD);
+// SMOKE_ONLY=weather,pixel runs just those sections, to repeat one failing section without its shard.
+const only = process.env.SMOKE_ONLY?.split(",").filter(Boolean);
+const wanted = only ? sectionsOf(undefined).filter((name) => only.includes(name)) : sectionsOf(process.env.SMOKE_SHARD);
 if (process.env.SMOKE_LIST === "1") {
   console.log(wanted.join(" "));
   process.exit(0);
@@ -726,6 +728,9 @@ const sections: Record<SectionName, () => Promise<void>> = {
     // A lost context makes the game fall back to Low, which is a different look on purpose (no sun shadows, 270
     // lines, shorter draw distance). So the restored view is compared with a fresh boot at Low, not with High:
     // the same page context shares the saved setting. Both must show the same still view.
+    // The restored page is done once its picture is taken. Closing it first leaves the CPU to the fresh page: two
+    // pages drawing at once on a software GPU slowed the second to a crawl in CI (its pose never came ready in 120 s).
+    await restored.close();
     const reference = await shared.newPage();
     watch(reference);
     await reference.goto(`${url}?pose=gates&pixel=on`);
@@ -733,7 +738,7 @@ const sections: Record<SectionName, () => Promise<void>> = {
     await reference.addStyleTag({ content: "#hud, #credits, #fps, #title, #status { display: none !important; }" });
     await reference.waitForTimeout(1000);
     const before = await reference.screenshot({ path: "artifacts/07-low-reference.png" });
-    const differing = await restored.evaluate(async (pictures) => {
+    const differing = await reference.evaluate(async (pictures) => {
       const [first, second] = await Promise.all(pictures.map(async (data) => {
         const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
         const context = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true })!;
@@ -748,7 +753,7 @@ const sections: Record<SectionName, () => Promise<void>> = {
     }, [before.toString("base64"), after.toString("base64")]);
     check(droppedBefore > 20_000_000 && droppedAfter === droppedBefore && differing < 0.01,
       `a restored context rebuilds the dropped data and draws the same view (${(differing * 100).toFixed(2)}% of pixels differ)`);
-    await restored.close();
+    await shared.close();
   },
   pages: async () => {
     // Context-loss recovery surfaces a semantic status message (TEST-101.3).
@@ -949,12 +954,16 @@ const sections: Record<SectionName, () => Promise<void>> = {
     await field.waitForFunction(() => document.body.dataset.tread === "0", undefined, { timeout: 60_000, polling: 250 });
     check(true, "pressed grass springs back");
     await field.keyboard.press("KeyB");
-    await field.waitForTimeout(500);
+    // The bike key rides a bike within reach and calls one otherwise, and reach is worked out each frame:
+    // on a slow software GPU a key pressed 500 ms later could still find the bike out of reach and call it again.
+    await field.waitForFunction(() => window.__sim!.snapshot().rideAvailable, undefined, { timeout: 30_000 });
     await field.keyboard.press("KeyE");
     const mounted = await field.waitForFunction(() => window.__sim!.snapshot().mounted, undefined, { timeout: 15_000 })
       .then(() => true, () => false);
     await field.keyboard.down("KeyW");
-    check(mounted && await trodden(), "bike wheels press the grass");
+    const pressed = mounted && await trodden();
+    const ridden = await field.evaluate(() => { const now = window.__sim!.snapshot(); return `mounted ${now.mounted}, tread ${document.body.dataset.tread}, ${now.drawCalls} draw calls`; });
+    check(pressed, `bike wheels press the grass (${ridden})`);
     await field.screenshot({ path: "artifacts/08-bike-grass.png" });
     await field.keyboard.up("KeyW");
     seasonDraws.push(await frameMost());
