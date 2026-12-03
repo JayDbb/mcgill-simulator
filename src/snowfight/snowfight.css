@@ -77,33 +77,60 @@ body.touch-hud #snowfight-hud {
   justify-items: center;
 }
 body.touch-hud #snowfight-hud .sf-bar { width: 5.5rem; }
+/* A phone on its side: the free middle of the bottom edge, between the stick and the credits footer (their max width is 22rem); a long status line wraps. */
 @media (max-height: 500px) {
-  body.touch-hud #snowfight-hud { bottom: calc(var(--edge-bottom) + 3.4rem); }
-}
-/* A narrow portrait phone: the dock's columns fill the right side, so the centred bar ran under its buttons. It sits left, above the stick and the share button, and drops the score pill and the status line (the prompt line carries the tip). */
-@media (max-width: 700px) and (min-height: 501px) {
   body.touch-hud #snowfight-hud {
-    left: max(0.5rem, var(--edge-left));
+    bottom: calc(var(--edge-bottom) + 3.4rem);
+    left: calc(var(--edge-left) + 8rem);
     transform: none;
-    bottom: calc(max(4.5rem, var(--edge-bottom) + 3.5rem) + 10rem);
+    justify-items: start;
+    max-width: calc(100vw - var(--edge-left) - 8rem - 22rem - var(--edge-right) - 1rem);
+  }
+}
+/*
+ * A narrow portrait phone: the dock's columns fill the right side, so the centred bar ran under its buttons. The prompt line (variable
+ * height), the bike hint and the bar stack in one column, #hud-notices, bottom-anchored on the top of the dock: the
+ * column grows upward, so the bar can never overlap the prompt line. The bar drops the score pill and the status line (the prompt
+ * line carries the tip). Everywhere else #hud-notices is `display: contents` and each element places itself.
+ */
+@media (max-width: 700px) and (min-height: 501px) {
+  body.touch-hud #hud-notices {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    position: fixed;
+    z-index: 6;
+    left: max(0.5rem, var(--edge-left));
+    /* Its bottom edge is the top of the dock (the same 23.5rem as --dock-top in src/ui/style.css): the dock's columns can never reach it. */
+    bottom: calc(100% - var(--edge-top) - 23.5rem - 0.25rem);
+    max-width: min(18rem, calc(100vw - 9rem));
+    pointer-events: none;
+  }
+  body.touch-hud #hud-notices > #hud-prompts, body.touch-hud #hud-notices > #hud-bike {
+    position: static;
+    transform: none;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  body.touch-hud #hud-notices > #snowfight-hud {
+    position: static;
+    transform: none;
     justify-items: start;
     max-width: 10rem;
   }
   body.touch-hud #snowfight-hud .sf-hits, body.touch-hud #snowfight-hud .sf-status { display: none; }
 }
-@media (max-width: 460px) and (min-height: 501px) {
-  body.touch-hud #snowfight-hud { bottom: calc(var(--edge-bottom) + var(--credits-clearance) + 13rem); }
-}
 /* Lift the bike hint and the prompt line clear of the bar while the fight is on (desktop). */
 @media (min-width: 1200px) and (min-height: 600px) {
-  body.snowfight-on:not(.touch-hud) #hud-bike { bottom: calc(var(--edge-bottom) + 8rem); }
-  body.snowfight-on:not(.touch-hud) #hud-prompts { bottom: calc(var(--edge-bottom) + 7.6rem); }
+  body.snowfight-on:not(.touch-hud) #hud-bike { bottom: calc(var(--edge-bottom) + 8.6rem); }
+  body.snowfight-on:not(.touch-hud) #hud-prompts { bottom: calc(var(--edge-bottom) + 8.2rem); }
 }
 @media (max-width: 1199px) and (min-width: 701px), (max-height: 599px) and (min-width: 701px) {
-  body.snowfight-on:not(.touch-hud) #hud-prompts { bottom: calc(var(--edge-bottom) + 19rem); }
+  body.snowfight-on:not(.touch-hud) #hud-prompts { bottom: calc(var(--edge-bottom) + 20rem); }
 }
 @media (max-width: 1199px), (max-height: 599px) {
-  body.snowfight-on:not(.touch-hud) #hud-bike { bottom: calc(var(--edge-bottom) + 16rem); }
+  body.snowfight-on:not(.touch-hud) #hud-bike { bottom: calc(var(--edge-bottom) + 17rem); }
 }
 
 /* A soft white splat: blobs near the edges, clear in the middle so the view stays readable. */

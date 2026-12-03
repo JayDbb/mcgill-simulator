@@ -1035,6 +1035,8 @@ html.reduced-motion #world-loading::before { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   #world-loading::before { animation: none; }
 }
+/* Groups the prompt line, the bike hint and the Snow fight bar; transparent to layout except on a narrow phone (src/snowfight/snowfight.css). */
+#hud-notices { display: contents; }
 #hud-prompts {
   left: 50%;
   bottom: calc(var(--edge-bottom) + 4.5rem);
@@ -1534,6 +1536,7 @@ body.touch-hud #toast-stack {
   overflow: hidden;
 }
 body.touch-hud #toast-stack > * {
+  flex-shrink: 0; /* a line is clipped by the band, never squeezed into its neighbour */
   box-sizing: border-box;
   padding: 0.1rem 0.55rem;
   font: 600 0.78rem/1.1 var(--hud-font);
@@ -1563,8 +1566,9 @@ body.touch-hud #settings-open {
 }
 @media (max-width: 460px) {
   .touch-stick { bottom: calc(var(--edge-bottom) + var(--credits-clearance) + 3rem); }
+  /* One row (map, tour, passport, settings: about 13.3rem): two rows ran under the where-is panel and the tennis line. */
   #hud-tools {
-    max-width: min(11rem, 40vw);
+    max-width: min(13.5rem, calc(100vw - var(--edge-left) - var(--edge-right) - 9rem));
     top: calc(var(--edge-top) + 2.85rem);
   }
   #hud-place { top: calc(var(--edge-top) + 120px); max-width: 9rem; }

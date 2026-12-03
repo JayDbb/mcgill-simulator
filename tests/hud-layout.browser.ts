@@ -72,6 +72,8 @@ async function collectBoxes(page: Page, within?: string): Promise<Box[]> {
     };
     for (const el of [...root.querySelectorAll<HTMLElement>("*"), ...(within ? [root as HTMLElement] : [])]) {
       if (seen.has(el) || el.tagName === "CANVAS" || el.id === "view") continue;
+      // Layers stacked inside one widget on purpose (the health bar's ghost trail sits under its fill): the bar itself is measured.
+      if (el.matches(".sf-ghost, .sf-fill")) continue;
       if (!within && el.closest(modal)) continue;
       // Content that scrolls inside its panel (a long dialog on a short screen) is reached by scrolling; the panel is what must fit.
       let scrolled = false;
@@ -82,7 +84,8 @@ async function collectBoxes(page: Page, within?: string): Promise<Box[]> {
       if (scrolled) continue;
       // HUD element: fixed or absolute; a control in one; or a panel that is the child of a transparent wrapper.
       const parent = el.parentElement;
-      const take = isPositioned(el) || (el.matches(controls) && (within || inPositioned(el)))
+      // The health bar's row is a flow child of the notices column (#hud-notices): measured as a box of its own.
+      const take = isPositioned(el) || el.matches(".sf-row") || (el.matches(controls) && (within || inPositioned(el)))
         || (!!parent && parent !== document.body && isPositioned(parent) && wrapper(parent) && !wrapper(el));
       if (!take || !shown(el) || (wrapper(el) && !el.matches(controls))) continue;
       const r = el.getBoundingClientRect();
@@ -162,6 +165,13 @@ async function showToasts(page: Page, on: boolean): Promise<void> {
         w.__toastObs.push(obs);
         showFight();
       }
+    }
+    // The toasts restart their slide-in animation each time they are forced on (a transform shifts the box by up to 0.5rem): measure the settled layout.
+    if (on && !document.getElementById("hud-test-settled")) {
+      const style = document.createElement("style");
+      style.id = "hud-test-settled";
+      style.textContent = "#toast-stack, #toast-stack * { animation: none !important; }";
+      document.head.append(style);
     }
     await new Promise((r) => setTimeout(r, 450)); // the entry animation ends
   }, [on, TOASTS] as const);

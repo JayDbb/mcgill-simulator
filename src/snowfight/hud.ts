@@ -46,7 +46,8 @@ export function createSnowFightHud(host: HTMLElement, layer: HTMLElement = docum
   const value = el("span", "sf-value", row);
   const hits = el("span", "sf-hits", row);
   hits.hidden = true;
-  host.append(box);
+  // On a narrow phone the prompt line, the bike hint and this bar stack in #hud-notices (src/snowfight/snowfight.css), so they cannot overlap.
+  (host.querySelector("#hud-notices") ?? host).append(box);
 
   const splat = el("div", "sf-splat", layer);
   splat.id = "snowfight-splat";

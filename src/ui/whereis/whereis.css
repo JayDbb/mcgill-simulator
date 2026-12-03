@@ -117,7 +117,7 @@ body.touch-hud #whereis-round.whereis-big.whereis-text { grid-template-areas: "h
 body.touch-hud #whereis-live { grid-area: auto; }
 @media (max-width: 700px) {
   body.touch-hud #whereis-round {
-    top: calc(var(--edge-top) + 5rem); /* under the map / passport / settings buttons */
+    top: calc(var(--edge-top) + 5.6rem); /* under the map / tour / passport / settings buttons (one row, to 5.2rem) */
     left: calc(var(--edge-left) + 7.75rem);
     right: var(--edge-right);
     width: auto;
