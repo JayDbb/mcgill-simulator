@@ -70,7 +70,7 @@ describe("dusk is unchanged", () => {
   it("pins the dusk preset values", () => {
     const d = LIGHTING.dusk;
     expect([d.hemisphereSky, d.hemisphereGround, d.hemisphereIntensity, d.sunColor, d.sunIntensity]).toEqual([
-      "#9fb2e6", "#4a4f66", 1.5, "#aab8f0", 0.9,
+      "#9fb2e6", "#4a4f66", 1.5, "#e4bccb", 1,
     ]);
     expect(d.exposure).toBe(1.05);
   });

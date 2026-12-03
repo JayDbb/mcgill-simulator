@@ -16,8 +16,8 @@ export const LIGHT = {
   hemisphereSky: "#9fb2e6",
   hemisphereGround: "#4a4f66",
   hemisphereIntensity: 1.5,
-  sunColor: "#aab8f0",
-  sunIntensity: 0.9,
+  sunColor: "#e4bccb",
+  sunIntensity: 1.0,
   /** Lamp light pools fade over these distances (m). Scene fog is `HAZE` in layers/sky.ts. */
   lampFadeNear: 120,
   lampFadeFar: 800,
