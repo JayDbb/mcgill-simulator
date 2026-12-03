@@ -103,15 +103,20 @@ export const TEXTURES = {
     const v = band(x, y, 61) + (grain - 0.5) * 0.25;
     return v < 0.42 ? "#91857f" : v < 0.62 ? "#9c908a" : v < 0.74 ? "#a69a93" : "#b4b5c2";
   }),
-  /** Unit pavers in a running bond: 16 x 8 texel bricks. */
+  /**
+   * Unit pavers in a running bond: 16 x 8 texel bricks. Light grey granite with scattered dark
+   * accent pavers and a dark band every fourth course, after the Rue McTavish promenade paving
+   * (owner photo "view of rue mctavish from the brofnman building", private, not in repo).
+   */
   pavers: () => paint((x, y, grain) => {
     const row = Math.floor(y / 8);
     const shifted = (x + (row % 2) * 8) % TEXTURE_SIZE;
-    if (y % 8 === 0 || shifted % 16 === 0) return grain > 0.55 ? "#c3ccdf" : "#4b4344";
-    if (grain > 0.985) return "#d5dcea";
+    if (y % 8 === 0 || shifted % 16 === 0) return grain > 0.8 ? "#b4bbcd" : "#757a8e";
+    if (grain > 0.985) return "#e8edf8";
     const tone = hash(Math.floor(shifted / 16), row, 3);
-    const base = tone < 0.33 ? "#9c776b" : tone < 0.66 ? "#a78576" : "#94807a";
-    return grain < 0.08 ? "#7a625d" : base;
+    if (hash(Math.floor(shifted / 16), row, 9) > 0.9) return grain < 0.1 ? "#555a6c" : "#646a7c";
+    const base = tone < 0.33 ? "#c3c9da" : tone < 0.66 ? "#cdd3e2" : "#d6dbe8";
+    return grain < 0.08 ? "#b0b6c9" : base;
   }),
   /** Ploughed asphalt: dark, wet, with thin slush. */
   asphalt: () => paint((x, y, grain) => {

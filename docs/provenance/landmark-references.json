@@ -768,6 +768,16 @@
       "date": "",
       "retrievedAt": "2026-12-02",
       "note": "Y-plaza edge cart (FEAT-215.7); place from Y_PLAZA; New York-style body and umbrella by eye from campus descriptions; no lettering or logos"
+    },
+    {
+      "landmark": "rue-mctavish-paving",
+      "title": "Owner-supplied photos 'view of rue mctavish from the brofnman building.png', 'the entrance of rue mctavish.png', 'closer view of passage on rue mctavish.png'",
+      "page": "",
+      "author": "",
+      "license": "n/a (owner-supplied photo, private, not in repo)",
+      "date": "",
+      "retrievedAt": "2026-12-03",
+      "note": "FEAT-215.11: pale grey granite pavers in running bond with scattered dark accent pavers; viewed only, nothing copied; no lettering, signs or logos modelled"
     }
   ]
 }
