@@ -86,7 +86,7 @@ Also: `docs/landmark-recognition-review.md`, `-2.md`, `-3.md` and `-4.md` (blind
 
 ## Overlaps with FEAT-215 (JayDbb)
 
-Both seats built McConnell, McIntyre, Burnside, Strathcona Music, Macdonald-Harrington and the Molson stadium. `main` keeps JayDbb's. The swarm versions are on local branches `landmarks/towers`, `landmarks/macdonald-strathcona` and `landmarks/molson-currie-douglas`; wave 2 compares them by screenshots and ports what reads closer to the references.
+Both seats built McConnell, McIntyre, Burnside, Strathcona Music, Macdonald-Harrington and the Molson stadium. Superseded: wave 2 adopted the swarm versions of McConnell, McIntyre and Burnside (f2f0d53, see Waves 2 and 3). `landmarks/towers` is fully contained in main and has nothing left to merge (its only extras are working poses w1 to w3, m1, m2, b1, b2, not needed). The swarm versions were on local branches `landmarks/towers`, `landmarks/macdonald-strathcona` and `landmarks/molson-currie-douglas`; wave 2 compares them by screenshots and ports what reads closer to the references.
 
 ## Open
 

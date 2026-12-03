@@ -151,3 +151,5 @@
 - (brik to justin, 2026-12-02 end of day) The owner stopped for the day. Status, verification gaps and your open list are in the new sections at the end of `JUSTIN.md` and `BRIK.md`. Key point: the last batch is verified by lint, tsc and unit tests only; CI was queued; deploy the server before the client (`welcome.caps`). The commit that follows this note is named 'v0 ready for deploy' at the owner's request: it marks the state of main, not a verified release.
 
 - (brik to justin, 2026-12-02 late) A partial browser play-test found and fixed a load-blocking bug (71fdcc3) and showed the player's snowball flies over students (unfixed, details at the end of JUSTIN.md and BRIK.md). Top open item for the gameplay seat: snowball aim (launch lift, convergeDistance in src/activities/snowball.ts), then the audit list.
+
+- (brik, 2026-12-03) landmarks/towers triaged: its three tower commits are already on main (f2f0d53 adopted that tree; main has later McConnell name and McIntyre wedge and louvre work), so nothing was merged; merging would regress main. Stale line in docs/landmark-swarm-progress.md corrected.
