@@ -7,7 +7,7 @@ import { environmentOf } from "../environment.ts";
 import type { LayerFactory } from "../layer.ts";
 import { PALETTE } from "../tokens.ts";
 
-export const SNOWFALL = { flakes: 1400, box: [44, 22, 44] as const, fall: 0.9, drift: 0.35 } as const;
+export const SNOWFALL = { flakes: 1800, box: [44, 22, 44] as const, fall: 0.9, drift: 0.35 } as const;
 
 /** The app puts this class on <html> from the Reduced motion setting. */
 export const reducedMotion = (root: { classList: { contains(name: string): boolean } }): boolean =>
@@ -45,9 +45,11 @@ void main() {
   vec4 view = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * view;
   float away = -view.z;
-  // About 3.5 cm across, kept between one and a few pixels at whatever size is being drawn.
-  gl_PointSize = clamp(0.035 * projectionMatrix[1][1] * viewHeight * 0.5 / away, 1.0, max(1.0, viewHeight / 180.0));
-  vAlpha = 0.85 * smoothstep(0.7, 2.0, away) * (1.0 - smoothstep(14.0, 22.0, away));
+  // About 3.5 cm across (the big ones 2.8 times that), kept between one and a few pixels at whatever size is being drawn.
+  // About one flake in eight is a big soft one that falls faster and reads as near the lens: depth.
+  float big = step(0.875, fract(position.x * 91.7 + position.y * 13.3 + position.z * 57.1));
+  gl_PointSize = clamp((1.0 + 1.8 * big) * 0.035 * projectionMatrix[1][1] * viewHeight * 0.5 / away, 1.0, max(1.0, viewHeight / (180.0 - 70.0 * big)));
+  vAlpha = (0.85 - 0.25 * big) * smoothstep(0.7, 2.0, away) * (1.0 - smoothstep(14.0, 22.0, away));
 }`,
     fragmentShader: `
 uniform vec3 tint;
