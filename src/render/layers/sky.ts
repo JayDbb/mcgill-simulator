@@ -33,6 +33,9 @@ export function skyDirection(bearing: number, elevation: number): THREE.Vector3 
   return new THREE.Vector3(Math.sin(b) * Math.cos(e), Math.sin(e), -Math.cos(b) * Math.cos(e));
 }
 
+/** How far the sky's dither spreads its thresholds (1 is the full Bayer range): less shows as noise, more hides the rings. */
+const SKY_DITHER = 0.55;
+
 /** Turns of the sky per second: one full turn takes half an hour. */
 const DRIFT = 1 / 1800;
 
@@ -133,7 +136,7 @@ void main() {
   // Step the smooth gradient between the same brightness bands the pixel pass uses, but dithered, so the sky
   // reads as pixel-art shading instead of hard concentric rings. Hue is kept, as in bandColor().
   float skyY = dot(color, vec3(0.2126, 0.7152, 0.0722));
-  color += floor(skyY * ${LEVELS - 1}.0 + bayer4(gl_FragCoord.xy)) / ${LEVELS - 1}.0 - skyY;
+  color += floor(skyY * ${LEVELS - 1}.0 + 0.5 + (bayer4(gl_FragCoord.xy) - 0.5) * ${SKY_DITHER.toFixed(2)}) / ${LEVELS - 1}.0 - skyY;
   // Behind the clouds, and faint where the horizon is still bright.
   if (uStars > 0.0 && d.y > 0.0) {
     color = mix(color, vec3(0.86, 0.9, 1.0), starLight(d) * uStars * smoothstep(uStarFade.x, uStarFade.y, d.y));
