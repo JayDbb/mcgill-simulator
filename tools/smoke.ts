@@ -26,7 +26,11 @@ import { consoleProblem, expectedFailures, webglRenderer, type ExpectedError } f
 // by one call). 165 on main at 8602725: a peak of 164 locally and 165 on the CI runner (llvmpipe) over the route, with
 // 161 at High and 145-151 at Medium at the spawn pose, where it was 132 at Low: the tennis courts, ski spots, fences and
 // the landmarks added in the week are more cells and instanced meshes in view (SPEC's Medium target is 450).
-const DRAW_LIMIT = 165;
+// 168 after the snow fight is on by default in snow (741053b, 1f4146b): its opponents, piles and flying snowballs are
+// three instanced meshes (src/snowfight/view.ts) and the arena mounds a fourth (arenaView.ts), each one call, hidden
+// while it has nothing to show, and the route crosses the Lower Field where fights run. Peaks of 167 locally in
+// SwiftShader and 168 on the CI runner, with the cells unchanged; the new meshes add the difference.
+const DRAW_LIMIT = 168;
 /** The same, for the views beside the five landmarks; see the check below. */
 // 143 measured (libraries) on main at 659442f; it was 142: one more instanced call from the new layers. Then 145
 // (libraries, measured on main at ffb8c1f, as were gates 140 and burnside 138): the barriers layer's wall and
@@ -70,8 +74,11 @@ const OPEN_LAWN = { x: -104, z: -50, yaw: 5.6 };
 // summer 99-112, the bike route 86): the weather section could not run since the selects moved into Settings, so the
 // week's additions (snow over the courts and pitches, tennis courts, ski spots, fences, landmarks) were never counted
 // here. It was 106 on main at 48a3486 (one more call from the barriers layer's snow caps on the bike route; 105 before).
+// 128 measured locally (SwiftShader, headless) in snow weather at the lawn after the snow fight became default in snow (741053b, 1f4146b):
+// the lawn is on the Lower Field, where the fight's instanced opponent, pile and snowball meshes (src/snowfight/view.ts)
+// draw, two more calls than before; the other weathers are unchanged.
 // SPEC's Medium target is 450.
-const SEASON_DRAW_LIMIT = 126;
+const SEASON_DRAW_LIMIT = 128;
 /** Open ground on the Lower Field, well clear of anything that could pull the camera in. */
 /** The landmarks before this index are sampled by landmarksA, the rest by landmarksB. */
 const HALF = 6;
@@ -130,7 +137,21 @@ console.log("renderer:", renderer);
 gh.notice(`WebGL renderer: ${renderer}`, "smoke renderer");
 gh.notice(`Chrome ${browser.version()}`, "smoke chrome");
 
+/**
+ * Clicks a HUD button the way a player must: with the pointer locked to the game, mouse events go to the
+ * canvas and the cursor is hidden, so the player leaves the lock first (Escape) and then clicks.
+ */
+async function clickHud(page: Page, selector: string): Promise<void> {
+  await page.evaluate(() => document.exitPointerLock());
+  await page.waitForFunction(() => !document.pointerLockElement);
+  await page.locator(selector).click();
+}
+
 function watch(page: Page, expected: ExpectedError[] = []): void {
+  // The smoke serves the site without the game server, so the preview proxy would answer the analytics
+  // collector with a 502 that Chrome logs as a console error. A stand-in collector that accepts every batch
+  // keeps that out of the log; any other failed request is still a problem.
+  void page.route("**/api/analytics/collect", (route) => route.fulfill({ status: 202, contentType: "application/json", body: "{}" }));
   page.on("console", (m) => {
     const bad = consoleProblem({ type: m.type(), text: m.text(), url: m.location().url }, renderer, expected);
     if (bad) problem(bad, "smoke console");
@@ -506,7 +527,7 @@ const sections: Record<SectionName, () => Promise<void>> = {
       check(afterTeleport.mode === "ground", "Teleport resets to ground");
     }
 
-    await page.locator("#settings-open").click();
+    await clickHud(page, "#settings-open");
     await page.locator("#settings").waitFor({ state: "visible" });
     check(await page.locator("#settings").isVisible(), "Settings button opens the settings sheet");
     await page.locator("[data-tab=display]").click();
@@ -532,7 +553,7 @@ const sections: Record<SectionName, () => Promise<void>> = {
     check(await page.locator("#fps").isVisible(), "Show FPS reveals the FPS readout");
     // The presets live in Settings > Environment since ce9ed3c (the HUD keeps a clock, temperature and season label).
     check(await page.locator("#hud-clock").isVisible() && await page.locator("#hud-season-label").isVisible(), "HUD shows the clock and season");
-    await page.locator("#settings-open").click();
+    await clickHud(page, "#settings-open");
     await page.locator("[data-tab=environment]").click();
     check(await page.locator("#hud-time").isVisible() && await page.locator("#hud-time").isEnabled(), "Environment tab shows the time preset");
     check(await page.locator("#hud-weather").isVisible() && await page.locator("#hud-weather").isEnabled(), "Environment tab shows the weather preset");
@@ -568,7 +589,7 @@ const sections: Record<SectionName, () => Promise<void>> = {
     await page.locator("body[data-props]").waitFor({ state: "attached", timeout: 30_000 });
     // Let the title-to-play camera ease finish; the open sheet then holds the player still.
     await page.waitForTimeout(1500);
-    await page.locator("#settings-open").click();
+    await clickHud(page, "#settings-open");
     await page.locator("[data-tab=display]").click();
     await page.waitForTimeout(500);
     const chosenQuality = await page.locator("#quality").inputValue();
@@ -860,7 +881,7 @@ const sections: Record<SectionName, () => Promise<void>> = {
     const choose = async (season: string, weather: string): Promise<void> => {
       // The time, weather and season selects moved from the HUD into Settings > Environment (ce9ed3c, ART-119):
       // open the sheet on that tab, choose, and resume so the view is clear of it for the screenshots.
-      await field.locator("#settings-open").click();
+      await clickHud(field, "#settings-open");
       await field.locator("[data-tab=environment]").click();
       await field.locator("#hud-season").selectOption(season);
       await field.locator("#hud-weather").selectOption(weather);
