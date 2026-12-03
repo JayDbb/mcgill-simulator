@@ -8,7 +8,7 @@ import { sliced, yieldToEventLoop } from "../../core/slice.ts";
 import { environmentOf } from "../environment.ts";
 import type { Layer } from "../layer.ts";
 import type { EdgeContext } from "../layers/ground/edges.ts";
-import { snowbankSteps } from "../layers/ground/build.ts";
+import { SNOWBANK_CELL, snowbankSteps } from "../layers/ground/build.ts";
 import { SNOW_GLOW } from "../layers/ground/terrainMaterial.ts";
 import { TEXTURES } from "../layers/ground/textures.ts";
 import type { Ribbon } from "../layers/ground/ways.ts";
@@ -20,7 +20,7 @@ export interface RingDecor {
   layers: Layer[];
   /** The caps over a ring's facades, or null if none lie on its roofs. */
   roofSnow(ring: number, buildings: THREE.Object3D): Promise<THREE.Mesh | null>;
-  /** The banks along some ways: their meshes (a 480 m cell each). */
+  /** The banks along some ways: their meshes (one cell each, SNOWBANK_CELL wide). */
   snowbanks(world: WorldData, edges: EdgeContext, ribbon: (ribbon: Ribbon) => boolean, ring: number): Promise<THREE.Mesh[]>;
 }
 
@@ -64,7 +64,7 @@ export function createRingDecor(scene: THREE.Scene, terrainHeight: (x: number, z
     async snowbanks(world, edges, ribbon, ring) {
       await yieldToEventLoop();
       const made: THREE.Mesh[] = [];
-      for (const chunk of await sliced(snowbankSteps(world, 480, edges, ribbon))) {
+      for (const chunk of await sliced(snowbankSteps(world, SNOWBANK_CELL, edges, ribbon))) {
         const mesh = new THREE.Mesh(chunk.geometry(), bankMaterial);
         mesh.name = `snowbanks:${ring}`;
         mesh.receiveShadow = true;

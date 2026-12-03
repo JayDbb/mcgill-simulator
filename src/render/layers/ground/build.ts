@@ -200,8 +200,14 @@ export function* detailSteps(world: WorldData, context: EdgeContext, part: Detai
 }
 
 
+/**
+ * Side of a snowbank cell, in metres. The banks are thin and cheap, so the cells are wide: a narrower cell (it was 480 m)
+ * put a dozen separate meshes of one material in view from a landmark, a dozen of the draw calls the smoke limits count.
+ */
+export const SNOWBANK_CELL = 960;
+
 /** Snowbanks in square chunks, so the ones behind the camera are not drawn. */
-export function buildSnowbanks(world: WorldData, chunk = 480, context: EdgeContext = edgeContext(world)): MeshBuilder[] {
+export function buildSnowbanks(world: WorldData, chunk = SNOWBANK_CELL, context: EdgeContext = edgeContext(world)): MeshBuilder[] {
   return finish(snowbankSteps(world, chunk, context));
 }
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { inRing, RING_COUNT, WorldBuild } from "../src/core/progressive.ts";
 import { finish } from "../src/core/slice.ts";
 import { adoptLandmarks, buildLandmarkTransfer, forgetLandmarks } from "../src/render/landmarks/build.ts";
-import { detailSteps, edgeContext, snowbankSteps, surfaceSteps } from "../src/render/layers/ground/build.ts";
+import { detailSteps, edgeContext, SNOWBANK_CELL, snowbankSteps, surfaceSteps } from "../src/render/layers/ground/build.ts";
 import type { MeshBuilder } from "../src/render/layers/ground/mesh.ts";
 import { planGround } from "../src/render/progressive/plan.ts";
 import { PLAY_SPAWN } from "../src/ui/spawn.ts";
@@ -46,8 +46,8 @@ describe("ground by ring", () => {
     expect(details.walls.triangles).toBeGreaterThan(0);
 
     // Snowbanks: meshes by 480 m cell, so compared as one soup.
-    const banks = finish(snowbankSteps(world, 480, context));
-    const bankRings = rings.flatMap((ring) => finish(snowbankSteps(world, 480, context, (each) => ringOf.get(each) === ring)));
+    const banks = finish(snowbankSteps(world, SNOWBANK_CELL, context));
+    const bankRings = rings.flatMap((ring) => finish(snowbankSteps(world, SNOWBANK_CELL, context, (each) => ringOf.get(each) === ring)));
     expect(sumOf(bankRings)).toEqual(sumOf(banks));
     expect(triangleSum(banks[0]!.geometry()).triangles).toBeGreaterThan(0);
     forgetLandmarks(world);
