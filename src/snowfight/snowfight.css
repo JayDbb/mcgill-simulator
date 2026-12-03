@@ -80,6 +80,20 @@ body.touch-hud #snowfight-hud .sf-bar { width: 5.5rem; }
 @media (max-height: 500px) {
   body.touch-hud #snowfight-hud { bottom: calc(var(--edge-bottom) + 3.4rem); }
 }
+/* A narrow portrait phone: the dock's columns fill the right side, so the centred bar ran under its buttons. It sits left, above the stick and the share button, and drops the score pill and the status line (the prompt line carries the tip). */
+@media (max-width: 700px) and (min-height: 501px) {
+  body.touch-hud #snowfight-hud {
+    left: max(0.5rem, var(--edge-left));
+    transform: none;
+    bottom: calc(max(4.5rem, var(--edge-bottom) + 3.5rem) + 10rem);
+    justify-items: start;
+    max-width: 10rem;
+  }
+  body.touch-hud #snowfight-hud .sf-hits, body.touch-hud #snowfight-hud .sf-status { display: none; }
+}
+@media (max-width: 460px) and (min-height: 501px) {
+  body.touch-hud #snowfight-hud { bottom: calc(var(--edge-bottom) + var(--credits-clearance) + 13rem); }
+}
 /* Lift the bike hint and the prompt line clear of the bar while the fight is on (desktop). */
 @media (min-width: 1200px) and (min-height: 600px) {
   body.snowfight-on:not(.touch-hud) #hud-bike { bottom: calc(var(--edge-bottom) + 8rem); }
