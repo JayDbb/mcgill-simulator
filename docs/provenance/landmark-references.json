@@ -830,6 +830,16 @@
       "license": "private reference, not in the repository; used for massing and proportion only, never as a texture",
       "retrievedAt": "2026-12-03",
       "note": "FEAT-215.16: precast-concrete block (ARCOP 1965): blind concrete ground storey with slot windows, one glazed storey, two storeys of deep ribbed precast panels overhanging the glass with dark head slots, full-height glass stair bays, long concrete retaining wall beside the entrance. No lettering, logos or crests modelled."
+    },
+    {
+      "landmark": "redpath-hall",
+      "title": "Owner-supplied photographs (private, not in repo): corner view of red path libr.png, another view of redpath.png, redpath-mclennan birds eye view.png",
+      "page": "",
+      "author": "",
+      "license": "n/a",
+      "date": "",
+      "retrievedAt": "2026-12-03",
+      "note": "Source: owner-supplied photo, private, not in repo; viewed by eye only. Redpath Hall (way/20168924): faceted bay with tiered arched and square windows under a cone, tall gable with arched lights and a small-light head, square tower; no textures, logos or lettering stored"
     }
   ]
 }

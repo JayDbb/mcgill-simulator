@@ -18,13 +18,13 @@ import { cornerTurret } from "./ornament.ts";
 import { ivy } from "./redpath.ts";
 import { roundWindow } from "./hallwork.ts";
 
-export const HALL_HEIGHT = { eave: 12.5, ridge: 20.5, tower: 28, apex: 49 } as const;
+export const HALL_HEIGHT = { eave: 12.5, ridge: 20.5, tower: 28, apex: 38 } as const;
 
 // Pink-grey rock-faced ashlar (photograph): lifted above the tile's mid grey with a wide tone spread, as arts.ts does.
 const WALL: Paint = stone("greystone", "#eedcd8", 1.4, 1.6);
 const BASE: Paint = stone("rusticated", "#e4cbc6", 1.3, 1.4);
 const TRIM: Paint = stone("smooth", "#e2d4c4");
-const SLATE: Paint = { surface: "slate", color: "#b8bcc6" };
+const SLATE: Paint = { surface: "slate", color: "#d6dae4" };
 const BAND: Paint = { surface: "smooth", color: "#b98473", kind: KIND.bare };
 const SHADE: Paint = { surface: "smooth", color: "#272a35", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
@@ -105,6 +105,8 @@ function gableFace(kit: Kit, wall: Wall & { length: number }, rise: number, entr
       roundWindow(kit, wall, mid + du * k, 5.2, spring + (rise - 7.4) * 0.2, 2.3, TRIM, true, 7, 0.5);
     }
     kit.slab(wall, mid - 7 * k, mid + 7 * k, 4.9, 5.1, 0.3, TRIM);
+    // Gable head: a small arched light, as in the photograph.
+    roundWindow(kit, wall, mid, eave + rise - 4.2, eave + rise - 3.2, 0.7, TRIM, false, 4, 0.18);
     kit.pediment(wall, u0 - 0.2, u1 + 0.2, eave + 0.1, rise, 0.05, WALL, TRIM, 0.45);
     return;
   }
@@ -177,19 +179,24 @@ export const hall: Landmark = {
     // about a metre proud of the outline's bump of short edges, with three arched lights low and a cone over a corbel ring.
     // Centred at (-154.4, 5.7) rather than the bump's own centre so that a lawn spot 4.8 m from it (camera-fuzz fixture) stays outside.
     const [bx, bz] = [-154.4, 5.7];
-    const SIDES = 11;
+    const SIDES = 7;
     const drumBay = ngon(bx, bz, 4.9, SIDES);
-    kit.prism(drumBay, "ground", eave, WALL, null, BASE);
-    kit.solid(ngon(bx, bz, 4.7, 9), "ground", eave);
+    const bayTop = eave + 2.2;
+    kit.prism(drumBay, "ground", bayTop, WALL, null, BASE);
+    kit.solid(ngon(bx, bz, 4.7, 9), "ground", bayTop);
     for (let k = 0; k < SIDES; k++) {
       const a = edgeWall(drumBay[k]!, drumBay[(k + 1) % SIDES]!);
-      // Only the sides that face the street (south-west) and the lawn (west) are worth windows.
+      // Only the facets that face the street (south-west) and the lawn (west) are worth windows.
       if (a.out[0] * -0.6 + a.out[1] * 0.8 < -0.25) continue;
-      roundWindow(kit, a, a.length / 2, 0.9, 4.3, 1.7, TRIM, false, 5);
-      kit.window(a, a.length / 2, 6.4, 9.6, 1.25, { lit: 0.4, surround: null, frame: FRAME });
+      // Photograph: heavy arched ground lights, a tier of paired square lights and tall arched lights under the cone,
+      // each tier closed by a string course.
+      roundWindow(kit, a, a.length / 2, 0.9, 3.4, 2.1, TRIM, false, 3);
+      for (const du of [-0.75, 0.75]) kit.window(a, a.length / 2 + du, 4.9, 7.9, 0.6, { lit: 0.4, surround: null, frame: FRAME });
+      for (const du of [-0.7, 0.7]) roundWindow(kit, a, a.length / 2 + du, 8.4, 11.6, 0.9, TRIM, false, 3);
     }
-    kit.prism(ngon(bx, bz, 5.3, SIDES), eave - 0.8, eave + 0.2, TRIM, TRIM, null);
-    spire(kit, ngon(bx, bz, 5.7, SIDES), eave + 0.2, eave + 9.6, SLATE);
+    kit.prism(ngon(bx, bz, 5.2, SIDES), bayTop - 0.8, bayTop + 0.2, TRIM, TRIM, null);
+    // A steep, narrow slate cone with a finial, as in the photograph.
+    spire(kit, ngon(bx, bz, 5.2, SIDES), bayTop + 0.2, bayTop + 14, SLATE);
 
     // The drum turret at the north corner, with its own cone.
     const [tx, tz] = pt(54.1, -122.5);
