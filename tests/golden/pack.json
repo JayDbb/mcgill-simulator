@@ -1651,7 +1651,7 @@
   "schulich": {
    "prisms": 3,
    "floors": 0,
-   "points": 78
+   "points": 90
   },
   "macdonald-engineering": {
    "prisms": 1,
@@ -2088,7 +2088,7 @@
    "minX": -5.860000133514404,
    "minZ": -167.3000030517578,
    "maxX": 35.68000030517578,
-   "maxZ": -121.1566390991211
+   "maxZ": -119.16069030761719
   },
   "macdonald-engineering": {
    "minX": -108.8499984741211,

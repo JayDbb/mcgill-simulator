@@ -19,16 +19,19 @@ import { dentils, outlineQuoins } from "./ornament.ts";
 
 export const SCHULICH_HEIGHT = { eave: 17.6, ridge: 26.5 } as const;
 
-const WALL: Paint = stone("greystone", "#d4cec2");
-const BASE: Paint = stone("rusticated", "#cfc8ba");
-const TRIM: Paint = stone("smooth", "#b8b0a0");
+const WALL: Paint = stone("limestone", "#f6efdc", 0.1, 1.9);
+const BASE: Paint = stone("rusticated", "#e0d6c0", 0.3, 1.8);
+const TRIM: Paint = stone("smooth", "#f2ebdc", 0.3, 1.2);
 const SHADE: Paint = { surface: "smooth", color: "#2a2a30", kind: KIND.bare };
-const SLATE: Paint = { surface: "slate", color: "#8a9098" };
-const COPPER: Paint = { surface: "copper", kind: KIND.bare };
+const SLATE: Paint = { surface: "slate", color: "#8f7f78" };
+/** The tower cone: warm grey-brown slate seen in the owner photo. */
+const CONE: Paint = { surface: "smooth", color: "#9a5c4a", kind: KIND.bare };
+const COPPER: Paint = { surface: "smooth", color: "#cfc4ac", kind: KIND.bare };
 const VERDIGRIS: Paint = { surface: "smooth", color: "#7fb59b", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
 const FRAME = "#4a4a48";
 /** Grey stone for porch posts — not pale classical white. */
+const TRIM_HEX = "#e8e0cc";
 const PORCH_STONE = "#a8a090";
 
 function facade(kit: Kit, wall: Wall, length: number): void {
@@ -123,12 +126,19 @@ export const schulich: Landmark = {
     });
     outlineQuoins(kit, upper, 5, eave - 1, TRIM, 5);
     porch(kit);
-    // The round corner pier with its small cap.
-    const pier = ngon(-59.9, -107.8, 1.5, 16);
-    kit.prism(pier, "ground", 15.4, WALL, TRIM);
-    kit.solid(pier, "ground", 15.4);
-    kit.prism(ngon(-59.9, -107.8, 1.75, 16), 15.4, 15.8, TRIM, TRIM, TRIM);
-    spire(kit, ngon(-59.9, -107.8, 1.5, 16), 15.8, 17.4, TRIM);
+    // The round corner tower: a stout drum with a balcony ring under a tall conical roof.
+    const pier = ngon(-59.9, -107.8, 3.5, 28);
+    kit.prism(pier, "ground", 18.4, WALL, TRIM);
+    kit.solid(pier, "ground", 18.4);
+    kit.prism(ngon(-59.9, -107.8, 4.0, 28), 12.6, 13.3, TRIM, TRIM, TRIM);
+    kit.prism(ngon(-59.9, -107.8, 4.2, 28), 18.4, 19.4, TRIM, TRIM, TRIM);
+    kit.prism(ngon(-59.9, -107.8, 4.0, 28), 19.4, 20.0, WALL, TRIM, TRIM);
+    spire(kit, ngon(-59.9, -107.8, 4.1, 28), 20.0, 27.0, CONE);
+    // Balcony ring posts under the cornice.
+    for (let i = 0; i < 14; i++) {
+      const a = -1.5 + i * 0.23;
+      kit.column(-59.9 + Math.cos(a) * 3.8, -107.8 + Math.sin(a) * 3.8, 0.2, 16.6, 18.4, TRIM_HEX, 6);
+    }
     roof(kit);
   },
 };
