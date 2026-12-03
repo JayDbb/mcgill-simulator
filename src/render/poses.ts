@@ -164,6 +164,8 @@ export const REVIEW_POSES: Record<string, Pose> = {
   bl: { eye: at(45.50485, -73.57765, 1.75), target: at(45.50255, -73.57540, 18) },
   /** FEAT-215.10: Redpath Library stone wing from McTavish — arched bays, gable and slate dormers. */
   bm: { eye: { x: -128, z: 34, height: 1.9 }, target: { x: -95, z: 28, height: 7 } },
+  /** Bronfman / Desautels: Rue McTavish front — concrete frame, deep-set windows, dark ground storey, three-door entrance, glass shop bay (no signs). */
+  bx: { eye: { x: -25, z: 140, height: 2.5 }, target: { x: -58, z: 132, height: 5 } },
   /** FEAT-215.14: Service Point — McLennan limestone pavilion on McTavish (campus_12 angle). */
   bn: { eye: { x: -58, z: 35, height: 3.2 }, target: { x: -52, z: 40, height: 6 } },
 };
