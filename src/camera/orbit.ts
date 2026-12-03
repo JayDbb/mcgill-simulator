@@ -1,26 +1,21 @@
 import type { Vec3, WorldCollision } from "../world/types.ts";
 import { BASE_SENSITIVITY } from "./sensitivity.ts";
 
-export type ViewPresetId = "explore" | "cinematic" | "poster" | "ultrawide";
+export type ViewPresetId = "explore";
 
 export interface ViewPreset {
   id: ViewPresetId;
-  /** Vertical FOV in degrees when set; Ultrawide derives this from horizontal FOV. */
-  fovVertical?: number;
-  /** Horizontal FOV in degrees (Ultrawide). */
-  fovHorizontal?: number;
+  /** Vertical FOV in degrees. */
+  fovVertical: number;
   distance: number;
   minZoom: number;
   maxZoom: number;
   near: number;
 }
 
-/** Presets from SPEC.md §5.3 (FEAT-203.1). */
+/** The one third-person view (SPEC.md §5.3). */
 export const VIEW_PRESETS: readonly ViewPreset[] = [
   { id: "explore", fovVertical: 55, distance: 4.6, minZoom: 0.55, maxZoom: 4, near: 0.1 },
-  { id: "cinematic", fovVertical: 30, distance: 9, minZoom: 0.55, maxZoom: 4, near: 0.1 },
-  { id: "poster", fovVertical: 13, distance: 21, minZoom: 0.55, maxZoom: 4, near: 0.15 },
-  { id: "ultrawide", fovHorizontal: 100, distance: 5.2, minZoom: 0.55, maxZoom: 4, near: 0.1 },
 ] as const;
 
 /** "Explore" preset from SPEC.md section 5.3 (compat export). */
@@ -64,12 +59,9 @@ function clearDistance(
   return distance;
 }
 
-/** Vertical FOV degrees for a preset at the given aspect (width/height). */
-export function presetFovVertical(preset: ViewPreset, aspect: number): number {
-  if (preset.fovVertical !== undefined) return preset.fovVertical;
-  const h = ((preset.fovHorizontal ?? 100) * Math.PI) / 180;
-  const v = 2 * Math.atan(Math.tan(h / 2) / Math.max(0.2, aspect));
-  return (v * 180) / Math.PI;
+/** Vertical FOV degrees for a preset. */
+export function presetFovVertical(preset: ViewPreset): number {
+  return preset.fovVertical;
 }
 
 export class OrbitCamera {
@@ -102,13 +94,6 @@ export class OrbitCamera {
     return VIEW_PRESETS[this.presetIndex] ?? VIEW_PRESETS[0]!;
   }
 
-  /** F cycles Explore → Cinematic → Poster → Ultrawide. */
-  cyclePreset(): ViewPreset {
-    this.presetIndex = (this.presetIndex + 1) % VIEW_PRESETS.length;
-    this.zoom = 1;
-    return this.preset();
-  }
-
   setPreset(id: ViewPresetId): ViewPreset {
     const index = VIEW_PRESETS.findIndex((p) => p.id === id);
     if (index >= 0) {
@@ -133,8 +118,8 @@ export class OrbitCamera {
     this.zoom = Math.max(preset.minZoom, Math.min(preset.maxZoom, this.zoom * Math.exp(deltaY * 0.001)));
   }
 
-  fov(aspect: number): number {
-    return presetFovVertical(this.preset(), aspect) * this.fovScale;
+  fov(): number {
+    return presetFovVertical(this.preset()) * this.fovScale;
   }
 
   /** Camera position and look target, pulled in when a wall or the ground is in the way. */
@@ -165,7 +150,7 @@ export class OrbitCamera {
     }
 
     const preset = this.preset();
-    const fov = presetFovVertical(preset, aspect);
+    const fov = presetFovVertical(preset);
     const nearHalfHeight = preset.near * Math.tan((fov * Math.PI) / 360);
     const nearHalfWidth = nearHalfHeight * aspect;
     const probes = [

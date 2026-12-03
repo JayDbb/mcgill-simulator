@@ -197,20 +197,16 @@ Do not use triangle-mesh rigid-body simulation for routine walking. Precompute s
 
 ### 5.3 Cameras
 
-**CONFIRMED — SOURCE/UI:** Display view presets are:
+**CONFIRMED — SOURCE/UI:** The single third-person view (the other presets, Cinematic, Poster and Ultrawide, were removed) is:
 
 | Preset | Vertical/horizontal FOV | Distance |
 |---|---:|---:|
 | Explore | 55° vertical | 4.6 m |
-| Cinematic | 30° vertical | 9 m |
-| Poster | 13° vertical | 21 m |
-| Ultrawide | 100° horizontal; vertical derived from aspect | 5.2 m |
 
 Other camera behavior:
 
 - mouse movement controls yaw and pitch under pointer lock;
 - wheel zoom is clamped to a scale of about 0.55–4;
-- F cycles views;
 - V toggles first person;
 - camera collision uses world raycasts to avoid geometry clipping;
 - title, map, character, and settings states temporarily own the camera.
@@ -405,7 +401,6 @@ The avatar is procedurally assembled as a skinned Three.js mesh with bones, clot
 
 Confirmed Display options:
 
-- View: Explore, Cinematic, Poster, Ultrawide;
 - Quality: Auto, Low, Medium, High;
 - Frame cap: 30 fps, 60 fps, Uncapped;
 - Show FPS toggle;

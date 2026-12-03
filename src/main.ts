@@ -1023,10 +1023,6 @@ async function start(): Promise<void> {
   };
   hideHudInput.checked = false;
   hideHudInput.addEventListener("change", () => setHudHidden(hideHudInput.checked));
-  input.onPress("toggleHud", () => {
-    if (!title.isPlaying() || settings.isOpen() || fullMap.isOpen()) return;
-    setHudHidden(!document.body.classList.contains("hud-hidden"));
-  });
   frameCapSelect.value = String(display.frameCap);
   qualitySelect.value = display.quality;
   lifeDensitySelect.value = display.lifeDensity;
@@ -1423,7 +1419,7 @@ async function start(): Promise<void> {
   registry.register(skiFeature(activities));
   registry.register(snowballFeature(activities, () => tennis.active));
   // Camera entries of the quick menu: the same press as the V key (their guards apply there).
-  const cameraEntry = (id: string, action: "camera" | "cycleView", title: Bilingual, note: Bilingual, on: () => boolean): void => {
+  const cameraEntry = (id: string, action: "camera", title: Bilingual, note: Bilingual, on: () => boolean): void => {
     const run = (): void => input.triggerPress(action);
     registry.register({ id, title, note, action, isActive: on, start: run, stop: run, press: run });
   };
@@ -1432,12 +1428,6 @@ async function start(): Promise<void> {
     { en: "First person", fr: "Vue subjective" },
     { en: "See through the player's eyes; press again to return to your third-person view.", fr: "Voir par les yeux du joueur; appuyez de nouveau pour reculer." },
     () => orbit.firstPerson,
-  );
-  cameraEntry(
-    "camera-view", "cycleView",
-    { en: "Camera view", fr: "Vue caméra" },
-    { en: "Cycle the camera distance and angle behind the player.", fr: "Change la distance et l'angle de la caméra derrière le joueur." },
-    () => false,
   );
   // Fun Mode (FEAT-401): a master toggle in the quick menu, and one entry (and bar slot) per enabled ability.
   registry.register({
@@ -1669,13 +1659,6 @@ async function start(): Promise<void> {
     isActive: () => dash.phase === "running",
     start: () => beginDash(),
     stop: () => {},
-  });
-  input.onPress("cycleView", () => {
-    if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
-    orbit.cyclePreset();
-    camera.fov = orbit.fov(camera.aspect);
-    camera.updateProjectionMatrix();
-    analytics.track("camera_changed", { preset: orbit.preset().id });
   });
   input.onPress("camera", () => {
     if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
@@ -2363,7 +2346,7 @@ async function start(): Promise<void> {
         rideCamera, orbit, current.ride ? { motion: current.ride, yaw: drawnBike.yaw } : null, display.reducedMotion, seconds,
       );
     }
-    camera.fov = photo.active ? photo.fov(camera.aspect) : orbit.fov(camera.aspect) * rideFovScale(rideCamera);
+    camera.fov = photo.active ? photo.fov() : orbit.fov() * rideFovScale(rideCamera);
     camera.updateProjectionMatrix();
     const view = photo.view(feet, camera.aspect) ?? orbit.place(feet, collision, camera.aspect);
     let eyeX = view.eye.x;

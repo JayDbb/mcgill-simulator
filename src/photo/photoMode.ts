@@ -40,7 +40,7 @@ export interface PhotoMode {
   save(): void;
   /** The camera, or null when photo mode is off. */
   view(feet: Vec3, aspect: number): { eye: Vec3; target: Vec3 } | null;
-  fov(aspect: number): number;
+  fov(): number;
   /** Call right after each frame is drawn: a requested photo is taken from it. */
   afterRender(): void;
   /** The dialog, for tests. */
@@ -384,7 +384,7 @@ export function createPhotoMode(host: PhotoHost): PhotoMode {
       if (!open) return null;
       return camera.place(feet, host.collision, aspect);
     },
-    fov: (aspect) => camera.fov(aspect),
+    fov: () => camera.fov(),
     afterRender,
     root,
   };

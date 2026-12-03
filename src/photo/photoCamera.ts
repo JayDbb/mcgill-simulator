@@ -79,8 +79,8 @@ export class PhotoCamera {
     this.orbit.zoom = clamp(zoom, PHOTO.minZoom, PHOTO.maxZoom);
   }
 
-  fov(aspect: number): number {
-    return this.orbit.fov(aspect);
+  fov(): number {
+    return this.orbit.fov();
   }
 
   /** How far above the head the camera can look at: stops short of a ceiling over the player. */

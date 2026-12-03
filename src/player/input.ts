@@ -11,7 +11,6 @@ export type Action =
   | "bike"
   | "bell"
   | "dash"
-  | "cycleView"
   | "camera"
   | "webSwing"
   | "chargeJump"
@@ -33,23 +32,15 @@ export type Action =
   | "menu"
   | "fly"
   | "tennis"
-  | "ski"
-  | "toggleHud";
+  | "ski";
 
 export const ACTIONS: readonly Action[] = [
   "forward", "back", "left", "right", "sprint", "jump", "toggleDebug", "toggleMap", "interact", "bike", "bell", "dash",
-  "cycleView", "camera",
+  "camera",
   "webSwing", "chargeJump", "releaseLedge", "glider", "roll",
   "sled", "snowball", "findPlace", "clearWaypoint", "campusPassport", "shareHere", "whereIs",
-  "photo", "emoteWave", "emoteCheer", "emoteSit", "snowAngel", "menu", "fly", "tennis", "ski", "toggleHud",
+  "photo", "emoteWave", "emoteCheer", "emoteSit", "snowAngel", "menu", "fly", "tennis", "ski",
 ] as const;
-
-/** Actions added after players may already have saved keys. */
-const LATER_ACTIONS: readonly Action[] = [
-  "interact", "bike", "camera",
-  "sled", "snowball", "findPlace", "clearWaypoint", "campusPassport", "shareHere", "whereIs",
-  "photo", "emoteWave", "emoteCheer", "emoteSit", "snowAngel", "menu", "fly", "tennis", "ski", "toggleHud",
-];
 
 /** Defaults from SPEC.md section 6.1. */
 export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
@@ -67,8 +58,6 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   bike: ["KeyE", "KeyB"],
   bell: ["KeyG"],
   dash: ["KeyH"],
-  /** No default key (V does it in a press cycle); bindable in Settings, and a customised old key is kept. */
-  cycleView: [],
   /** V: first person, then each third-person view distance, then first person again. */
   camera: ["KeyV"],
   webSwing: ["KeyR"],
@@ -100,7 +89,6 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   /** Skis on and off at a ski spot (FEAT-222). Free: Tab, 8 and 9. */
   ski: ["Digit6"],
   /** Hide the play HUD for screenshots / cinematic walking (credits stay). */
-  toggleHud: ["Backslash"],
 };
 
 /**
@@ -127,36 +115,7 @@ export const ALLOWED_OVERLAPS: ReadonlyArray<readonly [Action, Action]> = [
  */
 export const RESERVED_KEYS: readonly string[] = ["Enter", "Slash", "KeyN", "KeyT"];
 
-/** Single-key values that older versions saved as the default; only these move to the new defaults. */
-const OLD_DEFAULTS: Partial<Record<Action, string>> = { fly: "Digit5", snowball: "KeyJ" };
-
 const STORAGE_KEY = "mcgill.bindings.v1";
-/** Saved maps carry this number; older ones (none) hold the pre-v2 defaults: interact E, callBike B, cycleView F, firstPerson V. */
-export const BINDINGS_VERSION = 2;
-const VERSION_FIELD = "__version";
-
-const same = (value: unknown, codes: readonly string[]): boolean =>
-  Array.isArray(value) && value.length === codes.length && codes.every((code, i) => value[i] === code);
-
-/**
- * Brings a saved map from before BINDINGS_VERSION 2 to the new action set: only actions still at their OLD default
- * move to the new default (they are dropped, so the default applies); a customised key is kept, including the old
- * firstPerson key (now camera) and callBike key (now a second key of bike).
- */
-export function migrateSavedBindings(saved: Record<string, unknown>): Record<string, unknown> {
-  if (saved[VERSION_FIELD] === BINDINGS_VERSION) return saved;
-  const out: Record<string, unknown> = { ...saved };
-  delete out.firstPerson;
-  delete out.callBike;
-  if (same(saved.interact, ["KeyE"])) delete out.interact;
-  if (same(saved.cycleView, ["KeyF"])) delete out.cycleView;
-  if (Array.isArray(saved.firstPerson) && !same(saved.firstPerson, ["KeyV"])) out.camera = saved.firstPerson;
-  if (Array.isArray(saved.callBike) && !same(saved.callBike, ["KeyB"])) {
-    const extra = saved.callBike.filter((code): code is string => typeof code === "string" && code !== "KeyE");
-    if (extra.length > 0) out.bike = ["KeyE", extra[0]!];
-  }
-  return out;
-}
 
 export type BindingMap = Record<Action, string[]>;
 
@@ -176,22 +135,18 @@ function loadBindings(): BindingMap {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaults;
-    const parsed = migrateSavedBindings(JSON.parse(raw) as Record<string, unknown>) as Partial<Record<Action, unknown>>;
+    const parsed = JSON.parse(raw) as Partial<Record<Action, unknown>>;
     const stored: Action[] = [];
     for (const action of ACTIONS) {
       const value = parsed[action];
       if (!Array.isArray(value)) continue;
-      // The old defaults (fly on 5, snowball on J) were saved with the whole map: that is "unset", so the new defaults apply.
-      if (OLD_DEFAULTS[action] && value.length === 1 && value[0] === OLD_DEFAULTS[action]) continue;
-      // The snowball briefly defaulted to C then J; C now belongs to Fun Mode, so that saved default is "unset" too.
-      if (action === "snowball" && value.length === 2 && value[0] === "KeyC" && value[1] === "KeyJ") continue;
       const codes = value.filter((code): code is string => typeof code === "string" && code.length > 0 && !RESERVED_KEYS.includes(code));
       if (codes.length === 0) continue;
       defaults[action] = codes.slice(0, 2);
       stored.push(action);
     }
-    // A later action must not take a key the player has given to another one.
-    for (const action of LATER_ACTIONS) {
+    // An action missing from the saved map must not take a key the player has given to another one.
+    for (const action of ACTIONS) {
       if (stored.includes(action)) continue;
       defaults[action] = defaults[action].filter((code) => !stored.some((other) => defaults[other].includes(code) && !overlapAllowed(action, other)));
     }
@@ -203,7 +158,7 @@ function loadBindings(): BindingMap {
 
 function saveBindings(bindings: BindingMap): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...bindings, [VERSION_FIELD]: BINDINGS_VERSION }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(bindings));
   } catch {
     // Remaps still apply for the session.
   }

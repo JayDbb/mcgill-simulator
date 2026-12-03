@@ -49,7 +49,7 @@ function sweep(seed: number, count: number, feet: (next: () => number) => Vec3):
     photo.setHeight(pick(PHOTO.minHeight, PHOTO.maxHeight));
     photo.setZoom(pick(PHOTO.minZoom, PHOTO.maxZoom));
     const aspect = [0.46, 1, 16 / 9, 2.4][Math.floor(next() * 4)]!;
-    const camera = new PerspectiveCamera(photo.fov(aspect), aspect, 0.1, 2000);
+    const camera = new PerspectiveCamera(photo.fov(), aspect, 0.1, 2000);
     const { eye, target } = photo.place(at, collision, aspect);
     if (collision.solidAt(target.x, target.y, target.z)) failures.push(`target inside a building at ${at.x.toFixed(1)},${at.z.toFixed(1)}`);
     const why = clipping(camera, eye, target);

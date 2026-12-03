@@ -73,7 +73,7 @@ describe("TEST-504.3 camera clipping fuzz", () => {
     const z = 8.004717571500962;
     const orbit = new OrbitCamera(Math.PI);
     const aspect = 16 / 9;
-    const camera = new PerspectiveCamera(orbit.fov(aspect), aspect, EXPLORE.near, 2000);
+    const camera = new PerspectiveCamera(orbit.fov(), aspect, EXPLORE.near, 2000);
     const { eye, target } = orbit.place({ x, y: collision.surfaceHeight(x, z), z }, collision, aspect);
     expect(clipping(camera, eye, target)).toBeNull();
   });

@@ -12,33 +12,14 @@ import { flatWorld } from "./helpers.ts";
 const feet = { x: 0, y: 0, z: 0 };
 const collision = new FootprintCollision(flatWorld());
 
-describe("FEAT-203 camera presets", () => {
-  it("lists Explore, Cinematic, Poster and Ultrawide with SPEC distances", () => {
-    expect(VIEW_PRESETS.map((p) => p.id)).toEqual(["explore", "cinematic", "poster", "ultrawide"]);
-    expect(VIEW_PRESETS.map((p) => p.distance)).toEqual([4.6, 9, 21, 5.2]);
+describe("FEAT-203 camera", () => {
+  it("has the Explore view only, at the SPEC distance", () => {
+    expect(VIEW_PRESETS.map((p) => p.id)).toEqual(["explore"]);
     expect(EXPLORE.distance).toBe(4.6);
-  });
-
-  it("cycles F through all presets and restores Explore distance", () => {
     const orbit = new OrbitCamera();
-    expect(orbit.preset().id).toBe("explore");
-    expect(orbit.cyclePreset().id).toBe("cinematic");
-    const cinematic = orbit.place(feet, collision);
-    expect(Math.hypot(
-      cinematic.eye.x - cinematic.target.x,
-      cinematic.eye.y - cinematic.target.y,
-      cinematic.eye.z - cinematic.target.z,
-    )).toBeCloseTo(9, 0);
-    expect(orbit.cyclePreset().id).toBe("poster");
-    expect(orbit.cyclePreset().id).toBe("ultrawide");
-    expect(orbit.cyclePreset().id).toBe("explore");
-  });
-
-  it("derives Ultrawide vertical FOV from 100° horizontal", () => {
-    const ultra = VIEW_PRESETS.find((p) => p.id === "ultrawide")!;
-    const fov = presetFovVertical(ultra, 16 / 9);
-    expect(fov).toBeGreaterThan(50);
-    expect(fov).toBeLessThan(70);
+    const { eye, target } = orbit.place(feet, collision);
+    expect(Math.hypot(eye.x - target.x, eye.y - target.y, eye.z - target.z)).toBeCloseTo(4.6, 0);
+    expect(presetFovVertical(orbit.preset())).toBe(55);
   });
 
   it("toggles first person", () => {
@@ -49,14 +30,12 @@ describe("FEAT-203 camera presets", () => {
     expect(Math.hypot(fp.eye.x - feet.x, fp.eye.z - feet.z)).toBeLessThan(0.5);
   });
 
-  it("one toggle goes into first person and the next returns to the same third-person view", () => {
+  it("one toggle goes into first person and the next returns to the third-person view", () => {
     const orbit = new OrbitCamera();
-    orbit.cyclePreset();
-    const { presetIndex } = orbit;
     orbit.toggleFirstPerson();
     expect(orbit.firstPerson).toBe(true);
     orbit.toggleFirstPerson();
     expect(orbit.firstPerson).toBe(false);
-    expect(orbit.presetIndex).toBe(presetIndex);
+    expect(orbit.preset().id).toBe("explore");
   });
 });
