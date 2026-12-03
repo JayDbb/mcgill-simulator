@@ -23,7 +23,7 @@ export const LIFT = {
 
 /** Montreal's street grid is turned from true north; paving patterns follow it. */
 const GRID_ANGLE = -0.58;
-const TILE: Record<Surface, number> = { asphalt: 4, concrete: 4, pavers: 2, wood: 2 };
+const TILE: Record<Surface, number> = { asphalt: 4, concrete: 4, pavers: 3.2, wood: 2 };
 
 export type SurfaceKey = `${"road" | "walk"}-${Surface}`;
 

@@ -114,8 +114,8 @@ export const TEXTURES = {
     if (y % 8 === 0 || shifted % 16 === 0) return grain > 0.8 ? "#b4bbcd" : "#757a8e";
     if (grain > 0.985) return "#e8edf8";
     const tone = hash(Math.floor(shifted / 16), row, 3);
-    if (hash(Math.floor(shifted / 16), row, 9) > 0.9) return grain < 0.1 ? "#555a6c" : "#646a7c";
-    const base = tone < 0.33 ? "#c3c9da" : tone < 0.66 ? "#cdd3e2" : "#d6dbe8";
+    if (hash(Math.floor(shifted / 16), row, 9) > 0.8) return grain < 0.1 ? "#6a7083" : "#7d8397";
+    const base = tone < 0.33 ? "#cfd5e4" : tone < 0.66 ? "#dae0ee" : "#e6ebf6";
     return grain < 0.08 ? "#b0b6c9" : base;
   }),
   /** Ploughed asphalt: dark, wet, with thin slush. */
