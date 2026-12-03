@@ -42,7 +42,6 @@ const SUBJECT: Record<string, string | null> = {
   bj: "way/30176550", // Trottier Space Institute (the pose is labelled Trottier Space / Maison Adams)
   bk: "way/340072817", // La Citadelle
   bl: null, // Rue McTavish looking downtown (street; no single building footprint)
-  bm: "way/20168923", // Redpath Library brick wing
   bx: "way/20169169", // Bronfman, Rue McTavish front
   bm: "way/20168923", // Redpath Library Romanesque east end
   bn: "way/19912993", // McLennan Service Point corner
