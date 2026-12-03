@@ -241,6 +241,8 @@ export interface SimSnapshot {
   cameraPreset: string;
   firstPerson: boolean;
   drawCalls: number;
+  /** Animation frames the game has run, drawn or not: a test tells a stalled page from a player held by a wall. */
+  frames: number;
   triangles: number;
   rendererMemory: { geometries: number; textures: number };
   stages: Record<string, number>;
@@ -2060,6 +2062,7 @@ async function start(): Promise<void> {
     whereIs.stop();
     title.returnToMenu();
   });
+  let framesRun = 0;
   window.__sim = {
     hideAvatar: (hidden) => {
       avatarHidden = hidden;
@@ -2108,6 +2111,7 @@ async function start(): Promise<void> {
         cameraPreset: orbit.preset().id,
         firstPerson: orbit.firstPerson,
         drawCalls: renderer.info.render.calls,
+        frames: framesRun,
         triangles: renderer.info.render.triangles,
         rendererMemory: {
           geometries: renderer.info.memory.geometries,
@@ -2178,6 +2182,7 @@ async function start(): Promise<void> {
       return;
     }
     stillDrawn = true;
+    framesRun++;
     const seconds = Math.max(0, (now - last) / 1000);
     last = now;
     const interval = frameInterval(

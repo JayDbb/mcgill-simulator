@@ -385,6 +385,7 @@ const sections: Record<SectionName, () => Promise<void>> = {
     await page.keyboard.down("KeyW");
     let insideCount = 0;
     let last = await snapshot();
+    const walkFrames = last.frames;
     // A software GPU can run below the stepper's 4 fps catch-up limit, where game time lags the
     // clock and one poll may see no frame. So allow time, and require several still polls in a row.
     let stillPolls = 0;
@@ -394,7 +395,11 @@ const sections: Record<SectionName, () => Promise<void>> = {
       if (now.cameraInsideBuilding) insideCount++;
       // A player snowed under by the snow fight's students sits still for a few seconds: that is the game, not the
       // wall or fence this walk looks for, so it does not count as having stopped.
-      const stopped = !now.fight.snowedUnder && Math.hypot(now.position.x - last.position.x, now.position.z - last.position.z) < 0.3;
+      // Nor does a poll in which the page ran under three frames: a software GPU under load can take over a second per
+      // frame, and a player standing still then is a stalled page, not a wall. Each frame moves a sprinting player
+      // over a metre (the stepper's 0.25 s clamp), so a few frames at the wall still count as stopped.
+      const stopped = !now.fight.snowedUnder && now.frames - last.frames >= 3
+        && Math.hypot(now.position.x - last.position.x, now.position.z - last.position.z) < 0.3;
       last = now;
       stillPolls = stopped ? stillPolls + 1 : 0;
       if (stillPolls >= 3) break;
@@ -403,7 +408,7 @@ const sections: Record<SectionName, () => Promise<void>> = {
     await page.keyboard.up("ShiftLeft");
     const walked = Math.hypot(last.position.x, last.position.z);
     const remaining = Math.hypot(arts.x - last.position.x, arts.z - last.position.z);
-    check(walked > 150 && remaining < 60, `walked ${walked.toFixed(0)} m to ${remaining.toFixed(0)} m from the Arts Building centre`);
+    check(walked > 150 && remaining < 60, `walked ${walked.toFixed(0)} m to ${remaining.toFixed(0)} m from the Arts Building centre (${last.frames - walkFrames} frames, ${last.drawCalls} draw calls)`);
     check(insideCount === 0, "camera was never sampled inside a building");
     const minimapAfter = await page.locator("#minimap").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
     check(minimapAfter !== minimapBefore, "minimap follows the player");
