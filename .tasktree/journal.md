@@ -168,3 +168,4 @@
 - (brik, 2026-12-03, Redpath Hall) claimed {owner:brik}: src/render/landmarks/hall.ts and hallwork.ts (way/20168924) fidelity pass against the owner photos; libraries.ts not touched. Footprint note: the stone Romanesque building is Redpath Hall (way/20168924: tower, bay, gable); the modern limestone wing along the terrace is the Redpath Library (libraries.ts).
 - (brik, 2026-12-03, FEAT-215.15) Armstrong claimed {owner:brik}: new src/render/landmarks/armstrong.ts, registry entry, pose br, provenance.
 - (brik, 2026-12-03, FEAT-215.18) Claimed schulich.ts, mccall.ts, mccord.ts, stewart.ts (owner reference photos); one reviewed building per commit.
+- (brik, 2026-12-03, FEAT-215.16 University Centre/SSMU) claimed: I edit src/render/landmarks/universityCentre.ts and add review pose bu. Reference: owner photo 'SSMU building.png' (private).
