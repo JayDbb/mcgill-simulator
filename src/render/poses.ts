@@ -45,7 +45,7 @@ export const REVIEW_POSES: Record<string, Pose> = {
   f: { eye: { x: -146, z: -46, height: 17 }, target: { x: -199, z: -82, height: 15 } },
   /** McLennan Library: from the north-east. */
   g: { eye: { x: 26, z: -8, height: 9 }, target: { x: -33, z: 50, height: 13 } },
-  /** Redpath Library wing: from the north-west. */
+  /** Redpath Library stone wing: from the north-west (gable, arched windows). */
   h: { eye: { x: -66, z: -22, height: 8 }, target: { x: -100, z: 18, height: 6 } },
   /** Burnside Hall: from the north-east. */
   i: { eye: { x: 45, z: -55, height: 3 }, target: { x: 35, z: -105, height: 22 } },
@@ -162,7 +162,7 @@ export const REVIEW_POSES: Record<string, Pose> = {
    * Stone paving underfoot, Morrice / Redpath massing along the street; no logos on distant towers.
    */
   bl: { eye: at(45.50485, -73.57765, 1.75), target: at(45.50255, -73.57540, 18) },
-  /** FEAT-215.10: Redpath Library brick wing from McTavish — arched bays and slate dormers. */
+  /** FEAT-215.10: Redpath Library stone wing from McTavish — arched bays, gable and slate dormers. */
   bm: { eye: { x: -128, z: 34, height: 1.9 }, target: { x: -95, z: 28, height: 7 } },
   /** FEAT-215.14: Service Point — McLennan limestone pavilion on McTavish (campus_12 angle). */
   bn: { eye: { x: -58, z: 35, height: 3.2 }, target: { x: -52, z: 40, height: 6 } },

@@ -68,7 +68,7 @@ p2-polish/
 │   ├── [Q] FEAT-215.7 Hot-dog cart at the Y-intersection, not on the lawn {owner:justin-cursor}
 │   ├── [Q] FEAT-215.8 Remove the stand from the Lower Field lawn {owner:justin-cursor}
 │   ├── [Q] FEAT-215.9 Spawn players at the Roddick Gates entrance {owner:justin-cursor}
-│   ├── [Q] FEAT-215.10 Redpath Library reads as the real library {owner:brik}
+│   ├── [B] FEAT-215.10 Redpath Library reads as the real library {owner:brik}
 │   ├── [Q] FEAT-215.11 Rue McTavish as the pedestrian campus street {owner:justin-cursor}
 │   ├── [Q] FEAT-215.12 Loading shot shows the real Roddick Gates {owner:justin-cursor}
 │   ├── [Q] FEAT-215.13 Bronfman matches the real building {owner:brik}

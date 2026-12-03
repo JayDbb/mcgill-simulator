@@ -1,7 +1,7 @@
 /**
  * The McLennan and Redpath library complex (FEAT-102.5), modelled by hand: a cool grey
  * concrete tower of stepped bays and snow-covered sunshades over a recessed ground floor,
- * with a broken roofline and copper penthouse roofs, beside a brick Redpath wing: stone plinth, string courses,
+ * with a broken roofline and copper penthouse roofs, beside the stone Redpath Library wing: stone plinth, string courses,
  * round-headed windows, a corbelled cornice and slate dormers. The slate pyramid tower is Redpath Hall's (hall.ts), not this wing's.
  *
  * Plans are the OSM outlines of way/19912993 and way/20168923. The look of each is read by
@@ -10,9 +10,9 @@
  * as are the heights, storey counts and entrances. Banners and lettering are left out.
  */
 import { KIND } from "../facades/geometry.ts";
-import { bays, ccw, edgeWall, onWall, type At, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
-import { brick, stone } from "./weather.ts";
-import { dentils } from "./ornament.ts";
+import { bays, ccw, edgeWall, onWall, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
+import { stone } from "./weather.ts";
+import { cornerTurret, dentils } from "./ornament.ts";
 import type { Landmark } from "./landmark.ts";
 import { PALETTE } from "../tokens.ts";
 
@@ -24,10 +24,14 @@ const PIER: Paint = stone("concrete", "#dde7f0");
 const RECESS: Paint = { surface: "concrete", color: "#80899a" };
 const SNOW: Paint = { surface: "smooth", color: PALETTE.snowLight, kind: KIND.bare };
 const COPPER: Paint = { surface: "copper", kind: KIND.bare };
-/** FEAT-215.10: warmer campus brick read from Commons views of the Redpath Library wing (not Hall). */
-const BRICK: Paint = brick("#a56b55");
-const PLINTH: Paint = { surface: "rusticated", color: "#9a958a" };
-const TRIM: Paint = { surface: "smooth", color: "#c9c0ab" };
+/**
+ * FEAT-215.10: the Redpath Library (1893, Richardsonian Romanesque) is rock-faced pink-grey ashlar, not brick
+ * (Commons "Redpath Library, 3459 rue McTavish, face arrière" shows ashlar, round arches, a gable and a
+ * copper-roofed bay). Same stone as Redpath Hall beside it (hall.ts) so the two read as one 1893 building.
+ */
+const WALL: Paint = stone("greystone", "#eedcd8", 1.4, 1.6);
+const PLINTH: Paint = { surface: "rusticated", color: "#d9c3bd" };
+const TRIM: Paint = { surface: "smooth", color: "#e2d4c4" };
 const SLATE: Paint = { surface: "slate", color: "#bcc3d6" };
 const UNDER: Paint = { surface: "smooth", color: "#566170", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
@@ -234,7 +238,7 @@ function inset(poly: readonly P2[], d: number): P2[] {
   });
 }
 
-/** The brick wing: stone plinth, string courses, round-headed top windows, a corbelled cornice. */
+/** The stone wing: plinth, string courses, round-headed top windows, a corbelled cornice. */
 function lowWing(kit: Kit, wall: Wall, length: number): void {
   const top = LIBRARY_HEIGHT.low;
   const foot = Math.min(groundAt(kit, wall, 0), groundAt(kit, wall, length)) - 0.4;
@@ -246,7 +250,9 @@ function lowWing(kit: Kit, wall: Wall, length: number): void {
     for (const y of [0.9, 4.8]) {
       if (groundAt(kit, wall, centre) > y - 0.2) continue;
       kit.window(wall, centre, y, y + 2.6, 1.3, { lit: 0.5, surround: "#d2c8b4", frame: FRAME });
-      kit.slab(wall, centre - 0.85, centre + 0.85, y + 2.65, y + 2.85, 0.2, TRIM);
+      // Romanesque round heads on every floor: a glazed fanlight inside a stone ring.
+      kit.halfDisc(wall, centre, y + 2.6, 0.82, 0.12, TRIM, 6);
+      kit.halfDisc(wall, centre, y + 2.6, 0.62, 0.16, UNDER, 6);
     }
     if (groundAt(kit, wall, centre) < 8.6) {
       kit.window(wall, centre, 8.8, 10.6, 1.3, { lit: 0.5, surround: "#d2c8b4", frame: FRAME });
@@ -261,6 +267,24 @@ function lowWing(kit: Kit, wall: Wall, length: number): void {
     kit.halfDisc(wall, doorAt, 4.6, 1.25, 0.28, UNDER, 8);
     kit.slab(wall, doorAt - 2.1, doorAt + 2.1, 5.3, 5.55, 0.6, TRIM);
   }
+  // The gable: a wide stone gable over a group of five tall arched windows, centred on the entrance bay.
+  if (doorAt > 0) {
+    const g0 = doorAt - 7.2;
+    const g1 = doorAt + 7.2;
+    kit.slab(wall, g0, g1, top - 5.6, top, 0.62, WALL);
+    const front: Wall = { ...wall, origin: onWall(wall, 0, 0.62) };
+    for (let k = -2; k <= 2; k++) {
+      const u = doorAt + k * 2.3;
+      const h = k === 0 ? 6.2 : k % 2 === 0 ? 5.6 : 5.0;
+      kit.window(front, u, top - 5.2, top - 5.2 + h - 0.8, 1.2, { lit: 0.5, surround: null, frame: FRAME });
+      // Nested Romanesque arch mouldings over the five tall lights.
+      kit.halfDisc(front, u, top - 5.2 + h - 0.8, 1.05, 0.02, TRIM, 8);
+      kit.halfDisc(front, u, top - 5.2 + h - 0.8, 0.66, 0.05, UNDER, 8);
+    }
+    kit.pediment(wall, g0, g1, top, 7.4, 0.62, WALL, TRIM, 0.4);
+    // The polygonal copper-coned bay beside the gable (the photograph's round bay), standing proud of the wall.
+    cornerTurret(kit, onWall(wall, doorAt + 10.2, 0.4), 3.1, 6.4, top + 1.4, WALL, COPPER, TRIM, top + 9.6, 8);
+  }
   // Stone plinth, then two string courses.
   kit.slab(wall, 0, length, foot, 1.25, 0.38, PLINTH);
   kit.slab(wall, 0, length, 1.25, 1.5, 0.42, TRIM);
@@ -268,38 +292,21 @@ function lowWing(kit: Kit, wall: Wall, length: number): void {
   // A corbel table under the eaves, then the roof edge.
   dentils(kit, wall, 0.3, length - 0.3, top - 1.6, TRIM, 1.4, 0.45, 0.42);
   kit.slab(wall, 0, length, top - 1.1, top - 0.6, 0.55, TRIM);
-  kit.slab(wall, 0, length, top - 0.6, top, 0.35, TRIM);
+  kit.slab(wall, 0, length, top - 0.6, top, 0.35, COPPER);
 }
 
-/** A slate roof round the edge of the wing, with gabled dormers, over a flat deck. */
+/** A slate roof round the edge of the wing over a flat deck. */
 function roofline(kit: Kit, outline: readonly P2[]): void {
   const { low } = LIBRARY_HEIGHT;
   const ring = ccw(outline);
   const inner = inset(ring, 2.6);
-  const rise = 2.6;
+  const rise = 4.4;
   ring.forEach((a, i) => {
     const b = ring[(i + 1) % ring.length]!;
     const [c, d] = [inner[(i + 1) % ring.length]!, inner[i]!];
     const wall = edgeWall(a, b);
     kit.quad([[a[0], low, a[1]], [b[0], low, b[1]], [c[0], low + rise, c[1]], [d[0], low + rise, d[1]]], [wall.out[0], 1, wall.out[1]], SLATE);
-    if (wall.length < 7) return;
-    for (const u of bays(1.8, wall.length - 1.8, 7.2)) {
-      // A small gabled dormer with a window, standing on the slope.
-      const shell = ccw([onWall(wall, u - 0.9, -0.4), onWall(wall, u + 0.9, -0.4), onWall(wall, u + 0.9, -1.8), onWall(wall, u - 0.9, -1.8)]);
-      // (They used to be flat-topped brick cubes that read as floating chimneys from above.) The cheeks are
-      // slate, like the roof they stand on, and each carries a gable of its own.
-      kit.prism(shell, low + 0.4, low + 1.95, SLATE, null, null);
-      const face: Wall = { ...wall, origin: onWall(wall, 0, -0.4) };
-      kit.window(face, u, low + 0.75, low + 1.85, 0.8, { lit: 0.5, surround: "#cdc4b0", frame: FRAME });
-      kit.pediment(face, u - 1.05, u + 1.05, low + 1.95, 0.9, 0.02, BRICK, TRIM, 0.18);
-      const at = (du: number, y: number, out: number): At => {
-        const [s, d] = onWall(wall, u + du, out);
-        return [s, y, d];
-      };
-      const [along, up] = [wall.along, 1] as const;
-      kit.quad([at(-1.05, low + 1.95, -0.3), at(-1.05, low + 1.95, -1.9), at(0, low + 2.85, -1.9), at(0, low + 2.85, -0.3)], [-along[0], up, -along[1]], SLATE);
-      kit.quad([at(1.05, low + 1.95, -1.9), at(1.05, low + 1.95, -0.3), at(0, low + 2.85, -0.3), at(0, low + 2.85, -1.9)], [along[0], up, along[1]], SLATE);
-    }
+    // No dormers: the real roofs carry none; the gable and the copper-coned bay are the features.
   });
   kit.cap(inner, low + rise, DECK);
 }
@@ -339,7 +346,7 @@ export const libraries: Landmark = {
     const redpath: P2[] = kit.outline(find("way/20168923"));
     kit.datum = 0;
     kit.datum = kit.ground([-100, -2]);
-    kit.mass(redpath, low, BRICK, DECK);
+    kit.mass(redpath, low, WALL, DECK);
     redpath.forEach((a, i) => {
       const wall = edgeWall(a, redpath[(i + 1) % redpath.length]!);
       if (wall.length >= 4) lowWing(kit, wall, wall.length);
