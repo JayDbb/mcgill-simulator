@@ -27,17 +27,17 @@ const V3: P2 = [-37.2, -233];
 /** World direction from v5 to v4, the +s axis of the model. */
 const AXIS: P2 = [V4[0] - V5[0], V4[1] - V5[1]];
 
-const WALL: Paint = stone("smooth", "#b6a68a");
-const PIER: Paint = stone("smooth", "#c0b093");
-const TRIM: Paint = stone("smooth", "#a99a80");
-const SPANDREL: Paint = { surface: "smooth", color: "#30343e", kind: KIND.bare };
+const WALL: Paint = stone("smooth", "#c9c5b9");
+const PIER: Paint = stone("smooth", "#d0ccc0");
+const TRIM: Paint = stone("smooth", "#bab6aa");
+const SPANDREL: Paint = { surface: "smooth", color: "#6b7078", kind: KIND.bare };
 const SOIL: Paint = { surface: "flat", color: "#3d3a33", kind: KIND.bare };
 const CONCRETE: Paint = stone("concrete", "#8f8d86", 0.6);
 const PAVING: Paint = { surface: "smooth", color: "#767880", kind: KIND.bare };
 const CANOPY: Paint = { surface: "smooth", color: "#4a4d56", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
-const FRAME = "#dcdad2";
-const BAY = 4.2;
+const FRAME = "#f0eee8";
+const BAY = 4.4;
 
 /**
  * Piers, spandrels and windows on one wall, from storey `first` to `last`, under `top`. The
@@ -51,17 +51,21 @@ function facade(kit: Kit, wall: Wall & { length: number }, first: number, last: 
   const low = first === 0 ? kit.footing([onWall(wall, 0), onWall(wall, wall.length)]) : lobby + first * storey;
   for (let i = 0; i < count; i++) {
     const u = (i + 0.5) * width;
-    // The dark spandrel field between the piers; windows are cut into it.
-    kit.panel(wall, u - width / 2 + 0.45, u + width / 2 - 0.45, first === 0 ? lobby : low, top - 0.8, 0.05, SPANDREL);
+    // A dark slate band per storey (windows are cut into it), pale stone between the storeys.
+    for (let k = first; k <= last; k++) {
+      const y = lobby + k * storey;
+      if (y + 2.7 > top - 0.8) break;
+      kit.panel(wall, u - width / 2 + 0.35, u + width / 2 - 0.35, y + 0.15, y + 2.7, 0.05, SPANDREL);
+    }
     if (first === 0) opening(kit, wall, u, 0.4, lobby - 0.3, width - 1.0, { lit: 0.75, frame: FRAME });
     for (let k = first; k <= last; k++) {
       const y = lobby + k * storey;
-      opening(kit, wall, u, y + 0.95, y + 2.5, width - 1.15, { lit: 0.45, frame: FRAME });
+      opening(kit, wall, u, y + 0.45, y + 2.35, width - 1.0, { lit: 0.45, frame: FRAME });
     }
   }
   for (let i = 0; i <= count; i++) {
     const u = Math.min(wall.length - 0.45, Math.max(0.45, i * width));
-    kit.slab(wall, u - 0.45, u + 0.45, low, top + 0.6, 0.5, PIER);
+    kit.slab(wall, u - 0.35, u + 0.35, low, top + 0.6, 0.45, PIER);
   }
   kit.slab(wall, 0, wall.length, top - 0.8, top + 0.1, 0.3, TRIM);
 }
