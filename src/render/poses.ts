@@ -169,7 +169,7 @@ export const REVIEW_POSES: Record<string, Pose> = {
   /** FEAT-215.14: Service Point — McLennan limestone pavilion on McTavish (campus_12 angle). */
   bn: { eye: { x: -58, z: 35, height: 3.2 }, target: { x: -52, z: 40, height: 6 } },
   /** FEAT-215.14: Service Point entrance corner, seen from the McTavish passage stair (portal, canopy, red fascia). */
-  bo: { eye: { x: -60, z: 32, height: 2 }, target: { x: -52, z: 38, height: 3.5 } },
+  bo: { eye: { x: -56, z: 30, height: 2 }, target: { x: -52, z: 38, height: 3.5 } },
   /** FEAT-215.10: the modern Redpath Library wing from the upper terrace (ribbon windows, entrance canopy, glazed stair box). */
-  bp: { eye: { x: -48, z: -5, height: 2.5 }, target: { x: -66, z: 12, height: 7 } },
+  bp: { eye: { x: -48, z: -5, height: 2.5 }, target: { x: -68, z: 20, height: 7 } },
 };
