@@ -22,3 +22,18 @@ Result: 14 of 14 already on main, 0 rescued, 0 partly rescued. A rescue would on
 | ade1f1125396903bb | Snowbanks, roof snow, snowfall, footprints, crisp ground | `src/render/layers/{snowbanks,roofSnow,snowfall,footprints}.ts`, `src/render/layers/ground/`, `tests/ground-layers.test.ts` | Dropped: on main |
 
 Old-branch variants of shared files (for example `tools/perf/*`, `props/rules.ts`) are older than main's. Taking them would regress main.
+
+## Local and remote branches still ahead of main, 2026-12-03
+
+Method: `git cherry origin/main <branch>` and `git log origin/main..<branch>`, then a look at what each adds. These branches are old (their diff against main is 490 to 620 files, so taking them whole would regress main). Nothing was deleted; the branches stay as references.
+
+| Branch | What it has | On main? | Verdict |
+| --- | --- | --- | --- |
+| `landmarks/towers` | McConnell tower, McIntyre rework, Burnside Hall rework (3 commits, 25 h old) | No | Candidate: being integrated by an agent with the landmark gates; see the journal for the result |
+| `feat225-mine` | Early FEAT-225 snowman builder and an 11-stop tour (4 commits) | Main has its own FEAT-225 (`src/winterfun/`, eight stops) | Superseded design, not taken. The 11-stop tour text is a different design; revisit only if the owner wants more stops |
+| `feat/tennis-221-duplicate`, `tennis-backup` | Earlier tennis (FEAT-221) and a wip local backup | Main has tennis in `src/activities/tennis/` | Superseded, not taken |
+| `feat/tennis-221` | One docs commit about the tennis key | Same patch is on main | Nothing to take |
+| `integ/landmarks-v1` | Merge of early landmark branches (12 commits) | Main kept its own models (the last commit says so) | Superseded, not taken |
+| `backup/local-reference-images` | McGill landmark reference images and a spec line about tennis | `docs/assets/` is not on main | Not taken: the images have no recorded license (AGENT.md: unclear license, do not use). Needs the owner or a license record first |
+
+This check compared commits and file lists, not every line of every old file.
