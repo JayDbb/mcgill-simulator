@@ -6,6 +6,7 @@
 import type { Language } from "../features/registry.ts";
 import type { FightNote } from "./notes.ts";
 import { INVITE } from "./match.ts";
+import { touchUi } from "../ui/touchHints.ts";
 import { noteStrings, onlineStrings, type OnlineText } from "./strings.ts";
 
 export interface NearbyPeer { id: number; name: string; x: number; z: number }
@@ -96,6 +97,7 @@ export function createOnlinePanel(host: HTMLElement, hooks: OnlinePanelHooks): O
   let invite: { from: number; name: string } | null = null;
   let state: OnlinePanelState | null = null;
   let noteTimer: ReturnType<typeof setTimeout> | undefined;
+  let inviteTimer: ReturnType<typeof setTimeout> | undefined;
   const t = (k: OnlineText): string => onlineStrings[k][state?.language ?? "en"];
 
   const accept = button("", card, () => answer(true));
@@ -113,8 +115,9 @@ export function createOnlinePanel(host: HTMLElement, hooks: OnlinePanelHooks): O
 
   function render(): void {
     if (!state) return;
-    accept.textContent = `${t("accept")} (Y)`;
-    decline.textContent = `${t("decline")} (N)`;
+    // No keyboard hints, and no Y and N keys, on a touch screen.
+    accept.textContent = touchUi() ? t("accept") : `${t("accept")} (Y)`;
+    decline.textContent = touchUi() ? t("decline") : `${t("decline")} (N)`;
     inviteBtn.textContent = t("invite");
     joinBtn.textContent = t("join");
     leaveBtn.textContent = t("leave");
@@ -136,9 +139,13 @@ export function createOnlinePanel(host: HTMLElement, hooks: OnlinePanelHooks): O
     },
     showInvite(from, name) {
       invite = { from, name };
+      // The server drops an unanswered invite after INVITE.timeoutMs: the card goes with it.
+      clearTimeout(inviteTimer);
+      inviteTimer = setTimeout(() => api.clearInvite(), INVITE.timeoutMs);
       render();
     },
     clearInvite() {
+      clearTimeout(inviteTimer);
       invite = null;
       card.hidden = true;
     },
@@ -149,7 +156,7 @@ export function createOnlinePanel(host: HTMLElement, hooks: OnlinePanelHooks): O
       noteTimer = setTimeout(() => { line.hidden = true; }, 4500);
     },
     key(code) {
-      if (!invite || card.hidden) return false;
+      if (!invite || card.hidden || touchUi()) return false;
       if (code === "KeyY") { answer(true); return true; }
       if (code === "KeyN") { answer(false); return true; }
       return false;

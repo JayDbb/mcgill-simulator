@@ -17,6 +17,10 @@ export const SNOWBALL = {
   maxFlight: 3,
   maxRange: 80,
   convergeDistance: 15,
+  /** The camera pitch at rest (orbit EXPLORE_PITCH, checked in tests): a throw at this pitch leaves level. */
+  restPitch: 0.25,
+  /** How far the camera can tilt the throw from level, radians (about 8 degrees each way). */
+  aimRange: 0.14,
   maxInFlight: 6,
   puffSeconds: 0.7,
   maxPuffs: 8,
@@ -163,6 +167,16 @@ function addPuff(state: SnowballState, position: Vec3): SnowballState {
   return { ...state, puffs: [...state.puffs, { position, age: 0 }].slice(-SNOWBALL.maxPuffs) };
 }
 
+/**
+ * The pitch a throw really takes from the camera pitch. The ball leaves nearly level: the camera at rest gives a
+ * level throw, and looking up or down tilts it by at most `aimRange`. (A ball aimed exactly where the third-person
+ * crosshair points would hit the ground 6 m ahead at the rest pitch; owner decision 2026-12-03.) Server and client use this.
+ */
+export function aimPitch(cameraPitch: number): number {
+  const tilt = Math.max(-SNOWBALL.aimRange, Math.min(SNOWBALL.aimRange, cameraPitch - SNOWBALL.restPitch));
+  return Number.isFinite(tilt) ? tilt : 0;
+}
+
 /** Velocity of `speed` from `from` toward the point `convergeDistance` along the camera's view from `eye`. */
 export function aimVelocity(from: Vec3, eye: Vec3, yaw: number, pitch: number, speed: number): Vec3 {
   const cp = Math.cos(pitch);
@@ -194,9 +208,9 @@ export function throwSnowball(
   // Against a wall, the hand may be on its far side: the ball must not start there.
   const blocked = firstHit(chest, position, collision);
   if (blocked) return addPuff(emptied, blocked);
-  // A small ball is slower, but still flat. The line leaves the hand and converges on the crosshair.
+  // A small ball is slower, but still flat. The line leaves the hand nearly level, tilted a little by the camera (aimPitch).
   const speed = SNOWBALL.speed * (SNOWBALL.minSpeedFraction + (1 - SNOWBALL.minSpeedFraction) * power);
-  const velocity = aimVelocity(position, chest, cameraYaw, cameraPitch, speed);
+  const velocity = aimVelocity(position, chest, cameraYaw, aimPitch(cameraPitch), speed);
   return { ...emptied, balls: [...state.balls, { position, velocity, age: 0, power }] };
 }
 

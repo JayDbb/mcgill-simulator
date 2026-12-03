@@ -1,8 +1,9 @@
 /** Snowballs: packing, flight and bursting on ground, walls and props. */
 import { describe, expect, it } from "vitest";
 import {
-  createSnowballs, SNOWBALL, startPacking, stepSnowballs, throwSnowball, type SnowballState,
+  aimPitch, createSnowballs, SNOWBALL, startPacking, stepSnowballs, throwSnowball, type SnowballState,
 } from "../src/activities/snowball.ts";
+import { EXPLORE_PITCH } from "../src/camera/orbit.ts";
 import { FIXED_DT } from "../src/core/fixedStep.ts";
 import { FootprintCollision } from "../src/world/collision.ts";
 import { PropCollision } from "../src/world/propCollision.ts";
@@ -11,6 +12,8 @@ import { box, flatWorld } from "./helpers.ts";
 
 const world = flatWorld();
 const EAST = Math.PI / 2;
+/** The camera pitch at rest: a throw at it leaves level. */
+const LEVEL = SNOWBALL.restPitch;
 const feet = { x: 0, y: 0, z: 0 };
 
 function steps(state: SnowballState, seconds: number, collision: WorldCollision): SnowballState {
@@ -42,7 +45,7 @@ describe("snowballs", () => {
 
   it("flies the way the camera looks and lands with a puff that fades", () => {
     // Level aim: the ball flies on and drops into the ground far away.
-    const thrown = throwSnowball(packed(open), feet, EAST, 0, open);
+    const thrown = throwSnowball(packed(open), feet, EAST, LEVEL, open);
     expect(thrown.hand).toBe("empty");
     expect(thrown.balls).toHaveLength(1);
     const at = burst(thrown, open);
@@ -55,7 +58,7 @@ describe("snowballs", () => {
   });
 
   it("splats with a puff on a person in its path, and passes where nobody stands", () => {
-    const thrown = throwSnowball(packed(open), feet, EAST, 0, open);
+    const thrown = throwSnowball(packed(open), feet, EAST, LEVEL, open);
     const person = { x: 5, y: 0, z: 0, radius: 0.35, height: 6 }; // the ball is above head height this early in its arc
     let state = thrown;
     for (let i = 0; i < 600 && !state.puffs.length; i++) state = stepSnowballs(state, open, world.bounds, FIXED_DT, [person]);
@@ -70,14 +73,24 @@ describe("snowballs", () => {
     expect(miss.puffs[0]!.position.x).toBeGreaterThan(8);
   });
 
-  it("lands where the crosshair points: nearer when the camera looks down", () => {
+  it("leaves level at the rest camera and tilts only a little with the camera", () => {
     const reach = (pitch: number): number => burst(throwSnowball(packed(open), feet, EAST, pitch, open), open).x;
-    expect(reach(0.4)).toBeLessThan(reach(0.1) - 4);
+    expect(aimPitch(LEVEL)).toBe(0);
+    // Looking down shortens the throw, looking up lengthens it, both by a bounded tilt.
+    expect(reach(LEVEL + 1.0)).toBeLessThan(reach(LEVEL));
+    expect(reach(LEVEL + 1.0)).toBe(reach(LEVEL + 0.5));
+    expect(aimPitch(LEVEL + 5)).toBe(SNOWBALL.aimRange);
+    expect(aimPitch(LEVEL - 5)).toBe(-SNOWBALL.aimRange);
+    expect(aimPitch(Number.NaN)).toBe(0);
+  });
+
+  it("uses the camera's own rest pitch as level", () => {
+    expect(SNOWBALL.restPitch).toBe(EXPLORE_PITCH);
   });
 
   it("bursts on a wall instead of passing through", () => {
     const walled = new FootprintCollision(flatWorld([box("wall", 6, -10, 6.2, 10)]));
-    const at = burst(throwSnowball(packed(walled), feet, EAST, 0, walled), walled);
+    const at = burst(throwSnowball(packed(walled), feet, EAST, LEVEL, walled), walled);
     expect(at.x).toBeLessThanOrEqual(6.01);
     expect(at.x).toBeGreaterThan(5.5);
     expect(at.y).toBeGreaterThan(0.3);
@@ -85,7 +98,7 @@ describe("snowballs", () => {
 
   it("does not start beyond a wall the thrower is touching", () => {
     const walled = new FootprintCollision(flatWorld([box("wall", 0.15, -10, 0.2, 10)]));
-    const state = throwSnowball(packed(walled), feet, EAST, 0, walled);
+    const state = throwSnowball(packed(walled), feet, EAST, LEVEL, walled);
     expect(state.balls).toHaveLength(0);
     expect(state.puffs[0]!.position.x).toBeLessThanOrEqual(0.16);
   });
@@ -94,7 +107,7 @@ describe("snowballs", () => {
     const props = new PropCollision(new FootprintCollision(world));
     // The throwing hand is 0.3 m south of the walker when facing east.
     props.setPosts([{ x: 5, z: 0.3, radius: 0.3, base: 0, top: 5 }]);
-    const at = burst(throwSnowball(packed(props), feet, EAST, 0, props), props);
+    const at = burst(throwSnowball(packed(props), feet, EAST, LEVEL, props), props);
     expect(at.x).toBeLessThan(4.8);
     expect(at.x).toBeGreaterThan(4.3);
   });
@@ -102,7 +115,7 @@ describe("snowballs", () => {
   describe("bullet-like flight", () => {
     const big = flatWorld();
     const wide = { ...big.bounds, minX: -200, maxX: 200, minZ: -200, maxZ: 200 };
-    const fly = (collision: WorldCollision, dt: number, seconds: number, bodies: Parameters<typeof stepSnowballs>[4] = [], pitch = 0, power = 1) => {
+    const fly = (collision: WorldCollision, dt: number, seconds: number, bodies: Parameters<typeof stepSnowballs>[4] = [], pitch: number = LEVEL, power = 1) => {
       let s = throwSnowball({ ...packed(collision), hand: "ready" }, { x: 0, y: 10, z: 0 }, EAST, pitch, collision, power);
       const trail: { t: number; x: number; y: number; z: number }[] = [];
       for (let t = 0; t < seconds && (s.balls.length || !t); t += dt) {
@@ -137,7 +150,7 @@ describe("snowballs", () => {
     });
 
     it("converges on the crosshair line at about 15 m", () => {
-      const { trail } = fly(high, 1 / 600, 1, [], 0.02);
+      const { trail } = fly(high, 1 / 600, 1, [], LEVEL + 0.02);
       const p = trail.find((q) => q.x >= 15.3)!;
       const eyeLine = 10 + SNOWBALL.handHeight - Math.sin(0.02) * 15.3;
       expect(Math.abs(p.y - eyeLine)).toBeLessThan(0.25);
@@ -161,7 +174,7 @@ describe("snowballs", () => {
 
       it(`does not pass through a walker at ${Math.round(1 / dt)} Hz`, () => {
         const walker = { x: 20, y: 10, z: 0, radius: 0.3, height: 1.8 };
-        const { s } = fly(high, dt, 2, [walker], 0);
+        const { s } = fly(high, dt, 2, [walker], LEVEL);
         expect(s.balls).toHaveLength(0);
         expect(s.puffs[0]!.position.x).toBeLessThan(20.5);
       });

@@ -1,7 +1,7 @@
 /** The player's snowball, swept at the real speed, lands on a student placed along the aim line (FEAT-226). */
 import { describe, expect, it } from "vitest";
 import { FootprintCollision } from "../src/world/collision.ts";
-import { createSnowballs, stepSnowballs, throwSnowball, type Body, type SnowballState } from "../src/activities/snowball.ts";
+import { createSnowballs, SNOWBALL, stepSnowballs, throwSnowball, type Body, type SnowballState } from "../src/activities/snowball.ts";
 import { createOpponent, hitOpponent, OPPONENTS, stepOpponent, type Opponent, type OpponentEnv } from "../src/snowfight/opponents.ts";
 import { damageForSize } from "../src/snowfight/rules.ts";
 import { flatWorld } from "./helpers.ts";
@@ -19,7 +19,7 @@ const bodyOf = (o: Opponent): Body => ({ x: o.x, y: o.y, z: o.z, radius: OPPONEN
 /** Throws one ball due north (yaw 0, level) and flies it at `dt`; returns the first puff position if it burst on the body. */
 function fly(student: Opponent, dt: number): { x: number; y: number; z: number } | null {
   let snow: SnowballState = { ...createSnowballs(), hand: "ready", packed: 1 };
-  snow = throwSnowball(snow, feet, 0, 0, collision, 1);
+  snow = throwSnowball(snow, feet, 0, SNOWBALL.restPitch, collision, 1);
   for (let t = 0; t < 3 && snow.balls.length > 0; t += dt) {
     snow = stepSnowballs(snow, collision, bounds, dt, [bodyOf(student)]);
     const puff = snow.puffs.find((p) => p.age === 0);

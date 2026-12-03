@@ -4,7 +4,11 @@ import {
   ARENAS, assignTeam, hasRoom, MATCH_CAP, pickArena, pickOpenMatch, type TeamCount,
 } from "../src/snowfight/arenas.ts";
 import { INVITE, InviteBook, MatchBook } from "../src/snowfight/match.ts";
+import { SNOWBALL } from "../src/activities/snowball.ts";
 import { FIGHT } from "../src/snowfight/rules.ts";
+
+/** The camera pitch at which a throw leaves level. */
+const LV = SNOWBALL.restPitch;
 
 describe("invites", () => {
   it("accepts only an answer from the person invited, once", () => {
@@ -156,7 +160,7 @@ describe("damage only inside a match", () => {
     const { book, match, b } = duel();
     book.setPosition(2, at(b.x, b.z + 6)); // 5 m ahead of A... in front of the far mounds? the line runs at x = centre
     const start = book.member(2)!.fighter.hp;
-    expect(book.throw(1, 0, 0, 1)).toBe(true);
+    expect(book.throw(1, 0, LV, 1)).toBe(true);
     const events = [];
     for (let i = 0; i < 40; i++) events.push(...book.step(0.05));
     expect(events.some((e) => e.event.type === "hit" && e.event.target === 2 && e.event.by === 1)).toBe(true);
@@ -167,7 +171,7 @@ describe("damage only inside a match", () => {
     book.setPosition(3, at(match.arena.pads.A.x, match.arena.pads.A.z - 3));
     const friend = book.member(3)!;
     friend.fighter = { ...friend.fighter, grace: 0 };
-    book.throw(1, 0, 0, 1);
+    book.throw(1, 0, LV, 1);
     for (let i = 0; i < 40; i++) book.step(0.05);
     expect(friend.fighter.hp).toBe(100);
   });
@@ -175,9 +179,9 @@ describe("damage only inside a match", () => {
   it("a throw by someone who is not in a match does nothing", () => {
     const { book, match, b } = duel();
     book.setPosition(2, at(b.x, b.z + 6));
-    expect(book.throw(99, 0, 0, 1)).toBe(false);
+    expect(book.throw(99, 0, LV, 1)).toBe(false);
     book.setPosition(99, at(0, 0));
-    expect(book.throw(99, 0, 0, 1)).toBe(false);
+    expect(book.throw(99, 0, LV, 1)).toBe(false);
     for (let i = 0; i < 40; i++) expect(book.step(0.05)).toEqual([]);
     expect(book.member(2)!.fighter.hp).toBe(100);
     expect(match.balls).toHaveLength(0);
@@ -187,7 +191,7 @@ describe("damage only inside a match", () => {
     const { book, b } = duel();
     book.setPosition(2, at(b.x + 12, b.z)); // B stays out of the line
     book.setPosition(77, at(b.x, b.z + 6)); // a free-roam guest right in the line
-    expect(book.throw(1, 0, 0, 1)).toBe(true);
+    expect(book.throw(1, 0, LV, 1)).toBe(true);
     const events = [];
     for (let i = 0; i < 40; i++) events.push(...book.step(0.05));
     expect(events).toEqual([]);
@@ -206,7 +210,7 @@ describe("damage only inside a match", () => {
     // A member of the other match stands exactly in the line of fire.
     book.setPosition(4, at(a.x, a.z - 8));
     book.setPosition(3, at(second.match.arena.x, second.match.arena.z));
-    book.throw(1, 0, 0, 1);
+    book.throw(1, 0, LV, 1);
     for (let i = 0; i < 40; i++) book.step(0.05);
     expect(book.member(4)!.fighter.hp).toBe(100);
   });
@@ -217,7 +221,7 @@ describe("damage only inside a match", () => {
     const wall = match.arena.mounds.find((m) => m.x > match.arena.x && m.z === match.arena.z)!;
     book.setPosition(1, at(wall.x, match.arena.z + 8));
     book.setPosition(2, at(wall.x, match.arena.z - 5));
-    book.throw(1, 0, 0, 1);
+    book.throw(1, 0, LV, 1);
     for (let i = 0; i < 40; i++) book.step(0.05);
     expect(book.member(2)!.fighter.hp).toBe(100);
 
@@ -226,14 +230,14 @@ describe("damage only inside a match", () => {
     book.setPosition(2, at(b.x, b.z + 6));
     const target = book.member(2)!;
     target.fighter = { ...target.fighter, grace: 2 };
-    book.throw(1, 0, 0, 1);
+    book.throw(1, 0, LV, 1);
     for (let i = 0; i < 40; i++) book.step(0.05);
     expect(target.fighter.hp).toBe(100);
 
     // Snow them under, then they get up on their own pad with protection.
     target.fighter = { ...target.fighter, grace: 0, hp: 10 };
     const events = [];
-    book.throw(1, 0, 0, 1);
+    book.throw(1, 0, LV, 1);
     for (let i = 0; i < 40; i++) events.push(...book.step(0.05));
     expect(events.map((e) => e.event.type)).toContain("knockout");
     expect(target.fighter.status).toBe("snowed");
@@ -250,9 +254,9 @@ describe("damage only inside a match", () => {
     const { book, match } = duel();
     const me = book.member(1)!;
     me.fighter = { ...me.fighter, status: "snowed", down: 3 };
-    expect(book.throw(1, 0, 0, 1)).toBe(false);
+    expect(book.throw(1, 0, LV, 1)).toBe(false);
     me.fighter = { ...me.fighter, status: "up" };
     book.setPosition(1, at(match.arena.x + 200, match.arena.z));
-    expect(book.throw(1, 0, 0, 1)).toBe(false);
+    expect(book.throw(1, 0, LV, 1)).toBe(false);
   });
 });

@@ -4,6 +4,7 @@
  */
 import { CHAT_MAX_CHARS, dedupeChat, pushCampusLine, sanitizeChat } from "../../net/chatSanitize.ts";
 import type { Locale } from "../locale.ts";
+import { touchUi } from "../touchHints.ts";
 
 export type ChatScope = "nearby" | "campus";
 
@@ -38,7 +39,7 @@ export function mountChatPanel(locale: Locale, send: ChatSend, touchHost: HTMLEl
   feed.hidden = true;
   const hint = document.createElement("p");
   hint.id = "chat-hint";
-  locale.setText(hint, "chatHint");
+  locale.setText(hint, touchUi() ? "chatHintTouch" : "chatHint");
   const log = document.createElement("div");
   log.id = "chat-log";
   log.setAttribute("role", "log");

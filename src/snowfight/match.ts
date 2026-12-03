@@ -7,7 +7,7 @@
  * fighter's health changes, a ball is only tested against members of the thrower's own match and only
  * against the other team, so a free-roam player cannot be hit and cannot hit. Cartoon snow only.
  */
-import { aimVelocity, SNOWBALL } from "../activities/snowball.ts";
+import { aimPitch, aimVelocity, SNOWBALL } from "../activities/snowball.ts";
 import {
   applyHit, createFighter, damageForSize, FIGHT, respawnPoint, stepFighter, type Fighter,
 } from "./rules.ts";
@@ -258,7 +258,7 @@ export class MatchBook {
       z: chest.z + forward.x * 0.3 + forward.z * 0.3,
     };
     const speed = SNOWBALL.speed * (SNOWBALL.minSpeedFraction + (1 - SNOWBALL.minSpeedFraction) * p);
-    const velocity = aimVelocity(position, chest, yaw, pitch, speed);
+    const velocity = aimVelocity(position, chest, yaw, aimPitch(pitch), speed);
     match.balls.push({ by: id, team: me.team, position, velocity, age: 0, travelled: 0, power: p, baseY: me.pos.y });
     return true;
   }

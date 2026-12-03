@@ -7,6 +7,7 @@ import { COLLEGIATE_MAP_STYLE, COLLEGIATE_MARKER } from "./mapDraw.ts";
 import { placeNameAt } from "./placeLookup.ts";
 import { drawWaypointBeacon, type WaypointPin } from "./wayfinding/mapMarker.ts";
 import { buildPlaces, filterPlaces, type Place } from "./wayfinding/places.ts";
+import { touchUi } from "./touchHints.ts";
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 8;
@@ -305,7 +306,7 @@ export class FullMap {
       this.placeLabel.textContent = name;
       delete this.placeLabel.dataset.text;
     } else {
-      this.locale.setText(this.placeLabel, this.marker ? "mapMarkerPlaced" : "mapPlaceHint");
+      this.locale.setText(this.placeLabel, this.marker ? "mapMarkerPlaced" : touchUi() ? "mapPlaceHintTouch" : "mapPlaceHint");
     }
   }
 

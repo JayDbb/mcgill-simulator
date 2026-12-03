@@ -1738,7 +1738,7 @@ async function start(): Promise<void> {
       const here = current.position;
       const peers = [...mp.peers.values()].flatMap((peer) => {
         const view = remotes.views(here, performance.now(), false).find((v) => v.id === peer.id);
-        return view ? [{ id: peer.id, name: peer.name, x: view.state.position.x, z: view.state.position.z }] : [];
+        return view && !social.isMuted(peer.publicId) ? [{ id: peer.id, name: peer.name, x: view.state.position.x, z: view.state.position.z }] : [];
       });
       const target = nearestInvitee(here, peers);
       if (!target) return onlinePanel.note(onlineStrings.noOne[locale.lang()]);
@@ -2245,8 +2245,16 @@ async function start(): Promise<void> {
           remoteBalls.spawn(message, collision);
         }
       }
-      else if (message.t === "fightask") onlinePanel.showInvite(message.from, message.name);
-      else if (message.t === "fightnote") onlinePanel.note(noteText(message.code, locale.lang()));
+      else if (message.t === "fightask") {
+        // A player you muted cannot invite you: the card never shows (the server only knows blocks, mutes are local).
+        const sender = mp.peers.get(message.from);
+        if (!(sender && social.isMuted(sender.publicId)) && !fightMuted) onlinePanel.showInvite(message.from, message.name);
+      }
+      else if (message.t === "fightnote") {
+        // The sender gave up, left or became unavailable, or the invite timed out: the card must not stay.
+        if (message.code === "timeout" || message.code === "unavailable") onlinePanel.clearInvite();
+        onlinePanel.note(noteText(message.code, locale.lang()));
+      }
       else if (message.t === "fightstart") {
         const arena = arenaById(message.arena);
         onlinePanel.clearInvite();
@@ -2329,7 +2337,7 @@ async function start(): Promise<void> {
       const time = locale.timer(dash.resultTime ?? dash.elapsed);
       const bestText = Number.isFinite(best) ? ` · ${locale.t("dashBest")} ${locale.timer(best)} s (${history.length})` : "";
       const finished = dash.mode === "fun" ? locale.t("dashFinishedFun") : locale.t("dashFinished");
-      gameHud.setDash(`${finished} · ${time} s${bestText} · ${locale.t("dashAgain")}`);
+      gameHud.setDash(`${finished} · ${time} s${bestText}${touchUi() ? "" : ` · ${locale.t("dashAgain")}`}`);
       if (social.serverUrl() && dash.mode === "regular") {
         void fetchHopBoard(social.serverUrl(), "regular").then((entries) => {
           const online = formatHopBoard(entries);
@@ -2337,7 +2345,7 @@ async function start(): Promise<void> {
         });
       }
     } else if (dash.phase === "abandoned") {
-      gameHud.setDash(`${locale.t("dashAbandoned")} · ${locale.t("dashRetry")}`);
+      gameHud.setDash(touchUi() ? locale.t("dashAbandoned") : `${locale.t("dashAbandoned")} · ${locale.t("dashRetry")}`);
     } else {
       gameHud.setDash("");
     }

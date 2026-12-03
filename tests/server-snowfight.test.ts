@@ -73,7 +73,7 @@ describe("flag off", () => {
     await drain(a.sock, b.sock);
     a.sock.sendJson({ t: "fightask", to: b.sock.welcome.id });
     a.sock.sendJson({ t: "fightjoin" });
-    a.sock.sendJson({ t: "throw", x: 0, y: 10, z: 0, yaw: 0, pitch: 0, p: 1 });
+    a.sock.sendJson({ t: "throw", x: 0, y: 10, z: 0, yaw: 0, pitch: 0.25, p: 1 });
     expect(await a.sock.sync()).toEqual([]);
     expect(await b.sock.sync()).toEqual([]);
   });
@@ -290,7 +290,7 @@ describe("hits only inside a match", () => {
     a.sock.ws.send(pose(sa.x, sa.z));
     b.sock.ws.send(pose(sb.x, sb.z));
     await drain(a.sock, b.sock, bystander);
-    const ball = { t: "throw", x: sa.x, y: 10, z: sa.z, yaw: 0, pitch: 0, p: 1 };
+    const ball = { t: "throw", x: sa.x, y: 10, z: sa.z, yaw: 0, pitch: 0.25, p: 1 };
     // Protected at the start: the first ball changes nothing for B.
     a.sock.sendJson(ball);
     await new Promise((r) => setTimeout(r, 1200));
@@ -315,7 +315,7 @@ describe("hits only inside a match", () => {
     const b = await player(s, 5, 0);
     const roamer = await guest(s, 100, 100);
     await fight(a.sock, b.sock);
-    roamer.sendJson({ t: "throw", x: 100, y: 10, z: 100, yaw: 0, pitch: 0, p: 1 });
+    roamer.sendJson({ t: "throw", x: 100, y: 10, z: 100, yaw: 0, pitch: 0.25, p: 1 });
     expect(await roamer.sync()).toEqual([]);
     const [gotA, gotB] = await drain(a.sock, b.sock);
     expect([...of(gotA!, "throw"), ...of(gotB!, "throw"), ...of(gotA!, "hit"), ...of(gotB!, "hit")]).toEqual([]);
@@ -331,7 +331,7 @@ describe("hits only inside a match", () => {
     await fight(c.sock, d.sock);
     a.sock.ws.send(pose(sa.x, sa.z));
     await drain(a.sock);
-    a.sock.sendJson({ t: "throw", x: sa.x, y: 10, z: sa.z, yaw: 0, pitch: 0, p: 1 });
+    a.sock.sendJson({ t: "throw", x: sa.x, y: 10, z: sa.z, yaw: 0, pitch: 0.25, p: 1 });
     const [, gotB, gotC, gotD] = await drain(a.sock, b.sock, c.sock, d.sock);
     expect(of(gotB!, "throw")).toHaveLength(1);
     expect([...of(gotC!, "throw"), ...of(gotD!, "throw")]).toEqual([]);
