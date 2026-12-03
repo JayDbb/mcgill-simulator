@@ -4,6 +4,7 @@
  * changes the text at once). Pure apart from the one bindings source main.ts sets.
  */
 import { ACTIONS, DEFAULT_BINDINGS, type Action } from "../player/input.ts";
+import { KEY_MARK, tidyHint, touchUi } from "./touchHints.ts";
 
 type Language = "en" | "fr";
 type BindingsSource = () => Readonly<Record<Action, readonly string[]>>;
@@ -48,5 +49,10 @@ const KNOWN = new Set<string>([...ACTIONS, "primary"]);
 
 /** Swaps every `{k:action}` token of a string for the player's key; unknown names are left as written. */
 export function resolveKeys(text: string, language: Language = "en"): string {
-  return text.includes("{k:") ? text.replace(TOKEN, (match, name: string) => (KNOWN.has(name) ? keyLabel(name as KeyTarget, language) : match)) : text;
+  if (!text.includes("{k:")) return text;
+  // On a touch screen a short prompt loses its key ("E Ride" reads "Ride"). A long list of controls is the
+  // reference text for a keyboard (Settings, Controls) and stays as it is.
+  const hide = touchUi() && (text.match(TOKEN) ?? []).length < 4;
+  const out = text.replace(TOKEN, (match, name: string) => (KNOWN.has(name) ? (hide ? KEY_MARK : keyLabel(name as KeyTarget, language)) : match));
+  return hide ? tidyHint(out) : out;
 }

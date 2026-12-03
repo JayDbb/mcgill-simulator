@@ -10,6 +10,7 @@ import type { Seat } from "../render/character/character.ts";
 import { SLED_FIT } from "../render/character/bikeFit.ts";
 import type { RideMotion, SnowAction } from "../render/character/pose.ts";
 import type { SkiAction } from "../render/character/skiPose.ts";
+import { hintKey } from "../ui/touchHints.ts";
 import type { Vec3, WorldCollision } from "../world/types.ts";
 import { createSled, SLED, stepSled, type SledBump, type SledState } from "./sled.ts";
 import { createSnowballs, type Body, releaseThrow, SNOWBALL, startPacking, startThrow, stepSnowballs, stepThrow, type SnowballState } from "./snowball.ts";
@@ -67,8 +68,8 @@ export const NO_SNOW_HINT_SECONDS = 5;
 
 /** "KeyL" reads as "L"; other codes are shortened. */
 export function keyName(code: string | undefined): string {
-  if (!code) return "—";
-  return code.replace(/^(Key|Digit|Arrow)/, "").replace(/(Left|Right)$/, "");
+  if (!code) return hintKey("—");
+  return hintKey(code.replace(/^(Key|Digit|Arrow)/, "").replace(/(Left|Right)$/, ""));
 }
 
 const angleTo = (from: number, to: number): number => Math.atan2(Math.sin(to - from), Math.cos(to - from));

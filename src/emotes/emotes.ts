@@ -11,6 +11,7 @@ import type { EmoteAction, EmoteKind } from "../render/character/emotePose.ts";
 import type { Vec3, WorldCollision } from "../world/types.ts";
 import type { ImprintStore } from "./imprints.ts";
 import type { emoteEnglish } from "./strings.ts";
+import { hintKey } from "../ui/touchHints.ts";
 
 export type EmoteMessage = keyof typeof emoteEnglish;
 
@@ -88,8 +89,8 @@ export function emoteAction(state: EmoteState, still: boolean): EmoteAction | un
 
 /** "KeyL" reads as "L"; other codes are shortened. */
 function keyName(code: string | undefined): string {
-  if (!code) return "—";
-  return code.replace(/^(Key|Digit|Arrow)/, "").replace(/(Left|Right)$/, "");
+  if (!code) return hintKey("—");
+  return hintKey(code.replace(/^(Key|Digit|Arrow)/, "").replace(/(Left|Right)$/, ""));
 }
 
 const HEIGHT = 0.3;

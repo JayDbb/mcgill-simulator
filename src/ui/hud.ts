@@ -1,3 +1,4 @@
+import { tidyHint } from "./touchHints.ts";
 const STORAGE_KEY = "mcgill.hud.v1";
 
 export type TimePreset = "day" | "dusk" | "night";
@@ -189,7 +190,9 @@ export class GameHud {
     this.onChange = handler;
   }
 
-  setPrompt(text: string): void {
+  setPrompt(raw: string): void {
+    // A touch screen has no keys: a prompt that names one reads without it (src/ui/touchHints.ts).
+    const text = tidyHint(raw);
     this.prompts.hidden = text.length === 0;
     this.prompts.textContent = text;
   }

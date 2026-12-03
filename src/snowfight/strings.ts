@@ -2,7 +2,7 @@
 import type { Bilingual } from "../features/registry.ts";
 import type { FightNote } from "./notes.ts";
 
-export type FightText = "title" | "note" | "touch" | "health" | "hits" | "snowed" | "easy" | "normal" | "difficulty" | "on" | "off" | "protected" | "best" | "under" | "hint" | "tip";
+export type FightText = "title" | "note" | "touch" | "health" | "hits" | "snowed" | "easy" | "normal" | "difficulty" | "on" | "off" | "protected" | "best" | "under" | "hint" | "tip" | "tipTouch";
 
 export const fightStrings: Record<FightText, Bilingual> = {
   title: { en: "Snow fight", fr: "Bataille de boules de neige" },
@@ -23,6 +23,7 @@ export const fightStrings: Record<FightText, Bilingual> = {
   best: { en: "Best streak", fr: "Meilleure série" },
   under: { en: "Snowed under", fr: "Ensevelissements" },
   tip: { en: "Snow fight: students will throw back. Click to throw.", fr: "Bataille de neige : les étudiants vont riposter. Cliquez pour lancer." },
+  tipTouch: { en: "Snow fight: students will throw back. Hold the Snow button to pack a snowball, let go to throw.", fr: "Bataille de neige : les étudiants vont riposter. Maintenez le bouton Neige pour former une boule, relâchez pour la lancer." },
   hint: { en: "Hold the left mouse button to pack a snowball, let go to throw.", fr: "Maintenez le bouton gauche pour former une boule, relâchez pour la lancer." },
 };
 

@@ -172,6 +172,7 @@ import { FUN_BINDING_ROWS, KEY_BINDING_ROWS } from "./ui/bindingRows.ts";
 import { TitleScreen, collisionPlayReady } from "./ui/title.ts";
 import { decorateIconButton } from "./ui/icons.ts";
 import { setBindingsSource } from "./ui/keyLabel.ts";
+import { hintKey, touchUi } from "./ui/touchHints.ts";
 import "./ui/fonts.css";
 import "./ui/style.css";
 import { FootprintCollision } from "./world/collision.ts";
@@ -1473,7 +1474,7 @@ async function start(): Promise<void> {
   const snowmen = new Snowmen({
     player: () => current.position,
     groundAt: (x, z, y) => collision.surfaceHeight(x, z, y),
-    keys: () => ({ interact: keyLabel(input.getBindings().interact[0]) ?? "E", menu: keyLabel(input.getBindings().menu[0]) ?? "Z" }),
+    keys: () => ({ interact: hintKey(keyLabel(input.getBindings().interact[0]) ?? "E"), menu: hintKey(keyLabel(input.getBindings().menu[0]) ?? "Z") }),
     reducedMotion: () => display.reducedMotion,
     trail: rollTrailOf(scene),
   });
@@ -2330,7 +2331,7 @@ async function start(): Promise<void> {
     steamView.sync(steam);
     const featurePrompt = emotes.prompt() ?? registry.prompt();
     if (featurePrompt !== null) gameHud.setPrompt(featurePrompt);
-    else if (snowHintVisible()) gameHud.setPrompt(locale.t("snowHint"));
+    else if (snowHintVisible()) gameHud.setPrompt(locale.t(touchUi() ? "snowHintTouch" : "snowHint"));
     else gameHud.setPrompt("");
     bikeHud.update(current.ride?.speed ?? null, document.body.classList.contains("touch-hud"));
     touchControls.setRiding(current.mounted);

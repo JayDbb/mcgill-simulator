@@ -8,6 +8,7 @@ import type { Language } from "../features/registry.ts";
 import { PALETTE } from "../render/tokens.ts";
 import type { FightHud } from "./fight.ts";
 import { fightStrings, type FightText } from "./strings.ts";
+import { touchUi } from "../ui/touchHints.ts";
 import "./snowfight.css";
 
 export interface SnowFightHud {
@@ -80,7 +81,7 @@ export function createSnowFightHud(host: HTMLElement, layer: HTMLElement = docum
         bar.setAttribute("aria-valuetext", `${hud.hp} / ${hud.maxHp}`);
         bar.setAttribute("aria-label", t("health"));
         box.title = `${t("health")} ${hud.hp}`;
-        status.textContent = hud.snowedUnder ? t("snowed") : hud.calm > 0 && hud.live ? t("tip") : hud.grace > 0 && hud.live ? t("protected") : "";
+        status.textContent = hud.snowedUnder ? t("snowed") : hud.calm > 0 && hud.live ? t(touchUi() ? "tipTouch" : "tip") : hud.grace > 0 && hud.live ? t("protected") : "";
         box.classList.toggle("sf-down", hud.snowedUnder);
       }
       const pct = Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100));
