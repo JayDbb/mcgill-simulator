@@ -110,9 +110,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     if (!publicUrlRaw) {
       throw new Error("SERVER_PUBLIC_HOST=true requires SERVER_PUBLIC_URL");
     }
-    if (!env.SERVER_SMTP_HOST || !env.SERVER_SMTP_FROM) {
-      throw new Error("SERVER_PUBLIC_HOST=true requires SERVER_SMTP_HOST and SERVER_SMTP_FROM");
-    }
     let publicParsed: URL;
     try {
       publicParsed = new URL(publicUrlRaw);

@@ -337,6 +337,8 @@ export function createApi(deps: ApiDeps) {
 
     if (method === "POST" && path === "/api/auth/start") {
       limit(limits.startIp, ip);
+      // Public hosts must not print magic links to process logs; SMTP is optional for boot.
+      if (config.publicHost && !config.smtpHost) throw new HttpError(503, "sign-in-unavailable");
       const body = v.record(await readJson(request), ["email", "ageAtLeast14", "policyVersion"]);
       const email = v.email(body.email);
       // Self-declared. It is not age verification (docs/policy/age-rules.md).
