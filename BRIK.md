@@ -33,7 +33,7 @@ Follow the waves in the [task index](.tasktree/TASKTREE.md).
 
 ## Owner task right now
 
-`FEAT-307` online snow fight challenge arenas. Claim with `{owner:brik}`. Read `.tasktree/details/p3-social/online-snow-fight.md`. You may touch `server/`, `src/net/`, `src/snowfight/`, and the invite/join UI. Do not deploy. Do not take the rest of multiplayer.
+`FEAT-307` online snow fight challenge arenas (built, `[Q]`, see Status 2026-12-03). Claim with `{owner:brik}`. Read `.tasktree/details/p3-social/online-snow-fight.md`. You may touch `server/`, `src/net/`, `src/snowfight/`, and the invite/join UI. Do not deploy. Do not take the rest of multiplayer.
 
 ## If Justin is not advancing
 
@@ -62,3 +62,14 @@ Everything is on `main`. The owner's checkout and every agent worktree have noth
 **If Justin is advancing:** he owns multiplayer (except `FEAT-307`), the UI audit fixes and the CI repair. You own `FEAT-307`. If Justin is not advancing, take over the UI fixes (not the rest of multiplayer) per **Taking over** in `AGENT.md`.
 
 **Play-test result (late 2026-12-02, partial; the agent was stopped):** two fixes pushed. `71fdcc3`: the game never finished loading, because the feature registry threw `bad feature id "fun-webSwing"` and Enter Campus stayed disabled (ids are now kebab-case, with a unit test). `5278507`: the V slot label was truncated at 1280x720. After the fix: six cold loads gave six different spawns with no console errors; V toggles first person in one press; mouse hold/release, quick click and J all throw. **Still broken and unfixed: the snowball climbs about 2 m over 25 m and passes over students at about 3 m, so the player's own ball never hits one** (look at the launch lift and `convergeDistance` in `src/activities/snowball.ts`). Not tested: E at a bike rack, the F label, the hand with the snowball, snowed under and respawn, non-snowball damage, items 5 to 9 of the play-test list (settings migration, tour, Fun Mode in the browser, tennis, menu without a click). Smaller: on touch the health bar overlaps the Snowman button; dark ground patches on the Lower Field. Because the load bug existed on main for part of the day, "v0 ready for deploy" must not be read as playable until CI is green and someone plays it.
+
+## Status, 2026-12-03
+
+**`FEAT-307` (online snow fight) is built, all six slices `[Q]`, not `[x]`.** Server, protocol (`match` cap replaces the old opt-in `fight`/`throw` caps), client state, invite/join panel and arena mounds are on `main` (`1f4146b`, fixes `5e71011`). Verified by unit tests and real-socket tests (`tests/snowfight-match.test.ts`, `server-snowfight.test.ts`, `snowfight-arenas-world.test.ts`) and one independent read-only audit. **Not verified:** any browser run, any screenshot of the panel or mounds, an independent approving reviewer. Still off everywhere (`SERVER_SNOWFIGHT_ENABLED`), SEC-301 undecided, not deployed. Spec: `docs/multiplayer-snowfight-events.md`. Known limits are listed there (no lag compensation, only match members see the mounds, a lone member keeps an arena until they leave). Small hook outside the lane: `PropCollision.setTemporaryPosts`.
+
+**`FEAT-226` aim bug fixed (unit tests only):** the throw followed the third-person camera pitch, so at the rest pitch the ball hit the ground about 6 m ahead. Owner decision 2026-12-03: nearly level throw with a small camera tilt (`aimPitch`, `SNOWBALL.restPitch`/`aimRange`); reverse by making `aimPitch` return the camera pitch. The ball hitting a student is still not seen in a browser: `tests/snowfight.browser.ts` fails first on a stale step ("the mode is off by default"; the default is on now).
+
+**Touch screens show no keyboard hints** (`src/ui/touchHints.ts`: `hintKey`, `tidyHint`, `touchProse`): prompts, tour cards, chat, map and Campus Dash read without keys on a coarse pointer. Still naming keys on touch: tennis, photo, flight, wayfinding and passport texts.
+
+**Open:** a parallel agent was fixing the snow fight bar overlap at 360x640 and `tests/hud-layout.browser.ts`; check `git log` before touching those. Pre-existing and unrelated: `npm run lint` errors under `trailer/` may be fixed by another session (`eslint.config.js` was being edited).
+

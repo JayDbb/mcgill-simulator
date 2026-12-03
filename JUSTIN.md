@@ -90,13 +90,13 @@ Justin: please advance from here in your own docs and seats. Everything below is
 - `server/plausibility` is activity-aware (sled, ski and flight top speeds with a latency margin; teleports still rejected). Flying uploads poses again.
 - `welcome.caps` is a capability handshake: the client sends activity codes, the fight flag, throws and the Fun Mode flag only when the server advertises them. **Deploy the server first**; an old server never gets strikes from a new client.
 - Fun Mode online: a client with Fun Mode on sends `{t:"fun",on}` and only that peer gets the relaxed fun speeds.
-- Snow fight online is specified, not enabled: opt-in `fight` flag and a visual-only `throw` relay behind `SERVER_SNOWFIGHT_ENABLED` (off by default). Hits between real players do not exist. `FEAT-307` challenge arenas are Brik's now (owner transfer 2026-12-02).
+- Snow fight online (`FEAT-307`, Brik, built, `[Q]`) is behind `SERVER_SNOWFIGHT_ENABLED` (off by default): the old opt-in `fight` flag is gone (the server ignores the message); fights start only from an accepted invite in a Lower Field arena and the server decides hits inside a match. See `docs/multiplayer-snowfight-events.md`. The welcome cap is now `match` (not `fight`/`throw`). Do not enable it before SEC-301.
 - Peers draw the bike (at most 2 meshes), sled, skis and poles, racket and glider canopy, all lazily (`PeerAvatarPool` stays lazy).
 - Fun Mode abilities were never passed to `stepPlayer` from `main.ts` (FEAT-401); now wired (`4783d92`).
 
 **Controls changed (one key per action):** E = bike only, F = use/interact, V = first person in one press, Q = shoulder, left mouse = snowball (hold to pack, release to throw), J also throws, X = fly (explorer) and glider in the air with Fun Mode, C = charge jump with Fun Mode, Z = quick menu. Prompts read the player's live binding. Saved bindings migrate by schema version.
 
-**Transferred:** `FEAT-307` is Brik's. Leave it alone.
+**Transferred:** `FEAT-307` is Brik's (built, awaiting review). Leave it alone; if you review it, start from the Status 2026-12-03 section of `BRIK.md`.
 
 **Open for you, in order:**
 1. The UI and gameplay audit fixes nobody has taken: the health bar over the touch dock, joystick and credits; the quick menu close button off screen on phones; the map Teleport footer at 844x390; the minimap over the clock; `viewport-fit=cover`; native unstyled controls; old panel colours; control-discovery hints. `hud-layout.browser.ts` and `features-menu.browser.ts` fail until these are fixed.
