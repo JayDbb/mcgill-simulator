@@ -389,7 +389,9 @@ const sections: Record<SectionName, () => Promise<void>> = {
       await page.waitForTimeout(500);
       const now = await snapshot();
       if (now.cameraInsideBuilding) insideCount++;
-      const stopped = Math.hypot(now.position.x - last.position.x, now.position.z - last.position.z) < 0.3;
+      // A player snowed under by the snow fight's students sits still for a few seconds: that is the game, not the
+      // wall or fence this walk looks for, so it does not count as having stopped.
+      const stopped = !now.fight.snowedUnder && Math.hypot(now.position.x - last.position.x, now.position.z - last.position.z) < 0.3;
       last = now;
       stillPolls = stopped ? stillPolls + 1 : 0;
       if (stillPolls >= 3) break;
