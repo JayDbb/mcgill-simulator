@@ -29,7 +29,7 @@ Method: `git cherry origin/main <branch>` and `git log origin/main..<branch>`, t
 
 | Branch | What it has | On main? | Verdict |
 | --- | --- | --- | --- |
-| `landmarks/towers` | McConnell tower, McIntyre rework, Burnside Hall rework (3 commits, 25 h old) | No | Candidate: being integrated by an agent with the landmark gates; see the journal for the result |
+| `landmarks/towers` | McConnell tower, McIntyre rework, Burnside Hall rework (3 commits, 25 h old) | Yes: main's `f2f0d53` ("adopt the second tower models") took its final tree; `burnside.ts` is byte-identical, and main's `mcconnell.ts` and `mcintyre.ts` are newer (chamfered wedge, louvred vents) | Not taken: a cherry-pick would undo later edits. Only the working poses w1 to w3, m1, m2, b1, b2 in `src/render/poses.ts` are unmerged and not needed |
 | `feat225-mine` | Early FEAT-225 snowman builder and an 11-stop tour (4 commits) | Main has its own FEAT-225 (`src/winterfun/`, eight stops) | Superseded design, not taken. The 11-stop tour text is a different design; revisit only if the owner wants more stops |
 | `feat/tennis-221-duplicate`, `tennis-backup` | Earlier tennis (FEAT-221) and a wip local backup | Main has tennis in `src/activities/tennis/` | Superseded, not taken |
 | `feat/tennis-221` | One docs commit about the tennis key | Same patch is on main | Nothing to take |
