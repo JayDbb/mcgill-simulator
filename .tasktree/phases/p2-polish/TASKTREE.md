@@ -75,7 +75,8 @@ p2-polish/
 │   ├── [I] FEAT-215.14 Service Point matches the real McLennan corner {owner:brik}
 │   ├── [ ] FEAT-215.15 Armstrong Building matches the real building {owner:brik}
 │   ├── [ ] FEAT-215.16 SSMU University Centre matches the real building {owner:brik}
-│   └── [ ] FEAT-215.17 PGSS Thomson House matches the real building {owner:justin-cursor}
+│   ├── [ ] FEAT-215.17 PGSS Thomson House matches the real building {owner:justin-cursor}
+│   └── [ ] FEAT-215.18 Check assets/references and remodel buildings to match -> ../../details/p2-polish/reference-buildings.md {owner:brik}
 ├── [I] FEAT-220 Foundations: one context action and a quick menu instead of more keys, feature registry for main.ts -> ../../details/p2-polish/feature-registry.md {owner:brik}
 ├── [Q] FEAT-221 Play tennis on the four courts beside Forbes Field -> ../../details/p2-polish/tennis.md
 ├── [Q] FEAT-222 Skiing in winter: downhill and cross-country -> ../../details/p2-polish/skiing.md

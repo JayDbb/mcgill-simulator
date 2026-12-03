@@ -54,6 +54,8 @@ Open items to pick up first:
 - **Share link and online:** a shared place link starts the player at a place but does not join a room. Decide whether it should carry a room.
 - **Human-only decisions block going public:** who moderates and how reports are answered (`SEC-301.2`), the public name (`SEC-001.2`), hosting and deployment (`OPS-900.4`), the privacy policy and age handling. Nothing is deployed or published until the owner decides them. Do not deploy, create accounts or contact anyone outside.
 - **Online snow fight (FEAT-307):** moved to Brik by the owner (2026-12-02, out of tokens). Detail: `.tasktree/details/p3-social/online-snow-fight.md`. Do not take it back unless the owner says so.
+- **Same-device presence (FEAT-309):** moved to Brik by the owner (2026-12-03). One device must not spawn multiple online players across browsers / private windows. Detail: `.tasktree/details/p3-social/same-device-presence.md`. Do not take it unless the owner says so.
+- **Reference buildings (FEAT-215.18):** Brik walks `assets/references/` and remodels to match. Detail: `.tasktree/details/p2-polish/reference-buildings.md`.
 - **Rules that stay:** offline exploration must work with no server and no request until the player turns online on; no tokens in URLs or logs; text inserted as text, never as HTML; the local server trusts only loopback origins.
 
 Heartbeats for this work go in `.tasktree/lanes/cursor.md` and `.tasktree/lanes/codex.md`. If you add a hook in a file Brik's lane owns (`src/render/`, `src/world/`, `src/pack/`, `tools/`), keep it tiny and write it in `.tasktree/journal.md`.

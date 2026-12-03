@@ -5,7 +5,7 @@ Updated: 2026-12-02
 Tasktree path: phases/p2-polish/TASKTREE.md
 Spec: SPEC.md landmark and art-direction sections
 
-Owner: Justin's lane (`JUSTIN.md`). Brik is informed and does not take this task.
+Owner: split. Named children keep their `{owner:…}` tags. **`FEAT-215.18` is Brik's** (owner request 2026-12-03): walk `assets/references/` and remodel to match. Detail: `.tasktree/details/p2-polish/reference-buildings.md`.
 
 Progress 2026-12-02: FEAT-215.13–.17 are open. The owner wants Bronfman, Service Point, Armstrong, the SSMU building (written "smss"), and the PGSS building to look like the real buildings. An earlier recognition APPROVE does not close .13, .14, .16, or .17. Armstrong is no longer in the skip list.
 

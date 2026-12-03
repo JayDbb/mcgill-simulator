@@ -1,5 +1,10 @@
 # Journal
 
+## 2026-12-03
+
+- (owner via justin) Added **`FEAT-309`** for Brik: same-device online presence — joining from one physical device must not create a new player in every browser or private window. No covert fingerprinting. Detail: `.tasktree/details/p3-social/same-device-presence.md`. Rest of multiplayer stays Justin's.
+- (owner via justin) Added **`FEAT-215.18`** for Brik: check `assets/references/` (see `assets/README.md`) and remodel buildings to match. Photos stay git-ignored. Detail: `.tasktree/details/p2-polish/reference-buildings.md`.
+
 ## 2026-12-02
 
 - (brik) FEAT-226 aim bug: cause was the throw following the third-person camera pitch exactly (at the rest pitch 0.25 the ball hit the ground about 6 m ahead; looking up made it climb). Owner decision 2026-12-03: nearly level throw with a small camera tilt (`aimPitch` in `src/activities/snowball.ts`, `SNOWBALL.restPitch`/`aimRange`, shared with the online server in `match.ts`). Reverse: make `aimPitch` return the camera pitch. Unit tests only; `tests/snowfight.browser.ts` fails first on a stale step ('the mode is off by default', the default is now on), so the ball hitting a student is still not seen in a browser. Also: invite card no longer shows for muted players, expires with the server timeout and on a cancel, and has no Y/N hints on touch; chat, map and Campus Dash texts have touch variants.

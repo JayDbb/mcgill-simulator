@@ -74,14 +74,19 @@ p3-social/
 │   ├── [Q] FEAT-307.4 Arena pick and soft capacity so one lawn does not overcrowd {owner:brik}
 │   ├── [Q] FEAT-307.5 Server-authoritative throws, hits, health and respawn inside a match only {owner:brik}
 │   └── [Q] FEAT-307.6 Block, mute, hide, leave-match and the mute-all-fights control {owner:brik}
-└── [Q] FEAT-308 Player analytics, events and admin dashboard -> ../../details/p3-social/analytics.md {owner:justin-cursor}
-    ├── [Q] FEAT-308.1 Record where events are stored, on the existing server, and why {owner:justin-cursor}
-    ├── [Q] FEAT-308.2 Event schema, registry and batched analytics.track {owner:justin-cursor}
-    ├── [Q] FEAT-308.3 Session lifecycle: visit, menu, play, idle and hidden tab {owner:justin-cursor}
-    ├── [Q] FEAT-308.4 Audience, device and the ten-step funnel from the real UI {owner:justin-cursor}
-    ├── [Q] FEAT-308.5 Gameplay events for features that exist; no message text {owner:justin-cursor}
-    ├── [Q] FEAT-308.6 Quantized campus samples and area totals, not player paths {owner:justin-cursor}
-    ├── [Q] FEAT-308.7 Return visits, consent and opt-out that still allows play {owner:justin-cursor}
-    ├── [Q] FEAT-308.8 Moderator-only dashboard with filters and empty states {owner:justin-cursor}
-    ├── [Q] FEAT-308.9 Privacy and abuse limits; dev and test traffic kept apart {owner:justin-cursor}
-    └── [Q] FEAT-308.10 Docs and checks: events land, idle differs from play, strangers get 403 {owner:justin-cursor}
+├── [Q] FEAT-308 Player analytics, events and admin dashboard -> ../../details/p3-social/analytics.md {owner:justin-cursor}
+│   ├── [Q] FEAT-308.1 Record where events are stored, on the existing server, and why {owner:justin-cursor}
+│   ├── [Q] FEAT-308.2 Event schema, registry and batched analytics.track {owner:justin-cursor}
+│   ├── [Q] FEAT-308.3 Session lifecycle: visit, menu, play, idle and hidden tab {owner:justin-cursor}
+│   ├── [Q] FEAT-308.4 Audience, device and the ten-step funnel from the real UI {owner:justin-cursor}
+│   ├── [Q] FEAT-308.5 Gameplay events for features that exist; no message text {owner:justin-cursor}
+│   ├── [Q] FEAT-308.6 Quantized campus samples and area totals, not player paths {owner:justin-cursor}
+│   ├── [Q] FEAT-308.7 Return visits, consent and opt-out that still allows play {owner:justin-cursor}
+│   ├── [Q] FEAT-308.8 Moderator-only dashboard with filters and empty states {owner:justin-cursor}
+│   ├── [Q] FEAT-308.9 Privacy and abuse limits; dev and test traffic kept apart {owner:justin-cursor}
+│   └── [Q] FEAT-308.10 Docs and checks: events land, idle differs from play, strangers get 403 {owner:justin-cursor}
+└── [ ] FEAT-309 Same-device online presence (one player per device across browsers) -> ../../details/p3-social/same-device-presence.md {owner:brik}
+    ├── [ ] FEAT-309.1 Choose a privacy-safe device credential (no covert fingerprinting) #decision {owner:brik}
+    ├── [ ] FEAT-309.2 Server maps the credential to one guest publicId; reconnect replaces, does not duplicate {owner:brik}
+    ├── [ ] FEAT-309.3 Client presents the credential on join from any browser on that device {owner:brik}
+    └── [ ] FEAT-309.4 Tests and docs: two browsers one body; private-window limit written honestly {owner:brik}

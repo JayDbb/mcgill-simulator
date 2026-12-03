@@ -14,7 +14,7 @@ Each ID includes its subtasks. For the night run, follow the wave order in the [
 | Phase 0 | `DATA-001`, `DATA-002`, `DATA-003` |
 | Phase 1 | `DATA-101`, `FEAT-101`, `FEAT-102`, `FEAT-106`, `PERF-101` |
 | Phase 2 | `FEAT-201`, `FEAT-204` |
-| Phase 3 | Multiplayer stays Justin's, except **`FEAT-307`** (online snow fight challenge arenas), transferred by the owner 2026-12-02. Detail: `.tasktree/details/p3-social/online-snow-fight.md`. Brik built `SEC-302.3` and `SEC-303.1` and handed those over |
+| Phase 3 | Multiplayer stays Justin's, except **`FEAT-307`** (online snow fight) and **`FEAT-309`** (same-device presence: one player across browsers / private windows). Details: `.tasktree/details/p3-social/online-snow-fight.md`, `.tasktree/details/p3-social/same-device-presence.md`. Brik built `SEC-302.3` and `SEC-303.1` and handed those over |
 | Phase 4 (stretch) | `FEAT-403` |
 
 ## Start with
@@ -33,7 +33,9 @@ Follow the waves in the [task index](.tasktree/TASKTREE.md).
 
 ## Owner task right now
 
-`FEAT-307` online snow fight challenge arenas (built, `[Q]`, see Status 2026-12-03). Claim with `{owner:brik}`. Read `.tasktree/details/p3-social/online-snow-fight.md`. You may touch `server/`, `src/net/`, `src/snowfight/`, and the invite/join UI. Do not deploy. Do not take the rest of multiplayer.
+1. **`FEAT-309` same-device online presence** (new, owner 2026-12-03). One physical device must not create a new player in every browser or private window. Claim `{owner:brik}`. Detail: `.tasktree/details/p3-social/same-device-presence.md`. No covert fingerprinting; escalate `#decision` if Incognito-across-browsers is impossible without it. Do not deploy.
+2. **`FEAT-215.18` reference-driven buildings** (new, owner 2026-12-03). Walk `assets/references/` / `assets/README.md` and remodel so buildings match those photos. Detail: `.tasktree/details/p2-polish/reference-buildings.md`. Photos stay git-ignored; never commit or texture from them.
+3. **`FEAT-307`** online snow fight (built, `[Q]`, see Status 2026-12-03). Detail: `.tasktree/details/p3-social/online-snow-fight.md`. Do not take the rest of multiplayer.
 
 ## If Justin is not advancing
 
