@@ -39,7 +39,7 @@ describe("social features are off by default", () => {
   it("refuses every social route and the WebSocket, and needs no secret", async () => {
     const s = await start({ SERVER_SOCIAL_ENABLED: "", SERVER_SECRET: "" });
     expect(s.config.socialEnabled).toBe(false);
-    expect((await s.request("GET", "/api/health")).body).toEqual({ ok: true, social: false });
+    expect((await s.request("GET", "/api/health")).body).toEqual({ ok: true, social: false, analytics: false });
     expect((await s.request("GET", "/api/mp/status")).body).toEqual({ enabled: false, online: 0, protocol: 1 });
     for (const [method, path] of [
       ["POST", "/api/auth/start"],
