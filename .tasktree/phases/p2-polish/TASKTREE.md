@@ -68,13 +68,13 @@ p2-polish/
 │   ├── [Q] FEAT-215.7 Hot-dog cart at the Y-intersection, not on the lawn {owner:justin-cursor}
 │   ├── [Q] FEAT-215.8 Remove the stand from the Lower Field lawn {owner:justin-cursor}
 │   ├── [Q] FEAT-215.9 Spawn players at the Roddick Gates entrance {owner:justin-cursor}
-│   ├── [Q] FEAT-215.10 Redpath Library reads as the real library {owner:justin-cursor}
+│   ├── [Q] FEAT-215.10 Redpath Library reads as the real library {owner:brik}
 │   ├── [Q] FEAT-215.11 Rue McTavish as the pedestrian campus street {owner:justin-cursor}
 │   ├── [Q] FEAT-215.12 Loading shot shows the real Roddick Gates {owner:justin-cursor}
-│   ├── [Q] FEAT-215.13 Bronfman matches the real building {owner:justin-cursor}
-│   ├── [I] FEAT-215.14 Service Point matches the real McLennan corner {owner:justin-cursor}
-│   ├── [ ] FEAT-215.15 Armstrong Building matches the real building {owner:justin-cursor}
-│   ├── [ ] FEAT-215.16 SSMU University Centre matches the real building {owner:justin-cursor}
+│   ├── [Q] FEAT-215.13 Bronfman matches the real building {owner:brik}
+│   ├── [I] FEAT-215.14 Service Point matches the real McLennan corner {owner:brik}
+│   ├── [ ] FEAT-215.15 Armstrong Building matches the real building {owner:brik}
+│   ├── [ ] FEAT-215.16 SSMU University Centre matches the real building {owner:brik}
 │   └── [ ] FEAT-215.17 PGSS Thomson House matches the real building {owner:justin-cursor}
 ├── [I] FEAT-220 Foundations: one context action and a quick menu instead of more keys, feature registry for main.ts -> ../../details/p2-polish/feature-registry.md {owner:brik}
 ├── [Q] FEAT-221 Play tennis on the four courts beside Forbes Field -> ../../details/p2-polish/tennis.md
