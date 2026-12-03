@@ -72,6 +72,7 @@ const SUBJECT: Record<string, string | null> = {
   bf: "way/343727135", // Beatty Hall
   bg: "way/340257871", // Meredith Stables
   bh: "way/80253182", // F.A.C.E. school
+  ne1: null, ne2: null, // cut-out figures sculpture and the hot-dog stand (props, not buildings)
   p: null, q: null, r: null, t: null, u: null, v: null, z: null, ah: null, ai: null, ak: null,
 };
 

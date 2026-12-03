@@ -174,4 +174,8 @@ export const REVIEW_POSES: Record<string, Pose> = {
   bp: { eye: { x: -48, z: -5, height: 2.5 }, target: { x: -68, z: 20, height: 7 } },
   /** FEAT-215.15: Armstrong Building: street front across the paved McTavish plaza: four-door entrance and canopy, tall window, glass bay. */
   br: { eye: { x: -80, z: 66, height: 1.8 }, target: { x: -102, z: 82, height: 5.5 } },
+  /** FEAT-215.18: the stacked coloured cut-out figures inside Roddick Gates, from Sherbrooke side. */
+  ne1: { eye: { x: 70, z: -45, height: 1.7 }, target: { x: 56, z: -37, height: 3.5 } },
+  /** FEAT-215.18: the hot-dog stand at the Y, tables, coolers and red umbrellas. */
+  ne2: { eye: { x: -62, z: -90, height: 1.6 }, target: { x: -72, z: -99, height: 1.2 } },
 };

@@ -1619,6 +1619,11 @@
    "floors": 0,
    "points": 0
   },
+  "human-figures": {
+   "prisms": 0,
+   "floors": 0,
+   "points": 0
+  },
   "roddick-gates": {
    "prisms": 68,
    "floors": 0,
@@ -2049,6 +2054,12 @@
    "maxZ": -150.0612030029297
   },
   "hot-dog-cart": {
+   "minX": null,
+   "minZ": null,
+   "maxX": null,
+   "maxZ": null
+  },
+  "human-figures": {
    "minX": null,
    "minZ": null,
    "maxX": null,
