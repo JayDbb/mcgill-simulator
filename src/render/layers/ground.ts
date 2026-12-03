@@ -49,6 +49,8 @@ export interface GroundBuilder {
 }
 
 /** The names of the meshes the ground makes, with the layer of each in depth. */
+/** Wet ploughed asphalt gives back the blue hour's sky: a faint cold light of its own, so streets are not black holes. */
+const ROAD_SKY_GLOW = "#0f1630";
 const SURFACES = ["asphalt", "concrete", "pavers", "wood"] as const;
 
 export function createGround({ renderer, scene, world }: LookContext): GroundBuilder {
@@ -94,7 +96,7 @@ export function createGround({ renderer, scene, world }: LookContext): GroundBui
   const surfaceMaterial = (key: string, surface: (typeof SURFACES)[number]): THREE.MeshLambertMaterial => {
     const layer = key.startsWith("road") ? 6 : { asphalt: 2, concrete: 3, pavers: 4, wood: 5 }[surface];
     // Walkways get a faint warm lift, so they stay readable against blue snow at dusk.
-    return materialFor(key, { map: texture(surface), emissive: key.startsWith("walk") ? "#1c120c" : "#000000" }, layer);
+    return materialFor(key, { map: texture(surface), emissive: key.startsWith("walk") ? "#1c120c" : ROAD_SKY_GLOW }, layer);
   };
   const detailMaterials = {
     "paint-white": () => materialFor("paint-white", { color: "#c9d0dc" }, 8),
