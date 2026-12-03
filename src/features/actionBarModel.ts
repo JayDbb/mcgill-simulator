@@ -18,7 +18,7 @@ export function keyCap(code: string | undefined, language: Language): string | n
 }
 import type { BarIcon, Bilingual, Feature, FeatureContext, FeatureRegistry, Language } from "./registry.ts";
 
-export type BarIconId = BarIcon | "move" | "sprint" | "jump" | "interact" | "bike" | "menu" | "help" | "camera" | "view" | "shoulder";
+export type BarIconId = BarIcon | "move" | "sprint" | "jump" | "interact" | "bike" | "menu" | "help" | "camera" | "view";
 export type SlotState = "ready" | "active" | "unavailable";
 
 export interface BarSlot {
@@ -47,26 +47,15 @@ const CORE_TEXT = {
   menu: { en: "Menu", fr: "Menu" },
 } satisfies Record<string, Bilingual>;
 
-/** The camera slots, highest priority first: the narrowest bars keep only the first ones (see cameraSlotCount). */
-export const CAMERA_PRIORITY = ["camera", "swapShoulder"] as const satisfies readonly Action[];
-export type CameraAction = (typeof CAMERA_PRIORITY)[number];
-
-/** How many camera slots (from CAMERA_PRIORITY) the bar shows at a window width; 0 would hide them all. */
-export function cameraSlotCount(width: number): number {
-  return width >= 1200 ? 2 : 1;
-}
-
 /** Short bar labels that fit a slot; the full name goes to the tooltip and the aria-label. */
 const CAMERA_SHORT = {
   firstPerson: { en: "1st view", fr: "1re pers." },
   thirdPerson: { en: "3rd view", fr: "3e pers." },
-  swapShoulder: { en: "Shoulder", fr: "Épaule" },
 } satisfies Record<string, Bilingual>;
 
 const CAMERA_TEXT = {
   firstPerson: { en: "First person", fr: "Vue subjective" },
   thirdPerson: { en: "Third person", fr: "Vue externe" },
-  swapShoulder: { en: "Shoulder", fr: "Épaule" },
 } satisfies Record<string, Bilingual>;
 
 const REASONS = {
@@ -97,8 +86,8 @@ export function unavailableReason(registry: FeatureRegistry, feature: Feature, c
 export interface BarOptions {
   /** Most context slots shown at once (about 5 on a wide screen, fewer on a narrow one). */
   maxContext?: number;
-  /** How many camera slots to add (cameraSlotCount); default none. */
-  cameraSlots?: number;
+  /** Add the first-person (V) slot; default none. */
+  camera?: boolean;
   /** Whether the camera is in first person now (highlights that slot, switches its label). */
   firstPerson?: boolean;
   /** Overrides the context the registry reads (the bar stays up under a panel). */
@@ -167,22 +156,19 @@ export function barSlots(registry: FeatureRegistry, bindings: Bindings, options:
   // The mouse slot (the snowball throw) comes first among the contextual slots.
   context.sort((a, b) => Number(Boolean(b.mouse)) - Number(Boolean(a.mouse)));
   const menu = core.pop()!;
-  const camera: BarSlot[] = CAMERA_PRIORITY.slice(0, options.cameraSlots ?? 0).map((action) => {
-    const first = Boolean(options.firstPerson);
-    const label = action === "camera" ? text(language, first ? CAMERA_TEXT.thirdPerson : CAMERA_TEXT.firstPerson) : text(language, CAMERA_TEXT.swapShoulder);
-    return {
-      id: action,
-      kind: "core" as const,
-      icon: action === "camera" ? "camera" : "shoulder",
-      key: key(action),
-      label: text(
-        language,
-        action === "camera" ? (first ? CAMERA_SHORT.thirdPerson : CAMERA_SHORT.firstPerson) : CAMERA_SHORT.swapShoulder,
-      ),
-      full: label,
-      state: action === "camera" && first ? "active" : "ready",
-    };
-  });
+  const camera: BarSlot[] = options.camera
+    ? [
+        {
+          id: "camera",
+          kind: "core" as const,
+          icon: "camera",
+          key: key("camera"),
+          label: text(language, options.firstPerson ? CAMERA_SHORT.thirdPerson : CAMERA_SHORT.firstPerson),
+          full: text(language, options.firstPerson ? CAMERA_TEXT.thirdPerson : CAMERA_TEXT.firstPerson),
+          state: options.firstPerson ? "active" : "ready",
+        },
+      ]
+    : [];
   return [...core, ...context, ...camera, menu];
 }
 

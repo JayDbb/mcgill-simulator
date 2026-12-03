@@ -39,7 +39,6 @@ const WALL_MARGIN = 0.25;
 const MIN_PROBE_X = 0.2;
 const MIN_PROBE_Y = 0.15;
 const GROUND_CLEARANCE = 0.15;
-const SHOULDER_OFFSET = 0.55;
 const FIRST_PERSON_FORWARD = 0.12;
 export const EXPLORE_PITCH = 0.25;
 
@@ -86,8 +85,6 @@ export class OrbitCamera {
   roll = 0;
   /** Index into VIEW_PRESETS. */
   presetIndex = 0;
-  /** 0 centered (default Explore), +1 right shoulder, -1 left (FEAT-203.2). */
-  shoulder = 0;
   firstPerson = false;
 
   constructor(yaw = 0) {
@@ -98,7 +95,6 @@ export class OrbitCamera {
     this.setPreset("explore");
     this.yaw = yaw;
     this.pitch = EXPLORE_PITCH;
-    this.shoulder = 0;
     this.firstPerson = false;
   }
 
@@ -120,13 +116,6 @@ export class OrbitCamera {
       this.zoom = 1;
     }
     return this.preset();
-  }
-
-  swapShoulder(): void {
-    // Center → right → left → center.
-    if (this.shoulder === 0) this.shoulder = 1;
-    else if (this.shoulder > 0) this.shoulder = -1;
-    else this.shoulder = 0;
   }
 
   toggleFirstPerson(): boolean {
@@ -172,6 +161,26 @@ export class OrbitCamera {
         z: eye.z + forward.z,
       };
       eye.y = Math.max(eye.y, collision.terrainHeight(eye.x, eye.z) + GROUND_CLEARANCE);
+      return { eye, target: look };
+    }
+
+    const preset = this.preset();
+    const fov = presetFovVertical(preset, aspect);
+    const nearHalfHeight = preset.near * Math.tan((fov * Math.PI) / 360);
+    const nearHalfWidth = nearHalfHeight * aspect;
+    const probes = [
+      [0, 0], [-MIN_PROBE_X, 0], [MIN_PROBE_X, 0], [0, -MIN_PROBE_Y], [0, MIN_PROBE_Y],
+      [-nearHalfWidth, -nearHalfHeight], [-nearHalfWidth, nearHalfHeight],
+      [nearHalfWidth, -nearHalfHeight], [nearHalfWidth, nearHalfHeight],
+    ] as const;
+    const wanted = preset.distance * this.zoom * this.extraZoom;
+    const distance = clearDistance(collision, target, back, right, up, probes, wanted);
+    const eye = {
+      x: target.x + back.x * distance,
+      y: target.y + back.y * distance,
+      z: target.z + back.z * distance,
+    };
+    eye.y = Math.max(eye.y, collision.terrainHeight(eye.x, eye.z) + GROUND_CLEARANCE);
       return { eye, target: look };
     }
 

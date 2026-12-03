@@ -24,6 +24,23 @@ export function hintKey(label: string): string {
   return touchUi() ? KEY_MARK : label;
 }
 
+/**
+ * Prose (a tour card, a prompt with a `{k:action}` token) for a touch screen: "or press {k:x} to open" reads "or
+ * open", a key in brackets goes, and a key leading a short prompt goes with the rest kept ("{k:bike} Ride" is
+ * "Ride"). Works on the text before the token is resolved. Without a touch screen it returns the text as it was.
+ */
+export function touchProse(text: string): string {
+  if (!touchUi()) return text;
+  const lead = /^\{k:\w+\}\s*/.test(text);
+  const out = text
+    .replace(/ ?\(\{k:\w+\}\)/g, "")
+    .replace(/appuyez sur (?:\{k:\w+\}|la touche d[’']action) pour ouvrir /gu, "ouvrez ")
+    .replace(/appuyez sur (?:\{k:\w+\}|la touche d[’']action) pour (\p{L}+)er /gu, "$1ez ")
+    .replace(/press (?:\{k:\w+\}|the action key) to /gi, "")
+    .replace(/^\{k:\w+\}\s*/, "");
+  return lead ? capital(out) : out;
+}
+
 const MARKS = new RegExp(KEY_MARK, "g");
 const capital = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 

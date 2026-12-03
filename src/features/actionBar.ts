@@ -8,7 +8,7 @@
 import type { Input } from "../player/input.ts";
 import type { Locale } from "../ui/locale.ts";
 import "./actionBar.css";
-import { barSlots, cameraSlotCount, CAMERA_PRIORITY, slotsSignature, type BarSlot } from "./actionBarModel.ts";
+import { barSlots, slotsSignature, type BarSlot } from "./actionBarModel.ts";
 import { pixelIcon } from "./barIcons.ts";
 import type { FeatureRegistry } from "./registry.ts";
 
@@ -94,11 +94,10 @@ export function mountActionBar(host: ActionBarHost): ActionBar {
         });
         return;
       case "camera":
-      case "swapShoulder":
         // The same press the key makes, so the game's own guards (playing, no panel) apply.
         button.title = slot.full ?? slot.label;
         button.addEventListener("click", (event) => {
-          input.triggerPress(slot.id as (typeof CAMERA_PRIORITY)[number]);
+          input.triggerPress("camera");
           release(event, button);
         });
         return;
@@ -164,7 +163,7 @@ export function mountActionBar(host: ActionBarHost): ActionBar {
 
   let signature = "";
   const refresh = (): void => {
-    const slots = barSlots(registry, input.getBindings(), { maxContext: maxContextSlots(innerWidth), cameraSlots: cameraSlotCount(innerWidth), firstPerson: host.firstPerson() });
+    const slots = barSlots(registry, input.getBindings(), { maxContext: maxContextSlots(innerWidth), camera: true, firstPerson: host.firstPerson() });
     const next = slotsSignature(slots);
     if (next === signature) return;
     signature = next;

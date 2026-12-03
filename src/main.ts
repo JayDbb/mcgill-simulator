@@ -1677,15 +1677,10 @@ async function start(): Promise<void> {
     camera.updateProjectionMatrix();
     analytics.track("camera_changed", { preset: orbit.preset().id });
   });
-  input.onPress("swapShoulder", () => {
-    if (!title.isPlaying() || transitionT !== null || panelOpen() || orbit.firstPerson) return;
-    orbit.swapShoulder();
-    analytics.track("camera_changed", { shoulder: "swapped" });
-  });
   input.onPress("camera", () => {
     if (!title.isPlaying() || transitionT !== null || panelOpen()) return;
     // The frame hides the body in first person and shows it again in third (see `character.showBody`).
-    // One press each way; the third-person distance and shoulder are left as they were, so the second press returns to them.
+    // One press each way; the third-person distance is left as it was, so the second press returns to them.
     orbit.toggleFirstPerson();
     analytics.track(orbit.firstPerson ? "camera_first_person" : "camera_third_person", {});
   });

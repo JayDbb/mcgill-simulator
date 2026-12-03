@@ -45,7 +45,6 @@ export class PhotoCamera {
   /** Starts from the game camera's view, so entering does not jump. */
   start(from: Pick<OrbitCamera, "yaw" | "pitch" | "zoom">): void {
     this.orbit.setPreset("explore");
-    this.orbit.shoulder = 0;
     this.orbit.firstPerson = false;
     this.orbit.yaw = from.yaw;
     this.orbit.pitch = clamp(from.pitch, PHOTO.minPitch, PHOTO.maxPitch);

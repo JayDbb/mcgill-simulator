@@ -12,7 +12,6 @@ export type Action =
   | "bell"
   | "dash"
   | "cycleView"
-  | "swapShoulder"
   | "camera"
   | "webSwing"
   | "chargeJump"
@@ -39,7 +38,7 @@ export type Action =
 
 export const ACTIONS: readonly Action[] = [
   "forward", "back", "left", "right", "sprint", "jump", "toggleDebug", "toggleMap", "interact", "bike", "bell", "dash",
-  "cycleView", "swapShoulder", "camera",
+  "cycleView", "camera",
   "webSwing", "chargeJump", "releaseLedge", "glider", "roll",
   "sled", "snowball", "findPlace", "clearWaypoint", "campusPassport", "shareHere", "whereIs",
   "photo", "emoteWave", "emoteCheer", "emoteSit", "snowAngel", "menu", "fly", "tennis", "ski", "toggleHud",
@@ -70,7 +69,6 @@ export const DEFAULT_BINDINGS: Readonly<Record<Action, readonly string[]>> = {
   dash: ["KeyH"],
   /** No default key (V does it in a press cycle); bindable in Settings, and a customised old key is kept. */
   cycleView: [],
-  swapShoulder: ["KeyQ"],
   /** V: first person, then each third-person view distance, then first person again. */
   camera: ["KeyV"],
   webSwing: ["KeyR"],

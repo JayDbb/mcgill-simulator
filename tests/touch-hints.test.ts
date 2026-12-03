@@ -1,7 +1,7 @@
 /** No keyboard hints on a touch screen: prompts lose their key names and keep what the key was for. */
 import { afterEach, describe, expect, it } from "vitest";
 import { resolveKeys } from "../src/ui/keyLabel.ts";
-import { hintKey, KEY_MARK, setTouchUi, tidyHint } from "../src/ui/touchHints.ts";
+import { hintKey, KEY_MARK, setTouchUi, tidyHint, touchProse } from "../src/ui/touchHints.ts";
 
 afterEach(() => setTouchUi(null));
 const m = KEY_MARK;
@@ -40,5 +40,29 @@ describe("on a touch screen", () => {
   it("is unchanged with a keyboard", () => {
     setTouchUi(false);
     expect(resolveKeys("{k:bike} Ride")).toMatch(/^\S+ Ride$/);
+  });
+});
+
+describe("touchProse", () => {
+  it("rewrites key phrases for a touch screen and keeps the sentence whole", () => {
+    setTouchUi(true);
+    expect(touchProse("Walk anywhere, or press {k:campusPassport} to open your passport.")).toBe("Walk anywhere, or open your passport.");
+    expect(touchProse("Ouvrez la carte ({k:toggleMap}) pour voir")).toBe("Ouvrez la carte pour voir");
+    expect(touchProse("Step onto one and press the action key to play a match")).toBe("Step onto one and play a match");
+    expect(touchProse("Montez et appuyez sur la touche d’action pour jouer un match")).toBe("Montez et jouez un match");
+    expect(touchProse("ou appuyez sur {k:campusPassport} pour ouvrir votre passeport")).toBe("ou ouvrez votre passeport");
+    expect(touchProse("{k:bike} Ride")).toBe("Ride");
+    expect(touchProse("Nothing to change here")).toBe("Nothing to change here");
+  });
+
+  it("returns every text untouched with a keyboard", () => {
+    setTouchUi(false);
+    expect(touchProse("or press {k:campusPassport} to open")).toBe("or press {k:campusPassport} to open");
+  });
+
+  it("a one-key sentence is never blanked by the short-prompt rule", () => {
+    setTouchUi(true);
+    expect(resolveKeys("Walk anywhere, or press {k:campusPassport} to open your passport.")).toBe("Walk anywhere, or open your passport.");
+    expect(resolveKeys("Open the map ({k:toggleMap}) to see")).toBe("Open the map to see");
   });
 });

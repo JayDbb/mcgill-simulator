@@ -12,6 +12,7 @@ import type { WorldData } from "../world/types.ts";
 import { browserStorage, loadTour, saveTour } from "./store.ts";
 import { arriveAt, freshTour, hasVisited, nextStop, startTour, tourPlaces, type TourPlace, type TourProgress } from "./tourLogic.ts";
 import "./winterfun.css";
+import { touchProse } from "../ui/touchHints.ts";
 
 export interface TourHost {
   world: WorldData;
@@ -30,7 +31,7 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTML
 }
 
 function fill(text: string, values: Record<string, string>): string {
-  return text.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match);
+  return touchProse(text).replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match);
 }
 
 export class Tour {

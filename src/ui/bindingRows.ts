@@ -19,7 +19,6 @@ export const KEY_BINDING_ROWS: readonly BindingRow[] = [
   { action: "toggleHud", label: "bindToggleHud" },
   { action: "toggleDebug", label: "bindToggleDebug" },
   { action: "cycleView", label: "bindCycleView" },
-  { action: "swapShoulder", label: "bindSwapShoulder" },
   { action: "camera", label: "bindCamera" },
   { action: "sled", label: "bindSled" },
   { action: "snowball", label: "bindSnowball" },
