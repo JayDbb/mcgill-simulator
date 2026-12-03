@@ -14,7 +14,7 @@ import { applyLighting } from "../lighting.ts";
 const NIGHT_FLOOR = new THREE.Color("#0b1226");
 
 /** The strength the lamp pools are built with (props/lampLight.ts), and what they get at night. */
-const POOL_DUSK = 0.5;
+const POOL_DUSK = 0.8;
 const POOL_NIGHT = 0.95;
 
 export const duskLight: LayerFactory = ({ scene, renderer }) => {

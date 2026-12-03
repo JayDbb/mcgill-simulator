@@ -13,7 +13,7 @@ const POOL_RINGS = 5;
 const POOL_SEGMENTS = 20;
 /** Above the 4 m terrain grid's creases, which a pool's own facets cannot follow exactly. */
 const POOL_LIFT = 0.07;
-const HALO_SIZE = 2.6;
+const HALO_SIZE = 3.4;
 
 function lightMaterial(vertexShader: string, strength: number): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
