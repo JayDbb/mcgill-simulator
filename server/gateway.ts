@@ -26,6 +26,7 @@ import {
 import { decodeActivity } from "../src/player/poseCodec.ts";
 import { checkMovementPlausibility, type PoseSample } from "../src/player/plausibility.ts";
 import { hashToken, sessionUser } from "./auth.ts";
+import { DeviceService, guestLabel } from "./device.ts";
 import type { Config } from "./config.ts";
 import { RateLimiter, RATES, TokenBucket } from "./rateLimit.ts";
 import type { Storage, User } from "./storage/types.ts";
@@ -56,6 +57,8 @@ interface Peer {
   tokenHash: string;
   userId: number;
   publicId: string;
+  /** A guest whose id comes from a device credential (FEAT-309): one body per id, and it may ask for a pairing code. */
+  device: boolean;
   name: string;
   /** Name to use when the saved character name is blank. */
   fallbackName: string;
@@ -150,6 +153,8 @@ export class Gateway {
   private readonly deps: GatewayDeps;
   private readonly bounds = campusBounds();
   private readonly heartbeat: NodeJS.Timeout;
+  /** Device credentials, tickets and pairing codes (FEAT-309). Shared with the HTTP API. */
+  readonly devices: DeviceService;
   private readonly tags = new TagArena();
   private readonly invites = new InviteBook();
   private readonly fights: MatchBook;
@@ -159,6 +164,7 @@ export class Gateway {
 
   constructor(deps: GatewayDeps) {
     this.deps = deps;
+    this.devices = new DeviceService(deps.storage, deps.now);
     this.fights = new MatchBook(undefined, deps.matchCap);
     this.connectRate = new RateLimiter(RATES.wsConnectPerIp, deps.now);
     this.heartbeat = setInterval(() => {
@@ -206,6 +212,7 @@ export class Gateway {
       tokenHash: "",
       userId: 0,
       publicId: "",
+      device: false,
       name: "",
       fallbackName: "",
       characterName: "",
@@ -260,7 +267,7 @@ export class Gateway {
     if (control.t === "hello") {
       if (peer.state !== "new") return this.strike(peer);
       if (control.v !== PROTOCOL_VERSION) return this.drop(peer, WS_CLOSE.policy);
-      return this.hello(peer, control.token, control.room, control.name ?? "", control.look ?? "");
+      return this.hello(peer, control.token, control.room, control.name ?? "", control.look ?? "", control.dev);
     }
     // Nothing but hello is allowed before authentication.
     if (peer.state !== "joined") return this.reject(peer, "unauthorized", WS_CLOSE.unauthorized);
@@ -269,6 +276,11 @@ export class Gateway {
       if (!peer.teleport.take(now)) return this.send(peer, { t: "error", code: "teleport-too-soon" });
       peer.history = [];
       return;
+    }
+    if (control.t === "pair") {
+      if (!peer.device) return this.send(peer, { t: "error", code: "bad-message" });
+      const { code, ttl } = this.devices.newPairCode(peer.publicId);
+      return this.send(peer, { t: "paircode", code, ttl });
     }
     if (control.t === "fun") {
       peer.fun = control.on;
@@ -544,31 +556,44 @@ export class Gateway {
     return undefined;
   }
 
-  private async hello(peer: Peer, token: string, room: string, savedName: string, look: string): Promise<void> {
+  private async hello(peer: Peer, token: string, room: string, savedName: string, look: string, dev?: string): Promise<void> {
     peer.state = "authenticating";
     // Guest presence: empty token, ephemeral id, visible, and able to talk in the room (FEAT-306.2).
     if (token === "") {
       if ((peer.state as Peer["state"]) === "closed") return;
+      // A device ticket gives a stable guest id. It is checked first and used up only once the join cannot fail.
+      const deviceGuest = dev === undefined ? null : this.devices.peekTicket(dev);
+      if (dev !== undefined && deviceGuest === null) return this.reject(peer, "unauthorized", WS_CLOSE.unauthorized);
+      // One body per person: a second join with the same device identity takes over from the first.
+      if (deviceGuest !== null) for (const other of this.joined()) if (other.publicId === deviceGuest) this.drop(other, WS_CLOSE.replaced);
       const members = this.joined().filter((p) => p.room === room);
       if (members.length >= this.deps.config.roomCapacity) return this.reject(peer, "room-full", WS_CLOSE.roomFull);
       clearTimeout(peer.authTimer);
-      const guestLabel = `Guest ${randomBytes(2).toString("hex")}`;
+      const guestId = deviceGuest ?? randomBytes(16).toString("base64url");
+      if (dev !== undefined) this.devices.redeemTicket(dev);
+      const guestLabelText = deviceGuest === null ? `Guest ${randomBytes(2).toString("hex")}` : guestLabel(guestId);
       Object.assign(peer, {
         state: "joined",
         id: this.nextId++,
         room,
         tokenHash: "",
         userId: 0,
-        publicId: randomBytes(16).toString("base64url"),
-        name: savedName || guestLabel,
-        fallbackName: guestLabel,
+        publicId: guestId,
+        device: deviceGuest !== null,
+        name: savedName || guestLabelText,
+        fallbackName: guestLabelText,
         characterName: savedName,
         look,
         chatEligible: false,
         hidden: new Set<string>(),
       } satisfies Partial<Peer>);
       const visible = members.filter((other) => this.sees(peer, other));
-      this.send(peer, { t: "welcome", v: PROTOCOL_VERSION, id: peer.id, room, peers: visible.map(info), caps: this.caps() });
+      // A device guest gets the next ticket, so a dropped connection comes back as the same guest without asking the authenticator again.
+      const ticket = peer.device ? this.devices.issueTicket(guestId) : undefined;
+      this.send(peer, {
+        t: "welcome", v: PROTOCOL_VERSION, id: peer.id, room, peers: visible.map(info), caps: this.caps(),
+        ...(ticket ? { ticket } : {}),
+      });
       for (const other of visible) this.send(other, { t: "join", peer: info(peer) });
       return;
     }
@@ -710,7 +735,9 @@ export class Gateway {
 
   /** What this server understands, for the welcome (src/net/protocol.ts CAPS); old servers send none. */
   private caps(): string[] {
-    return this.deps.config.snowFightEnabled ? [CAPS.activity, CAPS.fun, CAPS.match] : [CAPS.activity, CAPS.fun];
+    return this.deps.config.snowFightEnabled
+      ? [CAPS.activity, CAPS.fun, CAPS.match, CAPS.device]
+      : [CAPS.activity, CAPS.fun, CAPS.device];
   }
 
   private send(peer: Peer, message: ServerControl): void {

@@ -21,10 +21,22 @@ export const CAPS = {
   match: "match",
   /** `fun` is understood: a peer with Fun Mode on gets the Fun Mode speed limits. */
   fun: "fun",
+  /** Same-device presence (FEAT-309): `welcome.ticket`, `hello.dev`, and the `pair` / `paircode` messages are understood. */
+  device: "device",
 } as const;
 export type Cap = (typeof CAPS)[keyof typeof CAPS];
 
 export const WS_PATH = "/api/mp/ws";
+
+/** Same-device presence (FEAT-309). A device ticket is 32 random bytes in base64url, used once, never in a URL. */
+export const DEVICE_PATHS = {
+  challenge: "/api/mp/device/challenge",
+  assert: "/api/mp/device/assert",
+  claim: "/api/mp/device/claim",
+} as const;
+export const TICKET_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+/** A pairing code: 8 characters without 0, 1, I, O, shown as XXXX-XXXX. */
+export const PAIR_CODE_PATTERN = /^[A-HJ-NP-Z2-9]{8}$/;
 
 /** Largest WebSocket message the server accepts, in bytes. */
 export const MAX_WS_MESSAGE_BYTES = 1024;
@@ -63,7 +75,9 @@ export type ModerationReason = (typeof MODERATION_REASONS)[number];
 
 export type ClientControl =
   /** Must be the first message. The token travels here, never in the URL. */
-  | { t: "hello"; v: number; token: string; room: string; name?: string; look?: string }
+  | { t: "hello"; v: number; token: string; room: string; name?: string; look?: string; dev?: string }
+  /** Ask for a pairing code that lets another browser on this device become this same guest (needs `device`). */
+  | { t: "pair" }
   | { t: "profile"; name: string; look: string }
   | { t: "ping" }
   /** Sent before the first pose after a map teleport. Rate limited. */
@@ -127,7 +141,9 @@ export type FightNote =
   | "not-in-match";
 
 export type ServerControl =
-  | { t: "welcome"; v: number; id: number; room: string; peers: PeerInfo[]; caps?: string[] }
+  | { t: "welcome"; v: number; id: number; room: string; peers: PeerInfo[]; caps?: string[]; ticket?: string }
+  /** A pairing code for `pair`: valid `ttl` seconds, once. */
+  | { t: "paircode"; code: string; ttl: number }
   /** Also sent again for a known id when that peer's name changes. */
   | { t: "join"; peer: PeerInfo }
   | { t: "leave"; id: number }

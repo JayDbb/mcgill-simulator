@@ -1,7 +1,7 @@
 /** Input validation and sanitizing (INF-301.5). Everything from a client is `unknown` until it passes here. */
 import type { Bounds } from "../src/core/coords.ts";
 import { sanitizeChat } from "../src/net/chatSanitize.ts";
-import { LIMITS, PUBLIC_ID_PATTERN, ROOM_PATTERN, type ClientControl } from "../src/net/protocol.ts";
+import { LIMITS, PUBLIC_ID_PATTERN, ROOM_PATTERN, TICKET_PATTERN, type ClientControl } from "../src/net/protocol.ts";
 import type { PlayerState } from "../src/player/controller.ts";
 import { decodePose, POSE_BYTES } from "../src/player/poseCodec.ts";
 
@@ -105,7 +105,7 @@ export function clientControl(text: string): ClientControl {
     return fail("bad-message");
   }
   const kind = (parsed as { t?: unknown } | null)?.t;
-  if (kind === "ping" || kind === "teleport" || kind === "tagquit") {
+  if (kind === "ping" || kind === "teleport" || kind === "tagquit" || kind === "pair") {
     record(parsed, ["t"]);
     return { t: kind };
   }
@@ -182,6 +182,7 @@ export function clientControl(text: string): ClientControl {
   const allowed = ["t", "v", "token", "room"];
   if ("name" in body) allowed.push("name");
   if ("look" in body) allowed.push("look");
+  if ("dev" in body) allowed.push("dev");
   const m = record(parsed, allowed);
   if (typeof m.room !== "string" || !ROOM_PATTERN.test(m.room)) return fail("bad-message");
   // Empty token = guest presence (FEAT-306.2); a real session uses a 43-character secret.
@@ -193,6 +194,7 @@ export function clientControl(text: string): ClientControl {
     room: m.room,
     name: optionalName(m.name),
     look: optionalLook(m.look),
+    ...(m.dev === undefined ? {} : { dev: typeof m.dev === "string" && TICKET_PATTERN.test(m.dev) && token === "" ? m.dev : fail("bad-message") }),
   };
 }
 

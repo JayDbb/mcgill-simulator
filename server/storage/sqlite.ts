@@ -5,6 +5,7 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import type {
   AuditEvent,
   Ban,
+  Device,
   ListKind,
   LoginToken,
   NewAudit,
@@ -316,11 +317,28 @@ export class SqliteStorage implements Storage {
     ).map((row) => camel<AuditEvent>(row));
   }
 
+  async deviceByCredential(credentialId: string): Promise<Device | null> {
+    const row = this.get("SELECT * FROM devices WHERE credential_id = ?", credentialId);
+    return row ? camel<Device>(row) : null;
+  }
+
+  async putDevice(d: Device): Promise<void> {
+    this.run(
+      "INSERT OR IGNORE INTO devices (credential_id, public_key, guest_id, sign_count, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?)",
+      d.credentialId, d.publicKey, d.guestId, d.signCount, d.createdAt, d.lastSeenAt,
+    );
+  }
+
+  async touchDevice(credentialId: string, signCount: number, now: number): Promise<void> {
+    this.run("UPDATE devices SET sign_count = ?, last_seen_at = ? WHERE credential_id = ?", signCount, now, credentialId);
+  }
+
   async runRetention(now: number, p: RetentionPolicy): Promise<RetentionCounts> {
     const counts = this.transaction(() => {
       // Moderator accounts are removed by hand, not by age.
       const stale = this.all("SELECT id FROM users WHERE role = 'user' AND last_seen_at <= ?", now - p.inactiveAccountMs);
       for (const row of stale) this.removeUser(row.id as number);
+      if (p.deviceIdleMs) this.run("DELETE FROM devices WHERE last_seen_at <= ?", now - p.deviceIdleMs);
       return {
         loginTokens: this.run("DELETE FROM login_tokens WHERE expires_at <= ?", now),
         sessions: this.run("DELETE FROM sessions WHERE expires_at <= ? OR last_used_at <= ?", now, now - p.sessionIdleMs),

@@ -9,6 +9,7 @@ import pg from "pg";
 import type {
   AuditEvent,
   Ban,
+  Device,
   ListKind,
   LoginToken,
   NewAudit,
@@ -379,6 +380,24 @@ export class PostgresStorage implements Storage {
     )).map(toAudit);
   }
 
+  async deviceByCredential(credentialId: string): Promise<Device | null> {
+    const row = await this.one("SELECT * FROM devices WHERE credential_id = $1", [credentialId]);
+    if (!row) return null;
+    const d = camel<Device>(row);
+    return { ...d, signCount: Number(d.signCount), createdAt: Number(d.createdAt), lastSeenAt: Number(d.lastSeenAt) };
+  }
+
+  async putDevice(d: Device): Promise<void> {
+    await this.exec(
+      "INSERT INTO devices (credential_id, public_key, guest_id, sign_count, created_at, last_seen_at) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING",
+      [d.credentialId, d.publicKey, d.guestId, d.signCount, d.createdAt, d.lastSeenAt],
+    );
+  }
+
+  async touchDevice(credentialId: string, signCount: number, now: number): Promise<void> {
+    await this.exec("UPDATE devices SET sign_count = $1, last_seen_at = $2 WHERE credential_id = $3", [signCount, now, credentialId]);
+  }
+
   async runRetention(now: number, p: RetentionPolicy): Promise<RetentionCounts> {
     return this.transaction(async (client) => {
       const stale = await client.query(
@@ -403,6 +422,7 @@ export class PostgresStorage implements Storage {
         "DELETE FROM bans WHERE (lifted_at IS NOT NULL AND lifted_at <= $1) OR (expires_at IS NOT NULL AND expires_at <= $2)",
         [now - p.endedBanMs, now - p.endedBanMs],
       );
+      if (p.deviceIdleMs) await client.query("DELETE FROM devices WHERE last_seen_at <= $1", [now - p.deviceIdleMs]);
       return {
         loginTokens: loginTokens.rowCount ?? 0,
         sessions: sessions.rowCount ?? 0,

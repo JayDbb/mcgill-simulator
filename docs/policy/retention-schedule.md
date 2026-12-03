@@ -12,6 +12,7 @@ The server runs the retention job when it starts and every hour, also with socia
 | Moderation audit event | 730 days | `auditMs` | The action |
 | Expired or lifted ban | 365 days | `endedBanMs` | Expiry or lifting |
 | Inactive account (not moderators) | 365 days | `inactiveAccountMs` | Last signed-in use. Its block and mute lists go with it |
+| Idle guest device credential (FEAT-309) | 90 days | `deviceIdleMs` | Last use. A credential id, public key and random guest id; no name, email or IP |
 | Database backup | 30 days | `BACKUP_KEEP_MS` | File time. Pruned only when the running server's job or the `backup` command runs |
 
 | Record | Rule |

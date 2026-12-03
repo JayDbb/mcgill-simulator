@@ -123,6 +123,7 @@ describe("retention", () => {
       ["auditMs", RETENTION.auditMs],
       ["endedBanMs", RETENTION.endedBanMs],
       ["inactiveAccountMs", RETENTION.inactiveAccountMs],
+      ["deviceIdleMs", RETENTION.deviceIdleMs!],
       ["BACKUP_KEEP_MS", BACKUP_KEEP_MS],
     ];
     for (const [name, ms] of rows) expect(schedule).toMatch(new RegExp(`\\| ${ms / DAY_MS} days \\| \`${name}\` \\|`));
@@ -195,7 +196,7 @@ describe("what is stored", () => {
       [...readFileSync(`server/storage/${file}`, "utf8").matchAll(/CREATE TABLE IF NOT EXISTS (\w+) \(\n([\s\S]*?)\n\);/g)].map(
         ([, name, body]) => [name, body!.split("\n").map((line) => line.trim().split(" ")[0])],
       );
-    expect(tables("schema.sqlite.sql")).toHaveLength(11);
+    expect(tables("schema.sqlite.sql")).toHaveLength(12);
     expect(tables("schema.postgres.sql")).toEqual(tables("schema.sqlite.sql"));
   });
 });
@@ -234,6 +235,8 @@ describe("offline play does not depend on the server", () => {
   const allowedNetImporters = new Set([
     join("src", "main.ts"),
     join("src", "ui", "titleOnline.ts"),
+    // Online tab controls for one player per device (FEAT-309); types and client calls only.
+    join("src", "ui", "deviceSettings.ts"),
     join("src", "activities", "remoteSnowballs.ts"),
     // Opt-in analytics beacon: posts to /api/analytics/collect, never imports the server.
     join("src", "analytics", "client.ts"),

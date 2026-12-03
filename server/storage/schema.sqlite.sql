@@ -27,6 +27,15 @@ CREATE TABLE IF NOT EXISTS sessions (
   last_used_at INTEGER NOT NULL,
   expires_at INTEGER NOT NULL
 );
+-- FEAT-309: a device credential (WebAuthn credential id and public key) mapped to one guest id. No personal data.
+CREATE TABLE IF NOT EXISTS devices (
+  credential_id TEXT PRIMARY KEY,
+  public_key TEXT NOT NULL,
+  guest_id TEXT NOT NULL,
+  sign_count INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  last_seen_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS bans (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   email_hash TEXT NOT NULL,

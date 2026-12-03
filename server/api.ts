@@ -7,6 +7,8 @@ import {
   POLICY_VERSION,
   PROTOCOL_VERSION,
   REPORT_REASONS,
+  DEVICE_PATHS,
+  TICKET_PATTERN,
   type Me,
   type MpStatus,
 } from "../src/net/protocol.ts";
@@ -14,7 +16,8 @@ import { coarseGeo, CollectError, parseCollectBody } from "./analytics/collect.t
 import type { AnalyticsStore } from "./analytics/types.ts";
 import { finishSignIn, hashEmail, hashToken, sessionUser, startSignIn, type AuthDeps } from "./auth.ts";
 import type { Config } from "./config.ts";
-import type { Gateway } from "./gateway.ts";
+import { DeviceError, type AssertionInput } from "./device.ts";
+import { originAllowed, type Gateway } from "./gateway.ts";
 import { RateLimiter, RATES, type Rate } from "./rateLimit.ts";
 import type { Ban, ListKind, NewAudit, User } from "./storage/types.ts";
 import * as v from "./validate.ts";
@@ -106,6 +109,8 @@ export function createApi(deps: ApiDeps) {
     mutation: limiter(RATES.mutationPerUser),
     report: limiter(RATES.reportPerUser),
     analytics: limiter({ windowMs: 60_000, burst: 30 }),
+    device: limiter({ windowMs: 60_000, burst: 20 }),
+    claim: limiter({ windowMs: 60_000, burst: 8 }),
   };
   const responses = new Map<number, number>();
   const chat = new ChatService(now);
@@ -331,6 +336,53 @@ export function createApi(deps: ApiDeps) {
 
     if (!config.socialEnabled) throw new HttpError(503, "social-disabled");
 
+    // Same-device presence (FEAT-309). Cross-site pages are refused; nothing here needs a session.
+    if (method === "POST" && path.startsWith("/api/mp/device/")) {
+      if (!originAllowed(request.headers.origin, request, config)) throw new HttpError(403, "bad-origin");
+      limit(limits.device, ip);
+      if (path === DEVICE_PATHS.challenge) {
+        await readJson(request).catch(() => undefined);
+        return ok({ challenge: gateway.devices.newChallenge() });
+      }
+      if (path === DEVICE_PATHS.assert) {
+        const body = v.record(await readJson(request), [
+          "challenge", "credentialId", "clientDataJSON", "authenticatorData", "signature", "publicKey", "ticket",
+        ]);
+        const text = (key: string, max: number, optional = false): string => {
+          const value = body[key];
+          if (optional && value === undefined) return "";
+          return typeof value === "string" && value.length > 0 && value.length <= max && /^[A-Za-z0-9_-]+$/.test(value)
+            ? value
+            : (() => { throw new HttpError(400, "invalid-device"); })();
+        };
+        const input: AssertionInput = {
+          challenge: text("challenge", 43), credentialId: text("credentialId", 256),
+          clientDataJSON: text("clientDataJSON", 700), authenticatorData: text("authenticatorData", 200),
+          signature: text("signature", 700),
+        };
+        const publicKey = text("publicKey", 700, true);
+        if (publicKey) input.publicKey = publicKey;
+        const ticket = text("ticket", 43, true);
+        if (ticket) {
+          if (!TICKET_PATTERN.test(ticket)) throw new HttpError(400, "invalid-device");
+          input.ticket = ticket;
+        }
+        try {
+          return ok({ ticket: await gateway.devices.assert(input, (o) => originAllowed(o, request, config)) });
+        } catch (error) {
+          if (error instanceof DeviceError) throw new HttpError(401, error.code);
+          throw error;
+        }
+      }
+      if (path === DEVICE_PATHS.claim) {
+        limit(limits.claim, ip);
+        const body = v.record(await readJson(request), ["code"]);
+        const ticket = typeof body.code === "string" && body.code.length <= 16 ? gateway.devices.claimPairCode(body.code) : null;
+        if (!ticket) throw new HttpError(404, "bad-code");
+        return ok({ ticket });
+      }
+    }
+
     const origin = request.headers.origin;
     if (origin !== undefined && !config.allowedOrigins.includes(origin)) throw new HttpError(403, "bad-origin");
     if (method === "GET" && path === "/api/notes") return notes.route(request, url, null);
@@ -490,6 +542,7 @@ export function createApi(deps: ApiDeps) {
     },
     prune(): void {
       for (const l of Object.values(limits)) l.prune();
+      gateway.devices.prune();
     },
   };
 }

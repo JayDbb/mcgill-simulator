@@ -11,6 +11,7 @@ export const RETENTION: RetentionPolicy = {
   auditMs: 730 * DAY_MS,
   endedBanMs: 365 * DAY_MS,
   inactiveAccountMs: 365 * DAY_MS,
+  deviceIdleMs: 90 * DAY_MS,
 };
 
 export const BACKUP_KEEP_MS = 30 * DAY_MS;

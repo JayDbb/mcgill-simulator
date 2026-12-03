@@ -80,12 +80,26 @@ export interface RetentionPolicy {
   auditMs: number;
   endedBanMs: number;
   inactiveAccountMs: number;
+  /** A device credential not used for this long is deleted (FEAT-309). */
+  deviceIdleMs?: number;
 }
 
 export type RetentionCounts = Record<
   "loginTokens" | "sessions" | "reports" | "auditEvents" | "bans" | "accounts",
   number
 >;
+
+/** A WebAuthn credential: its id and public key (base64url), never a secret. */
+export interface Device {
+  credentialId: string;
+  /** SubjectPublicKeyInfo, base64url. */
+  publicKey: string;
+  /** The guest publicId this credential stands for. */
+  guestId: string;
+  signCount: number;
+  createdAt: number;
+  lastSeenAt: number;
+}
 
 export interface Storage {
   putLoginToken(token: LoginToken): Promise<void>;
@@ -132,6 +146,11 @@ export interface Storage {
   setRole(userPublicId: string, role: User["role"], audit: NewAudit): Promise<void>;
   /** Newest first. */
   auditEvents(filter: { targetPublicId?: string; beforeId?: number; limit: number }): Promise<AuditEvent[]>;
+
+  /** FEAT-309: a device credential and the guest id it stands for. */
+  deviceByCredential(credentialId: string): Promise<Device | null>;
+  putDevice(device: Device): Promise<void>;
+  touchDevice(credentialId: string, signCount: number, now: number): Promise<void>;
 
   runRetention(now: number, policy: RetentionPolicy): Promise<RetentionCounts>;
   ping(): Promise<void>;
