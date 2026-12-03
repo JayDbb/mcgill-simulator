@@ -46,6 +46,7 @@
     "server:cli": "node server/cli.ts"
   },
   "dependencies": {
+    "nodemailer": "^10.6.3",
     "pg": "^8.23.1",
     "three": "0.187.0",
     "ws": "8.23.0"
@@ -53,6 +54,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "24.19.4",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@types/three": "0.187.0",
     "@types/ws": "8.18.2",

@@ -39,7 +39,7 @@ describe("social features are off by default", () => {
   it("refuses every social route and the WebSocket, and needs no secret", async () => {
     const s = await start({ SERVER_SOCIAL_ENABLED: "", SERVER_SECRET: "" });
     expect(s.config.socialEnabled).toBe(false);
-    expect((await s.request("GET", "/api/health")).body).toEqual({ ok: true, social: false, analytics: false });
+    expect((await s.request("GET", "/api/health")).body).toMatchObject({ ok: true, social: false, analytics: false, policyVersion: expect.any(String) });
     expect((await s.request("GET", "/api/mp/status")).body).toEqual({ enabled: false, online: 0, protocol: 1 });
     for (const [method, path] of [
       ["POST", "/api/auth/start"],
@@ -63,6 +63,8 @@ describe("social features are off by default", () => {
     expect(() => loadConfig({ SERVER_SOCIAL_ENABLED: "true", SERVER_SECRET: "short" })).toThrow(/SERVER_SECRET/);
     expect(() => loadConfig({ SERVER_SOCIAL_ENABLED: "true", SERVER_SECRET: TEST_SECRET, SERVER_HOST: "0.0.0.0" })).toThrow(/loopback/);
     expect(() => loadConfig({ SERVER_METRICS_TOKEN: "short" })).toThrow();
+    expect(() => loadConfig({ SERVER_ADMIN_TOKEN: "short" })).toThrow();
+    expect(() => loadConfig({ SERVER_ADMIN_TOKEN: "bad token with spaces!!!!!".padEnd(40, "!") })).toThrow(/SERVER_ADMIN_TOKEN/);
     expect(() => loadConfig({ SERVER_PORT: "80; rm" })).toThrow();
   });
 
@@ -389,6 +391,8 @@ describe("WebSocket gateway abuse", () => {
       SERVER_PUBLIC_HOST: "true",
       DATABASE_URL: "postgres://example",
       SERVER_PUBLIC_URL: "https://railway.example",
+      SERVER_SMTP_HOST: "smtp.example.test",
+      SERVER_SMTP_FROM: "simulator@example.test",
       SERVER_ALLOWED_ORIGINS: "https://railway.example",
     });
     expect(await upgradeStatus(s.port, WS_PATH, { Host: "mcgillsimulator.com", Origin: "https://mcgillsimulator.com" })).toBe(101);

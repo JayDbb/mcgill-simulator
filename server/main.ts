@@ -1,12 +1,12 @@
 /** Server entry point: `node server/main.ts`. Serves API (+ optional dist/) on one port. */
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
-import { consoleMailer } from "./mailer.ts";
+import { createMailer } from "./mailer.ts";
 import { openStorage } from "./storage/open.ts";
 
 const config = loadConfig();
 const storage = await openStorage(config);
-const app = await createApp({ config, storage, mailer: consoleMailer });
+const app = await createApp({ config, storage, mailer: createMailer(config) });
 // Handlers go in before listening, so a signal sent as soon as the server reports ready is not lost.
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {

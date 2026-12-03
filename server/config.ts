@@ -27,11 +27,22 @@ export interface Config {
   /** Keys the email hashes. May be empty only while social features are off. */
   secret: string;
   publicUrl: string;
+  smtpHost: string;
+  smtpPort: number;
+  smtpSecure: boolean;
+  smtpUser: string;
+  smtpPassword: string;
+  smtpFrom: string;
   allowedOrigins: string[];
   roomCapacity: number;
   maxConnections: number;
   /** The metrics endpoint is hidden while this is empty. */
   metricsToken: string;
+  /**
+   * Bearer secret for `/admin` analytics (`/api/mod/analytics`). Empty disables
+   * env-token login; moderator sessions still work when social is on.
+   */
+  adminToken: string;
   /**
    * Snow fight messages (opt-in flag, visual-only throw relay; FEAT-307). Off unless
    * SERVER_SNOWFIGHT_ENABLED is exactly "true"; when off the messages are accepted and ignored.
@@ -99,6 +110,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     if (!publicUrlRaw) {
       throw new Error("SERVER_PUBLIC_HOST=true requires SERVER_PUBLIC_URL");
     }
+    if (!env.SERVER_SMTP_HOST || !env.SERVER_SMTP_FROM) {
+      throw new Error("SERVER_PUBLIC_HOST=true requires SERVER_SMTP_HOST and SERVER_SMTP_FROM");
+    }
     let publicParsed: URL;
     try {
       publicParsed = new URL(publicUrlRaw);
@@ -123,9 +137,28 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
 
   const publicUrl = new URL(publicUrlRaw || "http://localhost:5173").origin;
+  const smtpHost = (env.SERVER_SMTP_HOST ?? "").trim();
+  const smtpUser = (env.SERVER_SMTP_USER ?? "").trim();
+  const smtpPassword = env.SERVER_SMTP_PASSWORD ?? "";
+  const smtpFrom = (env.SERVER_SMTP_FROM ?? "").trim();
+  const smtpSecureValue = env.SERVER_SMTP_SECURE ?? "";
+  if (!["", "true", "false"].includes(smtpSecureValue)) {
+    throw new Error('SERVER_SMTP_SECURE must be "true" or "false"');
+  }
+  if (smtpHost && !smtpFrom) throw new Error("SERVER_SMTP_FROM is required when SERVER_SMTP_HOST is set");
+  if (Boolean(smtpUser) !== Boolean(smtpPassword)) {
+    throw new Error("SERVER_SMTP_USER and SERVER_SMTP_PASSWORD must be set together");
+  }
   const metricsToken = env.SERVER_METRICS_TOKEN ?? "";
   if (metricsToken && metricsToken.length < MIN_SECRET_LENGTH) {
     throw new Error(`SERVER_METRICS_TOKEN must have at least ${MIN_SECRET_LENGTH} characters`);
+  }
+  const adminToken = env.SERVER_ADMIN_TOKEN ?? "";
+  if (adminToken && adminToken.length < MIN_SECRET_LENGTH) {
+    throw new Error(`SERVER_ADMIN_TOKEN must have at least ${MIN_SECRET_LENGTH} characters`);
+  }
+  if (adminToken && !/^[A-Za-z0-9_-]+$/.test(adminToken)) {
+    throw new Error("SERVER_ADMIN_TOKEN may only use letters, digits, _ and -");
   }
   // Static serving is opt-in (SERVER_STATIC_ROOT=dist). API-only remains the local default.
   const staticEnv = env.SERVER_STATIC_ROOT;
@@ -140,6 +173,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     staticRoot: staticEnv === undefined || staticEnv === "" ? undefined : resolveStaticRoot(staticEnv),
     secret,
     publicUrl,
+    smtpHost,
+    smtpPort: integer(env, "SERVER_SMTP_PORT", 587, 1, 65535),
+    smtpSecure: smtpSecureValue === "true" || (smtpSecureValue !== "false" && Number(env.SERVER_SMTP_PORT || 587) === 465),
+    smtpUser,
+    smtpPassword,
+    smtpFrom,
     allowedOrigins: (env.SERVER_ALLOWED_ORIGINS || publicUrl)
       .split(",")
       .map((o) => o.trim())
@@ -148,6 +187,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     roomCapacity: integer(env, "SERVER_ROOM_CAPACITY", 32, 2, 121),
     maxConnections: integer(env, "SERVER_MAX_CONNECTIONS", 200, 1, 10_000),
     metricsToken,
+    adminToken,
     snowFightEnabled: env.SERVER_SNOWFIGHT_ENABLED === "true",
     analyticsEnabled: env.SERVER_ANALYTICS_ENABLED === "true",
   };

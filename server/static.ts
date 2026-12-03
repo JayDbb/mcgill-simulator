@@ -51,7 +51,13 @@ export function tryServeStatic(
   if (!existsSync(file) || !statSync(file).isFile()) {
     const urlPath = decodeURIComponent((request.url ?? "/").split("?")[0] ?? "/");
     // FEAT-308 moderator dashboard (pretty URL → static HTML).
-    if (urlPath === "/admin/analytics" || urlPath === "/admin/analytics/") {
+    // /admin alone used to fall through to the API and return {"error":"unauthorized"}.
+    if (
+      urlPath === "/admin" ||
+      urlPath === "/admin/" ||
+      urlPath === "/admin/analytics" ||
+      urlPath === "/admin/analytics/"
+    ) {
       const dashboard = join(root, "admin/analytics.html");
       if (existsSync(dashboard) && statSync(dashboard).isFile()) file = dashboard;
     }
@@ -61,7 +67,13 @@ export function tryServeStatic(
         const index = join(root, "index.html");
         if (!existsSync(index)) return false;
         file = index;
-      } else if (extname(file) || urlPath === "/admin/analytics" || urlPath === "/admin/analytics/") {
+      } else if (
+        extname(file) ||
+        urlPath === "/admin" ||
+        urlPath === "/admin/" ||
+        urlPath === "/admin/analytics" ||
+        urlPath === "/admin/analytics/"
+      ) {
         response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
         response.end("not found");
         return true;

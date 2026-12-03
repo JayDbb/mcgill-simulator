@@ -57,6 +57,7 @@ Public presence is guest poses on the same origin. An account is not required to
    - `SERVER_PORT=`
    - `SERVER_ALLOWED_ORIGINS=` (optional; defaults to `SERVER_PUBLIC_URL`)
    - `SERVER_METRICS_TOKEN=` (optional)
+   - `SERVER_ADMIN_TOKEN=` (optional; Bearer for `/admin` analytics)
 4. For the owner's live site after this code is on `main`: set `SERVER_PUBLIC_HOST=true`, `SERVER_SOCIAL_ENABLED=true`, a generated `SERVER_SECRET`, Railway's `DATABASE_URL`, the site's `https` `SERVER_PUBLIC_URL`, and `SERVER_STATIC_ROOT=dist`. Leave `SERVER_PORT` empty.
 5. On boot the process applies `schema.postgres.sql` when `DATABASE_URL` is set. SQLite paths stay for local and CI when `DATABASE_URL` is empty.
 6. Confirm offline play still works with the server stopped.

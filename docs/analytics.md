@@ -11,7 +11,8 @@ Env names (values stay empty in `server/env.example`):
 - `SERVER_ANALYTICS_ENABLED`
 - `DATABASE_URL`
 - `SERVER_DB_PATH`
-- `SERVER_SECRET` (moderator sessions for the dashboard)
+- `SERVER_ADMIN_TOKEN` (Bearer for `/admin`; ≥32 chars, letters/digits/_/-)
+- `SERVER_SECRET` (only if using moderator sessions instead of the admin token)
 
 ## Client call site
 
@@ -74,7 +75,7 @@ Dev, smoke (`?smoke=1` / `?analytics=0`), bots, and pose/review traffic are mark
 ## HTTP
 
 - `POST /api/analytics/collect` — anonymous batches (202). 503 when analytics is off.
-- `GET /api/mod/analytics` — moderator only. 401 signed out, 403 non-moderator. Sections: `overview`, `funnel`, `breakdown`, `areas`, `retention`, `csv`.
+- `GET /api/mod/analytics` — `Authorization: Bearer` must match `SERVER_ADMIN_TOKEN`, or a moderator session when social is on. 401 unauthorized, 403 non-moderator. Sections: `overview`, `funnel`, `breakdown`, `areas`, `retention`, `csv`.
 
 ## Dashboard headlines
 
@@ -95,7 +96,15 @@ Empty ranges show zeros. Do not seed fake numbers.
 
 ## Dashboard
 
-`/admin/analytics` (static page). Paste a moderator session token. Filters change the range. Empty ranges show zeros. Live peer counts are labeled live; event aggregates are historical.
+`/admin` and `/admin/analytics` (same static page). Paste `SERVER_ADMIN_TOKEN` into the form; the page stores it in `sessionStorage` for that tab only. Ban/report moderator APIs are unchanged and still need a moderator session.
+
+To use analytics from a fresh checkout:
+
+1. Copy `server/env.example` to `.env.server` (ignored by Git). Set `SERVER_ANALYTICS_ENABLED=true`, `SERVER_ADMIN_TOKEN` to a random value of at least 32 characters (`node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`), `SERVER_DB_PATH=server/data/social.db`, `SERVER_STATIC_ROOT=dist`, and `SERVER_PUBLIC_URL=http://127.0.0.1:8787`. Social/SMTP are not required for the admin-token path.
+2. Run `npm run build`, then `node --env-file=.env.server server/main.ts`. Open `http://127.0.0.1:8787/admin`.
+3. Paste the same admin token and click **Load analytics**.
+
+Filters change the range. Empty ranges show zeros. Live peer counts are labeled live; event aggregates are historical. Never commit a real `SERVER_ADMIN_TOKEN`.
 
 ## Adding a feature event
 

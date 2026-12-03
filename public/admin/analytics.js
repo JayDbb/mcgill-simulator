@@ -1,4 +1,4 @@
-/** FEAT-308 moderator dashboard. Talks only to /api/mod/analytics. */
+/** FEAT-308 admin dashboard. Bearer = SERVER_ADMIN_TOKEN (or a moderator session). */
 
 const TOKEN_KEY = "mcgill.admin.analytics.token.v1";
 
@@ -132,11 +132,13 @@ async function refresh() {
     filters.hidden = true;
     main.hidden = true;
     authError.hidden = false;
-    authError.textContent = error.status === 403
-      ? "403 forbidden — sign in as a moderator."
-      : error.status === 401
-        ? "401 unauthorized — missing or invalid token."
-        : String(error.message ?? error);
+    authError.textContent = error.status === 401
+      ? "401 unauthorized — set SERVER_ADMIN_TOKEN on the server and paste that value here."
+      : error.status === 403
+        ? "403 forbidden — this token is a signed-in account without moderator access."
+        : error.status === 503
+          ? "503 — social is off and no matching SERVER_ADMIN_TOKEN was accepted."
+          : String(error.message ?? error);
     status.hidden = true;
   }
 }

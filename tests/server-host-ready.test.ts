@@ -48,6 +48,8 @@ describe("INF-306 host readiness", () => {
       SERVER_SECRET: SECRET,
       DATABASE_URL: "postgres://example",
       SERVER_PUBLIC_URL: PUBLIC_URL,
+      SERVER_SMTP_HOST: "smtp.example.test",
+      SERVER_SMTP_FROM: "simulator@example.test",
       PORT: "3456",
       SERVER_PORT: "",
     });
@@ -65,6 +67,8 @@ describe("INF-306 host readiness", () => {
       SERVER_SECRET: SECRET,
       DATABASE_URL: "postgres://example",
       SERVER_PUBLIC_URL: PUBLIC_URL,
+      SERVER_SMTP_HOST: "smtp.example.test",
+      SERVER_SMTP_FROM: "simulator@example.test",
       PORT: "3456",
       SERVER_PORT: "9001",
     });
@@ -80,11 +84,17 @@ describe("INF-306 host readiness", () => {
       /SERVER_PUBLIC_URL/,
     ],
     [
+      { SERVER_SOCIAL_ENABLED: "true", SERVER_SECRET: SECRET, DATABASE_URL: "postgres://example", SERVER_PUBLIC_URL: PUBLIC_URL },
+      /SERVER_SMTP_HOST/,
+    ],
+    [
       {
         SERVER_SOCIAL_ENABLED: "true",
         SERVER_SECRET: SECRET,
         DATABASE_URL: "postgres://example",
         SERVER_PUBLIC_URL: "http://example.invalid",
+        SERVER_SMTP_HOST: "smtp.example.test",
+        SERVER_SMTP_FROM: "simulator@example.test",
       },
       /https/,
     ],
@@ -105,17 +115,21 @@ describe("INF-306 host readiness", () => {
     expect(resolveStaticRoot("", dir)).toBeUndefined();
   });
 
-  it("refuses magic-link sign-in on a public host and still welcomes guests", async () => {
+  it("allows public sign-in when SMTP is configured and still welcomes guests", async () => {
     live = await startServer({
       SERVER_PUBLIC_HOST: "true",
       DATABASE_URL: "postgres://example",
       SERVER_PUBLIC_URL: PUBLIC_URL,
+      SERVER_SMTP_HOST: "smtp.example.test",
+      SERVER_SMTP_FROM: "simulator@example.test",
     });
     expect(live.config.publicHost).toBe(true);
     expect(live.config.host).toBe("0.0.0.0");
-    const refused = await live.request("POST", "/api/auth/start", { body: live.startBody("a@mcgill.ca") });
-    expect(refused).toMatchObject({ status: 503, body: { error: "sign-in-unavailable" } });
-    expect(live.mailer.sent).toEqual([]);
+    const started = await live.request("POST", "/api/auth/start", { body: live.startBody("a@mcgill.ca") });
+    expect(started.status).toBe(202);
+    expect(live.mailer.sent).toHaveLength(1);
+    const verified = await live.request("POST", "/api/auth/verify", { body: { token: live.linkToken() } });
+    expect(verified).toMatchObject({ status: 200, body: { user: { role: "user" } } });
     const guest = await live.socket({ Origin: PUBLIC_URL });
     guest.sendJson({ t: "hello", v: 1, token: "", room: "campus" });
     expect(await guest.next()).toMatchObject({ t: "welcome", room: "campus" });

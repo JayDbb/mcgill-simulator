@@ -134,6 +134,52 @@ export function createApi(deps: ApiDeps) {
 
   const changed = (publicId: string): Promise<void> => gateway.revalidate((id) => id === publicId);
 
+  function adminTokenOk(request: IncomingMessage): boolean {
+    if (!config.adminToken) return false;
+    const given = Buffer.from(bearer(request) ?? "");
+    const wanted = Buffer.from(config.adminToken);
+    return given.length === wanted.length && timingSafeEqual(given, wanted);
+  }
+
+  async function authorizeAnalytics(request: IncomingMessage): Promise<void> {
+    if (adminTokenOk(request)) return;
+    if (!config.socialEnabled) throw new HttpError(503, "social-disabled");
+    const { user } = await signedIn(request);
+    if (user.role !== "moderator") throw new HttpError(403, "forbidden");
+  }
+
+  async function analyticsDashboard(url: URL): Promise<Reply> {
+    const filter = analyticsFilter(url);
+    const onlineNow = gateway.online();
+    peakOnline = Math.max(peakOnline, onlineNow);
+    const section = url.searchParams.get("section") ?? "overview";
+    if (section === "funnel") return ok({ funnel: await analytics.funnel(filter), live: false });
+    if (section === "breakdown") {
+      const dim = v.oneOf(url.searchParams.get("by") ?? "name", ["country", "name", "app_version"] as const, "invalid-query");
+      return ok({ rows: await analytics.breakdown(filter, dim), live: false });
+    }
+    if (section === "areas") return ok({ areas: await analytics.areas(filter), live: false });
+    if (section === "retention") return ok({ retention: await analytics.retention(filter), live: false });
+    if (section === "csv") {
+      const overview = await analytics.overview(filter, onlineNow, peakOnline);
+      const funnel = await analytics.funnel(filter);
+      const lines = [
+        "metric,value",
+        ...Object.entries(overview)
+          .filter(([k]) => k !== "definitions")
+          .map(([k, val]) => `${k},${val}`),
+        "",
+        "funnel_step,name,count,rate_from_first,drop_from_previous",
+        ...funnel.map((s) => `${s.step},${s.name},${s.count},${s.rateFromFirst},${s.dropFromPrevious}`),
+      ];
+      return { status: 200, body: { csv: lines.join("\n"), live: false } };
+    }
+    return ok({
+      overview: await analytics.overview(filter, onlineNow, peakOnline),
+      live: { onlineNow, peakOnline },
+    });
+  }
+
   async function moderation(request: IncomingMessage, url: URL): Promise<Reply> {
     const { user: moderator } = await signedIn(request);
     if (moderator.role !== "moderator") throw new HttpError(403, "forbidden");
@@ -224,37 +270,6 @@ export function createApi(deps: ApiDeps) {
       await changed(user.publicId);
       return ok();
     }
-    if (method === "GET" && path === "/api/mod/analytics") {
-      const filter = analyticsFilter(url);
-      const onlineNow = gateway.online();
-      peakOnline = Math.max(peakOnline, onlineNow);
-      const section = url.searchParams.get("section") ?? "overview";
-      if (section === "funnel") return ok({ funnel: await analytics.funnel(filter), live: false });
-      if (section === "breakdown") {
-        const dim = v.oneOf(url.searchParams.get("by") ?? "name", ["country", "name", "app_version"] as const, "invalid-query");
-        return ok({ rows: await analytics.breakdown(filter, dim), live: false });
-      }
-      if (section === "areas") return ok({ areas: await analytics.areas(filter), live: false });
-      if (section === "retention") return ok({ retention: await analytics.retention(filter), live: false });
-      if (section === "csv") {
-        const overview = await analytics.overview(filter, onlineNow, peakOnline);
-        const funnel = await analytics.funnel(filter);
-        const lines = [
-          "metric,value",
-          ...Object.entries(overview)
-            .filter(([k]) => k !== "definitions")
-            .map(([k, val]) => `${k},${val}`),
-          "",
-          "funnel_step,name,count,rate_from_first,drop_from_previous",
-          ...funnel.map((s) => `${s.step},${s.name},${s.count},${s.rateFromFirst},${s.dropFromPrevious}`),
-        ];
-        return { status: 200, body: { csv: lines.join("\n"), live: false } };
-      }
-      return ok({
-        overview: await analytics.overview(filter, onlineNow, peakOnline),
-        live: { onlineNow, peakOnline },
-      });
-    }
     throw new HttpError(404, "not-found");
   }
 
@@ -280,6 +295,7 @@ export function createApi(deps: ApiDeps) {
         ok: true,
         social: config.socialEnabled,
         analytics: config.analyticsEnabled,
+        policyVersion: POLICY_VERSION,
       });
     }
     if (method === "GET" && path === "/api/mp/status") {
@@ -307,6 +323,12 @@ export function createApi(deps: ApiDeps) {
       return ok({ accepted: parsed.events.length }, 202);
     }
 
+    // Dashboard: SERVER_ADMIN_TOKEN works without social; moderator sessions still need it.
+    if (method === "GET" && path === "/api/mod/analytics") {
+      await authorizeAnalytics(request);
+      return analyticsDashboard(url);
+    }
+
     if (!config.socialEnabled) throw new HttpError(503, "social-disabled");
 
     const origin = request.headers.origin;
@@ -314,8 +336,6 @@ export function createApi(deps: ApiDeps) {
     if (method === "GET" && path === "/api/notes") return notes.route(request, url, null);
 
     if (method === "POST" && path === "/api/auth/start") {
-      // Console mailer only: a public host must not mint magic links (INF-306.7).
-      if (config.publicHost) throw new HttpError(503, "sign-in-unavailable");
       limit(limits.startIp, ip);
       const body = v.record(await readJson(request), ["email", "ageAtLeast14", "policyVersion"]);
       const email = v.email(body.email);
@@ -327,7 +347,6 @@ export function createApi(deps: ApiDeps) {
       return ok({ ok: true }, 202);
     }
     if (method === "POST" && path === "/api/auth/verify") {
-      if (config.publicHost) throw new HttpError(503, "sign-in-unavailable");
       limit(limits.verify, ip);
       const body = v.record(await readJson(request), ["token"]);
       const result = await finishSignIn(deps, v.secretToken(body.token));

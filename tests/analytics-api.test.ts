@@ -74,4 +74,19 @@ describe("analytics API", () => {
     expect(forbidden.status).toBe(403);
     expect(forbidden.body.error).toBe("forbidden");
   });
+
+  it("accepts SERVER_ADMIN_TOKEN without a moderator session", async () => {
+    const adminToken = "admin-token-".padEnd(40, "z");
+    server = await startServer({
+      SERVER_ANALYTICS_ENABLED: "true",
+      SERVER_SOCIAL_ENABLED: "",
+      SERVER_ADMIN_TOKEN: adminToken,
+    });
+    const denied = await server.request("GET", "/api/mod/analytics", { token: "wrong-token-".padEnd(40, "x") });
+    expect(denied.status).toBe(503);
+
+    const ok = await server.request("GET", "/api/mod/analytics?section=overview", { token: adminToken });
+    expect(ok.status).toBe(200);
+    expect(ok.body.overview.visitors).toBe(0);
+  });
 });
