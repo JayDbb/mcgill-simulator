@@ -18,4 +18,19 @@ export default tseslint.config(
       },
     },
   },
+  {
+    // Node scripts that also run code inside the browser page (page.evaluate).
+    files: ["trailer/tools/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        process: "readonly",
+        console: "readonly",
+        window: "readonly",
+        document: "readonly",
+        Event: "readonly",
+        MouseEvent: "readonly",
+        WheelEvent: "readonly",
+      },
+    },
+  },
 );
