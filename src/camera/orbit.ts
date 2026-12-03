@@ -181,44 +181,6 @@ export class OrbitCamera {
       z: target.z + back.z * distance,
     };
     eye.y = Math.max(eye.y, collision.terrainHeight(eye.x, eye.z) + GROUND_CLEARANCE);
-      return { eye, target: look };
-    }
-
-    const preset = this.preset();
-    const fov = presetFovVertical(preset, aspect);
-    const nearHalfHeight = preset.near * Math.tan((fov * Math.PI) / 360);
-    const nearHalfWidth = nearHalfHeight * aspect;
-    const probes = [
-      [0, 0], [-MIN_PROBE_X, 0], [MIN_PROBE_X, 0], [0, -MIN_PROBE_Y], [0, MIN_PROBE_Y],
-      [-nearHalfWidth, -nearHalfHeight], [-nearHalfWidth, nearHalfHeight],
-      [nearHalfWidth, -nearHalfHeight], [nearHalfWidth, nearHalfHeight],
-    ] as const;
-    const wanted = preset.distance * this.zoom * this.extraZoom;
-    const distance = clearDistance(collision, target, back, right, up, probes, wanted);
-    const lateral = SHOULDER_OFFSET * this.shoulder;
-    // Keep eye–target distance equal to the preset by shortening the back axis.
-    const along = Math.sqrt(Math.max(0.05 ** 2, distance * distance - lateral * lateral));
-    let eye = {
-      x: target.x + back.x * along + right.x * lateral,
-      y: target.y + back.y * along,
-      z: target.z + back.z * along + right.z * lateral,
-    };
-    if (lateral !== 0) {
-      // The shifted eye points back at the player, rotating the near plane with it.
-      const toEye = { x: eye.x - target.x, y: eye.y - target.y, z: eye.z - target.z };
-      const span = Math.hypot(toEye.x, toEye.y, toEye.z);
-      const dir = { x: toEye.x / span, y: toEye.y / span, z: toEye.z / span };
-      const horizontal = Math.hypot(dir.x, dir.z);
-      const viewRight = { x: dir.z / horizontal, z: -dir.x / horizontal };
-      const viewUp = { x: dir.y * viewRight.z, y: horizontal, z: -dir.y * viewRight.x };
-      const pulled = clearDistance(collision, target, dir, viewRight, viewUp, probes, span);
-      eye = {
-        x: target.x + dir.x * pulled,
-        y: target.y + dir.y * pulled,
-        z: target.z + dir.z * pulled,
-      };
-    }
-    eye.y = Math.max(eye.y, collision.terrainHeight(eye.x, eye.z) + GROUND_CLEARANCE);
     return { target, eye };
   }
 }

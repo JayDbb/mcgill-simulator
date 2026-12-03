@@ -85,13 +85,12 @@ const OLD_DEFAULT_PROFILE: Record<string, string[]> = {
 };
 
 describe("one key per action (bindings version 2)", () => {
-  it("fresh profile: E bike (B hidden alternate), F use, V camera, Q shoulder, no key for the old view cycle", () => {
+  it("fresh profile: E bike (B hidden alternate), F use, V camera, no key for the old view cycle", () => {
     installStorage();
     const bindings = make().input.getBindings();
     expect(bindings.bike).toEqual(["KeyE", "KeyB"]);
     expect(bindings.interact).toEqual(["KeyF"]);
     expect(bindings.camera).toEqual(["KeyV"]);
-    expect(bindings.swapShoulder).toEqual(["KeyQ"]);
     expect(bindings.cycleView).toEqual([]);
   });
 

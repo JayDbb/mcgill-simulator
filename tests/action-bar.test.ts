@@ -1,6 +1,6 @@
 /** The bottom action bar's slot selection and order, from registry state (no DOM). */
 import { describe, expect, it } from "vitest";
-import { barSlots, CAMERA_PRIORITY, cameraSlotCount, keyCap, slotsSignature } from "../src/features/actionBarModel.ts";
+import { barSlots, keyCap, slotsSignature } from "../src/features/actionBarModel.ts";
 import { ICON_IDS, ICON_MAPS } from "../src/features/barIcons.ts";
 import { FeatureRegistry, type Feature, type FeatureContext, type Language } from "../src/features/registry.ts";
 import { DEFAULT_BINDINGS } from "../src/player/input.ts";
@@ -134,29 +134,23 @@ describe("action bar slots", () => {
   });
 });
 
-describe("camera slots", () => {
-  it("priority order is V, Q and the narrower the bar the fewer are kept (first ones survive)", () => {
-    expect([...CAMERA_PRIORITY]).toEqual(["camera", "swapShoulder"]);
-    // A narrow window keeps V; 1280x720 and wider add the shoulder.
-    for (const [width, count] of [[900, 1], [1280, 2], [1366, 2], [1920, 2]] as const) expect(cameraSlotCount(width), String(width)).toBe(count);
-  });
-
+describe("camera slot", () => {
   it("sit between the context slots and Menu, with the real keys, and none by default", () => {
     const { registry } = setup();
     expect(ids(barSlots(registry, DEFAULT_BINDINGS))).not.toContain("camera");
-    const slots = barSlots(registry, DEFAULT_BINDINGS, { cameraSlots: 2 });
-    expect(ids(slots)).toEqual(["move", "sprint", "jump", "bike", "interact", "camera", "swapShoulder", "menu"]);
-    expect(slots.slice(5, 7).map((s) => s.key)).toEqual(["V", "Q"]);
-    expect(barSlots(registry, { ...DEFAULT_BINDINGS, camera: ["KeyU"] }, { cameraSlots: 1 }).find((s) => s.id === "camera")!.key).toBe("U");
+    const slots = barSlots(registry, DEFAULT_BINDINGS, { camera: true });
+    expect(ids(slots)).toEqual(["move", "sprint", "jump", "bike", "interact", "camera", "menu"]);
+    expect(slots[5]!.key).toBe("V");
+    expect(barSlots(registry, { ...DEFAULT_BINDINGS, camera: ["KeyU"] }, { camera: true }).find((s) => s.id === "camera")!.key).toBe("U");
   });
 
   it("first person lights the V slot and reads Camera, full name Third person", () => {
     const { registry, state } = setup();
-    let v = barSlots(registry, DEFAULT_BINDINGS, { cameraSlots: 2 }).find((s) => s.id === "camera")!;
+    let v = barSlots(registry, DEFAULT_BINDINGS, { camera: true }).find((s) => s.id === "camera")!;
     expect([v.label, v.full, v.state]).toEqual(["1st view", "First person", "ready"]);
-    v = barSlots(registry, DEFAULT_BINDINGS, { cameraSlots: 2, firstPerson: true }).find((s) => s.id === "camera")!;
+    v = barSlots(registry, DEFAULT_BINDINGS, { camera: true, firstPerson: true }).find((s) => s.id === "camera")!;
     expect([v.label, v.full, v.state]).toEqual(["3rd view", "Third person", "active"]);
     state.language = "fr";
-    expect(barSlots(registry, DEFAULT_BINDINGS, { cameraSlots: 2 }).find((s) => s.id === "camera")!).toMatchObject({ label: "1re pers.", full: "Vue subjective" });
+    expect(barSlots(registry, DEFAULT_BINDINGS, { camera: true }).find((s) => s.id === "camera")!).toMatchObject({ label: "1re pers.", full: "Vue subjective" });
   });
 });

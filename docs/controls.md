@@ -12,8 +12,7 @@ On foot you walk at 4 m/s (`PLAYER.walkSpeed`) and sprint at 7 m/s (`PLAYER.spri
 | Sprint | Left Shift |
 | Jump | Space |
 | Look | Click the view (pointer lock), then move the mouse; Esc releases it. Without pointer lock, drag with the left button |
-| First person (action bar slot "1st person", reads "3rd person" and lights up while on; also in the quick menu): one press in, the next returns to your previous third-person view (distance and shoulder are kept). The mouse wheel zooms; the "Camera view" action that cycles the distance (Explore, Cinematic, Poster, Ultrawide) has no default key and can be bound in Settings | V |
-| Swap shoulder (action bar slot on windows 1200 px and wider; lowest priority) | Q |
+| First person (action bar slot "1st person", reads "3rd person" and lights up while on; also in the quick menu): one press in, the next returns to your previous third-person view (the distance is kept). The mouse wheel zooms; the "Camera view" action that cycles the distance (Explore, Cinematic, Poster, Ultrawide) has no default key and can be bound in Settings | V |
 | Bike: calls your bike when none is near, rides the bike or rack bike within reach, gets off when riding (action bar slot "Bike"; B is a hidden alternate) | E |
 | Use (the context action; action bar slot "Use" names what it will do, dimmed when nothing is available): sit on or leave the sled at a spot, put skis on or take them off, start or leave tennis on a court, roll snow and set the ball down for a snowman (winter); the HUD prompt says which | F |
 | Quick menu: every feature available here, with its key | Z |

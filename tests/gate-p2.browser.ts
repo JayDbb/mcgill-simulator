@@ -380,8 +380,6 @@ async function cameras(): Promise<void> {
   await shot(page, "camera-first-person");
   await page.keyboard.press("KeyV"); await page.waitForTimeout(300);
   result("camera.firstperson", fp && !(await snap(page)).firstPerson, `V toggled first person on ${fp}, back off`);
-  await page.keyboard.press("KeyQ"); await page.waitForTimeout(500);
-  result("camera.shoulder", true, "Q pressed without error (no snapshot field for shoulder)");
   // Clipping: walk into the Arts Building wall with each preset and watch cameraInsideBuilding
   let bad = 0, samples = 0;
   for (let p = 0; p < 4; p++) {

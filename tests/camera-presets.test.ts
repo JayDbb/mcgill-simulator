@@ -1,4 +1,4 @@
-/** FEAT-203.1 / FEAT-203.2: view presets, shoulder swap, first person. */
+/** FEAT-203.1 / FEAT-203.2: view presets, first person. */
 import { describe, expect, it } from "vitest";
 import {
   EXPLORE,
@@ -41,16 +41,8 @@ describe("FEAT-203 camera presets", () => {
     expect(fov).toBeLessThan(70);
   });
 
-  it("swaps shoulder and toggles first person", () => {
+  it("toggles first person", () => {
     const orbit = new OrbitCamera();
-    const center = orbit.place(feet, collision);
-    orbit.swapShoulder();
-    const right = orbit.place(feet, collision);
-    expect(right.target).toEqual(center.target);
-    expect(right.eye.x).not.toBeCloseTo(center.eye.x, 2);
-    orbit.swapShoulder();
-    const left = orbit.place(feet, collision);
-    expect(left.eye.x).not.toBeCloseTo(right.eye.x, 2);
     orbit.toggleFirstPerson();
     const fp = orbit.place(feet, collision);
     expect(orbit.firstPerson).toBe(true);
@@ -60,12 +52,11 @@ describe("FEAT-203 camera presets", () => {
   it("one toggle goes into first person and the next returns to the same third-person view", () => {
     const orbit = new OrbitCamera();
     orbit.cyclePreset();
-    orbit.swapShoulder();
-    const { presetIndex, shoulder } = orbit;
+    const { presetIndex } = orbit;
     orbit.toggleFirstPerson();
     expect(orbit.firstPerson).toBe(true);
     orbit.toggleFirstPerson();
     expect(orbit.firstPerson).toBe(false);
-    expect([orbit.presetIndex, orbit.shoulder]).toEqual([presetIndex, shoulder]);
+    expect(orbit.presetIndex).toBe(presetIndex);
   });
 });

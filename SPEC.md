@@ -60,7 +60,7 @@ These bundles intentionally redact storage values, cookies, raw response bodies,
 
 - a cinematic title screen rendered from the live world;
 - walking, sprinting, jumping, climbing, swimming, and bicycling;
-- orbit/shoulder/first-person camera controls;
+- orbit/first-person camera controls;
 - a rotating or north-up minimap and interactive full map with teleportation;
 - time-of-day, weather, stars, clouds, lights, water, grass, trees, and dense campus geometry;
 - landmark and area banners;
@@ -211,7 +211,6 @@ Other camera behavior:
 - mouse movement controls yaw and pitch under pointer lock;
 - wheel zoom is clamped to a scale of about 0.55–4;
 - F cycles views;
-- Q swaps camera shoulder;
 - V toggles first person;
 - camera collision uses world raycasts to avoid geometry clipping;
 - title, map, character, and settings states temporarily own the camera.
@@ -310,7 +309,6 @@ Open: exact court count and orientation must be checked against OSM and the refe
 | Bike | Get on / off | E |
 | Bike | Call bike | B |
 | Camera | Next view | F |
-| Camera | Swap shoulder | Q |
 | Camera | First person | V |
 | World | Open map | M |
 | World | Minimap north-up | Y |

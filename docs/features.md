@@ -41,7 +41,7 @@ What is built and reachable in the running game, where it lives, and how to try 
 | Feature | Where | Try it |
 |---|---|---|
 | Walking, sprint, jump, slopes, stairs; fixed 60 Hz simulation | `src/player/controller.ts`, `src/core/fixedStep.ts` | Move around |
-| Camera presets, shoulder swap, first person, wall and ground clearance | `src/camera/` | V (camera), Q (shoulder) |
+| Camera presets, first person, wall and ground clearance | `src/camera/` | V (camera) |
 | Bike, bike racks, bell, tracks in snow | `src/player/bike.ts`, `ride.ts`, `bikeRacks.ts`, `src/life/bikeMesh.ts`, `src/render/layers/bikeTracks.ts` | E calls your bike, rides and gets off (B is a hidden alternate) |
 | Sledding (winter, at game sled spots) | `src/activities/sled.ts`, `spots.ts`, `activities.ts` | Winter season, go to a sled spot (marked on the map), L |
 | Snowballs (winter) | `src/activities/snowball.ts` | Winter season, C then C (J works too) |
