@@ -16,7 +16,7 @@ import { cornerTurret, dentils } from "./ornament.ts";
 import type { Landmark } from "./landmark.ts";
 import { PALETTE } from "../tokens.ts";
 
-export const LIBRARY_HEIGHT = { lobby: 7, storey: 3.7, storeys: 6, tower: 30.3, low: 12.4 } as const;
+export const LIBRARY_HEIGHT = { lobby: 7, storey: 3.7, storeys: 6, tower: 30.3, low: 12.4, modern: 11.2 } as const;
 
 const CONCRETE: Paint = stone("concrete", "#76828f");
 const BAND: Paint = stone("concrete", "#ccd7e2");
@@ -37,8 +37,15 @@ const UNDER: Paint = { surface: "smooth", color: "#566170", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
 const FRAME = "#5f636a";
 /** FEAT-215.14: pale limestone cladding on the Service Point / McTavish corner. */
-const LIMESTONE: Paint = { surface: "smooth", color: "#d5d0c4", kind: KIND.bare };
-const LIMESTONE_BAND: Paint = { surface: "smooth", color: "#e4dfd4", kind: KIND.bare };
+const LIMESTONE: Paint = { surface: "smooth", color: "#b4ab9d", kind: KIND.bare };
+const LIMESTONE_BAND: Paint = { surface: "smooth", color: "#c4bcae", kind: KIND.bare };
+/** The Service Point's timber bench-planter and its red door header (no lettering). */
+const TIMBER: Paint = { surface: "flat", color: "#6e5645", kind: KIND.bare };
+const HEADER: Paint = { surface: "flat", color: "#cf4a2c", kind: KIND.bare };
+/** The modern Redpath Library wing: warm grey concrete and limestone, dark glass, green-copper roof edge. */
+const MODERN: Paint = stone("concrete", "#c9c3b6");
+const MODERN_PIER: Paint = stone("concrete", "#d9d4c8");
+const GLASSBOX: Paint = { surface: "smooth", color: "#46606a", kind: KIND.bare };
 const CANOPY: Paint = { surface: "flat", color: "#4a4e56" };
 
 const groundAt = (kit: Kit, wall: Wall, u: number): number =>
@@ -116,6 +123,16 @@ function servicePoint(kit: Kit, wall: Wall & { length: number }): void {
   }
 
   const doorU = (doorBay + 0.5) * width;
+  // A long timber bench-planter runs along the foot of the glass, broken at the doors and following the ground.
+  for (let u0 = 0.4; u0 < wall.length - 1; u0 += 3) {
+    const u1 = Math.min(wall.length - 0.4, u0 + 2.9);
+    const mid = (u0 + u1) / 2;
+    if (Math.abs(mid - doorU) < 3.2) continue;
+    const g = groundAt(kit, wall, mid);
+    kit.slab(wall, u0, u1, g - 0.5, g + 0.6, 1.25, TIMBER);
+  }
+  // The red fascia under the entrance canopy.
+  kit.slab(wall, Math.max(0.3, doorU - 3.2), Math.min(wall.length - 0.3, doorU + 3.2), mid - 0.75, mid - 0.3, 1.56, HEADER, 1.42);
   const canopy0 = Math.max(0.3, doorU - 3.2);
   const canopy1 = Math.min(wall.length - 0.3, doorU + 3.2);
   kit.slab(wall, canopy0, canopy1, mid - 0.35, mid - 0.05, 1.5, CANOPY);
@@ -225,6 +242,72 @@ function brutalist(kit: Kit, wall: Wall, length: number, phase: number): void {
   ledge(kit, wall, 0, length, lobby - 0.8, 0.8, 1.2);
 }
 
+/** Whether a wall's outward normal points along frame direction (ax, az) (a unit vector) within the given cosine. */
+const faces = (wall: Wall, [ax, az]: P2, cos: number): boolean => wall.out[0] * ax + wall.out[1] * az > cos;
+const AXIS: P2 = [0.8192, 0.5736];
+const ACROSS: P2 = [-0.5736, 0.8192];
+/** Frame-x of the join between the modern wing and the Romanesque east end. */
+const SPLIT = -74.3;
+const alongAxis = (p: P2): number => p[0] * AXIS[0] + p[1] * AXIS[1];
+
+/** Clips a ring to one side of the join (Sutherland-Hodgman against a line across the long axis). */
+function clipRing(ring: readonly P2[], keepEast: boolean): P2[] {
+  const side = (p: P2): number => (keepEast ? alongAxis(p) - SPLIT : SPLIT - alongAxis(p));
+  const out: P2[] = [];
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length]!;
+    const [sa, sb] = [side(a), side(b)];
+    if (sa >= 0) out.push(a);
+    if ((sa >= 0) !== (sb >= 0)) {
+      const t = sa / (sa - sb);
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    }
+  });
+  return out;
+}
+
+/**
+ * The modern Redpath Library wing (owner photos: low flat-roofed limestone and concrete block, ribbon
+ * window bands between pale piers, a deep dark canopy over the entrance, a tall glazed stair box and a
+ * green-copper roof edge along the upper terrace). Lettering is left out.
+ */
+function modernWing(kit: Kit, wall: Wall, length: number): void {
+  const top = LIBRARY_HEIGHT.modern;
+  const foot = Math.min(groundAt(kit, wall, 0), groundAt(kit, wall, length)) - 0.4;
+  const terrace = faces(wall, [-ACROSS[0], -ACROSS[1]], 0.7) && length >= 20;
+  const pitch = 3.3;
+  const centres = bays(0.6, length - 0.6, pitch);
+  const doorAt = terrace ? length * 0.66 : -1;
+  const stairAt = terrace ? length * 0.3 : -1;
+  kit.slab(wall, 0, length, foot, 1.0, 0.3, MODERN_PIER);
+  for (const centre of centres) {
+    if (doorAt > 0 && Math.abs(centre - doorAt) < 2.6) continue;
+    if (stairAt > 0 && Math.abs(centre - stairAt) < 3) continue;
+    for (const [y0, y1] of [[1.2, 4.0], [5.0, 7.3], [8.2, 10.4]] as const) {
+      if (groundAt(kit, wall, centre) > y0 - 0.2) continue;
+      kit.window(wall, centre, y0, y1, pitch - 0.55, { lit: 0.45, surround: null, frame: FRAME });
+    }
+  }
+  // Pale pier at every joint, and string bands at each floor.
+  for (let u = 0.3; u < length; u += pitch) kit.slab(wall, u - 0.3, u + 0.3, foot, top - 0.3, 0.38, MODERN_PIER);
+  for (const y of [4.3, 7.6]) kit.slab(wall, 0, length, y, y + 0.32, 0.34, MODERN_PIER);
+  if (doorAt > 0 && groundAt(kit, wall, doorAt) < 1.5) {
+    kit.window(wall, doorAt, 0.35, 3.9, 4.2, { lit: 0.5, surround: null, frame: FRAME, opening: "portal" });
+    kit.slab(wall, doorAt - 3.4, doorAt + 3.4, 4.0, 4.5, 2.4, CANOPY);
+    kit.slab(wall, doorAt - 3.4, doorAt + 3.4, 4.5, 4.8, 0.3, GLASSBOX);
+  }
+  if (stairAt > 0) {
+    const box = ccw([onWall(wall, stairAt - 2.4, 0.1), onWall(wall, stairAt + 2.4, 0.1), onWall(wall, stairAt + 2.4, 2.4),
+      onWall(wall, stairAt - 2.4, 2.4)]);
+    kit.prism(box, foot, top + 1.2, GLASSBOX, MODERN_PIER);
+    const front: Wall = { ...wall, origin: onWall(wall, 0, 2.4) };
+    kit.window(front, stairAt, 0.4, top + 0.6, 4.2, { lit: 0.55, surround: null, frame: FRAME, opening: "pane" });
+  }
+  // Roof edge: a green-copper fascia on a pale parapet.
+  kit.slab(wall, 0, length, top - 1.0, top - 0.5, 0.45, MODERN_PIER);
+  kit.slab(wall, 0, length, top - 0.5, top + 0.15, 0.3, COPPER);
+}
+
 /** A ring pulled in by `d` along each corner's bisector; fine for the small distances used here. */
 function inset(poly: readonly P2[], d: number): P2[] {
   const ring = ccw(poly);
@@ -244,7 +327,7 @@ function lowWing(kit: Kit, wall: Wall, length: number): void {
   const foot = Math.min(groundAt(kit, wall, 0), groundAt(kit, wall, length)) - 0.4;
   const centres = bays(0.5, length - 0.5, 3.6);
   // Long McTavish-facing walls get a slightly proud arched entrance bay (Commons campus_12 / rear views).
-  const doorAt = length >= 18 ? length * 0.42 : -1;
+  const doorAt = length >= 18 && Math.abs(wall.out[0] * AXIS[0] + wall.out[1] * AXIS[1]) < 0.5 ? length * 0.42 : -1;
   for (const centre of centres) {
     if (doorAt > 0 && Math.abs(centre - doorAt) < 1.6) continue;
     for (const y of [0.9, 4.8]) {
@@ -346,12 +429,24 @@ export const libraries: Landmark = {
     const redpath: P2[] = kit.outline(find("way/20168923"));
     kit.datum = 0;
     kit.datum = kit.ground([-100, -2]);
-    kit.mass(redpath, low, WALL, DECK);
-    redpath.forEach((a, i) => {
-      const wall = edgeWall(a, redpath[(i + 1) % redpath.length]!);
+    // The modern library wing (east of the join) and the Romanesque east end (west of it).
+    const east = clipRing(redpath, true);
+    const west = clipRing(redpath, false);
+    kit.mass(east, LIBRARY_HEIGHT.modern, MODERN, DECK);
+    east.forEach((a, i) => {
+      const wall = edgeWall(a, east[(i + 1) % east.length]!);
+      const mid = onWall(wall, wall.length / 2);
+      if (Math.abs(alongAxis(mid) - SPLIT) < 0.5 && wall.length > 10) return;
+      if (wall.length >= 4) modernWing(kit, wall, wall.length);
+    });
+    kit.mass(west, low, WALL, DECK);
+    west.forEach((a, i) => {
+      const wall = edgeWall(a, west[(i + 1) % west.length]!);
+      const mid = onWall(wall, wall.length / 2);
+      if (Math.abs(alongAxis(mid) - SPLIT) < 0.5) return;
       if (wall.length >= 4) lowWing(kit, wall, wall.length);
     });
-    roofline(kit, redpath);
+    roofline(kit, west);
     // No tower here: the slate pyramid tower belongs to Redpath Hall (way/20168924, hall.ts).
   },
 };

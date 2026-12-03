@@ -119,6 +119,15 @@
       "note": "FEAT-215.10: Redpath Library wing rear/general view. Identify as library wing (way/20168923), not Redpath Hall tower. 2026-12-03 finding: the 1893 library is rock-faced pink-grey ashlar (Richardsonian Romanesque) with round-arched windows, a wide gable and a copper-roofed polygonal bay, not brick; the mesh now uses the same stone as Redpath Hall. Used for massing and colour only; not pasted as a texture."
     },
     {
+      "landmark": "libraries",
+      "title": "Owner-supplied photos: 'redpath-mclennan birds eye view.png', 'redpath library from on the terrace.png', 'the service point on mclennan.png', 'corner view of red path libr.png', 'closer view of passage on rue mctavish.png'",
+      "page": "none (owner-supplied photo, private, not in the repo)",
+      "author": "owner-supplied",
+      "license": "private reference, not redistributed",
+      "date": "2026-12-03",
+      "note": "FEAT-215.10 / .14 finding: the Redpath Library labelled wing (way/20168923) is mostly a LOW MODERN flat-roofed limestone/concrete block with ribbon window bands, a dark entrance canopy, a tall glazed stair box and a green-copper roof edge along the upper terrace; the Romanesque gabled stone end with the polygonal bay (the Hall side, about 31 m west of frame x -74) keeps the stone treatment. The Service Point is warm grey concrete with a deep dark glass ground floor, a timber bench-planter along its foot and a red entrance fascia. No lettering, banners or textures from the photos."
+    },
+    {
       "landmark": "mctavish-street",
       "title": "File:McGill University downtown campus 17.JPG",
       "page": "https://commons.wikimedia.org/wiki/File:McGill_University_downtown_campus_17.JPG",
