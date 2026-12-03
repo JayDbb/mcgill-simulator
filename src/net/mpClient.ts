@@ -61,6 +61,16 @@ export class MpClient {
   readonly peers = new Map<number, MpPeer>();
   /** Null in free roam: nothing that counts as a hit can reach this player outside a match. */
   match: MpMatch | null = null;
+  /** Another window or browser of the same person took over this connection (FEAT-309). It stays closed until the caller connects again. */
+  replaced = false;
+  /** The latest pairing code from the server, for showing to the person. */
+  pairCode: { code: string; expiresAt: number } | null = null;
+  /** Called with each new device ticket from a welcome; the caller keeps it for the next connection. */
+  onTicket: ((ticket: string) => void) | null = null;
+  /** Called when the server refused the device ticket (expired, used or unknown). The caller may fetch a new one. */
+  onTicketRejected: (() => void) | null = null;
+  /** Single-use device ticket for the next hello (guests only). Empty: an ordinary ephemeral guest. */
+  private deviceTicket = "";
   /** Mute all fights (remembered by the caller, sent again after a reconnect). */
   private fightMuted = false;
   /** What the server said it understands in its welcome. Empty for an older server (no `caps`). */
@@ -97,11 +107,36 @@ export class MpClient {
     return this.caps.has(cap);
   }
 
+  /** A device ticket (src/net/deviceIdentity.ts) for the next hello. Ignored when signed in. */
+  setDeviceTicket(ticket: string): void {
+    this.deviceTicket = ticket;
+  }
+
+  /** Reconnect now, for example after a new device ticket arrived while joined as an ordinary guest. */
+  reconnect(): void {
+    if (!this.origin) return;
+    this.intentionalClose = false;
+    this.replaced = false;
+    this.openSocket();
+  }
+
+  /** The pairing code while it is still valid, else null. */
+  livePairCode(): string | null {
+    return this.pairCode && this.pairCode.expiresAt > this.now() ? this.pairCode.code : null;
+  }
+
+  /** Ask for a pairing code another browser on this device can enter. Needs a server with `device` and a device guest. */
+  requestPairCode(): void {
+    if (this.status !== "joined" || !this.socket || !this.caps.has(CAPS.device)) return;
+    this.socket.send(JSON.stringify({ t: "pair" }));
+  }
+
   /** Start (or restart) presence for an authenticated loopback session. */
   connect(origin: string, token: string): void {
     this.origin = origin.replace(/\/$/, "");
     this.token = token;
     this.intentionalClose = false;
+    this.replaced = false;
     this.roomIndex = 0;
     this.backoffMs = 1000;
     this.openSocket();
@@ -117,6 +152,8 @@ export class MpClient {
     this.match = null;
     this.caps = new Set();
     this.selfId = 0;
+    this.replaced = false;
+    this.pairCode = null;
     socket?.close();
     this.emit();
   }
@@ -227,9 +264,11 @@ export class MpClient {
     socket.binaryType = "arraybuffer";
     socket.onopen = () => {
       if (this.socket !== socket) return;
-      const hello: { t: "hello"; v: number; token: string; room: string; name?: string; look?: string } = {
+      const hello: { t: "hello"; v: number; token: string; room: string; name?: string; look?: string; dev?: string } = {
         t: "hello", v: PROTOCOL_VERSION, token: this.token, room,
       };
+      // Only a server that handed out a ticket can understand one, so an older server never sees this field.
+      if (this.token === "" && this.deviceTicket) hello.dev = this.deviceTicket;
       if (this.profileName) hello.name = this.profileName;
       if (this.profileLook) hello.look = this.profileLook;
       socket.send(JSON.stringify(hello));
@@ -247,6 +286,17 @@ export class MpClient {
       this.clearPing();
       this.status = "closed";
       this.match = null;
+      if (event.code === WS_CLOSE.replaced) {
+        // Reconnecting would only take the body back from the other window, over and over.
+        this.replaced = true;
+        this.lastError = "closed";
+        this.emit();
+        return;
+      }
+      if (event.code === WS_CLOSE.unauthorized && this.deviceTicket) {
+        this.deviceTicket = "";
+        this.onTicketRejected?.();
+      }
       if (event.code === WS_CLOSE.roomFull && this.roomIndex + 1 < this.rooms.length && this.roomIndex + 1 < MAX_ROOM_ATTEMPTS) {
         this.roomIndex += 1;
         this.openSocket();
@@ -279,10 +329,20 @@ export class MpClient {
       this.backoffMs = 1000;
       this.peers.clear();
       this.match = null;
+      this.deviceTicket = "";
+      if (typeof message.ticket === "string") {
+        this.deviceTicket = message.ticket;
+        this.onTicket?.(message.ticket);
+      }
       this.funSent = false;
       this.sendFun();
       if (this.fightMuted) this.sendFightMessage({ t: "fightmute", on: true });
       for (const peer of message.peers) this.peers.set(peer.id, { ...peer, lastPose: null, lastPoseAt: 0 });
+      this.emit();
+      return;
+    }
+    if (message.t === "paircode") {
+      this.pairCode = { code: message.code, expiresAt: this.now() + message.ttl * 1000 };
       this.emit();
       return;
     }

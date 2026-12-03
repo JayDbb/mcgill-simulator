@@ -236,6 +236,15 @@
             <span data-text="hidePlayers">Hide other players</span>
           </label>
           <p id="online-connection" class="settings-note" data-text="onlineStatusOff" role="status">Not connected</p>
+          <div id="device-identity" hidden>
+            <p class="settings-note" data-text="deviceNote">One player per device: use a passkey of this device so your other browsers join as the same guest, or pair a private window with a code. Private windows may not reach the passkey.</p>
+            <button type="button" id="device-enable" data-text="deviceEnable">Use this device as one player</button>
+            <button type="button" id="device-code" data-text="deviceShowCode">Show a pairing code</button>
+            <output id="device-code-text" class="settings-note"></output>
+            <input type="text" id="device-code-input" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" aria-label="Pairing code" />
+            <button type="button" id="device-claim" data-text="deviceClaim">Join with this code</button>
+            <p id="device-status" class="settings-note" role="status"></p>
+          </div>
         </section>
         <section id="settings-display" role="tabpanel" hidden>
           <label class="setting-row" id="sensitivity-control" for="sensitivity">

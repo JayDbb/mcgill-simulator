@@ -163,6 +163,8 @@ import { PeerAvatarPool } from "./ui/social/peerAvatars.ts";
 import { NotesView } from "./ui/social/notesView.ts";
 import { nearestTagTarget } from "./ui/social/tagClient.ts";
 import { loadOnlineSettings, saveOnlineSettings } from "./ui/onlineSettings.ts";
+import { DeviceIdentity } from "./net/deviceIdentity.ts";
+import { mountDeviceSettings } from "./ui/deviceSettings.ts";
 import { fetchTitleOnline, formatOnlineCount } from "./ui/titleOnline.ts";
 import { TouchControls } from "./ui/touchControls.ts";
 import { Share, readSharedStart } from "./ui/share/share.ts";
@@ -694,6 +696,36 @@ async function start(): Promise<void> {
         into,
       ),
   });
+  let joining = false;
+  let deviceIdentity: DeviceIdentity | null = null;
+  let deviceOrigin = "";
+  /** The device identity for the configured server (FEAT-309), or null when none is configured. */
+  const deviceFor = (origin: string): DeviceIdentity | null => {
+    if (!origin) return null;
+    if (!deviceIdentity || deviceOrigin !== origin) {
+      deviceIdentity = new DeviceIdentity(origin);
+      deviceOrigin = origin;
+    }
+    return deviceIdentity;
+  };
+  mp.onTicket = (ticket) => deviceIdentity?.saveTicket(ticket);
+  mp.onTicketRejected = () => {
+    const id = deviceIdentity;
+    if (!id) return;
+    id.forgetTicket();
+    if (!id.enabled()) return;
+    void id.restore().then((t) => {
+      if (!t) return;
+      mp.setDeviceTicket(t);
+      mp.reconnect();
+    });
+  };
+  const deviceSettings = mountDeviceSettings({
+    root: element("device-identity"),
+    locale,
+    mp,
+    identity: () => (social.sessionToken() ? null : deviceFor(social.serverUrl())),
+  });
   const syncPresence = (): void => {
     const token = social.sessionToken();
     const origin = social.serverUrl();
@@ -701,8 +733,19 @@ async function start(): Promise<void> {
     // Signed-in accounts still need hide-me off. Offline play leaves the socket closed.
     const want = title.isPlaying() && Boolean(origin) && (token ? social.presenceOptIn() : true);
     if (want) {
-      if (mp.status === "closed") mp.connect(origin, token ?? "");
-    } else if (mp.status !== "closed") {
+      if (mp.status === "closed" && !mp.replaced && !joining) {
+        joining = true;
+        // A guest who turned on the device identity joins with a ticket; everyone else joins as before.
+        const id = token ? null : deviceFor(origin);
+        const ticket = id && (id.enabled() || id.storedTicket()) ? id.restore() : Promise.resolve(null);
+        void ticket.then((t) => {
+          joining = false;
+          if (mp.status !== "closed" || mp.replaced) return;
+          if (t) mp.setDeviceTicket(t);
+          mp.connect(origin, token ?? "");
+        });
+      }
+    } else if (mp.status !== "closed" || mp.replaced) {
       mp.disconnect();
       remotes.clear();
       peerAvatars.sync([], false);
@@ -716,6 +759,8 @@ async function start(): Promise<void> {
       onlineConnection.textContent = locale.t("onlineStatusJoined").replace("{room}", mp.room).replace("{n}", n);
       onlineConnection.dataset.text = "onlineStatusJoined";
       if (lastMpStatus !== "joined") analytics.track("multiplayer_connected", { peers: mp.peers.size });
+    } else if (mp.replaced) {
+      locale.setText(onlineConnection, "onlineStatusReplaced");
     } else if (mp.status === "connecting") {
       locale.setText(onlineConnection, "onlineStatusConnecting");
     } else {
@@ -726,7 +771,10 @@ async function start(): Promise<void> {
     lastMpStatus = mp.status;
   };
   mp.onChange(refreshOnlineStatus);
-  social.onSessionChange(syncPresence);
+  social.onSessionChange(() => {
+    syncPresence();
+    deviceSettings.refresh();
+  });
 
   const notesView = new NotesView(camera);
   let noteMarkers: Awaited<ReturnType<typeof fetchNotes>> = [];
