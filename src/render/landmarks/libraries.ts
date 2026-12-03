@@ -84,7 +84,7 @@ function servicePoint(kit: Kit, wall: Wall & { length: number }): void {
   const foot = Math.min(groundAt(kit, wall, 0), groundAt(kit, wall, wall.length)) - 0.25;
   const count = Math.max(6, Math.round(wall.length / 3.15));
   const width = wall.length / count;
-  const pierHalf = 0.38;
+  const pierHalf = 0.26;
   const pierDepth = 0.45;
   const doorBay = Math.floor(count * 0.68);
 
@@ -96,7 +96,7 @@ function servicePoint(kit: Kit, wall: Wall & { length: number }): void {
 
   for (let i = 0; i < count; i++) {
     const u = (i + 0.5) * width;
-    const glassW = width - 2 * pierHalf - 0.2;
+    const glassW = width - 2 * pierHalf - 0.05;
     const door = i === doorBay || i === doorBay - 1;
     if (door) {
       kit.window(wall, u, 0.2, mid - 0.25, glassW, {
@@ -283,9 +283,9 @@ function modernWing(kit: Kit, wall: Wall, length: number): void {
   for (const centre of centres) {
     if (doorAt > 0 && Math.abs(centre - doorAt) < 2.6) continue;
     if (stairAt > 0 && Math.abs(centre - stairAt) < 3) continue;
-    for (const [y0, y1] of [[1.2, 4.0], [5.0, 7.3], [8.2, 10.4]] as const) {
+    for (const [y0, y1] of [[1.2, 4.0], [5.1, 7.2], [8.4, 10.3]] as const) {
       if (groundAt(kit, wall, centre) > y0 - 0.2) continue;
-      kit.window(wall, centre, y0, y1, pitch - 0.55, { lit: 0.45, surround: null, frame: FRAME });
+      kit.window(wall, centre, y0, y1, pitch - 0.2, { lit: 0.3, surround: null, frame: FRAME });
     }
   }
   // Pale pier at every joint, and string bands at each floor.
@@ -293,15 +293,14 @@ function modernWing(kit: Kit, wall: Wall, length: number): void {
   for (const y of [4.3, 7.6]) kit.slab(wall, 0, length, y, y + 0.32, 0.34, MODERN_PIER);
   if (doorAt > 0 && groundAt(kit, wall, doorAt) < 1.5) {
     kit.window(wall, doorAt, 0.35, 3.9, 4.2, { lit: 0.5, surround: null, frame: FRAME, opening: "portal" });
-    kit.slab(wall, doorAt - 3.4, doorAt + 3.4, 4.0, 4.5, 2.4, CANOPY);
-    kit.slab(wall, doorAt - 3.4, doorAt + 3.4, 4.5, 4.8, 0.3, GLASSBOX);
+    kit.slab(wall, doorAt - 5.5, doorAt + 5.5, 3.9, 4.9, 2.6, CANOPY);
   }
   if (stairAt > 0) {
     const box = ccw([onWall(wall, stairAt - 2.4, 0.1), onWall(wall, stairAt + 2.4, 0.1), onWall(wall, stairAt + 2.4, 2.4),
       onWall(wall, stairAt - 2.4, 2.4)]);
-    kit.prism(box, foot, top + 1.2, GLASSBOX, MODERN_PIER);
+    kit.prism(box, foot, top - 0.3, GLASSBOX, MODERN_PIER);
     const front: Wall = { ...wall, origin: onWall(wall, 0, 2.4) };
-    kit.window(front, stairAt, 0.4, top + 0.6, 4.2, { lit: 0.55, surround: null, frame: FRAME, opening: "pane" });
+    kit.window(front, stairAt, 0.4, top - 1.0, 4.2, { lit: 0.55, surround: null, frame: FRAME, opening: "pane" });
   }
   // Roof edge: a green-copper fascia on a pale parapet.
   kit.slab(wall, 0, length, top - 1.0, top - 0.5, 0.45, MODERN_PIER);
