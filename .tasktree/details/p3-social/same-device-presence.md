@@ -1,6 +1,6 @@
 # FEAT-309 Same-device online presence
 
-Status: [ ]  # {owner:brik}
+Status: [I]  # {owner:brik}
 Updated: 2026-12-03
 Tasktree path: phases/p3-social/TASKTREE.md
 
