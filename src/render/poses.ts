@@ -45,8 +45,8 @@ export const REVIEW_POSES: Record<string, Pose> = {
   f: { eye: { x: -146, z: -46, height: 17 }, target: { x: -199, z: -82, height: 15 } },
   /** McLennan Library: from the north-east. */
   g: { eye: { x: 26, z: -8, height: 9 }, target: { x: -33, z: 50, height: 13 } },
-  /** Redpath Library stone wing: from the north-west (gable, arched windows). */
-  h: { eye: { x: -66, z: -22, height: 8 }, target: { x: -100, z: 18, height: 6 } },
+  /** Redpath Library from the Lower Field path: low pale wing on its dark stone terrace wall, the stone Hall beyond. */
+  h: { eye: { x: -52, z: -10, height: 2.2 }, target: { x: -95, z: 10, height: 5 } },
   /** Burnside Hall: from the north-east. */
   i: { eye: { x: 45, z: -55, height: 3 }, target: { x: 35, z: -105, height: 22 } },
   /** Schulich Library: the porch front from the east lawn (world metres). */
@@ -66,7 +66,7 @@ export const REVIEW_POSES: Record<string, Pose> = {
   /** The Y-intersection, looking toward the Arts Building. */
   p: { eye: { x: -55, z: -70, height: 14 }, target: { x: -95, z: -115, height: 0 } },
   /** The long mapped retaining wall below the Lower Field. (Eye moved 6 m: it was inside a McLennan Library solid.) */
-  r: { eye: { x: -58, z: 22, height: 3 }, target: { x: -46, z: 12, height: 2 } },
+  r: { eye: { x: -50, z: 16, height: 3 }, target: { x: -46, z: 12, height: 2 } },
   /** The mapped fence that runs across the Lower Field toward the gates. */
   t: { eye: { x: 46, z: 40, height: 2.2 }, target: { x: 30, z: 26, height: 1.5 } },
   /** The stairs on the Lower Field side of the Arts Building. */
@@ -162,17 +162,19 @@ export const REVIEW_POSES: Record<string, Pose> = {
    * Stone paving underfoot, Morrice / Redpath massing along the street; no logos on distant towers.
    */
   bl: { eye: at(45.50485, -73.57765, 1.75), target: at(45.50255, -73.57540, 18) },
-  /** FEAT-215.10: Redpath Library stone wing from McTavish — arched bays, gable and slate dormers. */
-  bm: { eye: { x: -128, z: 34, height: 1.9 }, target: { x: -95, z: 28, height: 7 } },
+  /** FEAT-215.10: the terrace end beside the Hall: granite terrace, benches and planters along the pale wing, McLennan beyond. */
+  bm: { eye: { x: -85.8, z: 3.5, height: 1.7 }, target: { x: -56.5, z: 25.5, height: 3.5 } },
   /** Bronfman / Desautels: Rue McTavish front — concrete frame, deep-set windows, dark ground storey, three-door entrance, glass shop bay (no signs). */
   bx: { eye: { x: -25, z: 140, height: 2.5 }, target: { x: -58, z: 132, height: 5 } },
-  /** FEAT-215.14: Service Point — McLennan limestone pavilion on McTavish (campus_12 angle). */
-  bn: { eye: { x: -58, z: 35, height: 3.2 }, target: { x: -52, z: 40, height: 6 } },
-  /** FEAT-215.14: Service Point entrance corner, seen from the McTavish passage stair (portal, canopy, red fascia). */
-  bo: { eye: { x: -56, z: 30, height: 2 }, target: { x: -52, z: 38, height: 3.5 } },
-  /** FEAT-215.10: the modern Redpath Library wing from the upper terrace (ribbon windows, entrance canopy, glazed stair box). */
-  bp: { eye: { x: -48, z: -5, height: 2.5 }, target: { x: -68, z: 20, height: 7 } },
+  /** FEAT-215.14: down the McTavish passage from its north end: the bridge link, the Service Point podium on the right, the wing on the left. */
+  bn: { eye: { x: -68, z: 50, height: 1.7 }, target: { x: -52, z: 32, height: 3.5 } },
+  /** FEAT-215.14: Service Point glass bay seen across the passage: recessed glass, bold piers, heavy overhang. */
+  bo: { eye: { x: -62.5, z: 38.5, height: 1.7 }, target: { x: -53, z: 43.5, height: 3.2 } },
+  /** FEAT-215.10: the modern Redpath Library wing from the upper terrace, in front of the doors: deep dark canopy, tall glazed ground floor, ribbon storey, glazed stair box. */
+  bp: { eye: { x: -61.3, z: 15.6, height: 2.1 }, target: { x: -78, z: 11, height: 3.2 } },
   /** FEAT-215.15: Armstrong Building: street front across the paved McTavish plaza: four-door entrance and canopy, tall window, glass bay. */
+  /** FEAT-215.10: the terrace beyond the library doors looking back toward McLennan: stair box, benches, planters, McLennan concrete behind. */
+  bs: { eye: { x: -80, z: 5.5, height: 1.8 }, target: { x: -55, z: 24, height: 4 } },
   br: { eye: { x: -80, z: 66, height: 1.8 }, target: { x: -102, z: 82, height: 5.5 } },
   /** FEAT-215.18: the stacked coloured cut-out figures inside Roddick Gates, from Sherbrooke side. */
   ne1: { eye: { x: 70, z: -45, height: 1.7 }, target: { x: 56, z: -37, height: 3.5 } },

@@ -10,7 +10,7 @@ import type { Ring } from "../../core/geometry2d.ts";
 import type { Solid } from "../../world/collision.ts";
 import { sampleTerrain } from "../../world/terrain.ts";
 import type { Building, WorldData } from "../../world/types.ts";
-import { openingLayer, surfaceLayer, type Surface } from "../facades/atlas.ts";
+import { openingLayer, surfaceLayer, type Opening, type Surface } from "../facades/atlas.ts";
 import { Buffers, KIND, NO_BAYS, NO_DOOR, type Corner, type Face, type P2, type P3 } from "../facades/geometry.ts";
 import { hashString, unit } from "../facades/hash.ts";
 import { culled } from "./cullCache.ts";
@@ -50,7 +50,7 @@ export interface WindowSpec {
   /** Colour of the dressed-stone surround; null for none. */
   surround?: string | null;
   hood?: "flat" | "pediment";
-  opening?: "pane" | "portal";
+  opening?: Opening;
   /** Tints the frame, such as dark metal on a modern building. */
   frame?: string;
 }

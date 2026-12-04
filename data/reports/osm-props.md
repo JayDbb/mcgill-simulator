@@ -20,8 +20,8 @@ Source: © OpenStreetMap contributors, ODbL 1.0, via the Overpass API. Retrieved
 | Type | From OSM | From OSM, in the core box | Artistic hand placement |
 |---|---:|---:|---:|
 | tree | 2190 | 568 | 0 |
-| lamp | 83 | 80 | 16 |
-| bench | 174 | 115 | 0 |
+| lamp | 83 | 80 | 15 |
+| bench | 159 | 100 | 0 |
 | bin | 14 | 10 | 5 |
 | rack | 203 | 75 | 0 |
 | bollard | 29 | 25 | 0 |
@@ -58,11 +58,11 @@ Artistic placement: these props fill visual gaps and add Montreal winter details
 OSM features that conflict with the footprints or ways, trees hidden for the view, and spots skipped along hand-placement runs:
 
 - bench: inside a building footprint: 4
-- bench: inside a hand-built landmark model: 12
+- bench: inside a hand-built landmark model: 27
 - bench: on a drawn road or path with no free spot within 3.5 m: 2
 - lamp (hand run): in a landmark sight window: 1
-- lamp (hand run): one is already nearby: 10
-- lamp (hand run): too close to a road, path or building: 6
+- lamp (hand run): one is already nearby: 8
+- lamp (hand run): too close to a road, path or building: 9
 - lamp: in front of a landmark's main face (sight window): 8
 - lamp: inside a hand-built landmark model: 3
 - rack: inside a building footprint: 8

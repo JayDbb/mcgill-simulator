@@ -18,10 +18,11 @@ import { PALETTE } from "../tokens.ts";
 
 export const LIBRARY_HEIGHT = { lobby: 7, storey: 3.7, storeys: 6, tower: 30.3, low: 12.4, modern: 11.2 } as const;
 
-const CONCRETE: Paint = stone("concrete", "#76828f");
-const BAND: Paint = stone("concrete", "#ccd7e2");
-const PIER: Paint = stone("concrete", "#dde7f0");
-const RECESS: Paint = { surface: "concrete", color: "#80899a" };
+// FEAT-215.10/.14: McLennan is warm board-marked beige-brown concrete (owner photos), not a cool grey.
+const CONCRETE: Paint = stone("concrete", "#e4e3de", 0.6);
+const BAND: Paint = stone("concrete", "#efeee9", 0.6);
+const PIER: Paint = stone("concrete", "#e9e8e3", 0.6);
+const RECESS: Paint = { surface: "concrete", color: "#8d8b87" };
 const SNOW: Paint = { surface: "smooth", color: PALETTE.snowLight, kind: KIND.bare };
 const COPPER: Paint = { surface: "copper", kind: KIND.bare };
 /**
@@ -36,28 +37,47 @@ const SLATE: Paint = { surface: "slate", color: "#bcc3d6" };
 const UNDER: Paint = { surface: "smooth", color: "#566170", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
 const FRAME = "#5f636a";
-/** FEAT-215.14: pale limestone cladding on the Service Point / McTavish corner. */
-const LIMESTONE: Paint = { surface: "smooth", color: "#b4ab9d", kind: KIND.bare };
-const LIMESTONE_BAND: Paint = { surface: "smooth", color: "#c4bcae", kind: KIND.bare };
-/** The Service Point's timber bench-planter and its red door header (no lettering). */
+/** FEAT-215.14: the Service Point podium is warm concrete: bold piers, a deep overhang and recessed glass. */
+const LIMESTONE: Paint = stone("concrete", "#e2e1dc", 0.6);
+const LIMESTONE_BAND: Paint = stone("concrete", "#ecebe6", 0.6);
+/** The Service Point's long timber bench-planter and its red door header (no lettering, no banner). */
 const TIMBER: Paint = { surface: "flat", color: "#6e5645", kind: KIND.bare };
 const HEADER: Paint = { surface: "flat", color: "#cf4a2c", kind: KIND.bare };
-/** The modern Redpath Library wing: warm grey concrete and limestone, dark glass, green-copper roof edge. */
-const MODERN: Paint = stone("concrete", "#c9c3b6");
-const MODERN_PIER: Paint = stone("concrete", "#d9d4c8");
-const GLASSBOX: Paint = { surface: "smooth", color: "#46606a", kind: KIND.bare };
-const CANOPY: Paint = { surface: "flat", color: "#4a4e56" };
+const SOFFIT: Paint = { surface: "flat", color: "#4d453d", kind: KIND.bare };
+/** The modern Redpath Library wing: pale grey-beige limestone/concrete, dark glass, near-black canopy. */
+const MODERN: Paint = stone("concrete", "#bdb7aa");
+const MODERN_PIER: Paint = stone("concrete", "#cbc6ba");
+const GLASSBOX: Paint = { surface: "smooth", color: "#2f4048", kind: KIND.bare };
+const CANOPY: Paint = { surface: "flat", color: "#202226", kind: KIND.bare };
+const CANOPY_UNDER: Paint = { surface: "flat", color: "#7a6552", kind: KIND.bare };
+const THIN_METAL: Paint = { surface: "flat", color: "#2a2c30", kind: KIND.bare };
+/** The terrace: light grey granite pavers in long bands, with dark wavy stripes; chunky granite benches and planters. */
+const GRANITE: Paint = { surface: "smooth", color: "#c6c5bf", kind: KIND.bare };
+const GRANITE_JOINT: Paint = { surface: "smooth", color: "#a4a39e", kind: KIND.bare };
+const GRANITE_COURSE: Paint = { surface: "smooth", color: "#bcbbb5", kind: KIND.bare };
+const GRANITE_BENCH: Paint = { surface: "smooth", color: "#a7a7a3", kind: KIND.bare };
+const STEEL: Paint = { surface: "flat", color: "#2b2d30", kind: KIND.bare };
+const GRANITE_DARK: Paint = { surface: "smooth", color: "#85878a", kind: KIND.bare };
+const PLANTER: Paint = { surface: "flat", color: "#25272a", kind: KIND.bare };
+const FLOWERS: Paint = { surface: "flat", color: "#b8456a", kind: KIND.bare };
+const BLOOM: Paint = { surface: "flat", color: "#e0a63a", kind: KIND.bare };
+const FOLIAGE: Paint = { surface: "flat", color: "#587a47", kind: KIND.bare };
+const BASE_STONE: Paint = stone("greystone", "#6f6c69", 1.2, 1.2);
+const BRIDGE: Paint = stone("concrete", "#8f8678");
+const BRIDGE_TOP: Paint = stone("concrete", "#a09686");
+const MODERN_TOP = 9.0;
 
 const groundAt = (kit: Kit, wall: Wall, u: number): number =>
   kit.ground([wall.origin[0] + wall.along[0] * u, wall.origin[1] + wall.along[1] * u]);
 
 /**
  * Continuous McTavish pavilion face (Commons campus_12). The OSM outline steps; a single
- * wall keeps limestone, piers, glazing and canopy unbroken. out faces west toward McTavish.
+ * wall keeps the podium, piers, glazing and canopy unbroken. out faces west toward McTavish.
  */
 const SERVICE_POINT = edgeWall([-64.2, 52.6], [-45.2, 24.8]);
+const SP_TOP = 12;
 
-/** Footprint edges under the pavilion — clad only; glazing lives on SERVICE_POINT. */
+/** Footprint edges under the pavilion: clad only; glazing lives on SERVICE_POINT. */
 function isServicePointFace(wall: Wall & { length: number }): boolean {
   const midZ = wall.origin[1]! + (wall.along[1]! * wall.length) / 2;
   const midX = wall.origin[0]! + (wall.along[0]! * wall.length) / 2;
@@ -66,87 +86,65 @@ function isServicePointFace(wall: Wall & { length: number }): boolean {
   return facesMctavish || facesSherbrooke;
 }
 
-/** Pale limestone infill on stepped outline edges so the tower mass does not show through. */
+/** Concrete infill on stepped outline edges so the tower mass does not show through. */
 function servicePointClad(kit: Kit, wall: Wall & { length: number }): void {
-  const top = 11.0;
   const foot = Math.min(groundAt(kit, wall, 0), groundAt(kit, wall, wall.length)) - 0.25;
-  kit.panel(wall, 0, wall.length, foot, top, 0.06, LIMESTONE);
+  kit.panel(wall, 0, wall.length, foot, SP_TOP, 0.06, LIMESTONE);
 }
 
 /**
- * FEAT-215.14: two-storey pale limestone pavilion — stone piers, large ground lights, upper ribbon
- * of tall narrow windows, flat dark canopy over the doors. Tower floors above stay concrete.
- * Matches Commons campus_12 (omit banners and lettering).
+ * FEAT-215.14: the Service Point podium of McLennan (owner photos): a long band of dark glass set deep under a
+ * heavy concrete overhang, bold concrete piers between the bays, a thin metal canopy line, a long timber bench
+ * wall along the foot of the glass, a red header over the doors, a recessed ribbon storey above. The slope
+ * steps the podium bay by bay. No lettering and no banner.
  */
 function servicePoint(kit: Kit, wall: Wall & { length: number }): void {
-  const top = 11.0;
-  const mid = 5.4;
-  const foot = Math.min(groundAt(kit, wall, 0), groundAt(kit, wall, wall.length)) - 0.25;
-  const count = Math.max(6, Math.round(wall.length / 3.15));
+  const top = SP_TOP;
+  const count = Math.max(4, Math.round(wall.length / 5.6));
   const width = wall.length / count;
-  const pierHalf = 0.26;
-  const pierDepth = 0.45;
-  const doorBay = Math.floor(count * 0.68);
+  const doorBay = Math.min(count - 1, Math.round(count * 0.84));
+  const doorU = (doorBay + 0.5) * width;
+  const level = (i: number): number => groundAt(kit, wall, (i + 0.5) * width);
 
-  // Backdrop behind glazing (kit.window sits at out≈0.14 — keep this panel shallower).
-  kit.panel(wall, 0, wall.length, foot, top, 0.04, LIMESTONE);
-  kit.slab(wall, 0, wall.length, foot, foot + 0.85, 0.28, LIMESTONE_BAND);
-  kit.slab(wall, 0, wall.length, mid - 0.12, mid + 0.35, 0.28, LIMESTONE_BAND);
-  kit.slab(wall, 0, wall.length, top - 0.35, top, 0.3, LIMESTONE_BAND);
+  kit.panel(wall, 0, wall.length, Math.min(...Array.from({ length: count }, (_, i) => level(i))) - 0.4, top, 0.04, LIMESTONE);
 
   for (let i = 0; i < count; i++) {
-    const u = (i + 0.5) * width;
-    const glassW = width - 2 * pierHalf - 0.05;
-    const door = i === doorBay || i === doorBay - 1;
-    if (door) {
-      kit.window(wall, u, 0.2, mid - 0.25, glassW, {
-        lit: 0.35, surround: null, frame: FRAME, opening: "portal",
-      });
+    const [u0, u1, u] = [i * width, (i + 1) * width, (i + 0.5) * width];
+    const g = level(i);
+    // The glass is the deepest layer: the piers and the overhang stand 1.5 m proud of it.
+    if (i === doorBay) {
+      for (const k of [-1, 1] as const) {
+        kit.window(wall, u + k * 1.2, g + 0.1, g + 3.5, 2.2, { lit: 0.5, surround: null, frame: FRAME, opening: "portal" });
+      }
+      kit.panel(wall, u - 2.4, u + 2.4, g + 3.5, g + 4.1, 0.1, SOFFIT);
+      kit.slab(wall, u - 2.5, u + 2.5, g + 3.2, g + 3.9, 1.5, HEADER, 1.25);
     } else {
-      kit.window(wall, u, 0.55, mid - 0.35, glassW, {
-        lit: 0.28, surround: null, frame: FRAME, opening: "pane",
-      });
+      kit.window(wall, u, g + 0.1, g + 4.1, width - 1.5, { lit: 0.06, surround: null, frame: FRAME, opening: "curtain" });
     }
-    kit.window(wall, u, mid + 0.45, top - 0.45, glassW * 0.92, {
-      lit: 0.22, surround: null, frame: FRAME, opening: "pane",
-    });
+    // The soffit under the overhang is deep shadow; the overhang is the heavy band over each bay.
+    kit.panel(wall, u0 + 0.5, u1 - 0.5, g + 3.9, g + 4.2, 0.1, SOFFIT);
+    kit.slab(wall, u0, u1, g + 4.2, g + 5.45, 1.55, LIMESTONE_BAND);
+    // The ribbon storey above, set back behind the overhang.
+    kit.window(wall, u, g + 5.8 - 0.359 * 6, g + 5.8 - 0.359 * 6 + 6, width - 1.6,
+      { lit: 0.3, surround: null, frame: FRAME, opening: "ribbon" });
+    // A long timber bench-planter runs along the foot of the glass, broken at the doors.
+    if (i !== doorBay) kit.slab(wall, u0 + 0.4, u1 - 0.4, g - 0.5, g + 0.55, 1.25, TIMBER, 0.45);
+    // The thin metal canopy line over the glass.
+    kit.slab(wall, u0 + 0.05, u1 - 0.05, g + 3.8, g + 3.9, 1.45, THIN_METAL, 0.3);
   }
   for (let i = 0; i <= count; i++) {
-    const u = Math.min(wall.length - 0.1, Math.max(0.1, i * width));
-    const strip = ccw([
-      onWall(wall, u - pierHalf, -0.04),
-      onWall(wall, u + pierHalf, -0.04),
-      onWall(wall, u + pierHalf, pierDepth),
-      onWall(wall, u - pierHalf, pierDepth),
-    ]);
-    kit.prism(strip, foot + 0.8, top - 0.3, LIMESTONE_BAND);
+    const u = Math.min(wall.length - 0.55, Math.max(0.55, i * width));
+    const gl = level(Math.max(0, i - 1));
+    const gr = level(Math.min(count - 1, i));
+    const low = Math.min(gl, gr) - 0.5;
+    const strip = ccw([onWall(wall, u - 0.6, -0.04), onWall(wall, u + 0.6, -0.04), onWall(wall, u + 0.6, 1.5), onWall(wall, u - 0.6, 1.5)]);
+    kit.prism(strip, low, Math.max(gl, gr) + 5.45, LIMESTONE_BAND);
+    kit.slab(wall, u - 0.42, u + 0.42, Math.max(gl, gr) + 5.45, top, 0.5, LIMESTONE_BAND);
   }
-
-  const doorU = (doorBay + 0.5) * width;
-  // A long timber bench-planter runs along the foot of the glass, broken at the doors and following the ground.
-  for (let u0 = 0.4; u0 < wall.length - 1; u0 += 3) {
-    const u1 = Math.min(wall.length - 0.4, u0 + 2.9);
-    const mid = (u0 + u1) / 2;
-    if (Math.abs(mid - doorU) < 3.2) continue;
-    const g = groundAt(kit, wall, mid);
-    kit.slab(wall, u0, u1, g - 0.5, g + 0.6, 1.25, TIMBER);
-  }
-  // The red fascia under the entrance canopy.
-  kit.slab(wall, Math.max(0.3, doorU - 3.2), Math.min(wall.length - 0.3, doorU + 3.2), mid - 0.75, mid - 0.3, 1.56, HEADER, 1.42);
-  const canopy0 = Math.max(0.3, doorU - 3.2);
-  const canopy1 = Math.min(wall.length - 0.3, doorU + 3.2);
-  kit.slab(wall, canopy0, canopy1, mid - 0.35, mid - 0.05, 1.5, CANOPY);
-  const canopy2 = Math.max(0.3, wall.length * 0.28 - 2.4);
-  const canopy3 = Math.min(wall.length - 0.3, wall.length * 0.28 + 2.4);
-  kit.slab(wall, canopy2, canopy3, mid - 0.35, mid - 0.05, 1.35, CANOPY);
-  for (const side of [-1, 1] as const) {
-    const u = doorU + side * 2.7;
-    if (u > 0.4 && u < wall.length - 0.4) {
-      kit.slab(wall, u - 0.16, u + 0.16, foot + 0.1, mid - 0.35, 1.3, LIMESTONE);
-    }
-  }
+  void doorU;
 
   kit.slab(wall, 0, wall.length, top, LIBRARY_HEIGHT.tower, 0.06, CONCRETE);
+  kit.slab(wall, 0, wall.length, top - 0.25, top, 0.6, LIMESTONE_BAND);
   for (let k = 0; k < 4; k++) {
     const y = top + 1.1 + k * LIBRARY_HEIGHT.storey;
     if (y + 2.1 > LIBRARY_HEIGHT.tower - 1) break;
@@ -166,20 +164,22 @@ function ledge(kit: Kit, wall: Wall, u0: number, u1: number, y: number, thick: n
 
 /** How far each projecting bay in turn stands out, the storey it starts at, and how far it passes the parapet. */
 const BAY_RHYTHM = [
-  { out: 2, from: 1, rise: 2.2 },
-  { out: 1.1, from: 0, rise: 0.4 },
-  { out: 2, from: 0, rise: 3.4 },
-  { out: 1.1, from: 2, rise: 1.1 },
+  { out: 2, from: 1, rise: 0.8 },
+  { out: 1.1, from: 0, rise: 0.3 },
+  { out: 2, from: 0, rise: 1.1 },
+  { out: 1.1, from: 2, rise: 0.5 },
 ] as const;
 
-/** Narrow ribbon windows deep under snow-covered sunshades, on one storey of one bay. */
+/** Continuous ribbon windows deep under snow-covered sunshades, on one storey of one bay (tall narrow panes, no gaps). */
 function ribbon(kit: Kit, wall: Wall, u0: number, u1: number, y: number, out: number): void {
   const face: Wall = { ...wall, origin: onWall(wall, 0, out) };
-  const columns = Math.max(1, Math.floor((u1 - u0 - 0.3) / 1.05));
-  const width = (u1 - u0 - 0.3) / columns;
-  for (let i = 0; i < columns; i++) {
-    kit.window(face, u0 + 0.15 + (i + 0.5) * width, y + 1.5, y + LIBRARY_HEIGHT.storey - 0.55, width - 0.12,
-      { lit: 0.38, surround: null, frame: FRAME });
+  const span = u1 - u0 - 0.2;
+  const units = Math.max(1, Math.round(span / 4.4));
+  const [glass0, glass1] = [y + 1.45, y + LIBRARY_HEIGHT.storey - 0.6];
+  const height = (glass1 - glass0) / 0.375;
+  for (let i = 0; i < units; i++) {
+    kit.window(face, u0 + 0.1 + ((i + 0.5) * span) / units, glass0 - 0.359 * height, glass0 - 0.359 * height + height, span / units,
+      { lit: 0.3, surround: null, frame: FRAME, opening: "ribbon" });
   }
   ledge(kit, face, u0, u1, y + LIBRARY_HEIGHT.storey - 0.5, 0.28, 0.75);
   kit.slab(face, u0, u1, y + 0.95, y + 1.45, 0.38, BAND);
@@ -225,7 +225,7 @@ function brutalist(kit: Kit, wall: Wall, length: number, phase: number): void {
   // Deep fins at the joints of the bays, each ending at its own height.
   for (let i = 0; i <= count; i++) {
     const u = Math.min(length - 0.4, Math.max(0.4, i * width));
-    const top = tower + [0.5, 1.5, 0.2, 1][(i + phase) % 4]!;
+    const top = tower + 0.45;
     kit.slab(wall, u - 0.36, u + 0.36, lobby - 0.8, top, 1.05, PIER);
     kit.slab(wall, u - 0.5, u + 0.5, top, top + 0.28, 1.2, BAND, 0.1);
     // Square posts carry the upper floors in front of the glass.
@@ -266,45 +266,163 @@ function clipRing(ring: readonly P2[], keepEast: boolean): P2[] {
   return out;
 }
 
+/** One granite bench: a chunky slab on two blocks, long side along the wall. */
+function graniteBench(kit: Kit, wall: Wall, u: number, out: number, y: number): void {
+  kit.slab(wall, u - 1.15, u + 1.15, y + 0.34, y + 0.58, out + 0.3, GRANITE_BENCH, out - 0.3);
+  for (const k of [-1, 1] as const) kit.slab(wall, u + k * 0.85 - 0.05, u + k * 0.85 + 0.05, y, y + 0.34, out + 0.22, STEEL, out - 0.22);
+}
+
+/** A black square planter with a bed of flowers and low foliage. */
+function planter(kit: Kit, wall: Wall, u: number, out: number, y: number): void {
+  kit.slab(wall, u - 0.4, u + 0.4, y, y + 0.62, out + 0.4, PLANTER, out - 0.4);
+  kit.slab(wall, u - 0.34, u + 0.34, y + 0.62, y + 0.82, out + 0.34, FLOWERS, out - 0.34);
+  kit.slab(wall, u - 0.3, u + 0.0, y + 0.82, y + 1.15, out + 0.15, FOLIAGE, out - 0.3);
+  kit.slab(wall, u + 0.05, u + 0.3, y + 0.82, y + 1.05, out + 0.3, BLOOM, out + 0.0);
+}
+
 /**
- * The modern Redpath Library wing (owner photos: low flat-roofed limestone and concrete block, ribbon
- * window bands between pale piers, a deep dark canopy over the entrance, a tall glazed stair box and a
- * green-copper roof edge along the upper terrace). Lettering is left out.
+ * The upper terrace in front of the wing (owner photos): a platform of light grey granite pavers in long bands with
+ * wavy dark stripes running along it, a dark rock-faced retaining wall down to the Lower Field, a pale coping with
+ * posts and a rail, chunky granite benches, black planters and a row of low pale bollards at the edge.
  */
-function modernWing(kit: Kit, wall: Wall, length: number): void {
-  const top = LIBRARY_HEIGHT.modern;
-  const foot = Math.min(groundAt(kit, wall, 0), groundAt(kit, wall, length)) - 0.4;
-  const terrace = faces(wall, [-ACROSS[0], -ACROSS[1]], 0.7) && length >= 20;
-  const pitch = 3.3;
-  const centres = bays(0.6, length - 0.6, pitch);
-  const doorAt = terrace ? length * 0.66 : -1;
-  const stairAt = terrace ? length * 0.3 : -1;
-  kit.slab(wall, 0, length, foot, 1.0, 0.3, MODERN_PIER);
-  for (const centre of centres) {
-    if (doorAt > 0 && Math.abs(centre - doorAt) < 2.6) continue;
-    if (stairAt > 0 && Math.abs(centre - stairAt) < 3) continue;
-    for (const [y0, y1] of [[1.2, 4.0], [5.1, 7.2], [8.4, 10.3]] as const) {
-      if (groundAt(kit, wall, centre) > y0 - 0.2) continue;
-      kit.window(wall, centre, y0, y1, pitch - 0.2, { lit: 0.3, surround: null, frame: FRAME });
+function terrace(kit: Kit, wall: Wall, length: number): void {
+  const depth = 8;
+  const level = 0.18;
+  const [e0, e1] = [2.2, length - 0.6];
+  const poly = ccw([onWall(wall, e0, -0.4), onWall(wall, e1, -0.4), onWall(wall, e1, depth), onWall(wall, e0, depth)]);
+  kit.prism(poly, "ground", level, BASE_STONE, GRANITE);
+  kit.solid(poly, "ground", level);
+  const edge: Wall = { ...wall, origin: onWall(wall, 0, depth) };
+  kit.slab(edge, e0, e1, level - 0.15, level + 0.06, 0.3, MODERN_PIER, -0.3);
+  // Wavy dark stripes of darker pavers, in long runs along the terrace.
+  const y = level + 0.012;
+  // Long courses of pavers: every other band a shade darker, running the length of the terrace.
+  for (let o = 0.6; o < depth - 0.6; o += 1.2) {
+    kit.quad([onWall(wall, e0, o), onWall(wall, e1, o), onWall(wall, e1, o + 0.6), onWall(wall, e0, o + 0.6)]
+      .map(([s0, d0]) => [s0, y - 0.005, d0] as const) as never, [0, 1, 0], GRANITE_COURSE);
+  }
+  // Running-bond joints: a thin dark line across each course every metre or so, staggered course by course.
+  let course = 0;
+  for (let o = 0.6; o < depth - 0.6; o += 0.6, course++) {
+    for (let u = e0 + (course % 2) * 0.55; u < e1 - 0.1; u += 1.1) {
+      kit.quad([onWall(wall, u, o), onWall(wall, u + 0.035, o), onWall(wall, u + 0.035, o + 0.6), onWall(wall, u, o + 0.6)]
+        .map(([s0, d0]) => [s0, y + 0.002, d0] as const) as never, [0, 1, 0], GRANITE_JOINT);
     }
   }
-  // Pale pier at every joint, and string bands at each floor.
-  for (let u = 0.3; u < length; u += pitch) kit.slab(wall, u - 0.3, u + 0.3, foot, top - 0.3, 0.38, MODERN_PIER);
-  for (const y of [4.3, 7.6]) kit.slab(wall, 0, length, y, y + 0.32, 0.34, MODERN_PIER);
-  if (doorAt > 0 && groundAt(kit, wall, doorAt) < 1.5) {
-    kit.window(wall, doorAt, 0.35, 3.9, 4.2, { lit: 0.5, surround: null, frame: FRAME, opening: "portal" });
-    kit.slab(wall, doorAt - 5.5, doorAt + 5.5, 3.9, 4.9, 2.6, CANOPY);
+  const lanes: [number, number][] = [[1.1, 0.22], [2.3, 0.34], [3.4, 0.2], [4.9, 0.3], [6.0, 0.22], [7.0, 0.3]];
+  lanes.forEach(([base, w], k) => {
+    for (let u0 = e0; u0 < e1 - 0.1; u0 += 2.6) {
+      const u1 = Math.min(e1, u0 + 2.6);
+      const c = (u: number): number => base + 0.28 * Math.sin(u * 0.33 + k * 1.9);
+      kit.quad([onWall(wall, u0, c(u0) - w / 2), onWall(wall, u1, c(u1) - w / 2), onWall(wall, u1, c(u1) + w / 2),
+        onWall(wall, u0, c(u0) + w / 2)].map(([s0, d0]) => [s0, y, d0] as const) as never, [0, 1, 0], GRANITE_DARK);
+    }
+  });
+  // Rail and posts along the edge; a row of pale bollards inside it.
+  kit.slab(edge, e0, e1, level + 0.95, level + 1.0, 0.05, THIN_METAL, -0.05);
+  for (let u = e0 + 0.2; u < e1; u += 2.4) kit.slab(edge, u - 0.03, u + 0.03, level, level + 0.96, 0.03, THIN_METAL, -0.03);
+  for (let u = e0 + 1.5; u < e1 - 1; u += 4.2) kit.slab(wall, u - 0.12, u + 0.12, level, level + 0.85, 7.2 + 0.12, MODERN_PIER, 7.2 - 0.12);
+  // A row of black A-frame bike racks along the foot of the wall.
+  for (let u = e0 + 6; u < e0 + 6 + 16; u += 1.4) {
+    for (const k of [-1, 1] as const) kit.slab(wall, u + k * 0.28 - 0.025, u + k * 0.28 + 0.025, level, level + 0.78, 1.05, STEEL, 0.95);
+    kit.slab(wall, u - 0.3, u + 0.3, level + 0.74, level + 0.79, 1.05, STEEL, 0.95);
   }
-  if (stairAt > 0) {
-    const box = ccw([onWall(wall, stairAt - 2.4, 0.1), onWall(wall, stairAt + 2.4, 0.1), onWall(wall, stairAt + 2.4, 2.4),
-      onWall(wall, stairAt - 2.4, 2.4)]);
-    kit.prism(box, foot, top - 0.3, GLASSBOX, MODERN_PIER);
-    const front: Wall = { ...wall, origin: onWall(wall, 0, 2.4) };
-    kit.window(front, stairAt, 0.4, top - 1.0, 4.2, { lit: 0.55, surround: null, frame: FRAME, opening: "pane" });
+  // Benches and planters in a row between the doors and the Hall end.
+  for (let u = e0 + 2.4; u < e1 - 2; u += 6.4) {
+    graniteBench(kit, wall, u, 4.6, level);
+    planter(kit, wall, u + 3.2, 4.6, level);
   }
-  // Roof edge: a green-copper fascia on a pale parapet.
-  kit.slab(wall, 0, length, top - 1.0, top - 0.5, 0.45, MODERN_PIER);
-  kit.slab(wall, 0, length, top - 0.5, top + 0.15, 0.3, COPPER);
+}
+
+/** The glazed stair box: dark glass on a slim frame, lower than the roof edge. */
+function stairBox(kit: Kit, wall: Wall, u: number): void {
+  const pts: P2[] = [onWall(wall, u - 2.2, 0.1), onWall(wall, u + 2.2, 0.1), onWall(wall, u + 2.2, 2.2), onWall(wall, u - 2.2, 2.2)];
+  const box = ccw(pts);
+  const h = MODERN_TOP - 1.1;
+  kit.prism(box, "ground", h, GLASSBOX, MODERN_PIER);
+  kit.solid(box, "ground", h);
+  const front: Wall = { ...wall, origin: onWall(wall, 0, 2.2) };
+  kit.window(front, u, 0.3, h - 0.2, 4.2, { lit: 0.06, surround: null, frame: FRAME, opening: "curtain" });
+  for (const side of [-1, 1] as const) {
+    const sw = edgeWall(onWall(wall, u + side * 2.2, side > 0 ? 2.2 : 0.1), onWall(wall, u + side * 2.2, side > 0 ? 0.1 : 2.2));
+    kit.window(sw, 1.05, 0.3, h - 0.2, 2.0, { lit: 0.4, surround: null, frame: FRAME, opening: "curtain" });
+  }
+}
+
+/**
+ * The modern Redpath Library wing (owner photos): a low flat-roofed limestone/concrete block. On the terrace face:
+ * a tall glazed ground floor, a four-door entrance under a deep flat near-black canopy, and a continuous ribbon
+ * storey of dark tall narrow panes in runs between slim piers (the runs step down toward the Hall), a pale roof edge.
+ * Lettering is left out.
+ */
+function modernWing(kit: Kit, wall: Wall, length: number): void {
+  const top = MODERN_TOP;
+  const foot = Math.min(groundAt(kit, wall, 0), groundAt(kit, wall, length)) - 0.4;
+  const terraceFace = faces(wall, [-ACROSS[0], -ACROSS[1]], 0.7) && length >= 20;
+  if (!terraceFace) {
+    // Passage side and ends: pale stone with tall narrow punched windows in pairs.
+    const pitch = 3.0;
+    for (const centre of bays(0.6, length - 0.6, pitch)) {
+      for (const [y0, y1] of [[0.9, 3.7], [5.2, 8.0]] as const) {
+        if (groundAt(kit, wall, centre) > y0 - 0.2) continue;
+        for (const k of [-0.5, 0.5]) kit.window(wall, centre + k * 1.1, y0, y1, 0.95, { lit: 0.3, surround: null, frame: FRAME });
+      }
+    }
+    for (let u = 0.3; u < length; u += pitch) kit.slab(wall, u - 0.2, u + 0.2, foot, top - 0.5, 0.34, MODERN_PIER);
+    for (const y of [4.3]) kit.slab(wall, 0, length, y, y + 0.4, 0.3, MODERN_PIER);
+    kit.slab(wall, 0, length, top - 0.7, top, 0.5, MODERN_PIER);
+    return;
+  }
+  const hallStart = alongAxis(onWall(wall, 0)) < alongAxis(onWall(wall, length));
+  const at = (d: number): number => (hallStart ? d : length - d);
+  const cell = 4.6;
+  const cells = Math.floor((length - 0.4) / cell);
+  const margin = (length - cells * cell) / 2;
+  const doorCell = Math.round(cells * 0.45);
+  const cellU = (i: number): number => at(margin + (i + 0.5) * cell);
+  // Ground floor: tall glass, the four doors under a deep canopy; a pale plinth course below.
+  kit.slab(wall, 0, length, foot, 0.5, 0.3, MODERN_PIER);
+  for (let i = 0; i < cells; i++) {
+    const u = cellU(i);
+    if (i === doorCell || i === doorCell + 1) {
+      for (const k of [-1, 1] as const) {
+        kit.window(wall, u + k * (cell / 4), 0.15, 3.6, cell / 2 - 0.15, { lit: 0.5, surround: null, frame: FRAME, opening: "portal" });
+      }
+    } else {
+      kit.window(wall, u, 0.2, 4.2, cell - 0.5, { lit: 0.06, surround: null, frame: FRAME, opening: "curtain" });
+    }
+  }
+  // The canopy: dark top, lighter underside, over the doors and a little beyond.
+  const cu = (cellU(doorCell) + cellU(doorCell + 1)) / 2;
+  kit.slab(wall, cu - cell - 0.2, cu + cell + 0.2, 3.78, 3.9, 2.4, CANOPY_UNDER);
+  kit.slab(wall, cu - cell - 0.2, cu + cell + 0.2, 3.9, 4.3, 2.4, CANOPY);
+  // The floor band, then runs of ribbon glazing: units of four panes, runs of 1, 1, 2, 2, 3 units from the Hall end.
+  kit.slab(wall, 0, length, 4.45, 5.0, 0.32, MODERN_PIER);
+  const runs = [1, 1, 2, 2, 2, 3, 3];
+  let cell0 = 0;
+  const bounds: number[] = [0];
+  for (const run of runs) {
+    if (cell0 >= cells) break;
+    const n = Math.min(run, cells - cell0);
+    for (let k = 0; k < n; k++) {
+      kit.window(wall, cellU(cell0 + k), 5.3 - 0.359 * 6, 5.3 - 0.359 * 6 + 6, cell - 0.05, { lit: 0.1, surround: null, frame: FRAME, opening: "ribbon" });
+    }
+    cell0 += n;
+    bounds.push(cell0);
+  }
+  for (const b of bounds) {
+    const u = at(margin + b * cell);
+    kit.slab(wall, u - 0.2, u + 0.2, 0.5, top - 0.6, 0.3, MODERN_PIER);
+  }
+  // Pale slim piers at every ground-floor bay too.
+  for (let i = 0; i <= cells; i++) {
+    const u = at(margin + i * cell);
+    kit.slab(wall, u - 0.14, u + 0.14, 0.5, 4.45, 0.26, MODERN_PIER);
+  }
+  // The roof edge: a pale concrete fascia with a slight overhang.
+  kit.slab(wall, 0, length, top - 0.75, top, 0.5, MODERN_PIER);
+  stairBox(kit, wall, at(margin + (cells - 1.2) * cell));
+  terrace(kit, wall, length);
 }
 
 /** A ring pulled in by `d` along each corner's bisector; fine for the small distances used here. */
@@ -393,9 +511,29 @@ function roofline(kit: Kit, outline: readonly P2[]): void {
   kit.cap(inner, low + rise, DECK);
 }
 
+/**
+ * The two links that bridge the McTavish passage between McLennan and the library wing (the mapped way/1178322498 and
+ * way/1178322499, otherwise drawn as brick boxes): a weathered concrete underbeam, a band of dark glass looking along
+ * the passage and a concrete top, raised so that the passage runs under them with no collision.
+ */
+const BRIDGES = ["way/1178322498", "way/1178322499"] as const;
+
+function bridge(kit: Kit, ring: readonly P2[]): void {
+  const [y0, y1, y2, y3] = [1.1, 2.5, 4.7, 6.4];
+  kit.prism(ring, y0, y1, BRIDGE, BRIDGE, BRIDGE);
+  kit.prism(ring, y1, y2, GLASSBOX, null);
+  kit.prism(ring, y2, y3, BRIDGE_TOP, BRIDGE_TOP, BRIDGE);
+  ring.forEach((a, i) => {
+    const wall = edgeWall(a, ring[(i + 1) % ring.length]!);
+    // The passage runs along the long way; the glass shows on the two ends that look down it.
+    if (wall.length < 6 || wall.length > 9) return;
+    kit.window(wall, wall.length / 2, y1 + 0.15, y2 - 0.15, wall.length - 0.8, { lit: 0.3, surround: null, frame: FRAME, opening: "curtain" });
+  });
+}
+
 export const libraries: Landmark = {
   name: "libraries",
-  replaces: ["way/19912993", "way/20168923"],
+  replaces: ["way/19912993", "way/20168923", ...BRIDGES],
   build(kit) {
     kit.frame("libraries");
     const find = (id: string) => kit.world.buildings.find((building) => building.id === id)!;
@@ -446,6 +584,7 @@ export const libraries: Landmark = {
       if (wall.length >= 4) lowWing(kit, wall, wall.length);
     });
     roofline(kit, west);
+    for (const id of BRIDGES) bridge(kit, kit.outline(find(id)));
     // No tower here: the slate pyramid tower belongs to Redpath Hall (way/20168924, hall.ts).
   },
 };

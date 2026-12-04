@@ -1531,6 +1531,8 @@
   "relation/19015291",
   "way/112976640",
   "way/112977926",
+  "way/1178322498",
+  "way/1178322499",
   "way/121707723",
   "way/141017746",
   "way/143174079",
@@ -1635,9 +1637,9 @@
    "points": 111
   },
   "libraries": {
-   "prisms": 27,
+   "prisms": 29,
    "floors": 0,
-   "points": 176
+   "points": 184
   },
   "redpath-hall": {
    "prisms": 4,
@@ -2854,6 +2856,6 @@
   -7.696860461400698,
   7.571408799947465
  ],
- "propPosts": 2724,
- "propPostHeightSum": 10295.952207569158
+ "propPosts": 2708,
+ "propPostHeightSum": 10253.796020554795
 }

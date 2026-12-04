@@ -43,7 +43,8 @@ const SUBJECT: Record<string, string | null> = {
   bk: "way/340072817", // La Citadelle
   bl: null, // Rue McTavish looking downtown (street; no single building footprint)
   bx: "way/20169169", // Bronfman, Rue McTavish front
-  bm: "way/20168923", // Redpath Library Romanesque east end
+  bm: "way/20168923", // Redpath Library terrace beside the Hall, looking toward McLennan
+  bs: "way/20168923", // Redpath Library terrace, back toward McLennan
   bn: "way/19912993", // McLennan Service Point corner
   bo: "way/19912993", // McLennan Service Point entrance from the McTavish passage
   bp: "way/20168923", // Modern Redpath Library wing from the terrace
