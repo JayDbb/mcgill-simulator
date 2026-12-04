@@ -578,6 +578,17 @@ html, body {
   text-align: right;
   text-shadow: 0 1px 8px rgb(0 0 0 / 55%);
 }
+/* On a 320 px phone the 1fr columns' nowrap text plus the 196 px centre pushed the language corner and the disclaimer past the screen edge: two equal columns, wrapping text. */
+@media (max-width: 26rem) {
+  #title {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "place lang"
+      "centre centre"
+      "caption fan";
+  }
+  #title-caption, #title-fan { white-space: normal; }
+}
 #boot {
   position: fixed;
   inset: 0;

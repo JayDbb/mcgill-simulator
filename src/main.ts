@@ -1193,9 +1193,10 @@ async function start(): Promise<void> {
   // Escape leaves pointer lock before the page sees the key, so the first Escape would do nothing: read the unlock as that Escape.
   let lockedSince = 0;
   let gaveUpAt = -1e9;
-  const exitLock = document.exitPointerLock.bind(document);
+  // iOS Safari has no Pointer Lock API at all (document.exitPointerLock is undefined), so there is nothing to wrap there.
+  const exitLock = document.exitPointerLock?.bind(document);
   // Every place that opens a panel leaves the lock through this: the unlock that follows is ours, not the player's Escape.
-  document.exitPointerLock = (): void => { gaveUpAt = performance.now(); exitLock(); };
+  if (exitLock) document.exitPointerLock = (): void => { gaveUpAt = performance.now(); exitLock(); };
   document.addEventListener("pointerlockchange", () => {
     if (document.pointerLockElement) {
       lockedSince = performance.now();
