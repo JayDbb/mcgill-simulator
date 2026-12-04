@@ -7,7 +7,7 @@
  * shape (docs/provenance/landmark-references.json, assets/README.md): every height, the place of
  * the tower (the south-west end, behind the bump of short edges read as the rounded bay), which
  * end carries the gable, and the window rhythm. The south-east side is a party wall with the
- * library wing and is left plain. The stone is a pink-grey rock-faced stone, an estimate from the photograph; windows are round-headed.
+ * library wing and is left plain. The stone is a cool grey-beige rock-faced ashlar (owner Street View photographs, read by eye; not pink), darker and rougher at the base; windows are round-headed.
  */
 import { KIND } from "../facades/geometry.ts";
 import { ccw, edgeWall, ngon, type At, type Kit, type P2, type Paint, type Wall } from "./kit.ts";
@@ -18,14 +18,14 @@ import { cornerTurret } from "./ornament.ts";
 import { ivy } from "./redpath.ts";
 import { roundWindow } from "./hallwork.ts";
 
-export const HALL_HEIGHT = { eave: 12.5, ridge: 20.5, tower: 28, apex: 38 } as const;
+export const HALL_HEIGHT = { eave: 12.5, ridge: 21.4, tower: 28, apex: 35.4 } as const;
 
-// Pink-grey rock-faced ashlar (photograph): lifted above the tile's mid grey with a wide tone spread, as arts.ts does.
-const WALL: Paint = stone("greystone", "#eedcd8", 1.4, 1.6);
-const BASE: Paint = stone("rusticated", "#e4cbc6", 1.3, 1.4);
-const TRIM: Paint = stone("smooth", "#e2d4c4");
-const SLATE: Paint = { surface: "slate", color: "#d6dae4" };
-const BAND: Paint = { surface: "smooth", color: "#b98473", kind: KIND.bare };
+// Cool grey-beige rock-faced ashlar (photographs): lifted above the tile's mid grey with a wide tone spread, as arts.ts does.
+const WALL: Paint = stone("greystone", "#c6c8c5", 1.4, 1.5);
+const BASE: Paint = stone("rusticated", "#858988", 1.5, 1.3);
+const TRIM: Paint = stone("smooth", "#c7c9c6");
+const SLATE: Paint = { surface: "slate", color: "#f2f4f7" };
+const BAND: Paint = { surface: "smooth", color: "#a3a29c", kind: KIND.bare };
 const SHADE: Paint = { surface: "smooth", color: "#272a35", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
 const FRAME = "#4f5a52";
@@ -51,8 +51,11 @@ function tower(kit: Kit): void {
     for (const [y0, y1] of [[eave + 6.5, top - 7.8]] as const) {
       if (y1 > y0 + 0.8) roundWindow(kit, wall, wall.length / 2, y0, y1, 0.8, TRIM, false, 3);
     }
-    for (const du of [-1.9, 0, 1.9]) {
-      roundWindow(kit, wall, wall.length / 2 + du, top - 5.3, top - 2.9, 1.15, TRIM, false, 4);
+    // A balustrade band under the belfry, then paired round arches on slim shafts.
+    kit.panel(wall, 0.5, wall.length - 0.5, top - 6.2, top - 5.6, 0.12, SHADE);
+    kit.slab(wall, 0.3, wall.length - 0.3, top - 5.7, top - 5.45, 0.3, TRIM);
+    for (const du of [-2.8, -1.0, 1.0, 2.8]) {
+      roundWindow(kit, wall, wall.length / 2 + du, top - 5.1, top - 2.9, 1.05, TRIM, false, 4);
     }
     kit.slab(wall, 0, wall.length, top - 0.6, top, 0.55, TRIM);
   });
@@ -96,33 +99,30 @@ function gableFace(kit: Kit, wall: Wall & { length: number }, rise: number, entr
   const L = u1 - u0;
   const mid = (u0 + u1) / 2;
   if (span) {
-    // The street front: five tall arched lights, the middle one tallest, and four round-headed lights below.
+    // The street front (photographs): a plain base under a string course, then three very tall narrow arched
+    // lights in a stepped group (the middle one tallest, wide stone hoods), and a small arcaded vent at the apex.
     kit.slab(wall, u0, u1, 4.3, 4.6, 0.28, TRIM);
     kit.slab(wall, u0, u1, eave - 0.9, eave + 0.1, 0.55, TRIM);
-    for (const du of [-5.9, -2.6, 2.6, 5.9]) roundWindow(kit, wall, mid + du, 0.8, 3.9, 1.45, TRIM, false, 5);
     const k = L / 16.4;
-    for (const [du, spring] of [[-6.4, 12.4], [-3.2, 14.8], [0, 17.2], [3.2, 14.8], [6.4, 12.4]] as const) {
-      roundWindow(kit, wall, mid + du * k, 5.2, spring + (rise - 7.4) * 0.2, 2.3, TRIM, true, 7, 0.5);
+    for (const [du, spring] of [[-3.5, 14.6], [0, 16.6], [3.5, 14.6]] as const) {
+      roundWindow(kit, wall, mid + du * k, 5.2, spring + (rise - 7.4) * 0.5, 1.7, TRIM, false, 6, 0.4);
     }
-    kit.slab(wall, mid - 7 * k, mid + 7 * k, 4.9, 5.1, 0.3, TRIM);
-    // Gable head: a small arched light, as in the photograph.
-    roundWindow(kit, wall, mid, eave + rise - 4.2, eave + rise - 3.2, 0.7, TRIM, false, 4, 0.18);
+    kit.slab(wall, mid - 6 * k, mid + 6 * k, 4.9, 5.1, 0.3, TRIM);
+    for (const du of [-0.65, 0, 0.65]) roundWindow(kit, wall, mid + du, eave + rise - 2.3, eave + rise - 1.6, 0.4, TRIM, false, 3, 0.12);
     kit.pediment(wall, u0 - 0.2, u1 + 0.2, eave + 0.1, rise, 0.05, WALL, TRIM, 0.45);
     return;
   }
   kit.slab(wall, 0, L, 4.3, 4.6, 0.28, TRIM);
   kit.slab(wall, 0, L, eave - 0.9, eave + 0.1, 0.55, TRIM);
-  for (const du of entrance ? [-6.4, -3.6, 3.6, 6.4] : [-7.6, -3.8, 3.8, 7.6]) {
+  for (const du of entrance ? [-5.6, 5.6] : [-7.6, -3.8, 3.8, 7.6]) {
     roundWindow(kit, wall, mid + du, 0.8, 3.9, 1.45, TRIM, false, 5);
   }
   const k = L / 17.5;
-  for (const [du, spring] of [[-5.1, 13.9], [-1.7, 16.6], [1.7, 16.6], [5.1, 13.9]] as const) {
-    roundWindow(kit, wall, mid + du * k, 5.2, spring + (rise - 7.9) * 0.2, 2.3, TRIM, true, 7, 0.5);
+  for (const [du, spring] of [[-4.4, 14.4], [0, 16.8], [4.4, 14.4]] as const) {
+    roundWindow(kit, wall, mid + du * k, 5.2, spring + (rise - 7.9) * 0.2, 2.3, TRIM, true, 4, 0.5);
   }
   kit.slab(wall, mid - 7 * k, mid + 7 * k, 4.9, 5.1, 0.3, TRIM);
   kit.pediment(wall, -0.2, L + 0.2, eave + 0.1, rise, 0.05, WALL, TRIM, 0.45);
-  kit.disc(wall, mid, eave + rise - 1.3, 0.65, 0.12, TRIM, 10);
-  kit.disc(wall, mid, eave + rise - 1.3, 0.42, 0.16, SHADE, 10);
   if (entrance) {
     kit.window(wall, mid, 0.4, 4.1, 2, { lit: 0.8, surround: "#d6cdb6", opening: "portal" });
     kit.halfDisc(wall, mid, 4.1, 1.5, 0.1, TRIM);
@@ -179,24 +179,35 @@ export const hall: Landmark = {
     // about a metre proud of the outline's bump of short edges, with three arched lights low and a cone over a corbel ring.
     // Centred at (-154.4, 5.7) rather than the bump's own centre so that a lawn spot 4.8 m from it (camera-fuzz fixture) stays outside.
     const [bx, bz] = [-154.4, 5.7];
-    const SIDES = 7;
+    const SIDES = 5;
     const drumBay = ngon(bx, bz, 4.9, SIDES);
-    const bayTop = eave + 2.2;
-    kit.prism(drumBay, "ground", bayTop, WALL, null, BASE);
-    kit.solid(ngon(bx, bz, 4.7, 9), "ground", bayTop);
+    const bayTop = eave + 3.6;
+    kit.solid(ngon(bx, bz, 4.8, SIDES), "ground", bayTop);
+    // A rock-faced base storey, then (photograph) a projecting string course and three tiers on each canted face:
+    // two of tall paired rectangular lights with stone mullions and a top tier of paired round-headed lights.
+    kit.walls(drumBay, "ground", 4.2, BASE);
+    kit.walls(drumBay, 4.2, bayTop, WALL);
     for (let k = 0; k < SIDES; k++) {
       const a = edgeWall(drumBay[k]!, drumBay[(k + 1) % SIDES]!);
-      // Only the facets that face the street (south-west) and the lawn (west) are worth windows.
-      if (a.out[0] * -0.6 + a.out[1] * 0.8 < -0.25) continue;
-      // Photograph: heavy arched ground lights, a tier of paired square lights and tall arched lights under the cone,
-      // each tier closed by a string course.
-      roundWindow(kit, a, a.length / 2, 0.9, 3.4, 2.1, TRIM, false, 3);
-      for (const du of [-0.75, 0.75]) kit.window(a, a.length / 2 + du, 4.9, 7.9, 0.6, { lit: 0.4, surround: null, frame: FRAME });
-      for (const du of [-0.7, 0.7]) roundWindow(kit, a, a.length / 2 + du, 8.4, 11.6, 0.9, TRIM, false, 3);
+      // Facets that face into the building are not seen.
+      if (a.out[0] * -A[0] + a.out[1] * -A[1] > 0.45) continue;
+      const m = a.length / 2;
+      roundWindow(kit, a, m, 0.9, 3.0, 1.7, TRIM, false, 4);
+      kit.slab(a, 0, a.length, 4.2, 4.65, 0.3, TRIM);
+      kit.slab(a, 0, a.length, 8.0, 8.2, 0.16, TRIM);
+      kit.slab(a, 0, a.length, 11.6, 11.85, 0.22, TRIM);
+      for (const du of [-0.85, 0.85]) {
+        kit.window(a, m + du, 5.0, 7.7, 0.8, { lit: 0.4, surround: null, frame: FRAME });
+        kit.window(a, m + du, 8.5, 11.2, 0.8, { lit: 0.4, surround: null, frame: FRAME });
+        roundWindow(kit, a, m + du, 12.1, 14.3, 1.05, TRIM, false, 4);
+      }
     }
-    kit.prism(ngon(bx, bz, 5.2, SIDES), bayTop - 0.8, bayTop + 0.2, TRIM, TRIM, null);
-    // A steep, narrow slate cone with a finial, as in the photograph.
-    spire(kit, ngon(bx, bz, 5.2, SIDES), bayTop + 0.2, bayTop + 14, SLATE);
+    kit.prism(ngon(bx, bz, 5.35, SIDES), bayTop - 0.7, bayTop + 0.2, TRIM, TRIM, null);
+    // A battered rock-faced plinth round the foot of the bay.
+    kit.walls(ngon(bx, bz, 5.15, SIDES), "ground", 1.1, BASE);
+    // A steep slate cone with a finial, as in the photograph.
+    spire(kit, ngon(bx, bz, 5.35, SIDES), bayTop + 0.2, bayTop + 8.8, SLATE);
+    kit.prism(ngon(bx, bz, 0.14, 4), bayTop + 8.7, bayTop + 10.1, TRIM, TRIM, null);
 
     // The drum turret at the north corner, with its own cone.
     const [tx, tz] = pt(54.1, -122.5);
@@ -204,7 +215,7 @@ export const hall: Landmark = {
     kit.prism(drum, "ground", eave + 2.5, WALL, TRIM, null);
     kit.solid(drum, "ground", eave + 2.5);
     for (const [y0, y1] of [[1, 4.2], [6, 9.2]] as const) {
-      for (let k = 0; k < 12; k += y0 > 2 ? 6 : 3) {
+      for (let k = 0; k < 12; k += 6) {
         const a = edgeWall(drum[k]!, drum[(k + 1) % 12]!);
         roundWindow(kit, a, a.length / 2, y0, y1, 1, TRIM, false, 4);
       }

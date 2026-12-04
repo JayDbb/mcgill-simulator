@@ -37,7 +37,7 @@ try {
   for (const name of names) {
     const free = freePose(name);
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-    await page.addInitScript((prefs) => localStorage.setItem("mcgill.hud.v1", JSON.stringify(prefs)), { time, weather, season });
+    await page.addInitScript((prefs) => localStorage.setItem("mcgill.hud.v1", JSON.stringify(prefs)), { v: 2, time, weather, season });
     await page.goto(`${url}?pose=${free ? "vista" : name}`);
     await page.locator("body[data-pose-ready]").waitFor({ timeout: 180_000 });
     if (free) await page.evaluate((next) => window.__sim!.lookFrom(next), free);
