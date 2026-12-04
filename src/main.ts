@@ -125,6 +125,7 @@ import { createAmbientAudio, footSurface } from "./audio/ambient.ts";
 import { environmentOf } from "./render/environment.ts";
 import { Locale, type Message } from "./ui/locale.ts";
 import { Minimap } from "./ui/minimap.ts";
+import { OnlinePill, onlineLabel } from "./ui/onlineCount.ts";
 import { DebugOverlay } from "./ui/overlay.ts";
 import { CampusDirectory } from "./ui/campusDirectory.ts";
 import { AreaBanner, areasAt } from "./ui/areas.ts";
@@ -989,6 +990,7 @@ async function start(): Promise<void> {
   const qualitySelect = element<HTMLSelectElement>("quality");
   const lifeDensitySelect = element<HTMLSelectElement>("life-density");
   const fpsHud = element("fps");
+  const onlinePill = new OnlinePill(element("hud-online"));
   const reducedMotionInput = element<HTMLInputElement>("reduced-motion");
   const highContrastInput = element<HTMLInputElement>("high-contrast");
   const analyticsConsentInput = element<HTMLInputElement>("analytics-consent");
@@ -2549,6 +2551,7 @@ async function start(): Promise<void> {
       textures: renderer.info.memory.textures,
     }, current, { quality: resolvedQuality, shadowCadence, chunks: chunkCounts() });
 
+    onlinePill.update(onlineLabel(mp.status === "joined", mp.onlineCount(), locale.t("onlinePlayers")));
     if (display.showFps) {
       fpsFrames += 1;
       fpsElapsed += drawnSeconds;
