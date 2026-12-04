@@ -19,7 +19,7 @@ const DEFAULTS = DEFAULT_HUD_PREFERENCES;
  * Version of the saved object. Raise it on purpose to send every returning player back to the defaults above for
  * time, weather and season, once (see docs/features.md). Other settings live under their own keys and are not touched.
  */
-export const HUD_PREFS_VERSION = 2;
+export const HUD_PREFS_VERSION = 3;
 
 const TIME_CLOCK: Record<TimePreset, string> = {
   day: "14:00",
