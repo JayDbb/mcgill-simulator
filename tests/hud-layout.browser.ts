@@ -119,6 +119,9 @@ async function hudBoxes(page: Page, mode: Mode): Promise<Box[]> {
     for (const el of document.querySelectorAll<HTMLElement>(hide)) el.hidden = true;
     const bike = document.querySelector<HTMLElement>("#hud-bike");
     if (bike) bike.hidden = mode === "foot";
+    // The "Online: N" pill under the minimap, shown (it appears only while joined to a server that reports a count).
+    const pill = document.querySelector<HTMLElement>("#hud-online");
+    if (pill) { pill.hidden = false; const t = pill.querySelector(".online-text"); if (t) t.textContent = "Online: 1234"; }
     // The dock lays out in a microtask after the buttons change.
     await Promise.resolve();
   }, mode);
