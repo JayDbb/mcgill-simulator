@@ -19,7 +19,7 @@ Legend: **Done** works for peers now; **Local** local only by design; **Gap** mi
 | Emotes (wave, cheer, sit) | The same emote pose (new, activities 7 to 9) | Nothing extra | Done |
 | Snow angel | Lying pose (activity 10) | Nothing extra | Pose Done. Local: the imprint in the snow is not shared. Fix (optional): an `imprint` message, owner decision on persistence |
 | Snowball throw | Throw and packing arm poses (activities 11, 12), and the thrown ball: the client sends `throw` on release and draws a relayed `throw` as a harmless ball from the peer's feet along the aim (local ball code, puffs on walls, no hit) | Visual `throw` relay behind `SERVER_SNOWFIGHT_ENABLED` (off), opted-in peers only; the server advertises `fight` and `throw` in `welcome.caps` only when the flag is on, so with the flag off the client sends and draws nothing | Done behind the flag. Not drawn when players are hidden, the sender is muted (blocked senders are never relayed) or unknown |
-| Snow fight health, hits, knock-out, respawn | Snowed-under shows as the sit pose for the local player only | Nothing: hits are local against NPC students | Local by design until FEAT-307; the opt-in flag exists. See `docs/multiplayer-snowfight-events.md`. Respawn now announces a teleport so it is not read as a speed hack |
+| Snow fight health, hits, knock-out, respawn | Snowed-under shows as the sit pose for the local player only; the health bar | Online (no invite): the server decides hits between fighters of a room (`docs/multiplayer-snowfight-events.md`); offline: hits are local against NPC students | Done (FEAT-307), no browser run yet |
 | Tennis | Activity 6 while a match is on: racket in the right mitt and a looping ready stance with a swing every 2.6 s (the real swing is local, only the code is sent) | Nothing | Done. Play is offline against the machine; two-player tennis would need a new message set (not planned) |
 | Snowman, roll trail | Nothing | Nothing | Local by design (stored in this browser). Gap by choice: shared snowmen need persistence and moderation; owner decision |
 | Passport, campus tour, Campus Dash | Nothing, except Dash results | Dash results to the leaderboard API (regular mode, own account) | Local by design; the dash leaderboard is server-side already |
@@ -42,7 +42,7 @@ New client on an old server: the old validator rejects any pose with a non-zero 
 
 ## Left for FEAT-307 (online snow fight)
 
-Server `Fighter` per opted-in peer, the hit pipeline and events in `docs/multiplayer-snowfight-events.md`, spawn protection by distance, lag-compensated hit checks, tests for blocked pairs, and a mute-all-fights switch.
+Done: a server fighter per opted-in peer, the hit pipeline and events in `docs/multiplayer-snowfight-events.md`, blocked-pair and mute tests, a mute-all-fights switch. Left: lag-compensated hit checks and a terrain model.
 
 ## Owner decisions needed
 
@@ -50,4 +50,4 @@ Server `Fighter` per opted-in peer, the hit pipeline and events in `docs/multipl
 2. Consent: the wording of the opt-in, an age gate (the account already needs 14 or older), a reminder that it is on.
 3. Fun Mode online: allowed in Regular rooms (speeds and flight), or only in Fun tag.
 4. Shared things: snow angels, snowmen, a room link, two-player tennis.
-5. Turning on `SERVER_SNOWFIGHT_ENABLED` anywhere beyond local tests.
+5. (Decided: `SERVER_SNOWFIGHT_ENABLED` is on by default.)

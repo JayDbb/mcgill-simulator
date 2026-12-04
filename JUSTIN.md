@@ -92,7 +92,7 @@ Justin: please advance from here in your own docs and seats. Everything below is
 - `server/plausibility` is activity-aware (sled, ski and flight top speeds with a latency margin; teleports still rejected). Flying uploads poses again.
 - `welcome.caps` is a capability handshake: the client sends activity codes, the fight flag, throws and the Fun Mode flag only when the server advertises them. **Deploy the server first**; an old server never gets strikes from a new client.
 - Fun Mode online: a client with Fun Mode on sends `{t:"fun",on}` and only that peer gets the relaxed fun speeds.
-- Snow fight online (`FEAT-307`, Brik, built, `[Q]`) is behind `SERVER_SNOWFIGHT_ENABLED` (off by default): the old opt-in `fight` flag is gone (the server ignores the message); fights start only from an accepted invite in a Lower Field arena and the server decides hits inside a match. See `docs/multiplayer-snowfight-events.md`. The welcome cap is now `match` (not `fight`/`throw`). Do not enable it before SEC-301.
+- Snow fight online (`FEAT-307`, Brik, built, `[Q]`) is on by default (`SERVER_SNOWFIGHT_ENABLED=false` turns it off) and needs no invite: every player in a room who has not muted fights can be hit by another player's ball, and the server decides hits. The client sends `fightmute` after every welcome; the old invite messages are parsed and ignored. See `docs/multiplayer-snowfight-events.md`. The welcome cap is `match`.
 - Peers draw the bike (at most 2 meshes), sled, skis and poles, racket and glider canopy, all lazily (`PeerAvatarPool` stays lazy).
 - Fun Mode abilities were never passed to `stepPlayer` from `main.ts` (FEAT-401); now wired (`4783d92`).
 

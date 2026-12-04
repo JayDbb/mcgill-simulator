@@ -1,10 +1,12 @@
 # FEAT-307 Online snow fight: challenge arenas
 
 Status: [Q]  # {owner:brik}
-Updated: 2026-12-02
+Updated: 2026-12-03
 Tasktree path: phases/p3-social/TASKTREE.md
 
 Owner: Brik's lane by owner request (2026-12-02). Justin is out of tokens; claim with `{owner:brik}`. You may edit `server/`, `src/net/`, `src/snowfight/`, and the small UI needed for invite/join. Reuse the offline rules in `src/snowfight/` (FEAT-226). Do not publish online hits until SEC-301 moderation is decided. Do not deploy.
+
+**Superseded 2026-12-03 (owner): no invite, no arena, no joining.** Online snow fights are a free-for-all inside a room: a ball thrown at another player who has not muted fights hits them; the server still decides hits, health, knock-out and respawn (`src/snowfight/roomFight.ts`); blocked pairs and muted players are never hit; the mute-all-fights button stays. The invite, arena, team and capacity sections below are the old design, kept for history. Spec: `docs/multiplayer-snowfight-events.md`.
 
 ## Goal
 

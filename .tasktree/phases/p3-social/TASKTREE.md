@@ -67,11 +67,11 @@ p3-social/
 ├── [ ] TEST-301 Load, abuse testing and gate -> ../../details/p3-social/gate-p3.md
 │   ├── [Q] TEST-301.1 Network fault and load tests {owner:justin-cursor}
 │   └── [Q] TEST-301.2 Abuse and security tests {owner:justin-cursor}
-├── [Q] FEAT-307 Online snow fight: challenge arenas on the Lower Field -> ../../details/p3-social/online-snow-fight.md {owner:brik}
-│   ├── [Q] FEAT-307.1 Invite, accept, refuse and timeout; no peer damage without a match {owner:brik}
-│   ├── [Q] FEAT-307.2 Several Lower Field arenas with team pads and temporary snow obstacles {owner:brik}
-│   ├── [Q] FEAT-307.3 Accept teleports both players; joiners land on an existing team {owner:brik}
-│   ├── [Q] FEAT-307.4 Arena pick and soft capacity so one lawn does not overcrowd {owner:brik}
+├── [Q] FEAT-307 Online snow fight: free-for-all in a room, no invite (2026-12-03) -> ../../details/p3-social/online-snow-fight.md {owner:brik}
+│   ├── [Q] FEAT-307.1 Invite, accept, refuse and timeout; no peer damage without a match (dropped: no invite, no arena) {owner:brik}
+│   ├── [Q] FEAT-307.2 Several Lower Field arenas with team pads and temporary snow obstacles (dropped: no invite, no arena) {owner:brik}
+│   ├── [Q] FEAT-307.3 Accept teleports both players; joiners land on an existing team (dropped: no invite, no arena) {owner:brik}
+│   ├── [Q] FEAT-307.4 Arena pick and soft capacity so one lawn does not overcrowd (dropped: no invite, no arena) {owner:brik}
 │   ├── [Q] FEAT-307.5 Server-authoritative throws, hits, health and respawn inside a match only {owner:brik}
 │   └── [Q] FEAT-307.6 Block, mute, hide, leave-match and the mute-all-fights control {owner:brik}
 ├── [Q] FEAT-308 Player analytics, events and admin dashboard -> ../../details/p3-social/analytics.md {owner:justin-cursor}
