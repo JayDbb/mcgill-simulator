@@ -1,4 +1,5 @@
 /** FEAT-401.1 Fun Mode registry persistence and PlayerAbilities mapping. */
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   DEFAULT_FUN_SETTINGS,
@@ -34,26 +35,26 @@ describe("FEAT-401.1 fun settings", () => {
     expect(toPlayerAbilities(DEFAULT_FUN_SETTINGS)).toEqual({});
   });
 
-  it("persists the master switch and per-ability toggles", () => {
+  it("ignores a saved master switch and toggles (Fun Mode is withdrawn) and clears them", () => {
     installStorage();
-    const saved = saveFunSettings({
-      enabled: true,
-      abilities: {
-        ...DEFAULT_FUN_SETTINGS.abilities,
-        wallRun: false,
-        glider: false,
-      },
-    });
-    expect(loadFunSettings()).toEqual(saved);
-    expect(toPlayerAbilities(saved)).toEqual({
-      webSwing: true,
-      wallRun: false,
-      doubleJump: true,
-      glider: false,
-      ledgeGrab: true,
-      chargeJump: true,
-      roll: true,
-    });
+    memory.set("mcgill.fun.v1", JSON.stringify({ enabled: true, abilities: { ...DEFAULT_FUN_SETTINGS.abilities, glider: true } }));
+    const loaded = loadFunSettings();
+    expect(loaded.enabled).toBe(false);
+    expect(toPlayerAbilities(loaded)).toEqual({});
+    expect(memory.has("mcgill.fun.v1")).toBe(false);
+  });
+
+  it("cannot be switched on: saving enabled returns off and stores nothing", () => {
+    installStorage();
+    const saved = saveFunSettings({ enabled: true, abilities: { ...DEFAULT_FUN_SETTINGS.abilities } });
+    expect(saved.enabled).toBe(false);
+    expect(toPlayerAbilities(saved)).toEqual({});
+    expect(memory.has("mcgill.fun.v1")).toBe(false);
+  });
+
+  it("has no Fun Mode controls in the Settings markup", () => {
+    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+    expect(html).not.toMatch(/fun-master|data-fun-ability|fun-settings|Enable Fun Mode/);
   });
 
   it("ignores ability toggles while the master switch is off", () => {

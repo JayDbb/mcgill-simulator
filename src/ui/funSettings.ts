@@ -1,8 +1,17 @@
-/** FEAT-401.1: Fun Mode master switch + per-ability registry (SPEC §5.4). */
+/**
+ * FEAT-401.1: Fun Mode master switch + per-ability registry (SPEC §5.4).
+ *
+ * Fun Mode is withdrawn from the product for now: there is no Settings UI and nothing can switch it on. Whatever an
+ * older build saved under STORAGE_KEY is ignored (and removed on the next load), so the abilities stay off for everyone.
+ * The ability code stays compiled; set FUN_MODE_AVAILABLE to true (and restore the Settings controls) to bring it back.
+ */
 import type { PlayerAbilities } from "../player/controller.ts";
 import type { Action } from "../player/input.ts";
 
 const STORAGE_KEY = "mcgill.fun.v1";
+
+/** Fun Mode is withdrawn for now: loading and saving always yield "off". */
+export const FUN_MODE_AVAILABLE = false;
 
 export const FUN_ABILITY_IDS = [
   "webSwing",
@@ -51,7 +60,16 @@ function sanitizeAbilities(raw: Partial<Record<FunAbilityId, unknown>> | undefin
   return out;
 }
 
+/** Always "off" while Fun Mode is withdrawn; a stale saved master switch or toggles are dropped, not honoured. */
 export function loadFunSettings(): FunSettings {
+  if (!FUN_MODE_AVAILABLE) {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Storage unavailable: nothing was read anyway.
+    }
+    return { enabled: false, abilities: { ...DEFAULT_ABILITIES } };
+  }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { enabled: false, abilities: { ...DEFAULT_ABILITIES } };
@@ -67,9 +85,10 @@ export function loadFunSettings(): FunSettings {
 
 export function saveFunSettings(settings: FunSettings): FunSettings {
   const next: FunSettings = {
-    enabled: settings.enabled === true,
+    enabled: FUN_MODE_AVAILABLE && settings.enabled === true,
     abilities: sanitizeAbilities(settings.abilities),
   };
+  if (!FUN_MODE_AVAILABLE) return next;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {

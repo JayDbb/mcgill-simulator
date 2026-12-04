@@ -46,18 +46,17 @@ describe("Fun Mode abilities reach stepPlayer", () => {
     expect(currentFunAbilities()).toEqual({});
   });
 
-  it("master on enables every ability", () => {
+  it("a saved or requested master switch never enables abilities", () => {
     setFunSettings({ ...DEFAULT_FUN_SETTINGS, enabled: true });
-    expect(Object.values(currentFunAbilities()).every((v) => v === true)).toBe(true);
-    expect(currentFunAbilities().glider).toBe(true);
+    expect(currentFunAbilities()).toEqual({});
   });
 
-  it("glider key in the air glides only with Fun Mode on", () => {
-    const off = glideStep();
+  it("the glider key in the air does not glide", () => {
+    const first = glideStep();
     setFunSettings({ ...DEFAULT_FUN_SETTINGS, enabled: true });
-    const on = glideStep();
-    expect(on.verticalSpeed).toBeGreaterThan(off.verticalSpeed);
-    expect(on.position.y).toBeGreaterThan(off.position.y);
+    const second = glideStep();
+    expect(second.verticalSpeed).toBe(first.verticalSpeed);
+    expect(second.position.y).toBe(first.position.y);
   });
 
   it("a snowed-under player gets no movement intent", () => {
@@ -65,15 +64,14 @@ describe("Fun Mode abilities reach stepPlayer", () => {
     expect(intent).toMatchObject({ forward: 0, jump: false, sprint: false, cameraYaw: 1 });
   });
 
-  it("settings changes update the cached abilities and notify", () => {
+  it("settings changes notify but keep the cached abilities empty", () => {
     const seen: boolean[] = [];
     const off = onFunSettingsChange(() => seen.push(Boolean(currentFunAbilities().webSwing)));
     const first = currentFunAbilities();
     expect(currentFunAbilities()).toBe(first);
-    setFunSettings({ enabled: true, abilities: { ...DEFAULT_FUN_SETTINGS.abilities, webSwing: false } });
-    expect(currentFunAbilities().webSwing).toBe(false);
-    expect(currentFunAbilities().glider).toBe(true);
-    memory.set("mcgill.fun.v1", JSON.stringify({ enabled: false }));
+    setFunSettings({ enabled: true, abilities: { ...DEFAULT_FUN_SETTINGS.abilities } });
+    expect(currentFunAbilities()).toEqual({});
+    memory.set("mcgill.fun.v1", JSON.stringify({ enabled: true }));
     refreshFunSettings();
     expect(currentFunAbilities()).toEqual({});
     off();
