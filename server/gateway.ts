@@ -173,6 +173,9 @@ export class Gateway {
     this.heartbeat.unref();
   }
 
+  /** The count last sent in an `online` message. A welcome carries the current one, so it is also what a new peer knows. */
+  private lastOnline = 0;
+
   online(): number {
     return this.joined().length;
   }
@@ -591,7 +594,7 @@ export class Gateway {
       // A device guest gets the next ticket, so a dropped connection comes back as the same guest without asking the authenticator again.
       const ticket = peer.device ? this.devices.issueTicket(guestId) : undefined;
       this.send(peer, {
-        t: "welcome", v: PROTOCOL_VERSION, id: peer.id, room, peers: visible.map(info), caps: this.caps(),
+        t: "welcome", v: PROTOCOL_VERSION, id: peer.id, room, peers: visible.map(info), caps: this.caps(), online: this.online(),
         ...(ticket ? { ticket } : {}),
       });
       for (const other of visible) this.send(other, { t: "join", peer: info(peer) });
@@ -624,7 +627,7 @@ export class Gateway {
       hidden: new Set(hidden),
     } satisfies Partial<Peer>);
     const visible = members.filter((other) => this.sees(peer, other));
-    this.send(peer, { t: "welcome", v: PROTOCOL_VERSION, id: peer.id, room, peers: visible.map(info), caps: this.caps() });
+    this.send(peer, { t: "welcome", v: PROTOCOL_VERSION, id: peer.id, room, peers: visible.map(info), caps: this.caps(), online: this.online() });
     for (const other of visible) this.send(other, { t: "join", peer: info(peer) });
   }
 
@@ -706,6 +709,7 @@ export class Gateway {
       if (peer.socket.readyState === WebSocket.OPEN) peer.socket.ping();
     }
     this.connectRate.prune();
+    this.announceOnline();
     // Catches expiry and changes made outside this process, such as by the command line.
     await this.revalidate();
   }
@@ -718,6 +722,14 @@ export class Gateway {
       peer.socket.terminate();
     }
     this.wss.close();
+  }
+
+  /** Tells everyone the number of connected players when it changed since the last time. Count only, no names. */
+  private announceOnline(): void {
+    const n = this.online();
+    if (n === this.lastOnline) return;
+    this.lastOnline = n;
+    for (const peer of this.joined()) this.send(peer, { t: "online", n });
   }
 
   private joined(): Peer[] {

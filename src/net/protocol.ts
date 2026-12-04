@@ -141,7 +141,9 @@ export type FightNote =
   | "not-in-match";
 
 export type ServerControl =
-  | { t: "welcome"; v: number; id: number; room: string; peers: PeerInfo[]; caps?: string[]; ticket?: string }
+  | { t: "welcome"; v: number; id: number; room: string; peers: PeerInfo[]; caps?: string[]; ticket?: string; online?: number }
+  /** How many players are connected to the server, in every room, yourself included. Only the count; sent with the heartbeat when it changed. */
+  | { t: "online"; n: number }
   /** A pairing code for `pair`: valid `ttl` seconds, once. */
   | { t: "paircode"; code: string; ttl: number }
   /** Also sent again for a known id when that peer's name changes. */

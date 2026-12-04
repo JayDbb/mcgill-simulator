@@ -59,6 +59,8 @@ export class MpClient {
   selfId = 0;
   lastError: WsErrorCode | "closed" | null = null;
   readonly peers = new Map<number, MpPeer>();
+  /** Players connected to the server in all rooms (yourself included), as the server last said; 0 when unknown (older server). Read it through `onlineCount()`. */
+  private online = 0;
   /** Null in free roam: nothing that counts as a hit can reach this player outside a match. */
   match: MpMatch | null = null;
   /** Another window or browser of the same person took over this connection (FEAT-309). It stays closed until the caller connects again. */
@@ -118,6 +120,11 @@ export class MpClient {
     this.intentionalClose = false;
     this.replaced = false;
     this.openSocket();
+  }
+
+  /** Players connected to the server, or 0 when not joined or the server does not say. Count only. */
+  onlineCount(): number {
+    return this.status === "joined" ? this.online : 0;
   }
 
   /** The pairing code while it is still valid, else null. */
@@ -326,6 +333,7 @@ export class MpClient {
       this.selfId = message.id;
       this.caps = new Set(Array.isArray(message.caps) ? message.caps.filter((c) => typeof c === "string") : []);
       this.room = message.room;
+      this.online = validOnline(message.online);
       this.backoffMs = 1000;
       this.peers.clear();
       this.match = null;
@@ -339,6 +347,14 @@ export class MpClient {
       if (this.fightMuted) this.sendFightMessage({ t: "fightmute", on: true });
       for (const peer of message.peers) this.peers.set(peer.id, { ...peer, lastPose: null, lastPoseAt: 0 });
       this.emit();
+      return;
+    }
+    if (message.t === "online") {
+      const n = validOnline(message.n);
+      if (n !== this.online) {
+        this.online = n;
+        this.emit();
+      }
       return;
     }
     if (message.t === "paircode") {
@@ -442,6 +458,11 @@ export class MpClient {
   private emit(): void {
     for (const listener of this.listeners) listener();
   }
+}
+
+/** A count from the server, or 0 (unknown) for anything that is not a sane whole number. */
+function validOnline(n: unknown): number {
+  return typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 1_000_000 ? n : 0;
 }
 
 /** Prefer campus, then campus-2… when a room is full (SPEC §8.1). */
