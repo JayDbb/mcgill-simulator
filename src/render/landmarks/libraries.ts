@@ -294,6 +294,16 @@ function terrace(kit: Kit, wall: Wall, length: number): void {
   kit.solid(poly, "ground", level);
   const edge: Wall = { ...wall, origin: onWall(wall, 0, depth) };
   kit.slab(edge, e0, e1, level - 0.15, level + 0.06, 0.3, MODERN_PIER, -0.3);
+  // The library's lower floor shows as a long low strip of glazing in the dark retaining wall above the Lower Field.
+  const strip = Math.max(1, Math.floor((e1 - e0 - 4) / 4.4));
+  const glass0 = level - 1.45;
+  for (let i = 0; i < strip; i++) {
+    const u = e0 + 2 + ((i + 0.5) * (e1 - e0 - 4)) / strip;
+    if (kit.ground(onWall(wall, u, depth + 0.3)) < glass0 - 0.2) {
+      kit.window(edge, u, glass0 - 0.359 * 3, glass0 - 0.359 * 3 + 3, (e1 - e0 - 4) / strip - 0.05,
+        { lit: 0.2, surround: null, frame: FRAME, opening: "ribbon" });
+    }
+  }
   // Wavy dark stripes of darker pavers, in long runs along the terrace.
   const y = level + 0.012;
   // Long courses of pavers: every other band a shade darker, running the length of the terrace.
