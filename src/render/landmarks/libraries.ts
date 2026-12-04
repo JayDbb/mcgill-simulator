@@ -49,18 +49,22 @@ const MODERN: Paint = stone("concrete", "#bdb7aa");
 const MODERN_PIER: Paint = stone("concrete", "#cbc6ba");
 const GLASSBOX: Paint = { surface: "smooth", color: "#456a66", kind: KIND.bare };
 const CANOPY: Paint = { surface: "flat", color: "#202226", kind: KIND.bare };
-const CANOPY_UNDER: Paint = { surface: "flat", color: "#7a6552", kind: KIND.bare };
+const CANOPY_UNDER: Paint = { surface: "flat", color: "#4a3d33", kind: KIND.bare };
 const THIN_METAL: Paint = { surface: "flat", color: "#2a2c30", kind: KIND.bare };
 /** The terrace: light grey granite pavers in long bands, with dark wavy stripes; chunky granite benches and planters. */
 const GRANITE: Paint = { surface: "smooth", color: "#c6c5bf", kind: KIND.bare };
 const GRANITE_JOINT: Paint = { surface: "smooth", color: "#a4a39e", kind: KIND.bare };
 const GRANITE_COURSE: Paint = { surface: "smooth", color: "#bcbbb5", kind: KIND.bare };
-const GRANITE_BENCH: Paint = { surface: "smooth", color: "#a7a7a3", kind: KIND.bare };
+const GRANITE_BENCH: Paint = { surface: "smooth", color: "#b9bab6", kind: KIND.bare };
 const STEEL: Paint = { surface: "flat", color: "#2b2d30", kind: KIND.bare };
 const GRANITE_DARK: Paint = { surface: "smooth", color: "#85878a", kind: KIND.bare };
 const PLANTER: Paint = { surface: "flat", color: "#25272a", kind: KIND.bare };
-const FLOWERS: Paint = { surface: "flat", color: "#b8456a", kind: KIND.bare };
-const BLOOM: Paint = { surface: "flat", color: "#e0a63a", kind: KIND.bare };
+const FLOWERS: Paint = { surface: "flat", color: "#cf2f2a", kind: KIND.bare };
+const BLOOM: Paint = { surface: "flat", color: "#f1ece4", kind: KIND.bare };
+/** The winged bronze figure on its black plinth beside the terrace bed (owner photo): verdigris-dark metal. */
+const BRONZE: Paint = { surface: "flat", color: "#2f3a3c", kind: KIND.bare };
+const PLINTH_BLACK: Paint = { surface: "flat", color: "#1c1d20", kind: KIND.bare };
+const MARBLE_EDGE: Paint = { surface: "flat", color: "#d9d6cf", kind: KIND.bare };
 const FOLIAGE: Paint = { surface: "flat", color: "#587a47", kind: KIND.bare };
 const BASE_STONE: Paint = stone("greystone", "#6f6c69", 1.2, 1.2);
 const BRIDGE: Paint = stone("flat", "#b9bbbe", 0.7);
@@ -276,8 +280,9 @@ function graniteBench(kit: Kit, wall: Wall, u: number, out: number, y: number): 
 function planter(kit: Kit, wall: Wall, u: number, out: number, y: number): void {
   kit.slab(wall, u - 0.4, u + 0.4, y, y + 0.62, out + 0.4, PLANTER, out - 0.4);
   kit.slab(wall, u - 0.34, u + 0.34, y + 0.62, y + 0.82, out + 0.34, FLOWERS, out - 0.34);
-  kit.slab(wall, u - 0.3, u + 0.0, y + 0.82, y + 1.15, out + 0.15, FOLIAGE, out - 0.3);
-  kit.slab(wall, u + 0.05, u + 0.3, y + 0.82, y + 1.05, out + 0.3, BLOOM, out + 0.0);
+  kit.slab(wall, u - 0.3, u - 0.02, y + 0.82, y + 1.2, out + 0.15, FOLIAGE, out - 0.3);
+  kit.slab(wall, u + 0.04, u + 0.3, y + 0.82, y + 1.0, out + 0.3, BLOOM, out + 0.0);
+  kit.slab(wall, u - 0.3, u - 0.06, y + 0.82, y + 0.98, out + 0.3, BLOOM, out + 0.1);
 }
 
 /**
@@ -343,6 +348,21 @@ function terrace(kit: Kit, wall: Wall, length: number): void {
     graniteBench(kit, wall, u + 2.7, 4.6, level);
     planter(kit, wall, u + 4.8, 4.6, level);
   }
+  wingedFigure(kit, wall, Math.min(e1 - 5, e0 + 34), 6.2, level);
+}
+
+/** The winged bronze figure on a black plinth in a low marble-edged bed (owner photo of the terrace). Decoration only. */
+function wingedFigure(kit: Kit, wall: Wall, u: number, out: number, y: number): void {
+  const box = (u0: number, u1: number, o0: number, o1: number, y0: number, y1: number, paint: Paint): void => {
+    kit.slab(wall, u0, u1, y0, y1, o1, paint, o0);
+  };
+  box(u - 1.5, u + 1.5, out - 1.5, out + 1.5, y, y + 0.06, MARBLE_EDGE);
+  box(u - 0.55, u + 0.55, out - 0.55, out + 0.55, y + 0.06, y + 1.15, PLINTH_BLACK);
+  box(u - 0.18, u + 0.18, out - 0.12, out + 0.12, y + 1.15, y + 2.15, BRONZE);
+  box(u - 0.12, u + 0.12, out - 0.1, out + 0.1, y + 2.15, y + 2.45, BRONZE);
+  // Two swept wings, the nearer one raised higher.
+  box(u + 0.18, u + 0.95, out - 0.04, out + 0.04, y + 1.6, y + 2.95, BRONZE);
+  box(u - 0.85, u - 0.18, out - 0.04, out + 0.04, y + 1.5, y + 2.4, BRONZE);
 }
 
 /** The glazed stair box: dark glass on a slim frame, lower than the roof edge. */
@@ -408,13 +428,20 @@ function modernWing(kit: Kit, wall: Wall, length: number): void {
         kit.window(wall, u + k * (cell / 4), 0.15, 3.6, cell / 2 - 0.15, { lit: 0.5, surround: null, frame: FRAME, opening: "portal" });
       }
     } else {
-      kit.window(wall, u, 0.55, 3.75, cell - 1.5, { lit: 0.06, surround: "#cfcabf", frame: FRAME, opening: "curtain" });
+      // Two tall panes per bay, a pale mullion between, as in the photographs.
+      for (const k of [-1, 1] as const) kit.window(wall, u + k * (cell / 4 - 0.02), 1.05, 3.4, cell / 2 - 0.85, { lit: 0.08, surround: "#cfcabf", frame: FRAME, opening: "curtain" });
+      kit.slab(wall, u - 0.07, u + 0.07, 0.5, 3.8, 0.3, MODERN_PIER);
+      // A solid pale spandrel under the panes and a head band over them: the real ground floor is wall as much as glass.
+      kit.slab(wall, u - cell / 2 + 0.14, u + cell / 2 - 0.14, 0.5, 1.05, 0.28, MODERN_PIER);
+      kit.slab(wall, u - cell / 2 + 0.14, u + cell / 2 - 0.14, 3.4, 3.8, 0.28, MODERN_PIER);
     }
   }
   // The canopy: dark top, lighter underside, over the doors and a little beyond.
   const cu = (cellU(doorCell) + cellU(doorCell + 1)) / 2;
   kit.slab(wall, cu - cell - 0.2, cu + cell + 0.2, 3.62, 3.72, 2.0, CANOPY_UNDER);
   kit.slab(wall, cu - cell - 0.2, cu + cell + 0.2, 3.72, 4.0, 2.0, CANOPY);
+  // A thin verdigris edge on the canopy front.
+  kit.slab(wall, cu - cell - 0.2, cu + cell + 0.2, 3.7, 3.78, 2.06, COPPER, 1.98);
   // The floor band, then runs of ribbon glazing: units of four panes, runs of 1, 1, 2, 2, 3 units from the Hall end.
   kit.slab(wall, 0, length, 4.45, 5.0, 0.32, MODERN_PIER);
   const runs = [1, 1, 2, 2, 2, 3, 3];
@@ -431,7 +458,8 @@ function modernWing(kit: Kit, wall: Wall, length: number): void {
   }
   for (const b of bounds) {
     const u = at(margin + b * cell);
-    kit.slab(wall, u - 0.2, u + 0.2, 0.5, top - 0.6, 0.3, MODERN_PIER);
+    // Broad pale piers between the runs of ribbon glazing: the wall carries as much of the upper floor as the glass.
+    kit.slab(wall, u - 0.5, u + 0.5, 0.5, top - 0.6, 0.34, MODERN_PIER);
   }
   // Pale slim piers at every ground-floor bay too.
   for (let i = 0; i <= cells; i++) {
