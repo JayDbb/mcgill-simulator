@@ -9,6 +9,7 @@ import { PALETTE } from "../render/tokens.ts";
 import type { FightHud } from "./fight.ts";
 import { fightStrings, type FightText } from "./strings.ts";
 import { touchUi } from "../ui/touchHints.ts";
+import { createDamageWatch, healthColor, healthTier, LOW_HEALTH } from "./healthFx.ts";
 import "./snowfight.css";
 
 export interface SnowFightHud {
@@ -34,6 +35,9 @@ export function createSnowFightHud(host: HTMLElement, layer: HTMLElement = docum
   box.style.setProperty("--sf-snow", PALETTE.snowLight);
   box.style.setProperty("--sf-shade", PALETTE.deepShadow);
   const status = el("div", "sf-status", box);
+  const low = el("div", "sf-low", box);
+  low.hidden = true;
+  low.setAttribute("role", "status");
   const row = el("div", "sf-row", box);
   const icon = el("span", "sf-icon", row);
   icon.setAttribute("aria-hidden", "true");
@@ -46,18 +50,31 @@ export function createSnowFightHud(host: HTMLElement, layer: HTMLElement = docum
   const value = el("span", "sf-value", row);
   const hits = el("span", "sf-hits", row);
   hits.hidden = true;
+  const dmg = el("span", "sf-dmg", box);
+  dmg.setAttribute("aria-hidden", "true");
   // On a narrow phone the prompt line, the bike hint and this bar stack in #hud-notices (src/snowfight/snowfight.css), so they cannot overlap.
   (host.querySelector("#hud-notices") ?? host).append(box);
 
   const splat = el("div", "sf-splat", layer);
   splat.id = "snowfight-splat";
   splat.setAttribute("aria-hidden", "true");
+  const edge = el("div", "sf-edge", layer);
+  edge.id = "snowfight-edge";
+  edge.setAttribute("aria-hidden", "true");
+  edge.addEventListener("animationend", () => edge.classList.remove("sf-warn"));
   const arc = el("div", "sf-arc", layer);
   arc.id = "snowfight-dir";
   arc.setAttribute("aria-hidden", "true");
 
   let lastText = "";
   let lastOn = false;
+  const watch = createDamageWatch();
+  /** Restart a one-shot CSS animation on `node` (the class is removed, layout flushed, then added again). */
+  const replay = (node: HTMLElement, cls: string): void => {
+    node.classList.remove(cls);
+    void node.offsetWidth;
+    node.classList.add(cls);
+  };
   return {
     sync(hud, language) {
       const t = (key: FightText): string => fightStrings[key][language];
@@ -66,8 +83,11 @@ export function createSnowFightHud(host: HTMLElement, layer: HTMLElement = docum
         lastOn = hud.on;
         document.body.classList.toggle("snowfight-on", hud.on);
       }
+      // Every health loss (NPC ball, a peer's ball decided by the server) shows up here as a drop in hp.
+      const lost = watch.update(hud.hp, hud.on);
       if (!hud.on) {
         splat.style.opacity = "0";
+        edge.classList.remove("sf-warn");
         arc.style.opacity = "0";
         return;
       }
@@ -89,8 +109,20 @@ export function createSnowFightHud(host: HTMLElement, layer: HTMLElement = docum
       fill.style.width = `${pct}%`;
       // The ghost lags behind the fill (CSS transition delay) so a hit leaves a lighter trail.
       ghost.style.width = `${pct}%`;
-      box.dataset.tier = pct <= 30 ? "low" : pct <= 60 ? "mid" : "ok";
-      box.classList.toggle("sf-pulse", pct < 25 && hud.hp > 0);
+      const tier = healthTier(pct / 100);
+      box.dataset.tier = tier;
+      box.style.setProperty("--sf-color", healthColor(pct / 100));
+      const isLow = pct / 100 <= LOW_HEALTH && hud.hp > 0;
+      box.classList.toggle("sf-pulse", isLow);
+      edge.classList.toggle("sf-low-edge", isLow && !hud.snowedUnder);
+      low.hidden = !(isLow || hud.snowedUnder);
+      low.textContent = hud.snowedUnder ? t("knockedOut") : isLow ? t("lowHealth") : "";
+      if (lost > 0) {
+        dmg.textContent = `-${Math.round(lost)}`;
+        replay(dmg, "sf-dmg-on");
+        replay(edge, "sf-warn");
+        replay(row, "sf-shake");
+      }
       // Reduced motion: a short static tint (on, then off), no fade.
       const still = document.documentElement.classList.contains("reduced-motion");
       splat.style.opacity = hud.flash > 0.01 ? (still ? (hud.flash > 0.5 ? "1" : "0") : String(Math.min(1, hud.flash))) : "0";

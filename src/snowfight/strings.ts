@@ -2,7 +2,7 @@
 import type { Bilingual } from "../features/registry.ts";
 import type { FightNote } from "./notes.ts";
 
-export type FightText = "title" | "note" | "touch" | "health" | "hits" | "snowed" | "easy" | "normal" | "difficulty" | "on" | "off" | "protected" | "best" | "under" | "hint" | "tip" | "tipTouch";
+export type FightText = "title" | "note" | "touch" | "health" | "hits" | "snowed" | "easy" | "normal" | "difficulty" | "on" | "off" | "protected" | "best" | "under" | "hint" | "tip" | "tipTouch" | "lowHealth" | "knockedOut";
 
 export const fightStrings: Record<FightText, Bilingual> = {
   title: { en: "Snow fight", fr: "Bataille de boules de neige" },
@@ -13,7 +13,9 @@ export const fightStrings: Record<FightText, Bilingual> = {
   touch: { en: "Fight", fr: "Combat" },
   health: { en: "Health", fr: "Santé" },
   hits: { en: "Hits", fr: "Touches" },
-  snowed: { en: "Snowed under! Back up in a moment.", fr: "Enseveli sous la neige! Vous revenez dans un instant." },
+  snowed: { en: "Knocked out, snowed under! Back up in a moment.", fr: "K.-O., enseveli sous la neige! Vous revenez dans un instant." },
+  lowHealth: { en: "Low health!", fr: "Santé faible!" },
+  knockedOut: { en: "Knocked out!", fr: "K.-O.!" },
   easy: { en: "Easy", fr: "Facile" },
   normal: { en: "Normal", fr: "Normal" },
   difficulty: { en: "Difficulty", fr: "Difficulté" },
