@@ -1,5 +1,4 @@
 /**
- * Lower Field open grounds (FEAT-215.5): a thin hedge toward Sherbrooke, and worn earth patches in the busy centre of the lawn.
  * Lower Field open grounds (FEAT-215.5): a thin hedge toward Sherbrooke, and worn earth patches
  * in the busy centre of the lawn.
  * The lawn outline is OSM way/19912775. Openly licensed photographs
