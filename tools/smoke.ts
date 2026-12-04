@@ -390,11 +390,17 @@ const sections: Record<SectionName, () => Promise<void>> = {
     // clock and one poll may see no frame. So allow time, and require several still polls in a row.
     let stillPolls = 0;
     // Polls spent held at the edge of the built world do not use up the 200 that the walk itself gets (see below).
-    for (let i = 0, building = 0; i < 200 && building < 400; i++) {
+    // Nor do polls in which the page ran under three frames (a loaded software GPU, as on the CI runner, draws under
+    // one frame a second at times: 80 frames in 200 polls ended this walk 119 m short on afe5780..8823d5c, with the
+    // player moving the whole time). The walk is limited by the frames it gets, not by the clock; `polls` bounds
+    // the wall time at 600 polls (5 minutes) so a page that never draws still fails.
+    for (let i = 0, building = 0, polls = 0; i < 200 && building < 400 && polls < 600; i++, polls++) {
       await page.waitForTimeout(500);
       const now = await snapshot();
       if (!now.world.built) {
         building++;
+        i--;
+      } else if (now.frames - last.frames < 3) {
         i--;
       }
       if (now.cameraInsideBuilding) insideCount++;
