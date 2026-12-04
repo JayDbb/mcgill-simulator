@@ -1,6 +1,14 @@
 /** HTTP client for the local social server. The session token travels only in the Authorization header. */
 const TIMEOUT_MS = 8000;
 
+/** `AbortSignal.timeout` is missing before Safari 16. */
+function timeoutSignal(ms: number): AbortSignal {
+  if (typeof AbortSignal.timeout === "function") return AbortSignal.timeout(ms);
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), ms);
+  return controller.signal;
+}
+
 export class SocialError extends Error {
   /** A server error code, "unreachable" or "bad-response". Never holds request data. */
   readonly code: string;
@@ -33,7 +41,7 @@ export function createRequest(origin: string, fetcher: typeof fetch = (input, in
         redirect: "error",
         referrerPolicy: "no-referrer",
         cache: "no-store",
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: timeoutSignal(TIMEOUT_MS),
       });
     } catch {
       // The browser gives no reason, and also fails this way when the server does not allow this page's origin.

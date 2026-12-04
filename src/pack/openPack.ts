@@ -1,10 +1,13 @@
 /** Verifies and decodes downloaded pack bytes. Used by the worker and by tests. */
 import type { WorldData } from "../world/types.ts";
 import type { Manifest, PackFile } from "./schema.ts";
+import { gunzipSync } from "./inflate.ts";
 import { sha256, validateWorld } from "./validate.ts";
 import { decodeWorld } from "./worldPack.ts";
 
 async function gunzip(bytes: Uint8Array): Promise<Uint8Array> {
+  // Safari before 16.4 (iPhones on iOS 15 to 16.3) has no DecompressionStream.
+  if (typeof DecompressionStream === "undefined") return gunzipSync(bytes);
   const stream = new Blob([bytes as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new DecompressionStream("gzip"));
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
