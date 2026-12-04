@@ -544,7 +544,6 @@ async function start(): Promise<void> {
   ));
   const refreshIconLabels = (): void => {
     for (const [id, key] of [
-      ["map-open", "mapOpen"],
       ["settings-open", "settingsOpen"],
       ["chat-entry", "chatEntry"],
     ] as const) {
@@ -1299,11 +1298,8 @@ async function start(): Promise<void> {
   };
   input.onPress("toggleMap", () => { analytics.track("map_opened", {}); openMap(); });
   element<HTMLCanvasElement>("minimap").addEventListener("click", () => { analytics.track("map_opened", {}); openMap(); });
-  const mapOpen = element<HTMLButtonElement>("map-open");
   const settingsOpen = element<HTMLButtonElement>("settings-open");
-  decorateIconButton(mapOpen, "map");
   decorateIconButton(settingsOpen, "settings");
-  mapOpen.addEventListener("click", openMap);
   settingsOpen.addEventListener("click", openSettings);
   element<HTMLButtonElement>("title-settings").addEventListener("click", () => {
     if (!title.isPlayEnabled()) return;

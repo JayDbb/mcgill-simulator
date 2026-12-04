@@ -395,7 +395,7 @@ describe("the tour is off until activated", () => {
   it("the button exists once, labelled in both languages, and the exit text differs", async () => {
     const { readFileSync } = await import("node:fs");
     const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-    expect(html.indexOf('id="map-open"')).toBeLessThan(html.indexOf('id="tour-toggle"'));
+    expect(html).not.toContain('id="map-open"');
     expect(html.indexOf('id="tour-toggle"')).toBeLessThan(html.indexOf('id="settings-open"'));
     expect(winterEnglish.tourButton).toBe("Tour");
     expect(winterEnglish.tourButtonLabel).toBe("Activate campus tour");

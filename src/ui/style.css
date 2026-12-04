@@ -887,12 +887,11 @@ body:has(#chat-panel:not([hidden])) #chat-feed {
   max-width: min(28rem, calc(100vw - var(--edge-left) - var(--edge-right) - 12rem));
 }
 #hud-tools .icon-btn,
-#map-open,
 #settings-open,
 #tour-toggle {
   position: static;
 }
-/* Campus tour button: small and quiet beside Map and Settings; brass while the tour runs. */
+/* Campus tour button: small and quiet beside the passport and Settings; brass while the tour runs. */
 #hud-tools #tour-toggle.icon-btn {
   display: inline-flex;
   align-items: center;
@@ -1581,7 +1580,7 @@ body.touch-hud #settings-open {
 }
 @media (max-width: 460px) {
   .touch-stick { bottom: calc(var(--edge-bottom) + var(--credits-clearance) + 3rem); }
-  /* One row (map, tour, passport, settings: about 13.3rem): two rows ran under the where-is panel and the tennis line. */
+  /* One row (tour, passport, settings): two rows ran under the where-is panel and the tennis line. */
   #hud-tools {
     max-width: min(13.5rem, calc(100vw - var(--edge-left) - var(--edge-right) - 9rem));
     top: calc(var(--edge-top) + 2.85rem);

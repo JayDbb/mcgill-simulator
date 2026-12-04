@@ -370,6 +370,7 @@
     <div id="hud" hidden>
       <canvas id="minimap" width="360" height="360" data-label="minimap" aria-label="North-up minimap"></canvas>
       <p id="hud-place" class="panel" hidden role="status" aria-live="polite"></p>
+      <div id="hud-online" class="panel" hidden role="status"><span class="online-dot" aria-hidden="true"></span><span class="online-text"></span></div>
       <div id="toast-stack">
         <div id="area-banner" class="panel" hidden role="status" aria-live="polite"></div>
         <div id="hud-dash" class="panel" hidden role="status" aria-live="polite"></div>
@@ -380,7 +381,6 @@
         <span id="hud-season-label"></span>
       </div>
       <div id="hud-tools">
-        <button type="button" id="map-open" class="icon-btn" data-label="mapOpen" aria-label="Map" title="Map"></button>
         <button type="button" id="tour-toggle" class="icon-btn" aria-label="Activate campus tour" title="Activate campus tour" aria-pressed="false"></button>
         <button type="button" id="settings-open" class="icon-btn" data-label="settingsOpen" aria-label="Settings" title="Settings"></button>
       </div>
