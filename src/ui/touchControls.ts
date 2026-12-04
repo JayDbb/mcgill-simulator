@@ -81,7 +81,7 @@ export class TouchControls {
     this.stick.addEventListener("pointerdown", (event) => {
       if (this.stickId !== null) return;
       this.stickId = event.pointerId;
-      this.stick.setPointerCapture(event.pointerId);
+      try { this.stick.setPointerCapture(event.pointerId); } catch { /* a synthetic or already-ended pointer: the stick still tracks by id */ }
       const rect = this.stick.getBoundingClientRect();
       this.origin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
       this.moveStick(event.clientX, event.clientY);
@@ -201,7 +201,7 @@ export class TouchControls {
       if (!this.active || !canLook() || event.pointerType === "mouse") return;
       if ((event.target as Element | null)?.closest?.("#touch-controls")) return;
       this.lookPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      canvas.setPointerCapture(event.pointerId);
+      try { canvas.setPointerCapture(event.pointerId); } catch { /* a synthetic or already-ended pointer: look still tracks by id */ }
       if (this.lookPointers.size === 2) {
         const pts = [...this.lookPointers.values()];
         this.pinchStart = Math.hypot(pts[0]!.x - pts[1]!.x, pts[0]!.y - pts[1]!.y);

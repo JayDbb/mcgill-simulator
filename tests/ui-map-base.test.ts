@@ -54,4 +54,12 @@ describe("FEAT-105.1 map base raster", () => {
     expect(base.frame.pixelsPerMetre).toBeGreaterThan(0);
     expect(base.source()).toBe(base.canvas);
   });
+
+  it("keeps the canvas as the source when createImageBitmap is missing", async () => {
+    installCanvasDom();
+    Reflect.deleteProperty(globalThis, "createImageBitmap");
+    const base = new MapBaseRaster(flatWorld());
+    await expect(base.warmBitmap()).resolves.toBeDefined();
+    expect(base.source()).toBe(base.canvas);
+  });
 });

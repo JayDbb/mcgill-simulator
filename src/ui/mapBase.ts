@@ -26,11 +26,12 @@ export class MapBaseRaster {
   async warmBitmap(): Promise<ImageBitmap> {
     if (this.bitmap) return this.bitmap;
     if (!this.bitmapPromise) {
-      this.bitmapPromise = createImageBitmap(this.canvas).then((bitmap) => {
+      this.bitmapPromise = Promise.resolve().then(() => createImageBitmap(this.canvas)).then((bitmap) => {
         this.bitmap = bitmap;
         return bitmap;
       });
     }
-    return this.bitmapPromise;
+    // A browser without createImageBitmap, or a failed decode, keeps drawing from the canvas.
+    return this.bitmapPromise.catch(() => this.canvas as unknown as ImageBitmap);
   }
 }

@@ -141,7 +141,7 @@ export class FullMap {
       this.dragging = true;
       this.moved = false;
       this.lastPointer = { x: event.clientX, y: event.clientY };
-      this.canvas.setPointerCapture(event.pointerId);
+      try { this.canvas.setPointerCapture(event.pointerId); } catch { /* a synthetic or already-ended pointer: dragging still works */ }
     });
     this.canvas.addEventListener("pointermove", (event) => {
       if (!this.dragging) return;

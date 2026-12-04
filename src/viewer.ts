@@ -76,7 +76,7 @@ async function start(): Promise<void> {
   let dragged = false;
   canvas.addEventListener("pointerdown", (event) => {
     dragged = false;
-    canvas.setPointerCapture(event.pointerId);
+    try { canvas.setPointerCapture(event.pointerId); } catch { /* a synthetic or already-ended pointer */ }
   });
   canvas.addEventListener("pointermove", (event) => {
     if (!(event.buttons & 1)) return;
