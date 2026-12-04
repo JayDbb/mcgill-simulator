@@ -44,7 +44,9 @@ const COPPER: Paint = { surface: "copper", color: "#ffffff", kind: KIND.bare };
 const SHADE: Paint = { surface: "smooth", color: "#454038", kind: KIND.bare };
 const WOOD: Paint = { surface: "smooth", color: "#6a4226", kind: KIND.bare };
 const WOOD_DARK: Paint = { surface: "smooth", color: "#3d2616", kind: KIND.bare };
-const NAVY: Paint = { surface: "smooth", color: "#35529a", kind: KIND.bare };
+/** The sign is a deep navy (owner photo), not a bright blue. */
+const NAVY: Paint = { surface: "smooth", color: "#2a3470", kind: KIND.bare };
+const PLAQUE: Paint = { surface: "smooth", color: "#9aa39c", kind: KIND.bare };
 const WHITE: Paint = { surface: "smooth", color: "#f1f3f7", kind: KIND.bare };
 const STEEL: Paint = { surface: "smooth", color: "#c8ccd4", kind: KIND.bare };
 const GLASS: Paint = stone("smooth", "#6d7c8e", 0.3);
@@ -211,13 +213,16 @@ function entrance(kit: Kit, front: Wall): void {
   kit.slab(plate, -0.2, wide + 0.2, top, top + 0.3, 0.4, GRANITE_TOP);
   kit.panel(plate, 0, wide, y0, y1, 0.05, NAVY);
   const mid = (y0 + y1) / 2;
-  kit.disc(plate, 0.75, mid, 0.55, 0.1, WHITE, 16);
-  kit.disc(plate, 0.75, mid, 0.42, 0.14, NAVY, 16);
-  kit.panel(plate, 1.55, 2.5, y1 - 0.5, y1 - 0.3, 0.1, WHITE);
-  kit.panel(plate, 1.55, 3.1, y1 - 0.9, y1 - 0.65, 0.1, WHITE);
-  kit.panel(plate, 1.55, 3.1, y1 - 1.3, y1 - 1.05, 0.1, WHITE);
+  // A bold open ring (thick enough to survive the pixel pass) and three chunky text-like bars, no lettering.
+  kit.disc(plate, 0.8, mid, 0.6, 0.1, WHITE, 20);
+  kit.disc(plate, 0.8, mid, 0.4, 0.14, NAVY, 20);
+  kit.panel(plate, 1.7, 2.7, y1 - 0.55, y1 - 0.3, 0.1, WHITE);
+  kit.panel(plate, 1.7, 3.2, y1 - 0.98, y1 - 0.68, 0.1, WHITE);
+  kit.panel(plate, 1.7, 2.9, y1 - 1.4, y1 - 1.12, 0.1, WHITE);
   // The double door of dark wood under a transom, in a stone frame; lamps either side.
   doorway(kit, front, 5.2);
+  // The stone plaque set in the ivy on the wall beside the bed (owner photo).
+  kit.panel(front, 10.3, 11.8, 2.0, 3.0, 0.2, PLAQUE);
 }
 
 /** A double wooden door with a transom and glazed side lights. */
