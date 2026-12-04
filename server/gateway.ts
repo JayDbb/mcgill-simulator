@@ -16,7 +16,6 @@ import {
   PROTOCOL_VERSION,
   WS_CLOSE,
   WS_PATH,
-  type FightNote,
   type PeerInfo,
   type ClientControl,
   type ServerControl,
@@ -31,8 +30,7 @@ import type { Config } from "./config.ts";
 import { RateLimiter, RATES, TokenBucket } from "./rateLimit.ts";
 import type { Storage, User } from "./storage/types.ts";
 import { TagArena } from "./tag.ts";
-import type { MatchCap } from "../src/snowfight/arenas.ts";
-import { InviteBook, MatchBook, type Match, type MatchEvent, type Placement } from "../src/snowfight/match.ts";
+import { RoomFight, type FightEvent } from "../src/snowfight/roomFight.ts";
 import { clientControl, clientPose } from "./validate.ts";
 
 export const AUTH_TIMEOUT_MS = 5000;
@@ -75,7 +73,7 @@ interface Peer {
   pose: TokenBucket;
   teleport: TokenBucket;
   throws: TokenBucket;
-  /** Mute all fights (FEAT-307.6): no invites either way, and no match. Per connection, never stored. */
+  /** True until the client says `fightmute` off (an old client never does) and again while it mutes all fights: neither hits nor is hit. Per connection, never stored. */
   fightMute: boolean;
   /** The player has Fun Mode on (the client says so): Fun Mode speed limits apply to this peer only. */
   fun: boolean;
@@ -102,8 +100,6 @@ export interface GatewayDeps {
   now: () => number;
   authTimeoutMs?: number;
   heartbeatMs?: number;
-  /** Soft cap per snow fight match; tests lower it. Default: 8 in all, 4 a side (src/snowfight/arenas.ts). */
-  matchCap?: MatchCap;
 }
 
 /** Hostnames the browser connected to: the Host header, then the proxy's forwarded host. */
@@ -156,8 +152,7 @@ export class Gateway {
   /** Device credentials, tickets and pairing codes (FEAT-309). Shared with the HTTP API. */
   readonly devices: DeviceService;
   private readonly tags = new TagArena();
-  private readonly invites = new InviteBook();
-  private readonly fights: MatchBook;
+  private readonly fights: RoomFight;
   private fightTimer: NodeJS.Timeout | undefined;
   private fightClock = 0;
   private nextId = 1;
@@ -165,7 +160,11 @@ export class Gateway {
   constructor(deps: GatewayDeps) {
     this.deps = deps;
     this.devices = new DeviceService(deps.storage, deps.now);
-    this.fights = new MatchBook(undefined, deps.matchCap);
+    this.fights = new RoomFight((by, target) => {
+      const a = this.peersById(by);
+      const b = this.peersById(target);
+      return a !== undefined && b !== undefined && this.canFight(a, b);
+    });
     this.connectRate = new RateLimiter(RATES.wsConnectPerIp, deps.now);
     this.heartbeat = setInterval(() => {
       this.tick().catch((error: unknown) => console.error("gateway heartbeat failed:", (error as Error).message));
@@ -227,7 +226,7 @@ export class Gateway {
       pose: new TokenBucket(RATES.wsPose, now),
       teleport: new TokenBucket(RATES.wsTeleport, now),
       throws: new TokenBucket(RATES.wsThrow, now),
-      fightMute: false,
+      fightMute: true,
       fun: false,
       warned: new TokenBucket({ burst: 1, windowMs: 1000 }, now),
       strikes: 0,
@@ -289,7 +288,7 @@ export class Gateway {
       peer.fun = control.on;
       return;
     }
-    if (control.t === "fight") return; // the old opt-in: a fight needs an accepted invite now
+    if (control.t === "fight") return; // the old opt-in flag: nothing to do, fights are on for everyone who has not muted
     if (control.t.startsWith("fight") || control.t === "throw") return this.fightMessage(peer, control, now);
     if (control.t === "profile") {
       if (peer.state !== "joined") return;
@@ -359,13 +358,9 @@ export class Gateway {
     this.send(peer, { t: "error", code: "bad-message" });
   }
 
-  // ---- snow fight (FEAT-307): invites, matches, throws and hits only inside a match ------------------------
+  // ---- snow fight (FEAT-307): every opted-in player of a room is a fighter; the server decides each hit -----
 
-  private note(peer: Peer, code: FightNote, open?: string[]): void {
-    this.send(peer, open && open.length ? { t: "fightnote", code, open } : { t: "fightnote", code });
-  }
-
-  /** Two players may fight together: same room, no block either way, neither has fights muted. */
+  /** Two players may hit each other: same room, no block either way, both have opted in and neither has muted. */
   private canFight(a: Peer, b: Peer): boolean {
     return a !== b && a.room === b.room && this.sees(a, b) && !a.fightMute && !b.fightMute;
   }
@@ -375,144 +370,38 @@ export class Gateway {
     if (!this.deps.config.snowFightEnabled) return;
     if (control.t === "fightmute") {
       peer.fightMute = control.on;
-      if (control.on) this.leaveFights(peer, true);
-      return;
-    }
-    if (control.t === "fightleave") {
-      if (!this.fights.matchOf(peer.id)) return this.note(peer, "not-in-match");
-      return this.leaveFights(peer, true);
-    }
-    if (control.t === "fightask") {
-      const target = this.peersById(control.to);
-      if (peer.fightMute) return this.note(peer, "muted");
-      if (this.fights.matchOf(peer.id)) return this.note(peer, "in-match");
-      if (!target || !this.canFight(peer, target)) return this.note(peer, "unavailable");
-      if (this.fights.matchOf(target.id)) return this.note(peer, "in-match", this.fights.openIds());
-      const here = peer.history.at(-1)?.state.position;
-      const there = target.history.at(-1)?.state.position;
-      const distance = here && there ? Math.hypot(here.x - there.x, here.z - there.z) : Infinity;
-      const result = this.invites.ask(peer.id, target.id, distance, now);
-      if (!result.ok) return this.note(peer, result.code === "self" ? "unavailable" : result.code);
-      this.send(target, { t: "fightask", from: peer.id, name: peer.name });
-      this.ensureFightTimer();
-      return;
-    }
-    if (control.t === "fightyes" || control.t === "fightno") {
-      const answered = this.invites.answer(peer.id, control.from, now);
-      const from = this.peersById(control.from);
-      if (!answered.ok) return this.note(peer, answered.code === "expired" ? "timeout" : "unavailable");
-      if (control.t === "fightno") {
-        if (from) this.note(from, "refused");
-        return;
-      }
-      if (!from || !this.canFight(from, peer)) {
-        if (from) this.note(from, "unavailable");
-        return this.note(peer, "unavailable");
-      }
-      const opened = this.fights.open(from.id, peer.id);
-      if (!opened.ok) {
-        this.note(from, opened.code);
-        return this.note(peer, opened.code);
-      }
-      for (const placed of opened.placed) {
-        const member = this.peersById(placed.id);
-        if (member) this.start(member, opened.match, placed);
-        // Anything else pending for someone who is now fighting is spent.
-        this.cancelInvites(placed.id);
-      }
-      this.ensureFightTimer();
-      return;
-    }
-    if (control.t === "fightjoin") {
-      if (peer.fightMute) return this.note(peer, "muted");
-      const allowed = (match: Match): boolean =>
-        [...match.members.keys()].every((id) => {
-          const other = this.peersById(id);
-          return other !== undefined && this.canFight(peer, other);
-        });
-      const joined = this.fights.join(peer.id, control.arena, allowed);
-      if (!joined.ok) return this.note(peer, joined.code, joined.open);
-      this.cancelInvites(peer.id);
-      this.start(peer, joined.match, joined.placed);
-      for (const member of joined.match.members.values()) {
-        if (member.id !== peer.id) this.sendId(member.id, { t: "fightteam", id: peer.id, team: joined.placed.team });
-      }
-      this.ensureFightTimer();
+      if (control.on) this.leaveFights(peer);
+      else this.joinFights(peer);
       return;
     }
     if (control.t === "throw") {
-      // Only a member of a match throws anything that counts; a free-roam throw is dropped without a word.
-      const match = this.fights.matchOf(peer.id);
-      if (!match || !peer.throws.take(now)) return;
+      // A throw that cannot count (not a fighter, muted, too fast, not where the server saw them) is dropped without a word.
+      if (peer.fightMute || !this.fights.has(peer.id) || !peer.throws.take(now)) return;
       const at = peer.history.at(-1)?.state.position;
       if (!at || Math.hypot(at.x - control.x, at.z - control.z) > 4 || Math.abs(at.y - control.y) > 6) return;
       if (!this.fights.throw(peer.id, control.yaw, control.pitch, control.p)) return;
       const ball = { x: control.x, y: control.y, z: control.z, yaw: control.yaw, pitch: control.pitch, p: control.p };
-      for (const id of match.members.keys()) if (id !== peer.id) this.sendId(id, { t: "throw", from: peer.id, ...ball });
+      for (const other of this.joined()) {
+        if (this.canFight(peer, other)) this.send(other, { t: "throw", from: peer.id, ...ball });
+      }
       return;
     }
+    // The old invite messages of a cached client: nothing to answer, never an error or a strike.
+    if (control.t.startsWith("fight")) return;
     this.send(peer, { t: "error", code: "bad-message" });
   }
 
-  /** Tells a player they are in the match, on a team, and where to stand; the server will accept any pose after it. */
-  private start(peer: Peer, match: Match, placed: Placement): void {
-    peer.history = [];
-    this.send(peer, {
-      t: "fightstart", arena: match.arena.id, team: placed.team, x: placed.pad.x, z: placed.pad.z, yaw: placed.pad.yaw,
-      roster: this.fights.roster(match),
-    });
+  /** The player opted in (fights not muted): they are a fighter from now on, with full health and the start protection. */
+  private joinFights(peer: Peer): void {
+    this.fights.join(peer.id, peer.room);
+    const pos = peer.history.at(-1)?.state.position;
+    if (pos) this.fights.setPosition(peer.id, { ...pos });
+    this.ensureFightTimer();
   }
 
-  private sendId(id: number, message: ServerControl): void {
-    const peer = this.peersById(id);
-    if (peer) this.send(peer, message);
-  }
-
-  /** Spends the invites a peer sent or was sent and tells the other side. */
-  private cancelInvites(id: number): void {
-    for (const invite of this.invites.drop(id)) {
-      const other = invite.from === id ? invite.to : invite.from;
-      this.sendId(other, { t: "fightnote", code: "unavailable" });
-    }
-  }
-
-  /** Takes a peer out of any match (and spends their invites). Everyone else in the match hears; the match ends with its last member. */
-  private leaveFights(peer: Peer, tellPeer: boolean): void {
-    this.cancelInvites(peer.id);
-    const out = this.fights.leave(peer.id);
-    if (!out) return;
-    if (tellPeer) this.send(peer, { t: "fightend" });
-    for (const id of out.match.members.keys()) this.sendId(id, { t: "fightleft", id: peer.id });
-    // A match with nobody left has nothing to tell.
-  }
-
-  /** After a block changes, two members who are now blocked cannot stay in the same match: the later joiner goes home. */
-  private enforceFightBlocks(): void {
-    for (const match of this.fights.all()) {
-      const ids = [...match.members.keys()];
-      const gone = new Set<number>();
-      for (let i = 0; i < ids.length; i++) {
-        for (let j = i + 1; j < ids.length; j++) {
-          const a = this.peersById(ids[i]!);
-          const b = this.peersById(ids[j]!);
-          if (a && b && !gone.has(a.id) && !gone.has(b.id) && !this.sees(a, b)) gone.add(b.id);
-        }
-      }
-      for (const id of gone) {
-        const peer = this.peersById(id);
-        if (peer) this.leaveFights(peer, true);
-      }
-    }
-    // An invite between two people who have blocked each other is void.
-    for (const peer of this.joined()) {
-      for (const other of this.joined()) {
-        if (peer.id >= other.id || this.sees(peer, other)) continue;
-        for (const invite of this.invites.dropBetween(peer.id, other.id)) {
-          this.sendId(invite.from, { t: "fightnote", code: "unavailable" });
-          this.sendId(invite.to, { t: "fightnote", code: "unavailable" });
-        }
-      }
-    }
+  /** Takes a peer out of the fights (muted, or gone): they can neither hit nor be hit. */
+  private leaveFights(peer: Peer): void {
+    this.fights.leave(peer.id);
   }
 
   private ensureFightTimer(): void {
@@ -522,35 +411,37 @@ export class Gateway {
     this.fightTimer.unref();
   }
 
-  /** The server's fight clock: balls fly, hits are decided, the fallen get up, unanswered invites run out. */
+  /** The server's fight clock: balls fly, hits are decided, the fallen get up. Runs while anyone is a fighter (the start protection runs down on it) and stops with the last one. */
   private fightTick(): void {
     const t = performance.now();
     const dt = Math.min(0.1, Math.max(0, (t - this.fightClock) / 1000));
     this.fightClock = t;
-    for (const invite of this.invites.expire(this.deps.now())) {
-      this.sendId(invite.from, { t: "fightnote", code: "timeout" });
-      this.sendId(invite.to, { t: "fightnote", code: "timeout" });
-    }
-    for (const { match, event } of this.fights.step(dt)) this.deliver(match, event);
-    if (this.fights.live() === 0 && this.invites.pending() === 0) {
+    for (const event of this.fights.step(dt)) this.deliver(event);
+    if (this.fights.size() === 0) {
       clearInterval(this.fightTimer);
       this.fightTimer = undefined;
     }
   }
 
-  private deliver(match: Match, event: MatchEvent): void {
+  /** A hit or knock-out goes to the thrower and the target; a respawn to the target. */
+  private deliver(event: FightEvent): void {
     const message: ServerControl = event.type === "hit"
       ? { t: "hit", eid: event.eid, by: event.by, target: event.target, dmg: event.dmg, hp: event.hp, from: Math.round(event.from * 100) / 100 }
       : event.type === "knockout"
         ? { t: "knockout", eid: event.eid, by: event.by, target: event.target }
-        : { t: "respawn", eid: event.eid, target: event.target, x: Math.round(event.x * 10) / 10, z: Math.round(event.z * 10) / 10 };
-    for (const id of match.members.keys()) this.sendId(id, message);
-    if (event.type === "respawn") {
-      // The server moved them: their next pose is not a jump.
-      const peer = this.peersById(event.target);
-      if (peer) peer.history = [];
-      const member = match.members.get(event.target);
+        : { t: "respawn", eid: event.eid, target: event.target };
+    const subject = this.peersById(event.target);
+    if (event.type === "respawn" && subject) {
+      // They stand up where they fell: their next pose is not a jump.
+      subject.history = [];
+      const member = this.fights.member(event.target);
       if (member) member.pos = null;
+    }
+    // Only the two it concerns hear it (the thrower only while neither is blocked or muted); a respawn is the target's alone.
+    if (subject) this.send(subject, message);
+    if (event.type !== "respawn") {
+      const thrower = this.peersById(event.by);
+      if (thrower && subject && this.canFight(thrower, subject)) this.send(thrower, message);
     }
   }
 
@@ -695,7 +586,6 @@ export class Gateway {
       }
     }
     for (const peer of peers) peer.hidden = lists.get(peer)!;
-    this.enforceFightBlocks();
   }
 
   private async tick(): Promise<void> {
@@ -784,7 +674,7 @@ export class Gateway {
     clearTimeout(peer.authTimer);
     const wasJoined = peer.state === "joined";
     const others = wasJoined ? this.roommates(peer) : [];
-    if (wasJoined) this.leaveFights(peer, false);
+    if (wasJoined) this.leaveFights(peer);
     peer.state = "closed";
     this.peers.delete(peer);
     for (const other of others) this.send(other, { t: "leave", id: peer.id });

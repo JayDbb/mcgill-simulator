@@ -77,8 +77,8 @@ export class SnowFight {
   readonly rules: FightRules;
   difficulty: Difficulty = "easy";
   private on = false;
-  /** In an online match (FEAT-307): the server decides hits, health and respawn; no students, no local damage. */
-  private matchMode = false;
+  /** Online (FEAT-307): the server decides hits, health and respawn for everyone in the room; no students, no local damage. */
+  private onlineMode = false;
   private manual = false;
   private preferred = SNOW_FIGHT_DEFAULT_ON;
   private calm = 0;
@@ -115,7 +115,7 @@ export class SnowFight {
   /** Whether the player wants the fight (remembered); the default is SNOW_FIGHT_DEFAULT_ON. */
   isPreferred(): boolean { return this.preferred; }
 
-  /** The player's own choice (quick menu, settings): remembered, and it also overrides the online opt-out. */
+  /** The player's own choice (quick menu, settings): remembered, and it also overrides the online opt-out. Online the server's fight is always on (mute fights to opt out). */
   choose(on: boolean): void {
     this.preferred = on;
     this.manual = on;
@@ -125,7 +125,7 @@ export class SnowFight {
 
   /** Called every frame: the fight follows the weather by default, and stays off online unless chosen. */
   auto(snowy: boolean, online: boolean): void {
-    if (this.matchMode) return;
+    if (this.onlineMode) return;
     if (this.on) {
       if (!this.manual && (!snowy || online || !this.preferred)) this.setOn(false);
       return;
@@ -134,7 +134,8 @@ export class SnowFight {
   }
 
   setOn(on: boolean): void {
-    if (on === this.on) return;
+    // Online the fight stays on until `online(false)`: a teleport or the quick menu cannot switch the server's fight off.
+    if (on === this.on || (this.onlineMode && !on)) return;
     this.on = on;
     this.opponents = [];
     this.enemy = createSnowballs();
@@ -148,27 +149,26 @@ export class SnowFight {
 
   toggle(): void { this.setOn(!this.on); }
 
-  inMatch(): boolean { return this.matchMode; }
+  inOnline(): boolean { return this.onlineMode; }
 
-  /** An accepted online fight starts: full health and the start protection, the students go home, the server takes over. */
-  enterMatch(): void {
-    this.matchMode = false;
+  /**
+   * Online fights on or off (the caller says so every frame): on, the player starts with full health and the
+   * start protection, the students go home and the server takes over; off, the offline rules decide again.
+   */
+  online(on: boolean): void {
+    if (on === this.onlineMode) return;
+    this.onlineMode = false;
     this.setOn(false);
-    this.matchMode = true;
+    if (!on) return;
+    this.onlineMode = true;
     this.setOn(true);
     this.calm = 0;
     this.rules.player = { ...this.rules.player, grace: FIGHT.respawnGrace };
   }
 
-  /** Match over or left: free roam, and the offline rules decide again (online they keep the fight off). */
-  leaveMatch(): void {
-    this.matchMode = false;
-    this.setOn(false);
-  }
-
   /** The server decided a ball hit the player. */
   serverHit(by: string, damage: number, hp: number, from: number): void {
-    if (!this.matchMode) return;
+    if (!this.onlineMode) return;
     this.rules.serverHit(by, damage, hp, from);
     this.flash = 1;
     this.hitIndicator = 1;
@@ -178,22 +178,22 @@ export class SnowFight {
   }
 
   serverKnockout(by: string): void {
-    if (!this.matchMode) return;
+    if (!this.onlineMode) return;
     this.rules.serverKnockout(by);
     this.host.sound("knockout");
     this.host.dropHand();
   }
 
-  /** The server stood the player up at a safe spot of their side. */
+  /** The server stood the player up where they fell, at full health and protected. */
   serverRespawn(x: number, z: number): void {
-    if (!this.matchMode) return;
+    if (!this.onlineMode) return;
     this.rules.serverRespawn(x, z);
     this.host.sound("respawn");
   }
 
   /** The server says the player's ball hit a peer. */
   serverLanded(target: string, damage: number, from: number, hp: number): void {
-    if (!this.matchMode) return;
+    if (!this.onlineMode) return;
     this.rules.landedOnPeer(target, damage, from, hp);
     this.host.sound("splat");
   }
@@ -243,7 +243,7 @@ export class SnowFight {
       this.lastPlayerBalls = this.host.playerSnow().balls;
       return;
     }
-    if (this.matchMode) {
+    if (this.onlineMode) {
       // Only protection runs down here; getting up is the server's `respawn`, never a local timer.
       const p = this.rules.player;
       this.rules.log.tick(dt);

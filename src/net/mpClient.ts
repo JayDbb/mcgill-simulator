@@ -29,14 +29,6 @@ export interface MpPeer extends PeerInfo {
   lastPoseAt: number;
 }
 
-/** The snow fight match this connection is in (FEAT-307), kept from the server's messages. Null in free roam. */
-export interface MpMatch {
-  arena: string;
-  team: "A" | "B";
-  /** Everyone in the match by connection id, with their team. */
-  members: Map<number, "A" | "B">;
-}
-
 export interface SocketLike {
   binaryType: BinaryType;
   send(data: string | ArrayBufferLike | Blob | ArrayBufferView): void;
@@ -61,8 +53,6 @@ export class MpClient {
   readonly peers = new Map<number, MpPeer>();
   /** Players connected to the server in all rooms (yourself included), as the server last said; 0 when unknown (older server). Read it through `onlineCount()`. */
   private online = 0;
-  /** Null in free roam: nothing that counts as a hit can reach this player outside a match. */
-  match: MpMatch | null = null;
   /** Another window or browser of the same person took over this connection (FEAT-309). It stays closed until the caller connects again. */
   replaced = false;
   /** The latest pairing code from the server, for showing to the person. */
@@ -73,7 +63,7 @@ export class MpClient {
   onTicketRejected: (() => void) | null = null;
   /** Single-use device ticket for the next hello (guests only). Empty: an ordinary ephemeral guest. */
   private deviceTicket = "";
-  /** Mute all fights (remembered by the caller, sent again after a reconnect). */
+  /** Mute all fights (remembered by the caller). Sent after every welcome. */
   private fightMuted = false;
   /** What the server said it understands in its welcome. Empty for an older server (no `caps`). */
   private caps = new Set<string>();
@@ -156,7 +146,6 @@ export class MpClient {
     this.socket = null;
     this.status = "closed";
     this.peers.clear();
-    this.match = null;
     this.caps = new Set();
     this.selfId = 0;
     this.replaced = false;
@@ -208,35 +197,28 @@ export class MpClient {
     this.funSent = this.fun;
   }
 
-  /** Ask someone nearby to a snow fight. Nothing starts until they accept. */
-  askFight(to: number): void { this.sendFightMessage({ t: "fightask", to }); }
-
-  /** Answer an invite from `from`. Only a yes starts a match. */
-  answerFight(from: number, yes: boolean): void { this.sendFightMessage({ t: yes ? "fightyes" : "fightno", from }); }
-
-  /** Join an open match (the named arena, or the one with the most room). The server picks the team. */
-  joinFight(arena?: string): void { this.sendFightMessage(arena ? { t: "fightjoin", arena } : { t: "fightjoin" }); }
-
-  /** Leave the match: free roam again. */
-  leaveFight(): void { this.sendFightMessage({ t: "fightleave" }); }
-
-  /** Mute all fights: no invites either way; a running match is left. */
+  /**
+   * Take part in snow fights (`on` false) or mute them all (true). The server treats a player as a fighter
+   * only after this is sent, so it is sent after every welcome (see `onWelcome`) and whenever it changes.
+   */
   setFightMute(on: boolean): void {
     this.fightMuted = on;
-    if (on) this.match = null;
     this.sendFightMessage({ t: "fightmute", on });
   }
 
-  /** A snowball thrown inside a match. Free-roam throws are never sent: they could not count. */
+  /** Whether this player has fights muted (or has not said otherwise yet). */
+  isFightMuted(): boolean { return this.fightMuted; }
+
+  /** A snowball thrown online. Not sent with fights muted: it could not count. */
   sendThrow(ball: { x: number; y: number; z: number; yaw: number; pitch: number; p: number }): void {
-    if (!this.match) return;
+    if (this.fightMuted) return;
     const r = (v: number, k: number): number => Math.round(v * k) / k;
     this.sendFightMessage({
       t: "throw", x: r(ball.x, 10), y: r(ball.y, 10), z: r(ball.z, 10), yaw: r(ball.yaw, 100), pitch: r(ball.pitch, 100), p: r(ball.p, 100),
     });
   }
 
-  /** Fight messages go only to a server that advertises matches; an older server never sees them. */
+  /** Fight messages go only to a server that advertises online fights; an older server never sees them. */
   private sendFightMessage(message: Record<string, unknown>): void {
     if (this.status !== "joined" || !this.socket || !this.caps.has(CAPS.match)) return;
     this.socket.send(JSON.stringify(message));
@@ -258,7 +240,6 @@ export class MpClient {
     this.lastError = null;
     this.caps = new Set();
     this.peers.clear();
-    this.match = null;
     this.emit();
     let socket: SocketLike;
     try {
@@ -292,7 +273,6 @@ export class MpClient {
       this.socket = null;
       this.clearPing();
       this.status = "closed";
-      this.match = null;
       if (event.code === WS_CLOSE.replaced) {
         // Reconnecting would only take the body back from the other window, over and over.
         this.replaced = true;
@@ -336,7 +316,6 @@ export class MpClient {
       this.online = validOnline(message.online);
       this.backoffMs = 1000;
       this.peers.clear();
-      this.match = null;
       this.deviceTicket = "";
       if (typeof message.ticket === "string") {
         this.deviceTicket = message.ticket;
@@ -344,7 +323,7 @@ export class MpClient {
       }
       this.funSent = false;
       this.sendFun();
-      if (this.fightMuted) this.sendFightMessage({ t: "fightmute", on: true });
+      this.sendFightMessage({ t: "fightmute", on: this.fightMuted });
       for (const peer of message.peers) this.peers.set(peer.id, { ...peer, lastPose: null, lastPoseAt: 0 });
       this.emit();
       return;
@@ -373,31 +352,8 @@ export class MpClient {
       this.emit();
       return;
     }
-    if (message.t === "fightstart") {
-      this.match = { arena: message.arena, team: message.team, members: new Map(message.roster.map((m) => [m.id, m.team])) };
-      this.inbox.push(message);
-      this.emit();
-      return;
-    }
-    if (message.t === "fightteam") {
-      this.match?.members.set(message.id, message.team);
-      this.emit();
-      return;
-    }
-    if (message.t === "fightleft") {
-      this.match?.members.delete(message.id);
-      this.emit();
-      return;
-    }
-    if (message.t === "fightend") {
-      this.match = null;
-      this.inbox.push(message);
-      this.emit();
-      return;
-    }
     if (message.t === "leave") {
       this.peers.delete(message.id);
-      this.match?.members.delete(message.id);
       this.emit();
       return;
     }
@@ -413,7 +369,7 @@ export class MpClient {
     if (
       message.t === "say" || message.t === "g" || message.t === "tagask" ||
       message.t === "tagstart" || message.t === "tagit" || message.t === "tagover" || message.t === "throw" ||
-      message.t === "fightask" || message.t === "fightnote" || message.t === "hit" || message.t === "knockout" ||
+      message.t === "hit" || message.t === "knockout" ||
       message.t === "respawn"
     ) {
       this.inbox.push(message);

@@ -1,6 +1,5 @@
 /** Snow fight texts in both languages (the feature carries its own, as the other features do). */
 import type { Bilingual } from "../features/registry.ts";
-import type { FightNote } from "./notes.ts";
 
 export type FightText = "title" | "note" | "touch" | "health" | "hits" | "snowed" | "easy" | "normal" | "difficulty" | "on" | "off" | "protected" | "best" | "under" | "hint" | "tip" | "tipTouch" | "lowHealth" | "knockedOut";
 
@@ -29,39 +28,10 @@ export const fightStrings: Record<FightText, Bilingual> = {
   hint: { en: "Hold the left mouse button to pack a snowball, let go to throw.", fr: "Maintenez le bouton gauche pour former une boule, relâchez pour la lancer." },
 };
 
-export type OnlineText =
-  | "invite" | "join" | "leave" | "muteAll" | "unmuteAll" | "accept" | "decline" | "invites" | "inMatch" | "back" | "noOne"
-  | "sent" | "team";
+export type OnlineText = "muteAll" | "unmuteAll";
 
-/** Texts of the online invite and join panel, plain and friendly (FEAT-307). */
+/** Texts of the online mute switch (FEAT-307). */
 export const onlineStrings: Record<OnlineText, Bilingual> = {
-  invite: { en: "Invite nearby", fr: "Inviter près de vous" },
-  join: { en: "Join a fight", fr: "Joindre une bataille" },
-  leave: { en: "Leave fight", fr: "Quitter la bataille" },
-  muteAll: { en: "Mute fights", fr: "Couper les batailles" },
-  unmuteAll: { en: "Allow fights", fr: "Permettre les batailles" },
-  accept: { en: "Accept", fr: "Accepter" },
-  decline: { en: "Decline", fr: "Refuser" },
-  invites: { en: "invites you to a snow fight", fr: "vous invite à une bataille de boules de neige" },
-  inMatch: { en: "Snow fight", fr: "Bataille de neige" },
-  back: { en: "Back on campus", fr: "De retour sur le campus" },
-  noOne: { en: "No one is close enough to invite", fr: "Personne n'est assez proche pour être invité" },
-  sent: { en: "Invite sent", fr: "Invitation envoyée" },
-  team: { en: "Team", fr: "Équipe" },
-};
-
-/** What a refused or failed request says, by the server's code. Never blames a person. */
-export const noteStrings: Record<FightNote, Bilingual> = {
-  refused: { en: "They are not up for a fight right now", fr: "Ils ne veulent pas de bataille pour le moment" },
-  timeout: { en: "No answer, you are both free", fr: "Pas de réponse, vous êtes libres tous les deux" },
-  "not-nearby": { en: "They are too far away", fr: "Ils sont trop loin" },
-  busy: { en: "An invite is already waiting", fr: "Une invitation est déjà en attente" },
-  unavailable: { en: "That player is not available", fr: "Ce joueur n'est pas disponible" },
-  muted: { en: "Fights are muted, switch them on to play", fr: "Les batailles sont coupées; activez-les pour jouer" },
-  "arenas-full": { en: "Every arena is busy, try again soon", fr: "Toutes les arènes sont occupées, réessayez bientôt" },
-  "match-full": { en: "That fight is full", fr: "Cette bataille est complète" },
-  "no-match": { en: "That fight is not open", fr: "Cette bataille n'est pas ouverte" },
-  "no-open-match": { en: "No fight is open to join. Invite someone nearby", fr: "Aucune bataille à joindre. Invitez quelqu'un près de vous" },
-  "in-match": { en: "Already in a fight", fr: "Déjà dans une bataille" },
-  "not-in-match": { en: "You are not in a fight", fr: "Vous n'êtes pas dans une bataille" },
+  muteAll: { en: "Mute snow fights", fr: "Couper les batailles de neige" },
+  unmuteAll: { en: "Allow snow fights", fr: "Permettre les batailles de neige" },
 };

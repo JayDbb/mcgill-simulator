@@ -68,7 +68,6 @@ export class PropCollision<Base extends WorldCollision = WorldCollision> impleme
   /** Posts that stay when the loaded ones are replaced, such as the bike racks. */
   private fixed: readonly Post[] = [];
   private loaded: readonly Post[] = [];
-  private temporary: readonly Post[] = [];
   private readonly cells = new Map<number, Post[]>();
   private reach = 0;
   readonly base: Base;
@@ -83,12 +82,6 @@ export class PropCollision<Base extends WorldCollision = WorldCollision> impleme
     this.index();
   }
 
-  /** Temporary solid posts, such as a snow fight arena's mounds while its match is live. Empty list removes them. */
-  setTemporaryPosts(posts: readonly Post[]): void {
-    this.temporary = posts;
-    this.index();
-  }
-
   /** Adds posts that `setPosts` does not replace. */
   addFixedPosts(posts: readonly Post[]): void {
     this.fixed = [...this.fixed, ...posts];
@@ -98,7 +91,7 @@ export class PropCollision<Base extends WorldCollision = WorldCollision> impleme
   private index(): void {
     this.cells.clear();
     this.reach = 0;
-    for (const post of [...this.fixed, ...this.loaded, ...this.temporary]) {
+    for (const post of [...this.fixed, ...this.loaded]) {
       const { x2 = post.x, z2 = post.z } = post;
       // Filed under its middle; `reach` covers how far any post extends from there.
       const k = key(Math.floor((post.x + x2) / 2 / CELL), Math.floor((post.z + z2) / 2 / CELL));

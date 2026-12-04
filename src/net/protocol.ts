@@ -17,7 +17,7 @@ export const POLICY_VERSION = "draft-2026-12-01";
 export const CAPS = {
   /** Pose byte 12 carries an activity code. */
   activity: "activity",
-  /** Snow fight matches (FEAT-307): invite, join, leave, throws and hits inside a match (the snow fight flag is on). */
+  /** Online snow fights (FEAT-307): `fightmute`, throws and hits between players of a room, no invite (the snow fight flag is on). */
   match: "match",
   /** `fun` is understood: a peer with Fun Mode on gets the Fun Mode speed limits. */
   fun: "fun",
@@ -91,19 +91,19 @@ export type ClientControl =
   | { t: "tagyes"; from: number }
   | { t: "tagno"; from: number }
   | { t: "tagquit" }
-  /** Old opt-in flag. Still parsed so an old client is never struck; the server ignores it (fights need an accepted invite). */
+  /** Old opt-in flag. Still parsed so an old client is never struck; the server ignores it. */
   | { t: "fight"; on: boolean }
-  /** Snow fight (FEAT-307, docs/multiplayer-snowfight-events.md): ask someone nearby, answer, join an open match, leave. */
+  /** Old invite and match messages of a cached client (FEAT-307 before the invite step was dropped). Parsed so nobody is struck; the server ignores them. */
   | { t: "fightask"; to: number }
   | { t: "fightyes"; from: number }
   | { t: "fightno"; from: number }
   | { t: "fightjoin"; arena?: string }
   | { t: "fightleave" }
-  /** Mute all fights: no invites in either direction, and a running match is left. Per connection, never stored. */
+  /** Whether this player takes part in snow fights (docs/multiplayer-snowfight-events.md). The client sends it after every welcome: `on: false` joins, `on: true` mutes all fights (no hit either way). Until it is sent a player is not a fighter. Per connection, never stored. */
   | { t: "fightmute"; on: boolean }
   /** Fun Mode is on for this player (web zip, roll, charge jump speeds). Only sent when the server advertises `fun`. */
   | { t: "fun"; on: boolean }
-  /** A thrown snowball inside a match: camera yaw and pitch in radians, power 0..1; x, y, z (metres) must be where the server last saw the thrower. */
+  /** A thrown snowball (counts only for a player who has sent `fightmute` off): camera yaw and pitch in radians, power 0..1; x, y, z (metres) must be where the server last saw the thrower. */
   | { t: "throw"; x: number; y: number; z: number; yaw: number; pitch: number; p: number };
 
 export interface PeerInfo {
@@ -125,21 +125,6 @@ export type WsErrorCode =
   | "teleport-too-soon"
   | "eligibility-required";
 
-/** Same list as src/snowfight/notes.ts (this file may not import; tests/snowfight-online-client.test.ts checks they agree). Why a snow fight request or invite did not lead to a match. Plain words are the client's job. */
-export type FightNote =
-  | "refused"
-  | "timeout"
-  | "not-nearby"
-  | "busy"
-  | "unavailable"
-  | "muted"
-  | "arenas-full"
-  | "match-full"
-  | "no-match"
-  | "no-open-match"
-  | "in-match"
-  | "not-in-match";
-
 export type ServerControl =
   | { t: "welcome"; v: number; id: number; room: string; peers: PeerInfo[]; caps?: string[]; ticket?: string; online?: number }
   /** How many players are connected to the server, in every room, yourself included. Only the count; sent with the heartbeat when it changed. */
@@ -157,26 +142,14 @@ export type ServerControl =
   | { t: "tagstart"; it: number; endsAt: number }
   | { t: "tagit"; id: number }
   | { t: "tagover"; results: { id: number; name: string; itMs: number }[] }
-  /** Someone nearby invites this player to a snow fight. Answer with `fightyes` or `fightno`. */
-  | { t: "fightask"; from: number; name: string }
-  /** The invite or request did not lead to a match (`refused`, `timeout`, `arenas-full`, `match-full`...). `open` lists arenas that can take a joiner. */
-  | { t: "fightnote"; code: FightNote; open?: string[] }
-  /** This player is now in a match: the arena id (src/snowfight/arenas.ts), the team, the pad to appear on and who is there. */
-  | { t: "fightstart"; arena: string; team: "A" | "B"; x: number; z: number; yaw: number; roster: { id: number; team: "A" | "B" }[] }
-  /** Someone joined the match this player is in. */
-  | { t: "fightteam"; id: number; team: "A" | "B" }
-  /** Someone left the match this player is in. */
-  | { t: "fightleft"; id: number }
-  /** This player's match is over or they were removed from it: free roam again, nobody can hurt them. */
-  | { t: "fightend" }
-  /** A match snowball: sent only to members of that match (and to nobody in free roam). */
+  /** A snowball thrown by a fighter, sent to the fighters of the room who are not blocked or muted either way. */
   | { t: "throw"; from: number; x: number; y: number; z: number; yaw: number; pitch: number; p: number }
-  /** The server decided a hit inside a match. `hp` is health 0..100 for a bar (no numbers on screen), `from` the yaw the ball came from. */
+  /** The server decided a hit between two fighters of a room. `hp` is health 0..100 for a bar (no numbers on screen), `from` the yaw the ball came from. */
   | { t: "hit"; eid: number; by: number; target: number; dmg: number; hp: number; from: number }
   /** Snowed under: the target sits in the snow for a few seconds. Cartoon, no text. */
   | { t: "knockout"; eid: number; by: number; target: number }
-  /** Back up at a safe spot of their own team's side, with protection. */
-  | { t: "respawn"; eid: number; target: number; x: number; z: number };
+  /** Back up where they fell, at full health and protected. */
+  | { t: "respawn"; eid: number; target: number };
 
 export const WS_CLOSE = {
   unauthorized: 4001,

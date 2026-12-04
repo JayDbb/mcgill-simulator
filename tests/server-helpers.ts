@@ -32,7 +32,7 @@ export interface HttpResult {
 
 export async function startServer(
   env: Record<string, string> = {},
-  options: { authTimeoutMs?: number; heartbeatMs?: number; matchCap?: { total: number; perTeam: number }; now?: () => number } = {},
+  options: { authTimeoutMs?: number; heartbeatMs?: number; now?: () => number } = {},
 ) {
   const config = loadConfig({
     SERVER_SOCIAL_ENABLED: "true",

@@ -11,7 +11,7 @@ import { RETENTION, RETENTION_INTERVAL_MS } from "./retention.ts";
 import { tryServeStatic } from "./static.ts";
 import type { Storage } from "./storage/types.ts";
 
-export interface AppOptions extends Pick<GatewayDeps, "authTimeoutMs" | "heartbeatMs" | "matchCap"> {
+export interface AppOptions extends Pick<GatewayDeps, "authTimeoutMs" | "heartbeatMs"> {
   config: Config;
   storage: Storage;
   mailer: Mailer;
