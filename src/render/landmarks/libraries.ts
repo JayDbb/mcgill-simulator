@@ -19,9 +19,9 @@ import { PALETTE } from "../tokens.ts";
 export const LIBRARY_HEIGHT = { lobby: 7, storey: 3.7, storeys: 6, tower: 30.3, low: 12.4, modern: 11.2 } as const;
 
 // FEAT-215.10/.14: McLennan is warm board-marked beige-brown concrete (owner photos), not a cool grey.
-const CONCRETE: Paint = stone("concrete", "#e4e3de", 0.6);
-const BAND: Paint = stone("concrete", "#efeee9", 0.6);
-const PIER: Paint = stone("concrete", "#e9e8e3", 0.6);
+const CONCRETE: Paint = stone("flat", "#e2e3e5", 0.5);
+const BAND: Paint = stone("flat", "#ebecee", 0.5);
+const PIER: Paint = stone("flat", "#e6e7e9", 0.5);
 const RECESS: Paint = { surface: "concrete", color: "#8d8b87" };
 const SNOW: Paint = { surface: "smooth", color: PALETTE.snowLight, kind: KIND.bare };
 const COPPER: Paint = { surface: "copper", kind: KIND.bare };
@@ -38,8 +38,8 @@ const UNDER: Paint = { surface: "smooth", color: "#566170", kind: KIND.bare };
 const DECK: Paint = { surface: "flat" };
 const FRAME = "#5f636a";
 /** FEAT-215.14: the Service Point podium is warm concrete: bold piers, a deep overhang and recessed glass. */
-const LIMESTONE: Paint = stone("concrete", "#e2e1dc", 0.6);
-const LIMESTONE_BAND: Paint = stone("concrete", "#ecebe6", 0.6);
+const LIMESTONE: Paint = stone("flat", "#e0e1e3", 0.5);
+const LIMESTONE_BAND: Paint = stone("flat", "#e8e9eb", 0.5);
 /** The Service Point's long timber bench-planter and its red door header (no lettering, no banner). */
 const TIMBER: Paint = { surface: "flat", color: "#6e5645", kind: KIND.bare };
 const HEADER: Paint = { surface: "flat", color: "#cf4a2c", kind: KIND.bare };
@@ -47,7 +47,7 @@ const SOFFIT: Paint = { surface: "flat", color: "#4d453d", kind: KIND.bare };
 /** The modern Redpath Library wing: pale grey-beige limestone/concrete, dark glass, near-black canopy. */
 const MODERN: Paint = stone("concrete", "#bdb7aa");
 const MODERN_PIER: Paint = stone("concrete", "#cbc6ba");
-const GLASSBOX: Paint = { surface: "smooth", color: "#2f4048", kind: KIND.bare };
+const GLASSBOX: Paint = { surface: "smooth", color: "#456a66", kind: KIND.bare };
 const CANOPY: Paint = { surface: "flat", color: "#202226", kind: KIND.bare };
 const CANOPY_UNDER: Paint = { surface: "flat", color: "#7a6552", kind: KIND.bare };
 const THIN_METAL: Paint = { surface: "flat", color: "#2a2c30", kind: KIND.bare };
@@ -63,8 +63,8 @@ const FLOWERS: Paint = { surface: "flat", color: "#b8456a", kind: KIND.bare };
 const BLOOM: Paint = { surface: "flat", color: "#e0a63a", kind: KIND.bare };
 const FOLIAGE: Paint = { surface: "flat", color: "#587a47", kind: KIND.bare };
 const BASE_STONE: Paint = stone("greystone", "#6f6c69", 1.2, 1.2);
-const BRIDGE: Paint = stone("concrete", "#8f8678");
-const BRIDGE_TOP: Paint = stone("concrete", "#a09686");
+const BRIDGE: Paint = stone("flat", "#b9bbbe", 0.7);
+const BRIDGE_TOP: Paint = stone("flat", "#c8cacd", 0.6);
 const MODERN_TOP = 9.0;
 
 const groundAt = (kit: Kit, wall: Wall, u: number): number =>
@@ -100,7 +100,7 @@ function servicePointClad(kit: Kit, wall: Wall & { length: number }): void {
  */
 function servicePoint(kit: Kit, wall: Wall & { length: number }): void {
   const top = SP_TOP;
-  const count = Math.max(4, Math.round(wall.length / 5.6));
+  const count = Math.max(3, Math.round(wall.length / 8.2));
   const width = wall.length / count;
   const doorBay = Math.min(count - 1, Math.round(count * 0.84));
   const doorU = (doorBay + 0.5) * width;
@@ -340,7 +340,8 @@ function terrace(kit: Kit, wall: Wall, length: number): void {
   // Benches and planters in a row between the doors and the Hall end.
   for (let u = e0 + 2.4; u < e1 - 2; u += 6.4) {
     graniteBench(kit, wall, u, 4.6, level);
-    planter(kit, wall, u + 3.2, 4.6, level);
+    graniteBench(kit, wall, u + 2.7, 4.6, level);
+    planter(kit, wall, u + 4.8, 4.6, level);
   }
 }
 
@@ -381,6 +382,14 @@ function modernWing(kit: Kit, wall: Wall, length: number): void {
     for (let u = 0.3; u < length; u += pitch) kit.slab(wall, u - 0.2, u + 0.2, foot, top - 0.5, 0.34, MODERN_PIER);
     for (const y of [4.3]) kit.slab(wall, 0, length, y, y + 0.4, 0.3, MODERN_PIER);
     kit.slab(wall, 0, length, top - 0.7, top, 0.5, MODERN_PIER);
+    // A line of black A-frame bike racks along the foot of the passage wall.
+    if (length >= 15) {
+      for (let u = 2.5; u < length - 2.5; u += 1.5) {
+        const g = groundAt(kit, wall, u);
+        for (const k of [-1, 1] as const) kit.slab(wall, u + k * 0.3 - 0.025, u + k * 0.3 + 0.025, g, g + 0.8, 1.2, STEEL, 1.1);
+        kit.slab(wall, u - 0.32, u + 0.32, g + 0.76, g + 0.81, 1.2, STEEL, 1.1);
+      }
+    }
     return;
   }
   const hallStart = alongAxis(onWall(wall, 0)) < alongAxis(onWall(wall, length));
@@ -399,13 +408,13 @@ function modernWing(kit: Kit, wall: Wall, length: number): void {
         kit.window(wall, u + k * (cell / 4), 0.15, 3.6, cell / 2 - 0.15, { lit: 0.5, surround: null, frame: FRAME, opening: "portal" });
       }
     } else {
-      kit.window(wall, u, 0.2, 4.2, cell - 0.5, { lit: 0.06, surround: null, frame: FRAME, opening: "curtain" });
+      kit.window(wall, u, 0.55, 3.75, cell - 1.5, { lit: 0.06, surround: "#cfcabf", frame: FRAME, opening: "curtain" });
     }
   }
   // The canopy: dark top, lighter underside, over the doors and a little beyond.
   const cu = (cellU(doorCell) + cellU(doorCell + 1)) / 2;
-  kit.slab(wall, cu - cell - 0.2, cu + cell + 0.2, 3.78, 3.9, 2.4, CANOPY_UNDER);
-  kit.slab(wall, cu - cell - 0.2, cu + cell + 0.2, 3.9, 4.3, 2.4, CANOPY);
+  kit.slab(wall, cu - cell - 0.2, cu + cell + 0.2, 3.62, 3.72, 2.0, CANOPY_UNDER);
+  kit.slab(wall, cu - cell - 0.2, cu + cell + 0.2, 3.72, 4.0, 2.0, CANOPY);
   // The floor band, then runs of ribbon glazing: units of four panes, runs of 1, 1, 2, 2, 3 units from the Hall end.
   kit.slab(wall, 0, length, 4.45, 5.0, 0.32, MODERN_PIER);
   const runs = [1, 1, 2, 2, 2, 3, 3];
