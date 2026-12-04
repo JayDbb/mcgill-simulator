@@ -921,6 +921,9 @@ body:has(#chat-panel:not([hidden])) #chat-feed {
   min-height: 2.25rem;
   padding: 0.35rem 0.7rem;
   font: 600 0.78rem/1.2 var(--hud-font);
+/* The Settings sheet (Escape) dims the whole screen at z-index 20: keep the top-right tools above that backdrop so
+   Tour and the passport stay clickable (each hides Settings through its own beforeOpen). */
+body:has(#settings:not([hidden])) #hud-tools { z-index: 21; }
   cursor: pointer;
   color: var(--ui-text);
   background: var(--panel-glass);
