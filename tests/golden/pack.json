@@ -1,7 +1,7 @@
 {
  "world.pack.gz": {
   "schema": 2,
-  "sha256": "39beb9a1504fa4d3e61ca53d5d0bd867b9be20f65b5175f832441815e1a0bcdf",
+  "sha256": "61de19b74780594a84311affbc64bc49eb8e8cbd3c33d940187efc8701efdb91",
   "bytes": 842584,
   "arrays": {
    "terrainHeights": 89925,

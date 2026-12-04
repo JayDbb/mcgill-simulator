@@ -2,5 +2,13 @@
   "way/143798969": {
     "solid": false,
     "reason": "Roddick Gates is mapped as a building footprint. A solid block would close the main entrance."
+  },
+  "way/743546518": {
+    "solid": false,
+    "reason": "Not a real building: the small block beside Burnside Hall does not exist on the ground. Kept as a non-solid footprint so it is neither rendered nor collided."
+  },
+  "way/743546519": {
+    "solid": false,
+    "reason": "Not a real building: the small block beside Burnside Hall does not exist on the ground. Kept as a non-solid footprint so it is neither rendered nor collided."
   }
 }
