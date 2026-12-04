@@ -49,7 +49,7 @@ export interface Config {
    */
   snowFightEnabled: boolean;
   /**
-   * Analytics collector (FEAT-308). Off unless SERVER_ANALYTICS_ENABLED is exactly "true".
+   * Analytics collector (FEAT-308). On unless SERVER_ANALYTICS_ENABLED is exactly "false". The client still asks for consent.
    * When off, POST /api/analytics/collect returns 503; the campus still plays.
    */
   analyticsEnabled: boolean;
@@ -186,6 +186,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     metricsToken,
     adminToken,
     snowFightEnabled: env.SERVER_SNOWFIGHT_ENABLED !== "false",
-    analyticsEnabled: env.SERVER_ANALYTICS_ENABLED === "true",
+    analyticsEnabled: env.SERVER_ANALYTICS_ENABLED !== "false",
   };
 }

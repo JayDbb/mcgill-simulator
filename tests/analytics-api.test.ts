@@ -10,7 +10,7 @@ describe("analytics API", () => {
   });
 
   it("returns 503 when analytics is off", async () => {
-    server = await startServer({ SERVER_ANALYTICS_ENABLED: "" });
+    server = await startServer({ SERVER_ANALYTICS_ENABLED: "false" });
     const refused = await server.request("POST", "/api/analytics/collect", {
       body: {
         traffic: "public",
