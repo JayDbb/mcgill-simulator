@@ -1,7 +1,7 @@
 /**
  * FEAT-307: online snow fights over real sockets. A fight starts only from an accepted invite, happens in a
  * Lower Field arena, takes joiners onto an existing team, and nothing outside a match can hurt or be hurt.
- * Behind SERVER_SNOWFIGHT_ENABLED=true (off by default; SEC-301 moderation is still undecided).
+ * Behind SERVER_SNOWFIGHT_ENABLED=true (on by default since the owner decided so; set it to "false" to turn it off).
  */
 import { once } from "node:events";
 import { afterEach, describe, expect, it } from "vitest";
@@ -64,9 +64,10 @@ async function fight(challenger: TestSocket, target: TestSocket): Promise<[Start
 }
 
 describe("flag off", () => {
-  it("is off by default: every fight message is ignored without an error and nothing is advertised", async () => {
-    expect(loadConfig({}).snowFightEnabled).toBe(false);
-    const s = await start({});
+  it("is off with SERVER_SNOWFIGHT_ENABLED=false: every fight message is ignored without an error and nothing is advertised", async () => {
+    expect(loadConfig({}).snowFightEnabled).toBe(true);
+    expect(loadConfig({ SERVER_SNOWFIGHT_ENABLED: "false" }).snowFightEnabled).toBe(false);
+    const s = await start({ SERVER_SNOWFIGHT_ENABLED: "false" });
     const a = await player(s, 0, 0);
     const b = await player(s, 2, 0);
     expect(a.sock.welcome.caps).not.toContain("match");

@@ -44,8 +44,8 @@ export interface Config {
    */
   adminToken: string;
   /**
-   * Snow fight messages (opt-in flag, visual-only throw relay; FEAT-307). Off unless
-   * SERVER_SNOWFIGHT_ENABLED is exactly "true"; when off the messages are accepted and ignored.
+   * Snow fight messages (opt-in flag, visual-only throw relay; FEAT-307). On unless
+   * SERVER_SNOWFIGHT_ENABLED is exactly "false"; when off the messages are accepted and ignored.
    */
   snowFightEnabled: boolean;
   /**
@@ -185,7 +185,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     maxConnections: integer(env, "SERVER_MAX_CONNECTIONS", 200, 1, 10_000),
     metricsToken,
     adminToken,
-    snowFightEnabled: env.SERVER_SNOWFIGHT_ENABLED === "true",
+    snowFightEnabled: env.SERVER_SNOWFIGHT_ENABLED !== "false",
     analyticsEnabled: env.SERVER_ANALYTICS_ENABLED === "true",
   };
 }
