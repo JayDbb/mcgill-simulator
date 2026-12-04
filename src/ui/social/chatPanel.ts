@@ -149,7 +149,11 @@ export function mountChatPanel(locale: Locale, send: ChatSend, touchHost: HTMLEl
         return;
       }
       bubble.style.visibility = "visible";
-      bubble.style.transform = `translate(-50%, -140%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      // Keep the bubble inside the viewport horizontally; the label sits centred on x.
+      const half = bubble.offsetWidth / 2;
+      const margin = 8;
+      const cx = half > 0 ? Math.min(Math.max(x, half + margin), window.innerWidth - half - margin) : x;
+      bubble.style.transform = `translate(-50%, -140%) translate(${cx.toFixed(1)}px, ${y.toFixed(1)}px)`;
     },
     setTouchChatVisible(visible) {
       touch.hidden = !visible;

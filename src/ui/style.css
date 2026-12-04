@@ -661,9 +661,20 @@ html.reduced-motion #boot.is-leaving { transition: none; }
   border-radius: 0.25rem;
   background: rgb(8 12 20 / 72%);
   color: #f4f6fa;
-  font: 600 0.7rem/1.2 system-ui, sans-serif;
+  font: 600 0.85rem/1.25 system-ui, sans-serif;
   white-space: nowrap;
   will-change: transform, opacity, margin-top;
+}
+/* Speech bubbles read at roughly 17px and wrap instead of running off the screen. */
+.chat-bubble {
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.5rem;
+  font: 600 1.1rem/1.25 system-ui, sans-serif;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  width: max-content;
+  max-width: min(17rem, 70vw);
 }
 .chat-bubble.is-saying {
   animation: chat-rise 4.2s ease forwards;
@@ -683,7 +694,7 @@ html.reduced-motion #boot.is-leaving { transition: none; }
   position: fixed;
   left: var(--edge-left);
   z-index: 6;
-  width: min(22rem, calc(100vw - var(--edge-left) - var(--edge-right)));
+  width: min(26rem, calc(100vw - var(--edge-left) - var(--edge-right)));
   display: grid;
   gap: 0.35rem;
   padding: 0.5rem;
@@ -698,7 +709,7 @@ html.reduced-motion #boot.is-leaving { transition: none; }
   pointer-events: none;
 }
 body:has(#chat-panel:not([hidden])) #chat-feed {
-  bottom: calc(var(--edge-bottom) + 8.6rem);
+  bottom: calc(var(--edge-bottom) + 9.4rem);
 }
 #chat-panel {
   bottom: calc(var(--edge-bottom) + 4.5rem);
@@ -708,16 +719,16 @@ body:has(#chat-panel:not([hidden])) #chat-feed {
 #chat-hint {
   margin: 0;
   opacity: 0.72;
-  font: 500 0.78rem/1.35 var(--hud-font);
+  font: 500 0.95rem/1.35 var(--hud-font);
 }
 #chat-log {
-  max-height: 10rem;
+  max-height: 11rem;
   overflow: auto;
   pointer-events: auto;
-  font: 500 0.8rem/1.35 var(--hud-font);
+  font: 500 1rem/1.4 var(--hud-font);
 }
 #chat-log p { margin: 0.15rem 0; }
-#chat-form { display: flex; gap: 0.35rem; }
+#chat-form { display: flex; gap: 0.35rem; font-size: 1rem; }
 #chat-form input {
   flex: 1;
   min-width: 0;
@@ -800,7 +811,7 @@ body:has(#chat-panel:not([hidden])) #chat-feed {
 }
 #hud-place {
   position: fixed;
-  top: calc(var(--edge-top) + 158px);
+  top: calc(var(--edge-top) + 164px);
   left: var(--edge-left);
   max-width: 11rem;
   margin: 0;
@@ -811,6 +822,30 @@ body:has(#chat-panel:not([hidden])) #chat-feed {
   pointer-events: none;
 }
 #hud-place:empty { display: none; }
+/* "Online: N" right under the minimap (136px). The area label below it starts 164px down, the fps counter at 12.5rem. */
+#hud-online {
+  top: calc(var(--edge-top) + 138px);
+  left: var(--edge-left);
+  height: 1.4rem;
+  margin: 0;
+  padding: 0 0.55rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font: 600 0.72rem/1 var(--hud-font);
+  letter-spacing: 0.03em;
+  color: var(--ui-text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+#hud-online[hidden] { display: none; }
+.online-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #5fcf7f;
+  box-shadow: 0 0 4px rgb(95 207 127 / 70%);
+}
 /*
  * The one band for transient lines (area banner, passport toast, dash line, tennis score): they stack
  * here, in this order of arrival, and no other HUD element uses the band. On a phone the band sits between
@@ -886,6 +921,9 @@ body:has(#chat-panel:not([hidden])) #chat-feed {
   z-index: 6;
   max-width: min(28rem, calc(100vw - var(--edge-left) - var(--edge-right) - 12rem));
 }
+/* The Settings sheet (Escape) dims the whole screen at z-index 20: keep the top-right tools above that backdrop so
+   Tour and the passport stay clickable (each hides Settings through its own beforeOpen). */
+body:has(#settings:not([hidden])) #hud-tools { z-index: 21; }
 #hud-tools .icon-btn,
 #settings-open,
 #tour-toggle {
@@ -921,9 +959,6 @@ body:has(#chat-panel:not([hidden])) #chat-feed {
   min-height: 2.25rem;
   padding: 0.35rem 0.7rem;
   font: 600 0.78rem/1.2 var(--hud-font);
-/* The Settings sheet (Escape) dims the whole screen at z-index 20: keep the top-right tools above that backdrop so
-   Tour and the passport stay clickable (each hides Settings through its own beforeOpen). */
-body:has(#settings:not([hidden])) #hud-tools { z-index: 21; }
   cursor: pointer;
   color: var(--ui-text);
   background: var(--panel-glass);
@@ -1618,6 +1653,16 @@ body.touch-hud #settings-open {
     top: calc(var(--edge-top) + var(--touch-minimap) + 6px);
   }
 }
+/* On a phone the "Online: N" pill sits right under the smaller minimap and pushes the transient band and the area label down by its height. */
+body.touch-hud #hud-online { top: calc(var(--edge-top) + var(--touch-minimap) + 3px); }
+body.touch-hud #toast-stack {
+  top: calc(var(--edge-top) + var(--touch-minimap) + 30px);
+  max-height: calc(12.5rem - var(--touch-minimap) - 32px);
+}
+@media (max-height: 500px) {
+  body.touch-hud #toast-stack { top: var(--edge-top); max-height: 10rem; }
+}
+body.touch-hud #hud-place { top: calc(var(--edge-top) + var(--touch-minimap) + 30px); }
 #map { display: block; width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
 #viewer-controls { top: var(--edge-top); left: var(--edge-left); display: grid; gap: 4px; }
 #info { top: var(--edge-top); right: var(--edge-right); margin: 0; max-width: min(420px, 90vw); max-height: 70vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, monospace; }
