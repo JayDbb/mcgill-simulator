@@ -103,16 +103,21 @@
           <button type="button" data-tab="online" role="tab" aria-selected="false" data-text="tabOnline">Online</button>
         </div>
         <section id="settings-controls" role="tabpanel">
-          <p class="settings-note" data-text="controlsNote">Desktop defaults: WASD move, Shift sprint, Space jump, M map, Backquote debug.</p>
-          <button type="button" id="reset-keys" data-text="resetKeys">Reset Keys</button>
-          <p id="key-binding-status" class="settings-note" role="status" aria-live="polite" hidden></p>
+          <details class="key-help">
+            <summary data-text="keyHelpTitle">Key help</summary>
+            <p class="settings-note" data-text="controlsNote">Desktop defaults: WASD move, Shift sprint, Space jump, M map, Backquote debug.</p>
+          </details>
           <div id="key-bindings" class="fun-bindings">
-            <p class="settings-note" data-text="bindOthersNote">Other keys (click a row, then press a key):</p>
+            <div class="settings-section-head">
+              <p class="settings-note" id="key-bindings-heading" data-text="bindOthersNote">Other keys (click a row, then press a key):</p>
+              <button type="button" id="reset-keys" class="btn-secondary" data-text="resetKeys">Reset Keys</button>
+            </div>
+            <p id="key-binding-status" class="settings-note" role="status" aria-live="polite" hidden></p>
             <div id="key-binding-list" class="key-binding-list"></div>
             <div class="key-page">
-              <button type="button" id="key-page-prev" data-label="bindPagePrev" aria-label="Previous">←</button>
+              <button type="button" id="key-page-prev" class="btn-secondary" data-label="bindPagePrev" aria-label="Previous">←</button>
               <p id="key-page-status" role="status" aria-live="polite">1 / 4</p>
-              <button type="button" id="key-page-next" data-label="bindPageNext" aria-label="Next">→</button>
+              <button type="button" id="key-page-next" class="btn-secondary" data-label="bindPageNext" aria-label="Next">→</button>
             </div>
           </div>
         </section>
@@ -147,9 +152,9 @@
             </div>
           </fieldset>
           <div class="character-actions character-quick-actions">
-            <button type="button" id="character-randomise" data-text="characterRandomise">Randomise</button>
-            <button type="button" id="character-undo" data-text="characterUndo" disabled>Undo</button>
-            <button type="button" id="character-reset" data-text="characterReset">Reset character</button>
+            <button type="button" id="character-randomise" class="btn-secondary" data-text="characterRandomise">Randomise</button>
+            <button type="button" id="character-undo" class="btn-secondary" data-text="characterUndo" disabled>Undo</button>
+            <button type="button" id="character-reset" class="btn-secondary" data-text="characterReset">Reset character</button>
           </div>
           <button type="button" id="character-more-toggle" class="character-more-toggle" aria-expanded="false" aria-controls="character-more" data-text="characterMore">More options</button>
           <div id="character-more" class="character-more" hidden>
@@ -214,7 +219,7 @@
               <input type="text" id="character-look" spellcheck="false" />
             </label>
             <div class="character-actions">
-              <button type="button" id="character-apply" data-text="characterApply">Apply look code</button>
+              <button type="button" id="character-apply" class="btn-secondary" data-text="characterApply">Apply look code</button>
             </div>
           </div>
         </section>
@@ -227,11 +232,11 @@
           <p id="online-connection" class="settings-note" data-text="onlineStatusOff" role="status">Not connected</p>
           <div id="device-identity" hidden>
             <p class="settings-note" data-text="deviceNote">One player per device: use a passkey of this device so your other browsers join as the same guest, or pair a private window with a code. Private windows may not reach the passkey.</p>
-            <button type="button" id="device-enable" data-text="deviceEnable">Use this device as one player</button>
-            <button type="button" id="device-code" data-text="deviceShowCode">Show a pairing code</button>
+            <button type="button" id="device-enable" class="btn-secondary" data-text="deviceEnable">Use this device as one player</button>
+            <button type="button" id="device-code" class="btn-secondary" data-text="deviceShowCode">Show a pairing code</button>
             <output id="device-code-text" class="settings-note"></output>
             <input type="text" id="device-code-input" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" aria-label="Pairing code" />
-            <button type="button" id="device-claim" data-text="deviceClaim">Join with this code</button>
+            <button type="button" id="device-claim" class="btn-secondary" data-text="deviceClaim">Join with this code</button>
             <p id="device-status" class="settings-note" role="status"></p>
           </div>
         </section>
@@ -352,7 +357,7 @@
         </section>
         <footer class="settings-footer">
           <button type="button" id="settings-main-menu" class="btn-secondary" data-text="mainMenu">Main menu</button>
-          <button type="button" id="social-open" data-text="socialOpen" hidden>Account and safety (local test)</button>
+          <button type="button" id="social-open" class="btn-secondary" data-text="socialOpen" hidden>Account and safety (local test)</button>
         </footer>
       </div>
     </div>

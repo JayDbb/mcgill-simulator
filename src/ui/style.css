@@ -1241,17 +1241,6 @@ html.reduced-motion #world-loading::before { animation: none; }
   margin: 0 0 0.85rem;
   color: rgb(247 241 229 / 82%);
 }
-#settings-controls #reset-keys,
-#settings-resume,
-#settings-main-menu {
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-  border: 1px solid var(--panel-border);
-  border-radius: var(--panel-radius);
-  background: transparent;
-  padding: 0.45rem 0.85rem;
-}
 .settings-footer {
   border-top: 1px solid var(--panel-border);
   padding-top: 0.75rem;
@@ -1908,3 +1897,102 @@ body.touch-hud #chat-feed:not(:has(#chat-log p)) { display: none; }
 #aim-dot { position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%;
   background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55); pointer-events: none; z-index: 5; }
 #aim-dot[hidden], body.hud-hidden #aim-dot { display: none; }
+
+/* Settings dialog: one tidy pattern for every tab (tabs row, section rhythm, check rows, buttons, footer). */
+.settings-tabs {
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.settings-tabs::-webkit-scrollbar { display: none; }
+.settings-tabs button {
+  flex: 1 0 auto;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  text-align: center;
+}
+#settings-controls,
+#settings-online,
+#settings-display {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+#settings-controls[hidden],
+#settings-online[hidden],
+#settings-display[hidden] { display: none !important; }
+#settings-controls .settings-note,
+#settings-online .settings-note,
+#settings-display .settings-note { margin: 0; font-size: 0.9rem; }
+#settings-controls > *,
+#settings-online > *,
+#settings-display > *,
+#settings-display > .setting-row,
+#settings-display > #audio-mute-control { margin-top: 0; margin-bottom: 0; }
+/* A checkbox always sits in one row with its label; the whole row is the click target. */
+.settings-panel label:has(> input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2rem;
+  cursor: pointer;
+}
+.settings-panel label > input[type="checkbox"] {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--ui-focus);
+}
+.key-help {
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  padding: 0 0.75rem;
+}
+.key-help summary {
+  cursor: pointer;
+  padding: 0.55rem 0;
+  font-weight: 600;
+}
+#settings-controls .key-help .settings-note { margin: 0 0 0.65rem; }
+.settings-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.settings-section-head .settings-note { flex: 1 1 auto; min-width: 0; }
+.settings-section-head .btn-secondary { flex: none; }
+#key-bindings { display: grid; gap: 0.6rem; }
+#key-bindings .key-binding-list { margin-top: 0; }
+.key-page .btn-secondary { min-height: 2.25rem; padding: 0.25rem 0.75rem; }
+#settings-online #device-identity,
+#settings-online .device-identity {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
+#device-code-input {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: var(--panel-solid);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  padding: 0.4rem 0.6rem;
+}
+.character-actions .btn-secondary { padding: 0.4rem 0.85rem; }
+.settings-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+@media (max-width: 480px) {
+  .settings-tabs button { padding: 0.4rem 0.5rem; font-size: 0.85rem; }
+  .settings-section-head { align-items: flex-start; }
+  .settings-footer .btn-secondary { flex: 1 1 10rem; }
+}
