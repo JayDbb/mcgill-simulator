@@ -2007,3 +2007,64 @@ body.touch-hud #chat-feed:not(:has(#chat-log p)) { display: none; }
   .settings-section-head { align-items: flex-start; }
   .settings-footer .btn-secondary { flex: 1 1 10rem; }
 }
+
+/* Responsive pass (phones, tablets, landscape). */
+/* Short landscape phones: the title block (eyebrow, wordmark, Enter, tour link, two buttons) plus the credits footer did not fit, so the
+   footer and the disclaimer ran over the buttons. Drop the eyebrow, shrink the wordmark, and give the footer the full width (one or two rows). */
+@media (max-height: 500px) {
+  #title { gap: 0.25rem; }
+  #title-eyebrow { display: none; }
+  #product-title .wordmark-name { font-size: 1.7rem; }
+  #product-title .wordmark-product { font-size: 0.9rem; }
+  #title-centre { gap: 0.3rem; }
+  body:has(#title:not([hidden])) #credits { max-width: calc(100vw - var(--edge-left) - var(--edge-right)); }
+}
+/* Under about 380 px of height (a phone on its side) there is room for one footer row and the buttons, not the corner captions: the
+   "Language" label stays for screen readers, and the disclaimer and place name are in Credits and the HUD. */
+@media (max-height: 380px) {
+  #credits label[for="language"] {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap;
+  }
+  body:has(#title:not([hidden])) #title-caption,
+  body:has(#title:not([hidden])) #title-fan { display: none; }
+}
+/* On a small screen the Settings sheet fills the height and the top-right tools (kept above its backdrop) would sit on its Resume button:
+   there they stay under the backdrop, and Resume is the way out. */
+@media (max-width: 460px) and (max-height: 700px), (max-height: 380px) {
+  body:has(#settings:not([hidden])) #hud-tools { z-index: 6; }
+}
+/* Fingers need about 40 px (the root font is 14 px, so these are px): the quiet HUD and title buttons were 28 to 35 px high. A coarse pointer only. */
+@media (pointer: coarse) {
+  #hud-tools .icon-btn,
+  #settings-open { min-width: 40px; min-height: 40px; }
+  #hud-tools #tour-toggle.icon-btn { height: 40px; }
+  #title-actions .btn-secondary,
+  .title-lang-corner,
+  .title-lang-corner select,
+  #title-tour,
+  .settings-tabs button,
+  .settings-panel .btn-secondary,
+  #settings-resume { min-height: 40px; }
+}
+/* The tools row is 5 px taller now: start it 5 px higher so the rows below it (where-is, tennis line) keep their place. */
+@media (pointer: coarse) and (max-width: 460px) {
+  #hud-tools { top: calc(var(--edge-top) + 2.5rem); }
+}
+/* A tablet: the where-is round panel runs to 25 rem under the top edge, so the bike hint (left-anchored beneath it) starts below that. */
+@media (min-width: 701px) and (min-height: 501px) {
+  body.touch-hud #hud-bike { top: calc(var(--edge-top) + 25.5rem); }
+}
+/* A native select in WebKit paints its own light background under a transparent one: tell it the page is dark so the text stays readable. */
+select { color-scheme: dark; }
+/* A phone on its side has about 320 px: the title buttons give back some height (after the 40 px rule above) and the footer fits one row. */
+@media (max-height: 380px) {
+  #play { min-height: 2.5rem; }
+  #title-actions .btn-secondary { min-height: 2.1rem; padding-block: 0.25rem; }
+  #title-tour { min-height: 1.6rem; }
+  #product-title .wordmark-name { font-size: 1.5rem; }
+  #product-title .wordmark-product { font-size: 0.8rem; }
+  #title-centre { gap: 0.2rem; }
+  #title { padding-bottom: calc(var(--edge-bottom) + var(--credits-height, 0px) + 0.25rem); }
+  #credits { font-size: 11px; }
+  #credits-bar { gap: 0.3rem 0.4rem; }
+}

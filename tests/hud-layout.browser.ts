@@ -13,6 +13,9 @@ const VIEWPORTS = [
   { name: "390x844", width: 390, height: 844 },
   { name: "360x640", width: 360, height: 640 },
   { name: "844x390", width: 844, height: 390 },
+  { name: "744x1133", width: 744, height: 1133 },
+  { name: "1133x744", width: 1133, height: 744 },
+  { name: "1024x1366", width: 1024, height: 1366 },
 ];
 
 /** Nine metres behind the net of one court, looking at it (the same spot tests/tennis.browser.ts uses). */
